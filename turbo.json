@@ -7,8 +7,9 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "dist/**", "public/r/**"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**", "public/r/**"],
       "env": [
+        "!NEXT_PUBLIC_VERCEL_URL",
         "CONVEX_DEPLOY_KEY",
         "NEXT_PUBLIC_CONVEX_SITE_URL",
         "NEXT_PUBLIC_CONVEX_URL",
