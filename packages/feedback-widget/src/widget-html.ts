@@ -9,6 +9,7 @@ import {
   upvoteIcon,
 } from "./icons";
 import type { Comment, FeedbackItem, WidgetConfig, WidgetState } from "./types";
+import { renderChangelogHTML, renderRoadmapHTML } from "./widget-html-board";
 import { escapeHtml, formatDate } from "./widget-utils";
 
 export function renderWidgetHTML(
@@ -50,7 +51,6 @@ function renderWindowHTML(state: WidgetState, config: WidgetConfig): string {
       <div class="reflet-header">
         <div class="reflet-header-content">
           <h3 class="reflet-header-title">${escapeHtml(title)}</h3>
-          ${boardConfig?.description ? `<p class="reflet-header-subtitle">${escapeHtml(boardConfig.description)}</p>` : ""}
         </div>
         ${isFloating ? `<button class="reflet-close-btn" type="button" aria-label="Close">${closeIcon}</button>` : ""}
       </div>
@@ -63,9 +63,13 @@ function renderWindowHTML(state: WidgetState, config: WidgetConfig): string {
         ${isLoading || error ? "" : renderViewHTML(state, config)}
       </div>
 
-      <div class="reflet-footer">
+      ${
+        boardConfig?.hideBranding
+          ? ""
+          : `<div class="reflet-footer">
         Powered by <a href="https://reflet.app" target="_blank" rel="noopener">Reflet</a>
-      </div>
+      </div>`
+      }
     </div>
   `;
 }
@@ -91,7 +95,7 @@ function renderNavHTML(
       ${items
         .map(
           (item) => `
-        <button class="reflet-nav-item ${view === item.id ? "active" : ""}" data-view="${item.id}">
+        <button class="reflet-nav-item ${view === item.id ? "active" : ""}" data-view="${item.id}" type="button"${view === item.id ? ' aria-current="page"' : ""}>
           ${item.label}
         </button>
       `
@@ -110,7 +114,11 @@ function renderViewHTML(state: WidgetState, config: WidgetConfig): string {
     case "detail":
       return renderFeedbackDetailHTML(state);
     case "create":
-      return renderCreateFormHTML(config);
+      return renderCreateFormHTML(config, state.create);
+    case "roadmap":
+      return renderRoadmapHTML(state.roadmap);
+    case "changelog":
+      return renderChangelogHTML(state.changelog);
     default:
       return renderFeedbackListHTML(config, state);
   }
@@ -123,7 +131,9 @@ function renderFeedbackListHTML(
   const { features } = config;
   const { feedbackItems } = state;
 
-  let html = "";
+  let html = state.notice
+    ? `<p class="reflet-login-prompt" role="status">${escapeHtml(state.notice)}</p>`
+    : "";
 
   if (features?.createFeedback) {
     html += `
@@ -288,7 +298,10 @@ function renderCommentsHTML(comments: Comment[]): string {
   `;
 }
 
-function renderCreateFormHTML(config: WidgetConfig): string {
+function renderCreateFormHTML(
+  config: WidgetConfig,
+  form: WidgetState["create"]
+): string {
   const isAuthenticated = !!(config.user || config.userToken);
 
   if (!isAuthenticated) {
@@ -320,17 +333,18 @@ function renderCreateFormHTML(config: WidgetConfig): string {
     <form class="reflet-form" data-form="create">
       <div class="reflet-form-group">
         <label class="reflet-form-label" for="feedback-title">Title</label>
-        <input type="text" class="reflet-form-input" id="feedback-title" placeholder="Brief summary of your feedback" required />
+        <input type="text" class="reflet-form-input" id="feedback-title" placeholder="Brief summary of your feedback" required value="${escapeHtml(form.title)}" ${form.isSubmitting ? "disabled" : ""} />
       </div>
 
       <div class="reflet-form-group">
         <label class="reflet-form-label" for="feedback-description">Description</label>
-        <textarea class="reflet-form-textarea" id="feedback-description" placeholder="Provide more details about your feedback..." required></textarea>
+        <textarea class="reflet-form-textarea" id="feedback-description" placeholder="Provide more details about your feedback..." required ${form.isSubmitting ? "disabled" : ""}>${escapeHtml(form.description)}</textarea>
       </div>
 
+      ${form.error ? `<p class="reflet-error" role="alert">${escapeHtml(form.error)}</p>` : ""}
       <div class="reflet-form-actions">
-        <button type="button" class="reflet-screenshot-btn" data-action="screenshot">📷 Capture Screenshot</button>
-        <button type="submit" class="reflet-submit-btn">Submit Feedback</button>
+        <button type="button" class="reflet-screenshot-btn ${form.hasScreenshot ? "reflet-screenshot-captured" : ""}" data-action="screenshot" ${form.isSubmitting ? "disabled" : ""}>${form.hasScreenshot ? "✓ Screenshot captured" : "📷 Capture Screenshot"}</button>
+        <button type="submit" class="reflet-submit-btn" ${form.isSubmitting ? "disabled" : ""}>${form.isSubmitting ? "Submitting…" : "Submit Feedback"}</button>
       </div>
     </form>
   `;

@@ -69,3 +69,12 @@ export const formatUptime = (percentage: number): string =>
 
 export const formatLatency = (ms: number): string =>
   `${Math.round(ms).toLocaleString()} ms`;
+
+/** Uptime days are UTC buckets, so the label stays on that day in every timezone. */
+export const formatUptimeDay = (isoDay: string): string =>
+  new Date(isoDay).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  });

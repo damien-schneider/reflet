@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { query } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
+import { mutation, query } from "../_generated/server";
+import { requireAuthUser, requireOrgAdmin } from "../shared/access";
+import { purgeFeedback } from "./cleanup";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -107,4 +108,28 @@ export const getDeletedCount = query({
 
     return feedbackItems.filter((f) => f.deletedAt).length;
   },
+});
+
+/**
+ * Delete trashed feedback for good, without waiting for the 30-day purge.
+ */
+export const permanentlyDelete = mutation({
+  args: { id: v.id("feedback") },
+  handler: async (ctx, args) => {
+    const feedback = await ctx.db.get(args.id);
+    if (!feedback) {
+      throw new Error("Feedback not found");
+    }
+    await requireOrgAdmin(
+      ctx,
+      feedback.organizationId,
+      "delete feedback permanently"
+    );
+    if (!feedback.deletedAt) {
+      throw new Error("Move feedback to the trash before deleting it");
+    }
+    await purgeFeedback(ctx, args.id);
+    return null;
+  },
+  returns: v.null(),
 });

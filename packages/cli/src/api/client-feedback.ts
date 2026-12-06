@@ -11,7 +11,6 @@ import type {
   GithubIssueResponse,
   RoadmapResponse,
   SuccessResponse,
-  VoteResponse,
 } from "./types";
 
 export class FeedbackApi extends RefletTransport {
@@ -47,16 +46,6 @@ export class FeedbackApi extends RefletTransport {
     return this.request("POST", "/api/v1/feedback/create", params);
   }
 
-  voteFeedback(
-    feedbackId: string,
-    voteType?: "upvote" | "downvote"
-  ): Promise<VoteResponse> {
-    return this.request("POST", "/api/v1/feedback/vote", {
-      feedbackId,
-      voteType,
-    });
-  }
-
   listComments(
     feedbackId: string,
     sortBy?: "newest" | "oldest"
@@ -73,7 +62,7 @@ export class FeedbackApi extends RefletTransport {
     body: string;
     parentId?: string;
   }): Promise<CreatedResponse> {
-    return this.request("POST", "/api/v1/feedback/comment", params);
+    return this.request("POST", "/api/v1/admin/comment/create", params);
   }
 
   getRoadmap(): Promise<RoadmapResponse> {
@@ -81,10 +70,8 @@ export class FeedbackApi extends RefletTransport {
   }
 
   getChangelog(limit?: number): Promise<ChangelogEntryResponse[]> {
-    const url = limit
-      ? `/api/v1/feedback/changelog?limit=${limit}`
-      : "/api/v1/feedback/changelog";
-    return this.request("GET", url);
+    const query = this.buildQuery({ limit });
+    return this.request("GET", `/api/v1/feedback/changelog${query}`);
   }
 
   updateFeedback(params: {

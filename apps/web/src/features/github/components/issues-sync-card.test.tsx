@@ -104,7 +104,6 @@ const defaultProps = {
   isAdmin: true,
   isEnabled: false,
   isSyncing: false,
-  mappingsCount: 0,
   onPromoteTriggerChange: vi.fn(),
   onSyncNow: vi.fn(),
   onToggleSync: vi.fn(),
@@ -127,13 +126,11 @@ describe("IssuesSyncSection", () => {
         {...defaultProps}
         importedCount={15}
         isEnabled
-        mappingsCount={3}
         syncedIssuesCount={42}
       />
     );
     expect(screen.getByText("42")).toBeInTheDocument();
     expect(screen.getByText("15")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
   });
 
   it("hides stats when disabled", () => {
@@ -175,11 +172,20 @@ describe("IssuesSyncSection", () => {
     expect(screen.getByText(/Last synced/)).toBeInTheDocument();
   });
 
-  it("shows error badge when lastSyncStatus is error", () => {
+  it("reports a failed sync with its reason instead of claiming it synced", () => {
     render(
-      <IssuesSyncSection {...defaultProps} isEnabled lastSyncStatus="error" />
+      <IssuesSyncSection
+        {...defaultProps}
+        isEnabled
+        lastSyncAt={Date.now()}
+        lastSyncError="Bad credentials"
+        lastSyncStatus="error"
+      />
     );
-    expect(screen.getByText("Last sync failed")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Last sync failed .*: Bad credentials/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Last synced/)).toBeNull();
   });
 
   it("disables switch for non-admin", () => {

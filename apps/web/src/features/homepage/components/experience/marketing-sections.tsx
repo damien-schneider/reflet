@@ -58,9 +58,9 @@ function DeveloperIntegration() {
         <h3>Put feedback inside your app.</h3>
         <p>
           Use the React SDK to put feedback where it makes sense. Build your own
-          experience with the API on Pro.
+          experience with the REST API.
         </p>
-        <Link className="marketing-text-link" href="/docs">
+        <Link className="marketing-text-link" href="/docs/sdk/installation">
           Read the integration guide{" "}
           <ArrowUpRight aria-hidden="true" size={14} />
         </Link>

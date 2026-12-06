@@ -11,6 +11,7 @@ export {
   REQUIRED_ANSWER_MESSAGE,
   SAVE_FAILED_MESSAGE,
   START_FAILED_MESSAGE,
+  SurveyRejectedError,
   SurveySession,
 } from "./session";
 export type { SurveyTriggerOptions, SurveyTriggers } from "./triggers";

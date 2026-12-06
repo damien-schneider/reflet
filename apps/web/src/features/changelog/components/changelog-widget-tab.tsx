@@ -80,9 +80,7 @@ function buildScriptTagCode({
   if (mode !== "trigger") {
     attrs.push(`data-position="${position}"`);
   }
-  if (brandColor !== DEFAULT_PRIMARY_COLOR) {
-    attrs.push(`data-color="${brandColor}"`);
-  }
+  attrs.push(`data-color="${brandColor}"`);
   return `<script\n  ${attrs.join("\n  ")}>\n</script>`;
 }
 
@@ -103,9 +101,7 @@ function buildReactCode({
   } else {
     props.push(`position="${position}"`);
   }
-  if (brandColor !== DEFAULT_PRIMARY_COLOR) {
-    props.push(`primaryColor="${brandColor}"`);
-  }
+  props.push(`primaryColor="${brandColor}"`);
   return `import { ChangelogWidget } from 'reflet-sdk/react';
 
 export function MyApp() {
@@ -281,8 +277,6 @@ export function ChangelogWidgetTab({
         <p className="mt-1 text-muted-foreground">
           Customize the widget appearance. The embed code below updates
           automatically.
-          {brandColor !== DEFAULT_PRIMARY_COLOR &&
-            " Your organization brand color is applied."}
         </p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -389,7 +383,9 @@ export function ChangelogWidgetTab({
         </div>
       )}
 
-      <AiPromptSection prompt={generateChangelogWidgetPrompt(publicKey)} />
+      <AiPromptSection
+        prompt={generateChangelogWidgetPrompt(publicKey, brandColor)}
+      />
     </div>
   );
 }

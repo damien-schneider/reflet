@@ -121,7 +121,7 @@ const QUERIES = [
   {
     cells: [
       "useOrganizationConfig()",
-      "OrganizationConfig: branding, settings, and custom statuses.",
+      "OrganizationConfig: name, logo, primary color, feedback settings, public tags, and statuses.",
     ],
     key: "useOrganizationConfig",
   },
@@ -229,10 +229,11 @@ export default function ReactHooksPage() {
             not verify the API key, network, or sign-in.
           </li>
           <li>
-            <code>user</code> initializes local state only. Use the context's{" "}
-            <code>setUser</code> for later unsigned identity changes. A supplied
-            userToken takes priority; update or remove that prop when refreshing
-            a token or signing out.
+            Changing the <code>user</code> prop (compared by value)
+            re-identifies the client and replaces any identity set with the
+            context&apos;s <code>setUser</code>. A supplied userToken takes
+            priority; update or remove that prop when refreshing a token or
+            signing out.
           </li>
         </DocsList>
       </DocsSection>

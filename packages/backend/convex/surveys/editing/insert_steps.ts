@@ -16,6 +16,7 @@ import {
   type StoredRule,
   type StoredTarget,
 } from "./flow_edit";
+import { assertSettingsInRange } from "./settings_limits";
 
 type Question = Doc<"surveyQuestions">;
 type QuestionId = Id<"surveyQuestions">;
@@ -134,7 +135,9 @@ export const insertStepsIntoSurvey = async (
   if (input.drafts.length === 0) {
     throw new ConvexError("Add at least one step.");
   }
-  assertButtonLinksSafe({ configs: input.drafts.map((draft) => draft.config) });
+  const configs = input.drafts.map((draft) => draft.config);
+  assertButtonLinksSafe({ configs });
+  assertSettingsInRange({ configs });
   const questions = await loadSortedQuestions(ctx, survey._id);
   const insertAt = insertIndexFor(questions, input.after);
   const split =

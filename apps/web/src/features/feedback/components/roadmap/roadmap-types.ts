@@ -8,6 +8,8 @@ export type RoadmapStatus = Pick<
 
 export interface RoadmapViewProps {
   feedback: FeedbackItem[];
+  /** Columns the active filters empty out; they say so instead of looking empty. */
+  filteredOutStatusIds?: ReadonlySet<string>;
   isAdmin: boolean;
   onFeedbackClick: (feedbackId: string) => void;
   organizationId: Id<"organizations">;
@@ -23,6 +25,7 @@ export interface DraggableFeedbackCardProps {
 export interface DroppableColumnProps {
   isAdmin: boolean;
   isDragging: boolean;
+  isFilteredOut: boolean;
   items: FeedbackItem[];
   onDeleteClick: () => void;
   onFeedbackClick: (feedbackId: string) => void;

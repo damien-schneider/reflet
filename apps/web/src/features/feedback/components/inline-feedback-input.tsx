@@ -72,7 +72,7 @@ export function InlineFeedbackInput({
     isExpanded,
     openButtonRef,
   } = useComposerExpansion(ref);
-  const composer = useInlineFeedbackForm({ collapse, onSubmit });
+  const composer = useInlineFeedbackForm({ collapse, isMember, onSubmit });
 
   return (
     <div ref={containerRef}>

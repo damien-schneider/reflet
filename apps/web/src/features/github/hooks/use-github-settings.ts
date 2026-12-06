@@ -35,7 +35,9 @@ interface UseGitHubSettingsProps {
   deleteLabelMapping: (args: {
     mappingId: Id<"githubLabelMappings">;
   }) => Promise<void>;
-  disconnect: (args: { organizationId: Id<"organizations"> }) => Promise<void>;
+  disconnect: (args: {
+    organizationId: Id<"organizations">;
+  }) => Promise<{ webhookCleanupError?: string }>;
   hasRepository: boolean;
   hasWebhook?: boolean;
   isConnected: boolean;
@@ -225,10 +227,16 @@ export function useGitHubSettings({
       return;
     }
     setIsDisconnecting(true);
-    await runOrToast(
-      () => disconnect({ organizationId: orgId }),
-      "Unable to disconnect GitHub. Try again."
-    );
+    await runOrToast(async () => {
+      const { webhookCleanupError } = await disconnect({
+        organizationId: orgId,
+      });
+      if (webhookCleanupError) {
+        toast.warning("GitHub disconnected, but its webhook is still there", {
+          description: webhookCleanupError,
+        });
+      }
+    }, "Unable to disconnect GitHub. Try again.");
     setIsDisconnecting(false);
   }, [orgId, disconnect]);
 

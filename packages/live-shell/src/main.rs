@@ -12,13 +12,12 @@ use tao::{
     dpi::{LogicalPosition, LogicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy},
+    monitor::MonitorHandle,
     window::WindowBuilder,
 };
 use wry::WebViewBuilder;
 
 const TITLE: &str = "Reflet Live";
-const DEFAULT_WIDTH: f64 = 248.0;
-const DEFAULT_HEIGHT: f64 = 300.0;
 const RIGHT_MARGIN: f64 = 24.0;
 const TOP_MARGIN: f64 = 40.0;
 const HUB_CHECK_INTERVAL: Duration = Duration::from_secs(1);
@@ -34,18 +33,21 @@ struct Options {
     url: String,
 }
 
-fn dimension(value: Option<String>, fallback: f64) -> f64 {
-    value
-        .and_then(|text| text.parse::<f64>().ok())
+const USAGE: &str = "usage: reflet-live-shell <url> <width> <height>";
+
+fn dimension(value: Option<String>) -> Option<f64> {
+    value?
+        .parse::<f64>()
+        .ok()
         .filter(|number| number.is_finite() && *number > 0.0)
-        .unwrap_or(fallback)
 }
 
-fn parse_options() -> Option<Options> {
-    let mut args = std::env::args().skip(1);
+/// The size comes from the caller (the SDK's `LIVE_DIAL_WINDOW`), so the shell
+/// keeps no defaults of its own that could drift from the page it hosts.
+fn parse_options(mut args: impl Iterator<Item = String>) -> Option<Options> {
     let url = args.next().filter(|value| !value.is_empty())?;
-    let width = dimension(args.next(), DEFAULT_WIDTH);
-    let height = dimension(args.next(), DEFAULT_HEIGHT);
+    let width = dimension(args.next())?;
+    let height = dimension(args.next())?;
     Some(Options {
         size: LogicalSize::new(width, height),
         url,
@@ -79,28 +81,46 @@ fn hub_reachable(address: &str) -> bool {
     })
 }
 
+/// Returns once `hub_answers` fails this many times in a row. A hub that never
+/// answers counts too: the window has no title bar, Dock icon or menu, so it
+/// must not outlive a hub that stopped before the first check.
+fn wait_for_hub_to_stop(mut hub_answers: impl FnMut() -> bool) {
+    let mut misses = 0;
+    while misses < HUB_MISSES_BEFORE_EXIT {
+        if hub_answers() {
+            misses = 0;
+        } else {
+            misses += 1;
+        }
+    }
+}
+
 fn close_when_hub_stops(address: String, proxy: EventLoopProxy<ShellEvent>) {
     thread::spawn(move || {
-        let mut seen = false;
-        let mut misses = 0;
-        while misses < HUB_MISSES_BEFORE_EXIT {
+        wait_for_hub_to_stop(|| {
             thread::sleep(HUB_CHECK_INTERVAL);
-            if hub_reachable(&address) {
-                seen = true;
-                misses = 0;
-            } else if seen {
-                misses += 1;
-            }
-        }
+            hub_reachable(&address)
+        });
         let _ = proxy.send_event(ShellEvent::Close);
     });
+}
+
+/// The monitor under the pointer, so the window opens on the screen the user is
+/// working on rather than always on the primary one.
+fn active_monitor(event_loop: &EventLoop<ShellEvent>) -> Option<MonitorHandle> {
+    let primary = event_loop.primary_monitor()?;
+    let under_cursor = event_loop.cursor_position().ok().and_then(|cursor| {
+        let point: LogicalPosition<f64> = cursor.to_logical(primary.scale_factor());
+        event_loop.monitor_from_point(point.x, point.y)
+    });
+    Some(under_cursor.unwrap_or(primary))
 }
 
 fn top_right(
     event_loop: &EventLoop<ShellEvent>,
     size: LogicalSize<f64>,
 ) -> Option<LogicalPosition<f64>> {
-    let monitor = event_loop.primary_monitor()?;
+    let monitor = active_monitor(event_loop)?;
     let scale = monitor.scale_factor();
     let origin: LogicalPosition<f64> = monitor.position().to_logical(scale);
     let extent: LogicalSize<f64> = monitor.size().to_logical(scale);
@@ -111,8 +131,8 @@ fn top_right(
 }
 
 fn main() -> ExitCode {
-    let Some(options) = parse_options() else {
-        eprintln!("usage: reflet-live-shell <url> [width] [height]");
+    let Some(options) = parse_options(std::env::args().skip(1)) else {
+        eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
 
@@ -183,4 +203,59 @@ fn main() -> ExitCode {
             *control_flow = ControlFlow::Exit;
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(values: &[&str]) -> impl Iterator<Item = String> {
+        values
+            .iter()
+            .map(|value| (*value).to_owned())
+            .collect::<Vec<_>>()
+            .into_iter()
+    }
+
+    fn checks_until_stop(answers: &[bool]) -> usize {
+        let mut calls = 0;
+        wait_for_hub_to_stop(|| {
+            let answer = answers.get(calls).copied().unwrap_or(false);
+            calls += 1;
+            answer
+        });
+        calls
+    }
+
+    #[test]
+    fn stops_when_the_hub_never_answers() {
+        assert_eq!(checks_until_stop(&[]), 3);
+    }
+
+    #[test]
+    fn an_answer_resets_the_misses() {
+        assert_eq!(checks_until_stop(&[false, false, true]), 6);
+    }
+
+    #[test]
+    fn reads_the_hub_address_from_the_window_url() {
+        assert_eq!(
+            hub_address("http://127.0.0.1:4317/live?x=1").as_deref(),
+            Some("127.0.0.1:4317")
+        );
+        assert_eq!(
+            hub_address("https://live.example").as_deref(),
+            Some("live.example:443")
+        );
+        assert_eq!(hub_address("not a url"), None);
+    }
+
+    #[test]
+    fn requires_a_url_and_a_positive_size() {
+        let options = parse_options(args(&["http://127.0.0.1:4317/", "248", "340"]));
+        assert!(options.is_some_and(|options| options.size == LogicalSize::new(248.0, 340.0)));
+        assert!(parse_options(args(&["http://127.0.0.1:4317/", "248"])).is_none());
+        assert!(parse_options(args(&["http://127.0.0.1:4317/", "0", "340"])).is_none());
+        assert!(parse_options(args(&["", "248", "340"])).is_none());
+    }
 }

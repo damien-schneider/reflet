@@ -9,6 +9,7 @@ import {
   type MutationCtx,
 } from "../../_generated/server";
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
+import { apiError } from "../../shared/api_errors";
 import { emitWebhookEvent } from "../../webhooks/mutations";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 import { buildIssueBody } from "./issue_body";
@@ -143,7 +144,10 @@ export const linkGithubIssue = internalMutation({
       throw new Error("Feedback not found");
     }
     if (feedback.githubIssueId && feedback.githubIssueId !== args.issue.id) {
-      throw new Error("Feedback is already linked to another GitHub issue");
+      throw apiError(
+        "conflict",
+        "Feedback is already linked to another GitHub issue"
+      );
     }
 
     const existingRow = await ctx.db
@@ -191,7 +195,7 @@ export const promoteFeedback = internalAction({
       { feedbackId: args.feedbackId }
     );
     if (!context || context.feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
+      throw apiError("not_found", "Feedback not found");
     }
     const { connection, feedback } = context;
     if (feedback.githubHtmlUrl && feedback.githubIssueNumber !== undefined) {
@@ -201,7 +205,10 @@ export const promoteFeedback = internalAction({
       };
     }
     if (!connection?.repositoryFullName) {
-      throw new Error("No GitHub repository connected");
+      throw apiError(
+        "conflict",
+        "No GitHub repository connected. Connect one in the project's GitHub settings."
+      );
     }
 
     const { token } = await ctx.runAction(

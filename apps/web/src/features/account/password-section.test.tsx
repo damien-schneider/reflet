@@ -98,22 +98,33 @@ describe("PasswordSection", () => {
     });
   });
 
-  it("shows the server error when the change fails", async () => {
+  it("shows why the change was refused instead of confirming it", async () => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(authClient.changePassword).mockResolvedValueOnce({
+      data: null,
+      error: {
+        message: "Invalid password",
+        status: 400,
+        statusText: "BAD_REQUEST",
+      },
+    });
+    const user = userEvent.setup();
+    render(<PasswordSection isLoading={false} setIsLoading={vi.fn()} />);
+    await fillForm(user);
+    expect(toast.error).toHaveBeenCalledWith("Invalid password");
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a generic error when the request fails", async () => {
     vi.mocked(authClient.changePassword).mockRejectedValueOnce(
-      new Error("Wrong password")
+      new TypeError("Failed to fetch")
     );
     const user = userEvent.setup();
     render(<PasswordSection isLoading={false} setIsLoading={vi.fn()} />);
     await fillForm(user);
-    expect(toast.error).toHaveBeenCalledWith("Wrong password");
-  });
-
-  it("falls back to a generic error for non-Error rejections", async () => {
-    vi.mocked(authClient.changePassword).mockRejectedValueOnce("string error");
-    const user = userEvent.setup();
-    render(<PasswordSection isLoading={false} setIsLoading={vi.fn()} />);
-    await fillForm(user);
-    expect(toast.error).toHaveBeenCalledWith("Failed to update password");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn’t update your password. Try again."
+    );
   });
 
   it("confirms a successful change", async () => {

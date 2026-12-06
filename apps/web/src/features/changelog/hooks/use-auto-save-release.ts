@@ -70,7 +70,12 @@ export function useAutoSaveRelease({
     release?.title === UNTITLED_RELEASE_TITLE ? "" : (release?.title ?? "");
   const title = fieldValue("title", serverTitle);
   const description = fieldValue("description", release?.description ?? "");
-  const version = fieldValue("version", release?.version ?? suggestedVersion);
+  // A suggestion only seeds a release that doesn't exist yet: an existing one
+  // shows the version it will actually publish with.
+  const version = fieldValue(
+    "version",
+    release ? (release.version ?? "") : suggestedVersion
+  );
 
   const editField = (field: ReleaseTextField) => (value: string) =>
     setEdits((current) => ({ ...current, [field]: { saved: false, value } }));
@@ -96,7 +101,8 @@ export function useAutoSaveRelease({
         written.description && storedDescription(written.description.value),
       id,
       title: written.title && storedTitle(written.title.value),
-      version: written.version?.value.trim() || undefined,
+      // An empty string clears the version; undefined leaves it untouched.
+      version: written.version?.value.trim(),
     });
   };
 

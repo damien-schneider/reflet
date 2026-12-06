@@ -182,10 +182,16 @@ describe("ProfileSection", () => {
     });
   });
 
-  it("shows error toast on profile update failure", async () => {
-    vi.mocked(authClient.updateUser).mockRejectedValueOnce(
-      new Error("Update failed")
-    );
+  it("keeps the edit when the server refuses it", async () => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(authClient.updateUser).mockResolvedValueOnce({
+      data: null,
+      error: {
+        message: "Name too long",
+        status: 400,
+        statusText: "BAD_REQUEST",
+      },
+    });
     const u = userEvent.setup();
     render(
       <ProfileSection isLoading={false} setIsLoading={vi.fn()} user={user} />
@@ -194,6 +200,8 @@ describe("ProfileSection", () => {
     await u.clear(nameInput);
     await u.type(nameInput, "New Name");
     await u.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(toast.error).toHaveBeenCalledWith("Update failed");
+    expect(toast.error).toHaveBeenCalledWith("Name too long");
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue("New Name")).toBeInTheDocument();
   });
 });

@@ -88,6 +88,35 @@ describe("status incidents", () => {
     ).rejects.toThrow(/Title must be/);
   });
 
+  test("refuses a blank title or update", async () => {
+    const { mallory, malloryMonitorId, malloryOrgId } = await setup();
+    const incident = {
+      affectedMonitorIds: [malloryMonitorId],
+      message: "Investigating",
+      organizationId: malloryOrgId,
+      severity: "minor" as const,
+      title: "Outage",
+    };
+
+    await expect(
+      mallory.mutation(api.status.incidents.createIncident, {
+        ...incident,
+        title: "   ",
+      })
+    ).rejects.toThrow("Title is required");
+    const incidentId = await mallory.mutation(
+      api.status.incidents.createIncident,
+      incident
+    );
+    await expect(
+      mallory.mutation(api.status.incidents.postIncidentUpdate, {
+        incidentId,
+        message: "  ",
+        status: "monitoring",
+      })
+    ).rejects.toThrow("Message is required");
+  });
+
   test("accepts the organization's own monitors", async () => {
     const { mallory, malloryMonitorId, malloryOrgId } = await setup();
 

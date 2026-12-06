@@ -13,6 +13,7 @@ import {
   ChatCircleText,
   CopySimple,
   DotsThreeVertical,
+  type Icon,
   Lightning,
   LinkSimple,
   ListNumbers,
@@ -27,13 +28,10 @@ import type { FunctionReturnType } from "convex/server";
 import { format, formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { useState } from "react";
-import { TagBadge } from "@/components/tag-badge";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-import {
-  STATUS_COLORS,
-  STATUS_LABELS,
-  TRIGGER_LABELS,
-} from "@/features/surveys/lib/constants";
+import { SurveyStatusBadge } from "@/features/surveys/components/survey-status-badge";
+import { TRIGGER_LABELS } from "@/features/surveys/lib/constants";
+import { STATUS_TRANSITIONS } from "@/features/surveys/lib/survey-status";
 import type { SurveyStatus } from "@/store/surveys";
 
 const percentFormat = new Intl.NumberFormat(undefined, {
@@ -51,20 +49,21 @@ export interface SurveyCardActions {
   onStatusChange: (surveyId: Id<"surveys">, status: SurveyStatus) => void;
 }
 
-interface SurveyCardProps extends SurveyCardActions {
+interface SurveyCardProps {
+  /** Admin-only actions; members get none. */
+  actions?: SurveyCardActions;
   orgSlug: string;
   survey: SurveyListItem;
 }
 
-export function SurveyCard({
-  survey,
-  orgSlug,
-  onDelete,
-  onDuplicate,
-  onStatusChange,
-}: SurveyCardProps) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
+const TRANSITION_ICONS: Record<SurveyStatus, Icon> = {
+  active: Play,
+  closed: XCircle,
+  draft: ArrowCounterClockwise,
+  paused: Pause,
+};
 
+export function SurveyCard({ actions, orgSlug, survey }: SurveyCardProps) {
   return (
     <div className="relative rounded-xl border bg-card p-4 hover:bg-accent/50">
       <div className="flex items-start justify-between gap-4">
@@ -77,9 +76,7 @@ export function SurveyCard({
             >
               {survey.title}
             </Link>
-            <TagBadge color={STATUS_COLORS[survey.status]} size="sm">
-              {STATUS_LABELS[survey.status]}
-            </TagBadge>
+            <SurveyStatusBadge size="sm" survey={survey} />
             {survey.linkEnabled ? (
               <Badge className="shrink-0" color="blue" size="sm">
                 <LinkSimple aria-hidden />
@@ -124,89 +121,69 @@ export function SurveyCard({
             </time>
           </div>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Actions for ${survey.title}`}
-            className="relative"
-            iconOnly
-            variant="ghost"
-          >
-            <DotsThreeVertical aria-hidden className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <StatusMenuItems
-              onStatusChange={(status) => onStatusChange(survey._id, status)}
-              status={survey.status}
-            />
-            <DropdownMenuItem onClick={() => onDuplicate(survey._id)}>
-              <CopySimple aria-hidden className="size-4" />
-              Duplicate
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => setConfirmDelete(true)}
-              tone="danger"
-            >
-              <Trash aria-hidden className="size-4" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {actions ? (
+          <SurveyActionsMenu actions={actions} survey={survey} />
+        ) : null}
       </div>
-
-      <DestructiveConfirmDialog
-        confirmLabel="Delete survey"
-        description="Its questions and all collected responses will be deleted. This can’t be undone."
-        onConfirm={() => onDelete(survey._id)}
-        onOpenChange={setConfirmDelete}
-        open={confirmDelete}
-        title={`Delete “${survey.title}”?`}
-      />
     </div>
   );
 }
 
-function StatusMenuItems({
-  status,
-  onStatusChange,
+function SurveyActionsMenu({
+  actions,
+  survey,
 }: {
-  onStatusChange: (status: SurveyStatus) => void;
-  status: SurveyStatus;
+  actions: SurveyCardActions;
+  survey: SurveyListItem;
 }) {
-  if (status === "draft") {
-    return (
-      <DropdownMenuItem onClick={() => onStatusChange("active")}>
-        <Play aria-hidden className="size-4" />
-        Activate
-      </DropdownMenuItem>
-    );
-  }
-  if (status === "active") {
-    return (
-      <DropdownMenuItem onClick={() => onStatusChange("paused")}>
-        <Pause aria-hidden className="size-4" />
-        Pause
-      </DropdownMenuItem>
-    );
-  }
-  if (status === "paused") {
-    return (
-      <>
-        <DropdownMenuItem onClick={() => onStatusChange("active")}>
-          <Play aria-hidden className="size-4" />
-          Resume
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onStatusChange("closed")}>
-          <XCircle aria-hidden className="size-4" />
-          Close
-        </DropdownMenuItem>
-      </>
-    );
-  }
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
   return (
-    <DropdownMenuItem onClick={() => onStatusChange("draft")}>
-      <ArrowCounterClockwise aria-hidden className="size-4" />
-      Reopen as draft
-    </DropdownMenuItem>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`Actions for ${survey.title}`}
+          className="relative"
+          iconOnly
+          variant="ghost"
+        >
+          <DotsThreeVertical aria-hidden className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {STATUS_TRANSITIONS[survey.status].map(({ label, target }) => {
+            const TransitionIcon = TRANSITION_ICONS[target];
+            return (
+              <DropdownMenuItem
+                key={target}
+                onClick={() => actions.onStatusChange(survey._id, target)}
+              >
+                <TransitionIcon aria-hidden className="size-4" />
+                {label}
+              </DropdownMenuItem>
+            );
+          })}
+          <DropdownMenuItem onClick={() => actions.onDuplicate(survey._id)}>
+            <CopySimple aria-hidden className="size-4" />
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => setConfirmDelete(true)}
+            tone="danger"
+          >
+            <Trash aria-hidden className="size-4" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DestructiveConfirmDialog
+        confirmLabel="Delete survey"
+        description="Its questions and all collected responses will be deleted. This can’t be undone."
+        onConfirm={() => actions.onDelete(survey._id)}
+        onOpenChange={setConfirmDelete}
+        open={confirmDelete}
+        title={`Delete “${survey.title}”?`}
+      />
+    </>
   );
 }

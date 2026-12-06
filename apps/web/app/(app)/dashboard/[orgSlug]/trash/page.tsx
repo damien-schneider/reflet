@@ -19,12 +19,18 @@ import {
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { toast } from "@ctrl-ui/react/ui/toast";
-import { ArrowCounterClockwise, Trash } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  LockSimple,
+  Trash,
+} from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { format, formatDistanceToNow } from "date-fns";
 import { use, useState } from "react";
+import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 
 const SKELETON_ROWS = ["a", "b", "c"] as const;
@@ -67,6 +73,162 @@ function TrashEmpty() {
   );
 }
 
+function TrashAdminOnly() {
+  return (
+    <Empty variant="outline">
+      <EmptyHeader>
+        <EmptyMedia>
+          <LockSimple aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Only admins can open the trash</EmptyTitle>
+        <EmptyDescription className="text-pretty">
+          Ask an admin of this project to restore deleted feedback.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+type DeletedFeedback = FunctionReturnType<
+  typeof api.feedback.trash.listDeleted
+>[number];
+
+function DeletedAt({ deletedAt }: { deletedAt: number }) {
+  return (
+    <time
+      dateTime={new Date(deletedAt).toISOString()}
+      title={format(deletedAt, "PPpp")}
+    >
+      Deleted {formatDistanceToNow(deletedAt, { addSuffix: true })}
+    </time>
+  );
+}
+
+function TrashRow({ feedback }: { feedback: DeletedFeedback }) {
+  const restoreFeedback = useMutation(api.feedback.actions.restore);
+  const deleteForever = useMutation(api.feedback.trash.permanentlyDelete);
+  const [pending, setPending] = useState<"restore" | "delete" | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const run = async (kind: "restore" | "delete") => {
+    setPending(kind);
+    try {
+      await (kind === "restore" ? restoreFeedback : deleteForever)({
+        id: feedback._id,
+      });
+    } catch {
+      toast.error(
+        kind === "restore"
+          ? "Couldn’t restore this feedback. Try again."
+          : "Couldn’t delete this feedback. Try again."
+      );
+      setPending(null);
+    }
+  };
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border p-4">
+      <div className="min-w-0 flex-1 basis-60">
+        <h2 className="truncate font-medium text-sm" title={feedback.title}>
+          {feedback.title}
+        </h2>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+          {feedback.deletedAt ? (
+            <DeletedAt deletedAt={feedback.deletedAt} />
+          ) : null}
+          <Badge
+            color={
+              feedback.daysRemaining <= URGENT_DAYS_REMAINING
+                ? "orange"
+                : "neutral"
+            }
+            variant="outline"
+          >
+            {feedback.daysRemaining === 1
+              ? "1 day left"
+              : `${feedback.daysRemaining} days left`}
+          </Badge>
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button
+          aria-label={`Delete ${feedback.title} forever`}
+          disabled={pending !== null}
+          onClick={() => setConfirmOpen(true)}
+          size="sm"
+          tone="danger"
+          variant="ghost"
+        >
+          {pending === "delete" ? "Deleting…" : "Delete forever"}
+        </Button>
+        <Button
+          aria-label={`Restore ${feedback.title}`}
+          disabled={pending !== null}
+          onClick={() => run("restore")}
+          size="sm"
+          variant="surface"
+        >
+          {pending === "restore" ? (
+            <Spinner data-icon="inline-start" size="xs" />
+          ) : (
+            <ArrowCounterClockwise
+              aria-hidden="true"
+              className="size-4"
+              data-icon="inline-start"
+            />
+          )}
+          {pending === "restore" ? "Restoring…" : "Restore"}
+        </Button>
+      </div>
+      <DestructiveConfirmDialog
+        confirmLabel="Delete forever"
+        description="Its votes, comments and screenshots are deleted too. This can’t be undone."
+        onConfirm={() => run("delete")}
+        onOpenChange={setConfirmOpen}
+        open={confirmOpen}
+        title={`Delete “${feedback.title}” forever?`}
+      />
+    </li>
+  );
+}
+
+function TrashList({
+  organizationId,
+}: {
+  organizationId: Id<"organizations">;
+}) {
+  const deletedFeedback = useQuery(api.feedback.trash.listDeleted, {
+    organizationId,
+  });
+  if (deletedFeedback === undefined) {
+    return <TrashSkeleton />;
+  }
+  if (deletedFeedback.length === 0) {
+    return <TrashEmpty />;
+  }
+  return (
+    <ul className="space-y-2">
+      {deletedFeedback.map((feedback) => (
+        <TrashRow feedback={feedback} key={feedback._id} />
+      ))}
+    </ul>
+  );
+}
+
+function TrashBody({
+  org,
+}: {
+  org: { _id: Id<"organizations">; role: string | null } | undefined;
+}) {
+  if (org === undefined) {
+    return <TrashSkeleton />;
+  }
+  if (org.role !== "admin" && org.role !== "owner") {
+    return <TrashAdminOnly />;
+  }
+  return <TrashList organizationId={org._id} />;
+}
+
 export default function TrashPage({
   params,
 }: {
@@ -74,95 +236,8 @@ export default function TrashPage({
 }) {
   const { orgSlug } = use(params);
   const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
-  const deletedFeedback = useQuery(
-    api.feedback.trash.listDeleted,
-    org?._id ? { organizationId: org._id } : "skip"
-  );
-  const restoreFeedback = useMutation(api.feedback.actions.restore);
-  const [restoringId, setRestoringId] = useState<string | null>(null);
 
-  const handleRestore = async (feedbackId: Id<"feedback">) => {
-    setRestoringId(feedbackId);
-    try {
-      await restoreFeedback({ id: feedbackId });
-    } catch {
-      toast.error("Couldn’t restore this feedback. Try again.");
-    }
-    setRestoringId(null);
-  };
-
-  const renderBody = () => {
-    if (deletedFeedback === undefined) {
-      return <TrashSkeleton />;
-    }
-    if (deletedFeedback.length === 0) {
-      return <TrashEmpty />;
-    }
-    return (
-      <ul className="space-y-2">
-        {deletedFeedback.map((feedback) => {
-          const isRestoring = restoringId === feedback._id;
-          return (
-            <li
-              className="flex items-center justify-between gap-4 rounded-lg border p-4"
-              key={feedback._id}
-            >
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate font-medium text-sm">
-                  {feedback.title}
-                </h2>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-                  {feedback.deletedAt ? (
-                    <time
-                      dateTime={new Date(feedback.deletedAt).toISOString()}
-                      title={format(feedback.deletedAt, "PPpp")}
-                    >
-                      Deleted{" "}
-                      {formatDistanceToNow(feedback.deletedAt, {
-                        addSuffix: true,
-                      })}
-                    </time>
-                  ) : null}
-                  <Badge
-                    color={
-                      feedback.daysRemaining <= URGENT_DAYS_REMAINING
-                        ? "orange"
-                        : "neutral"
-                    }
-                    variant="outline"
-                  >
-                    {feedback.daysRemaining === 1
-                      ? "1 day left"
-                      : `${feedback.daysRemaining} days left`}
-                  </Badge>
-                </div>
-              </div>
-              <Button
-                aria-label={`Restore ${feedback.title}`}
-                disabled={isRestoring}
-                onClick={() => handleRestore(feedback._id)}
-                size="sm"
-                variant="surface"
-              >
-                {isRestoring ? (
-                  <Spinner data-icon="inline-start" size="xs" />
-                ) : (
-                  <ArrowCounterClockwise
-                    aria-hidden="true"
-                    className="size-4"
-                    data-icon="inline-start"
-                  />
-                )}
-                {isRestoring ? "Restoring…" : "Restore"}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  };
-
-  if (org === null) {
+  if (org === null || org?.role === null) {
     return <OrgNotFound />;
   }
 
@@ -175,7 +250,9 @@ export default function TrashPage({
           you still need.
         </PageDescription>
       </PageHeader>
-      <PageBody>{renderBody()}</PageBody>
+      <PageBody>
+        <TrashBody org={org} />
+      </PageBody>
     </PageLayout>
   );
 }

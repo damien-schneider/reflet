@@ -61,16 +61,23 @@ export const update = mutation({
       throw new Error("Release not found");
     }
     await requireOrgAdmin(ctx, release.organizationId, "update releases");
+    const version = args.version?.trim();
     await assertVersionAvailable(
       ctx,
       release.organizationId,
-      args.version,
+      version,
       release.version
     );
 
-    const { id, ...updates } = args;
-    await ctx.db.patch(id, { ...updates, updatedAt: Date.now() });
+    const { id, version: _rawVersion, ...updates } = args;
+    await ctx.db.patch(id, {
+      ...updates,
+      // An empty version clears it; omitting the field leaves it untouched.
+      ...(version !== undefined && { version: version || undefined }),
+      updatedAt: Date.now(),
+    });
 
     return id;
   },
+  returns: v.id("releases"),
 });

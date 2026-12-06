@@ -1,16 +1,43 @@
-import { v } from "convex/values";
-import { mutation, query } from "../_generated/server";
+import { ConvexError, v } from "convex/values";
+import { type MutationCtx, mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { requireAuthUser } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
+import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { requireWidgetAdmin } from "./admin_settings";
+
+const WIDGET_ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
+const WIDGET_ID_LENGTH = 9;
 
 function generateWidgetId(): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
   let result = "";
-  for (let i = 0; i < 9; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  for (let i = 0; i < WIDGET_ID_LENGTH; i++) {
+    result += WIDGET_ID_CHARS.charAt(
+      Math.floor(Math.random() * WIDGET_ID_CHARS.length)
+    );
   }
   return result;
 }
+
+const generateUnusedWidgetId = async (ctx: MutationCtx): Promise<string> => {
+  for (;;) {
+    const widgetId = generateWidgetId();
+    const existing = await ctx.db
+      .query("widgets")
+      .withIndex("by_widget_id", (q) => q.eq("widgetId", widgetId))
+      .unique();
+    if (!existing) {
+      return widgetId;
+    }
+  }
+};
+
+const requireWidgetName = (name: string): string => {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    throw new ConvexError("Give the live chat a name.");
+  }
+  return trimmed;
+};
 
 export const list = query({
   args: {
@@ -22,14 +49,12 @@ export const list = query({
       return [];
     }
 
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
+    const membership = await getOrgMembership(
+      ctx,
+      args.organizationId,
+      user._id
+    );
+    if (!isOrgAdmin(membership?.role)) {
       return [];
     }
 
@@ -47,14 +72,14 @@ export const list = query({
           .withIndex("by_widget", (q) => q.eq("widgetId", widget._id))
           .unique();
 
-        const conversationCount = await ctx.db
+        const conversations = await ctx.db
           .query("widgetConversations")
           .withIndex("by_widget_visitor", (q) => q.eq("widgetId", widget._id))
           .collect();
 
         return {
           ...widget,
-          conversationCount: conversationCount.length,
+          conversationCount: conversations.length,
           settings,
         };
       })
@@ -72,18 +97,8 @@ export const create = mutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can manage widgets");
-    }
+    await requireOrgAdmin(ctx, args.organizationId, "manage widgets");
+    const name = requireWidgetName(args.name);
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
@@ -91,21 +106,12 @@ export const create = mutation({
     }
 
     const now = Date.now();
-    let widgetId = generateWidgetId();
-
-    const existingWidget = await ctx.db
-      .query("widgets")
-      .withIndex("by_widget_id", (q) => q.eq("widgetId", widgetId))
-      .unique();
-
-    if (existingWidget) {
-      widgetId = generateWidgetId();
-    }
+    const widgetId = await generateUnusedWidgetId(ctx);
 
     const id = await ctx.db.insert("widgets", {
       createdAt: now,
       isActive: true,
-      name: args.name,
+      name,
       organizationId: args.organizationId,
       updatedAt: now,
       widgetId,
@@ -115,7 +121,8 @@ export const create = mutation({
       autoOpen: false,
       greetingMessage: "We typically reply within a few hours",
       position: "bottom-right",
-      primaryColor: org.primaryColor ?? "#5c6d4f",
+      // Matches DEFAULT_PRIMARY_COLOR in apps/web/src/lib/branding.ts.
+      primaryColor: org.primaryColor ?? "#59724b",
       showLauncher: true,
       welcomeMessage: "Hi there! How can we help you?",
       widgetId: id,
@@ -124,6 +131,7 @@ export const create = mutation({
 
     return { id, widgetId };
   },
+  returns: v.object({ id: v.id("widgets"), widgetId: v.string() }),
 });
 
 export const update = mutation({
@@ -133,38 +141,17 @@ export const update = mutation({
     widgetId: v.id("widgets"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
+    await requireWidgetAdmin(ctx, args.widgetId);
 
-    const widget = await ctx.db.get(args.widgetId);
-    if (!widget) {
-      throw new Error("Widget not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", widget.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can manage widgets");
-    }
-
-    const updates: { name?: string; isActive?: boolean; updatedAt: number } = {
+    await ctx.db.patch(args.widgetId, {
       updatedAt: Date.now(),
-    };
-
-    if (args.name !== undefined) {
-      updates.name = args.name;
-    }
-
-    if (args.isActive !== undefined) {
-      updates.isActive = args.isActive;
-    }
-
-    await ctx.db.patch(args.widgetId, updates);
+      ...(args.name === undefined
+        ? {}
+        : { name: requireWidgetName(args.name) }),
+      ...(args.isActive === undefined ? {} : { isActive: args.isActive }),
+    });
 
     return args.widgetId;
   },
+  returns: v.id("widgets"),
 });

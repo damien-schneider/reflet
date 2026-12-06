@@ -145,6 +145,14 @@ export function getChangelogStyles(
       background: ${colors.bgSecondary};
     }
 
+    .reflet-changelog-entry.static {
+      cursor: default;
+    }
+
+    .reflet-changelog-entry.static:hover {
+      background: transparent;
+    }
+
     .reflet-changelog-entry-header {
       display: flex;
       align-items: center;

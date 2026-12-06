@@ -8,6 +8,16 @@ describe("command-items", () => {
       expect(new Set(ids).size).toBe(ids.length);
     });
 
+    it.each([
+      ["billing", "/dashboard/$orgSlug/project/billing"],
+      ["members", "/dashboard/$orgSlug/project/members"],
+      ["custom domain", "/dashboard/$orgSlug/project/domains"],
+      ["logo", "/dashboard/$orgSlug/project/general"],
+    ])("“%s” leads to the page that holds it", (keyword, href) => {
+      const matches = commandItems.filter((i) => i.keywords.includes(keyword));
+      expect(matches.map((i) => i.href)).toEqual([href]);
+    });
+
     it("non-org items do not have $orgSlug in href", () => {
       const nonOrgItems = commandItems.filter((i) => !i.requiresOrg);
       for (const item of nonOrgItems) {

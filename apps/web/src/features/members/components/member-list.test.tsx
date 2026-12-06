@@ -16,6 +16,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Crown: () => <span data-testid="icon-crown" />,
   DotsThreeVertical: () => <span data-testid="icon-dots" />,
   Shield: () => <span data-testid="icon-shield" />,
+  SignOut: () => <span data-testid="icon-sign-out" />,
   Trash: () => <span data-testid="icon-trash" />,
   User: () => <span data-testid="icon-user" />,
 }));
@@ -92,6 +93,9 @@ vi.mock("@ctrl-ui/react/ui/dropdown-menu", () => ({
 
 import { MemberList } from "./member-list";
 
+const OWNER = { _id: "owner-membership" as never, role: "owner" as const };
+const ADMIN = { _id: "admin-membership" as never, role: "admin" as const };
+
 const makeMember = (
   overrides: Partial<{
     _id: string;
@@ -112,9 +116,9 @@ describe("MemberList", () => {
   it("renders member name and email", () => {
     render(
       <MemberList
-        isOwner={false}
         members={[makeMember()]}
         onRemoveMember={vi.fn()}
+        viewer={null}
       />
     );
     expect(screen.getByText("John Doe")).toBeInTheDocument();
@@ -124,9 +128,9 @@ describe("MemberList", () => {
   it("renders initials from name", () => {
     render(
       <MemberList
-        isOwner={false}
         members={[makeMember()]}
         onRemoveMember={vi.fn()}
+        viewer={null}
       />
     );
     expect(screen.getByText("JD")).toBeInTheDocument();
@@ -137,7 +141,7 @@ describe("MemberList", () => {
       user: { email: "jane@test.com", image: null, name: null },
     });
     render(
-      <MemberList isOwner={false} members={[member]} onRemoveMember={vi.fn()} />
+      <MemberList members={[member]} onRemoveMember={vi.fn()} viewer={null} />
     );
     expect(screen.getAllByText("jane@test.com")).toHaveLength(2);
   });
@@ -147,7 +151,7 @@ describe("MemberList", () => {
       user: { email: null, image: null, name: null },
     });
     render(
-      <MemberList isOwner={false} members={[member]} onRemoveMember={vi.fn()} />
+      <MemberList members={[member]} onRemoveMember={vi.fn()} viewer={null} />
     );
     expect(screen.getByText("Unknown")).toBeInTheDocument();
   });
@@ -155,20 +159,20 @@ describe("MemberList", () => {
   it("renders role badge", () => {
     render(
       <MemberList
-        isOwner={false}
         members={[makeMember({ role: "admin" })]}
         onRemoveMember={vi.fn()}
+        viewer={null}
       />
     );
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
 
-  it("does not show dropdown menu for non-owners", () => {
+  it("gives plain members no actions on other people", () => {
     render(
       <MemberList
-        isOwner={false}
         members={[makeMember({ role: "member" })]}
         onRemoveMember={vi.fn()}
+        viewer={{ _id: "me" as never, role: "member" }}
       />
     );
     expect(screen.queryByTestId("dropdown-menu")).toBeNull();
@@ -177,9 +181,9 @@ describe("MemberList", () => {
   it("does not show dropdown for owner role members", () => {
     render(
       <MemberList
-        isOwner
         members={[makeMember({ role: "owner" })]}
         onRemoveMember={vi.fn()}
+        viewer={OWNER}
       />
     );
     expect(screen.queryByTestId("dropdown-menu")).toBeNull();
@@ -188,35 +192,67 @@ describe("MemberList", () => {
   it("shows Demote to member for admins", () => {
     render(
       <MemberList
-        isOwner
         members={[makeMember({ role: "admin" })]}
         onRemoveMember={vi.fn()}
+        viewer={OWNER}
       />
     );
     expect(screen.getByText("Demote to member")).toBeInTheDocument();
   });
 
-  it("calls onRemoveMember with correct params when Remove clicked", async () => {
+  it("lets an admin remove a plain member but not change roles", async () => {
     const onRemove = vi.fn();
     const user = userEvent.setup();
     render(
       <MemberList
-        isOwner
-        members={[makeMember({ _id: "m1", role: "member" })]}
+        members={[
+          makeMember({ _id: "m1", role: "member" }),
+          makeMember({
+            _id: "m2",
+            role: "admin",
+            user: { email: "ada@example.com", image: null, name: "Ada" },
+          }),
+        ]}
         onRemoveMember={onRemove}
+        viewer={ADMIN}
       />
     );
+    expect(screen.getAllByTestId("dropdown-menu")).toHaveLength(1);
+    expect(screen.queryByText("Promote to admin")).toBeNull();
     await user.click(screen.getByText("Remove"));
-    expect(onRemove).toHaveBeenCalledWith("m1", "John Doe");
+    expect(onRemove).toHaveBeenCalledWith({
+      id: "m1",
+      isSelf: false,
+      name: "John Doe",
+    });
+  });
+
+  it("offers a non-owner a way to leave from their own row", async () => {
+    const onRemove = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <MemberList
+        members={[makeMember({ _id: "me", role: "member" })]}
+        onRemoveMember={onRemove}
+        viewer={{ _id: "me" as never, role: "member" }}
+      />
+    );
+    expect(screen.getByText("(you)")).toBeInTheDocument();
+    await user.click(screen.getByText("Leave organization"));
+    expect(onRemove).toHaveBeenCalledWith({
+      id: "me",
+      isSelf: true,
+      name: "John Doe",
+    });
   });
 
   it("calls updateRole when promote/demote clicked", async () => {
     const user = userEvent.setup();
     render(
       <MemberList
-        isOwner
         members={[makeMember({ _id: "m1", role: "member" })]}
         onRemoveMember={vi.fn()}
+        viewer={OWNER}
       />
     );
     await user.click(screen.getByText("Promote to admin"));

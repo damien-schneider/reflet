@@ -38,16 +38,6 @@ export function useReleaseMutations(
     )
   );
 
-  const publishRelease = useMutation(
-    api.changelog.actions.publish
-  ).withOptimisticUpdate((localStore, args) =>
-    updateReleaseList(localStore, organizationId, (releases) =>
-      releases.map((r) =>
-        r._id === args.id ? { ...r, publishedAt: Date.now() } : r
-      )
-    )
-  );
-
   const unpublishRelease = useMutation(
     api.changelog.actions.unpublish
   ).withOptimisticUpdate((localStore, args) =>
@@ -58,5 +48,5 @@ export function useReleaseMutations(
     )
   );
 
-  return { deleteRelease, publishRelease, unpublishRelease };
+  return { deleteRelease, unpublishRelease };
 }

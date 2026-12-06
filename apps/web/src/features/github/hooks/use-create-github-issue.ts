@@ -3,8 +3,19 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { readApiError } from "@reflet/backend/convex/shared/api_errors";
 import { useAction, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useState } from "react";
+import { convexErrorMessage } from "@/lib/convex-error-message";
+
+const CREATE_ISSUE_FAILED = "Unable to create the GitHub issue. Try again.";
+
+function createIssueErrorMessage(error: unknown): string {
+  const apiError =
+    error instanceof ConvexError ? readApiError(error.data) : undefined;
+  return apiError?.message ?? convexErrorMessage(error, CREATE_ISSUE_FAILED);
+}
 
 interface UseCreateGithubIssueArgs {
   feedbackId: Id<"feedback">;
@@ -30,11 +41,7 @@ export function useCreateGithubIssue({
       const issue = await createIssue({ feedbackId });
       toast.success(`GitHub issue #${issue.issueNumber} created`);
     } catch (error) {
-      toast.error(
-        error instanceof Error && error.message
-          ? error.message
-          : "Unable to create the GitHub issue. Try again."
-      );
+      toast.error(createIssueErrorMessage(error));
     }
     setIsCreatingGithubIssue(false);
   };

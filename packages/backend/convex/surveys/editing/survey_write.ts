@@ -18,6 +18,7 @@ import {
   resolveDraftLinks,
 } from "./draft_questions";
 import { remapTarget, stripTargets } from "./flow_edit";
+import { assertSettingsInRange } from "./settings_limits";
 
 type SurveyEnding = Infer<typeof surveyEndingValidator>;
 
@@ -63,6 +64,11 @@ export const insertSurveyWithQuestions = async (
   assertButtonLinksSafe({
     configs: input.questions.map((draft) => draft.config),
     endings: input.endings,
+  });
+  assertSettingsInRange({
+    configs: input.questions.map((draft) => draft.config),
+    display: input.display,
+    triggerConfig: input.triggerConfig,
   });
   const endingIds = endingsOf(input.endings).map((ending) => ending.id);
   const now = Date.now();
@@ -226,6 +232,7 @@ export const updateSurveySettings = async (
   settings: SurveySettings
 ): Promise<void> => {
   assertScheduleValid(survey, settings);
+  assertSettingsInRange(settings);
   if (settings.endings !== undefined) {
     assertEndingsValid(settings.endings);
     assertButtonLinksSafe({ endings: settings.endings });
@@ -240,7 +247,13 @@ export const updateSurveySettings = async (
     );
   }
   const { endsAt, maxResponses, startsAt } = settings;
+  // A cap lowered to the completions already collected closes the survey, as the last completion would.
+  const closesAtNewCap =
+    survey.status === "active" &&
+    typeof maxResponses === "number" &&
+    hasReachedCap({ ...survey, maxResponses });
   await ctx.db.patch(survey._id, {
+    ...(closesAtNewCap ? { status: "closed" as const } : {}),
     ...(settings.title === undefined ? {} : { title: settings.title }),
     ...(settings.description === undefined
       ? {}

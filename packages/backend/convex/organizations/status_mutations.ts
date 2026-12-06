@@ -5,6 +5,14 @@ import { tagColorValidator } from "../feedback/tag_colors";
 import { requireAuthUser } from "../shared/access";
 import { feedbackStatus } from "../shared/validators";
 
+const requireStatusName = (name: string): string => {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    throw new Error("Status name can’t be empty");
+  }
+  return trimmed;
+};
+
 export const create = mutation({
   args: {
     color: tagColorValidator,
@@ -46,7 +54,7 @@ export const create = mutation({
       color: args.color,
       createdAt: now,
       icon: args.icon,
-      name: args.name,
+      name: requireStatusName(args.name),
       order: maxOrder + 1,
       organizationId: args.organizationId,
       semanticStatus: args.semanticStatus ?? "open",
@@ -83,9 +91,10 @@ export const update = mutation({
       throw new Error("Only admins can update statuses");
     }
 
-    const { id, ...updates } = args;
+    const { id, name, ...updates } = args;
     await ctx.db.patch(id, {
       ...updates,
+      ...(name === undefined ? {} : { name: requireStatusName(name) }),
       updatedAt: Date.now(),
     });
 
@@ -104,6 +113,10 @@ export const remove = mutation({
     const status = await ctx.db.get(args.id);
     if (!status) {
       throw new Error("Status not found");
+    }
+
+    if (args.moveToStatusId === args.id) {
+      throw new Error("Move feedback to a different status before deleting");
     }
 
     const targetStatus = await ctx.db.get(args.moveToStatusId);

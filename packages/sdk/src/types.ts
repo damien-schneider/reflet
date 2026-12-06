@@ -35,20 +35,32 @@ export interface RefletUser {
 // ============================================
 
 export interface OrganizationConfig {
-  description?: string;
+  feedbackSettings?: OrganizationSettings;
+  /** True when the organization's plan removes the “Powered by Reflet” badge. */
+  hideBranding?: boolean;
   id: string;
   isPublic: boolean;
   logo?: string;
   name: string;
   primaryColor?: string;
-  settings?: OrganizationSettings;
   slug: string;
   statuses: OrganizationStatus[];
+  /** Public tags only. */
+  tags: OrganizationTag[];
 }
 
 export interface OrganizationSettings {
   defaultStatus?: FeedbackStatus;
+  defaultView?: "feed" | "roadmap";
   requireApproval?: boolean;
+}
+
+export interface OrganizationTag {
+  color: string;
+  description?: string;
+  id: string;
+  name: string;
+  slug: string;
 }
 
 export interface OrganizationStatus {

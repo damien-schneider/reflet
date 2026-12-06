@@ -251,7 +251,7 @@ describe("recordInbound", () => {
       from: "notifications@mail.reflet.app",
       isAutoSubmitted: true,
       recipients: [ALIAS_ADDRESS],
-      subject: "Nouveau message de Ana",
+      subject: "New message from Ana",
     });
 
     expect(inbound).toMatchObject({

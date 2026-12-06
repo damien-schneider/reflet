@@ -22,13 +22,15 @@ interface SupportCenterProps {
 }
 
 export function SupportCenter({ backHref, org }: SupportCenterProps) {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
   const supportSettings = useQuery(
     api.support.settings.get,
     org?._id ? { organizationId: org._id } : "skip"
   );
 
-  if (org === undefined || supportSettings === undefined) {
+  // deciding guest vs signed-in before the session loads would hand a signed-in visitor the guest form
+  if (org === undefined || supportSettings === undefined || isSessionPending) {
     return <SupportLoadingState />;
   }
 

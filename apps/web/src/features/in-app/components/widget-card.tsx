@@ -24,7 +24,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-
+import { BASE_URL } from "@/lib/seo-config";
 import { WidgetSettingsDialog } from "./widget-settings-dialog";
 
 const POSITION_LABELS = {
@@ -38,7 +38,6 @@ export type WidgetWithSettings = Doc<"widgets"> & {
 };
 
 interface WidgetCardProps {
-  orgSlug: string;
   widget: WidgetWithSettings;
 }
 
@@ -48,7 +47,7 @@ export function WidgetCard({ widget }: WidgetCardProps) {
   const updateWidget = useMutation(api.widget.admin.update);
   const removeWidget = useMutation(api.widget.admin_settings.remove);
 
-  const embedCode = `<script src="https://www.reflet.app/widget/reflet-widget.v1.js" data-widget-id="${widget.widgetId}"></script>`;
+  const embedCode = `<script src="${BASE_URL}/widget/reflet-widget.v1.js" data-widget-id="${widget.widgetId}"></script>`;
   const embedLabelId = `embed-code-${widget._id}`;
 
   const toggleActive = async () => {
@@ -168,7 +167,7 @@ export function WidgetCard({ widget }: WidgetCardProps) {
 
       <DestructiveConfirmDialog
         confirmLabel="Delete chat"
-        description="The embed code stops working and all of its conversations are deleted. This can’t be undone."
+        description="The embed code stops working on every site that uses it. Conversations it started stay in your inbox."
         onConfirm={handleDelete}
         onOpenChange={setShowDeleteDialog}
         open={showDeleteDialog}

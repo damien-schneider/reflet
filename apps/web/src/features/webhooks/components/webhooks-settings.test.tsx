@@ -4,10 +4,17 @@ import { WebhooksSettings } from "./webhooks-settings";
 
 const mockUseQuery = vi.fn();
 const mockCreate = vi.fn();
+const mockUpdate = vi.fn();
+const mockSendTest = vi.fn();
+
+const mutationMocks: Record<string, typeof mockCreate> = {
+  "webhooks.create": mockCreate,
+  "webhooks.sendTest": mockSendTest,
+  "webhooks.update": mockUpdate,
+};
 
 vi.mock("convex/react", () => ({
-  useMutation: (name: unknown) =>
-    String(name) === "webhooks.create" ? mockCreate : vi.fn(),
+  useMutation: (name: unknown) => mutationMocks[String(name)] ?? vi.fn(),
   useQuery: (name: unknown) => mockUseQuery(name),
 }));
 
@@ -17,6 +24,7 @@ vi.mock("@reflet/backend/convex/_generated/api", () => ({
       mutations: {
         create: "webhooks.create",
         remove: "webhooks.remove",
+        sendTest: "webhooks.sendTest",
         update: "webhooks.update",
       },
       queries: {
@@ -121,5 +129,87 @@ describe("WebhooksSettings", () => {
       fireEvent.click(screen.getByLabelText(event));
     }
     expect(submit).toBeDisabled();
+  });
+
+  const webhook = (overrides: Record<string, unknown>) => ({
+    _creationTime: 1,
+    _id: "wh_1",
+    consecutiveFailures: 0,
+    createdAt: 1,
+    events: ["feedback.created"],
+    isActive: true,
+    organizationId: "org_1",
+    pausedAutomatically: false,
+    updatedAt: 1,
+    url: "https://example.com/hook",
+    ...overrides,
+  });
+
+  const withWebhooks = (webhooks: unknown[]) =>
+    mockUseQuery.mockImplementation((name: unknown) =>
+      name === "webhooks.list" ? webhooks : []
+    );
+
+  it("does not claim a manually paused webhook was paused automatically", () => {
+    withWebhooks([
+      webhook({ consecutiveFailures: 3, isActive: false }),
+      webhook({
+        _id: "wh_2",
+        consecutiveFailures: 20,
+        isActive: false,
+        pausedAutomatically: true,
+        url: "https://example.com/other",
+      }),
+    ]);
+
+    render(<WebhooksSettings organizationId={organizationId} />);
+
+    expect(screen.getByText("3 consecutive failures")).toBeInTheDocument();
+    expect(
+      screen.getByText("20 consecutive failures. Paused automatically.")
+    ).toBeInTheDocument();
+  });
+
+  it("edits the events of an existing webhook", async () => {
+    withWebhooks([webhook({})]);
+    mockUpdate.mockResolvedValue(null);
+
+    render(<WebhooksSettings organizationId={organizationId} />);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Edit events for https://example.com/hook",
+      })
+    );
+    const editor = screen.getAllByLabelText("feedback.status_changed").at(-1);
+    if (!editor) {
+      throw new Error("events editor did not open");
+    }
+    fireEvent.click(editor);
+    fireEvent.click(screen.getByRole("button", { name: "Save events" }));
+
+    await waitFor(() => {
+      expect(mockUpdate).toHaveBeenCalledWith({
+        events: ["feedback.created", "feedback.status_changed"],
+        webhookId: "wh_1",
+      });
+    });
+  });
+
+  it("sends a test event to an endpoint", async () => {
+    withWebhooks([webhook({ isActive: false })]);
+    mockSendTest.mockResolvedValue("delivery_1");
+
+    render(<WebhooksSettings organizationId={organizationId} />);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Send a test event to https://example.com/hook",
+      })
+    );
+
+    await waitFor(() => {
+      expect(mockSendTest).toHaveBeenCalledWith({ webhookId: "wh_1" });
+    });
   });
 });

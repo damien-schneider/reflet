@@ -12,14 +12,12 @@ import {
 } from "@ctrl-ui/react/ui/select";
 import { ArrowRight, Lightning, X } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useId } from "react";
 import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
 import { getTagSwatchClass } from "@/lib/tag-colors";
 import { AttachmentUpload } from "./attachment-upload";
-import {
-  type InlineFeedbackComposerState,
-  MAX_TITLE_LENGTH,
-} from "./use-inline-feedback-composer";
+import type { InlineFeedbackComposerState } from "./use-inline-feedback-composer";
 
 export interface InlineFeedbackTag {
   _id: Id<"tags">;

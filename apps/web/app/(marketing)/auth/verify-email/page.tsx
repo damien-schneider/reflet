@@ -17,6 +17,8 @@ const EXPIRED_LINK_MESSAGE =
   "This verification link is invalid or has expired. Request a new one below.";
 const GENERIC_ERROR_MESSAGE =
   "We couldn’t verify your email. Request a new link below.";
+const RESEND_FAILED_MESSAGE =
+  "Unable to send the email. Check your connection and try again.";
 
 function VerifyingState() {
   return (
@@ -35,10 +37,13 @@ async function resendVerificationEmail(): Promise<string> {
   if (!email) {
     return "Sign in first, then request a new verification email.";
   }
-  await authClient.sendVerificationEmail({
+  const { error } = await authClient.sendVerificationEmail({
     callbackURL: "/auth/verify-email",
     email,
   });
+  if (error) {
+    return error.message || RESEND_FAILED_MESSAGE;
+  }
   return `Email sent to ${email}. Check your inbox.`;
 }
 
@@ -52,9 +57,7 @@ function ResendVerificationActions() {
     try {
       setStatus(await resendVerificationEmail());
     } catch {
-      setStatus(
-        "Unable to send the email. Check your connection and try again."
-      );
+      setStatus(RESEND_FAILED_MESSAGE);
     }
     setIsSending(false);
   };

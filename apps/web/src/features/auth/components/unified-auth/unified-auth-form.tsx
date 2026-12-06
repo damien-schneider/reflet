@@ -11,10 +11,15 @@ import { AuthHelperText, AuthSubmitButton } from "./auth-sign-in";
 import { AuthHeader } from "./auth-sign-up";
 import { AuthDivider, AuthSocialProviders } from "./auth-social-providers";
 import { type AuthMode, useAuthForm } from "./hooks/use-auth-form";
-import { revealTransition, type SignUpFormData } from "./lib/auth-validation";
+import {
+  revealTransition,
+  type SignUpFormData,
+  safeRedirectPath,
+} from "./lib/auth-validation";
 
 interface UnifiedAuthFormProps {
   onSuccess?: () => void;
+  /** Same-site path to land on after sign-in; anything else falls back to the default. */
   redirectTo?: string;
 }
 
@@ -58,8 +63,9 @@ function getConfirmPasswordErrors(
 
 export default function UnifiedAuthForm({
   onSuccess,
-  redirectTo,
+  redirectTo: requestedRedirect,
 }: UnifiedAuthFormProps) {
+  const redirectTo = safeRedirectPath(requestedRedirect);
   const {
     mode,
     email,

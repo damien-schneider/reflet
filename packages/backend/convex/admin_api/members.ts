@@ -1,7 +1,11 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { inviteToOrganization } from "../organizations/invitations";
+import { organizationTables } from "../organizations/tableFields";
 import { API_ACTOR_ID } from "../shared/actors";
+
+const memberFields = organizationTables.organizationMembers.validator.fields;
+const invitationFields = organizationTables.invitations.validator.fields;
 
 // ============================================
 // MEMBER QUERIES
@@ -26,6 +30,14 @@ export const listMembers = internalQuery({
       userId: m.userId,
     }));
   },
+  returns: v.array(
+    v.object({
+      createdAt: memberFields.createdAt,
+      id: v.id("organizationMembers"),
+      role: memberFields.role,
+      userId: memberFields.userId,
+    })
+  ),
 });
 
 export const listInvitations = internalQuery({
@@ -49,6 +61,16 @@ export const listInvitations = internalQuery({
       status: inv.status,
     }));
   },
+  returns: v.array(
+    v.object({
+      createdAt: invitationFields.createdAt,
+      email: invitationFields.email,
+      expiresAt: invitationFields.expiresAt,
+      id: v.id("invitations"),
+      role: invitationFields.role,
+      status: invitationFields.status,
+    })
+  ),
 });
 
 // ============================================

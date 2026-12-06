@@ -3,8 +3,12 @@ import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 import { api, internal } from "../../_generated/api";
 import schema from "../../schema";
-import { applyRecordedTriage } from "../../test.fixtures";
-import { modules } from "../../test.helpers";
+import {
+  applyRecordedTriage,
+  seedFeedback,
+  seedOrganization,
+} from "../../test.fixtures";
+import { modules, setupTest } from "../../test.helpers";
 
 describe("Auto-tagging database operations", () => {
   test("should reject untagged count for anonymous callers", async () => {
@@ -165,37 +169,40 @@ describe("Auto-tagging database operations", () => {
     expect(feedbackTags.length).toBe(1);
   });
 
-  test("should create and track auto-tagging job", async () => {
-    const t = convexTest(schema, modules);
-
-    const orgId = await t.run(
-      async (ctx) =>
-        await ctx.db.insert("organizations", {
-          createdAt: Date.now(),
-          isPublic: false,
-          name: "Test Org",
-          slug: "test-org-job",
-          subscriptionStatus: "none",
-          subscriptionTier: "free",
-        })
-    );
-
-    const jobId = await t.mutation(
-      internal.feedback.auto_tagging_jobs.createJob,
-      {
+  test("a second triage start while the first is queued is refused", async () => {
+    const admin = { _id: "user_admin", email: "admin@example.com" };
+    const t = setupTest({ authUsers: [admin] });
+    const orgId = await t.run(async (ctx) => {
+      const organizationId = await seedOrganization(ctx);
+      await ctx.db.insert("organizationMembers", {
+        createdAt: Date.now(),
+        organizationId,
+        role: "admin",
+        userId: admin._id,
+      });
+      await seedFeedback(ctx, organizationId);
+      await seedFeedback(ctx, organizationId, { title: "Export is slow" });
+      return organizationId;
+    });
+    const asAdmin = t.withIdentity({
+      sessionId: admin._id,
+      subject: admin._id,
+    });
+    const start = () =>
+      asAdmin.mutation(api.feedback.auto_tagging_jobs.startBulkAutoTagging, {
         organizationId: orgId,
-        totalItems: 10,
-      }
+        scope: "untriaged",
+      });
+
+    await start();
+    await expect(start()).rejects.toThrow("Triage is already in progress");
+
+    const jobs = await t.run(
+      async (ctx) => await ctx.db.query("autoTaggingJobs").collect()
     );
-
-    const job = await t.run(async (ctx) => await ctx.db.get(jobId));
-
-    expect(job?.status).toBe("pending");
-    expect(job?.totalItems).toBe(10);
-    expect(job?.processedItems).toBe(0);
-    expect(job?.successfulItems).toBe(0);
-    expect(job?.failedItems).toBe(0);
-    expect(job?.errors).toEqual([]);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.status).toBe("pending");
+    expect(jobs[0]?.totalItems).toBe(2);
   });
 
   test("should update job progress correctly", async () => {

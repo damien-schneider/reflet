@@ -13,6 +13,7 @@ import { randomSecretHex } from "../../shared/hmac";
 import { isOrgAdmin } from "../../shared/membership";
 import type { GithubIssueRef } from "./issue_promote";
 import { isRepositoryAccessible } from "./user_access";
+import { deleteRepositoryWebhook } from "./webhook_actions";
 
 interface Repository {
   defaultBranch: string;
@@ -249,6 +250,36 @@ export const setupWebhook = action({
 
     return { success: true, webhook: { id: webhookResult.webhookId } };
   },
+});
+
+/**
+ * Disconnects GitHub: deletes Reflet's webhook from the repository, then every
+ * row tied to the connection. When GitHub refuses the webhook removal the
+ * disconnect still happens and the admin gets the reason to clean up by hand.
+ */
+export const disconnect = action({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    const connection = await requireAdminGithubConnection(
+      ctx,
+      args.organizationId
+    );
+    const { repositoryFullName, webhookId } = connection;
+    const webhookCleanupError =
+      repositoryFullName && webhookId
+        ? await deleteRepositoryWebhook(ctx, {
+            installationId: connection.installationId,
+            repositoryFullName,
+            webhookId,
+          })
+        : undefined;
+    await ctx.runMutation(
+      internal.integrations.github.mutations.removeConnection,
+      { connectionId: connection._id }
+    );
+    return { webhookCleanupError };
+  },
+  returns: v.object({ webhookCleanupError: v.optional(v.string()) }),
 });
 
 export const createIssueFromFeedback = action({

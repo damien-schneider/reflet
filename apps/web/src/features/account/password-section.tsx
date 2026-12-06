@@ -13,6 +13,9 @@ import {
 import { PasswordInputField } from "@/features/account/password-input-field";
 import { SettingsSection } from "@/features/project/components/settings-page";
 import { authClient } from "@/lib/auth-client";
+import { withPending } from "@/lib/with-pending";
+
+const PASSWORD_CHANGE_FAILED = "Couldn’t update your password. Try again.";
 
 interface PasswordSectionProps {
   isLoading: boolean;
@@ -47,22 +50,23 @@ export function PasswordSection({
   const toggleVisibility = (field: VisibleField) =>
     setVisibleFields((prev) => ({ ...prev, [field]: !prev[field] }));
 
-  const handleUpdatePassword = async (data: UpdatePasswordForm) => {
-    setIsLoading(true);
-    try {
-      await authClient.changePassword({
-        currentPassword: data.currentPassword,
-        newPassword: data.newPassword,
-      });
-      toast.success("Password updated");
-      resetPassword();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update password"
-      );
-    }
-    setIsLoading(false);
-  };
+  const handleUpdatePassword = (data: UpdatePasswordForm) =>
+    withPending(setIsLoading, async () => {
+      try {
+        const { error } = await authClient.changePassword({
+          currentPassword: data.currentPassword,
+          newPassword: data.newPassword,
+        });
+        if (error) {
+          toast.error(error.message || PASSWORD_CHANGE_FAILED);
+          return;
+        }
+        toast.success("Password updated");
+        resetPassword();
+      } catch {
+        toast.error(PASSWORD_CHANGE_FAILED);
+      }
+    });
 
   return (
     <SettingsSection description="Use at least 8 characters." title="Password">

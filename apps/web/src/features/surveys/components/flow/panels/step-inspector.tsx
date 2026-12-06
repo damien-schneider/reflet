@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { FieldSet } from "@ctrl-ui/react/ui/field";
 import { FlagCheckered, type Icon, Lightning, X } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
@@ -90,6 +91,7 @@ function useInspectorView(): InspectorView | null {
 export function StepInspector() {
   const view = useInspectorView();
   const selectStep = useSelectFlowStep();
+  const { model } = useFlowEditor();
   if (!view) {
     return null;
   }
@@ -114,7 +116,19 @@ export function StepInspector() {
         </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4" key={key}>
-        {body}
+        {key === "start" || model.survey.canEdit ? (
+          body
+        ) : (
+          <FieldSet className="gap-4" disabled>
+            <p
+              className="text-pretty text-muted-foreground text-sm"
+              role="note"
+            >
+              Only organization admins can edit steps.
+            </p>
+            {body}
+          </FieldSet>
+        )}
       </div>
     </aside>
   );

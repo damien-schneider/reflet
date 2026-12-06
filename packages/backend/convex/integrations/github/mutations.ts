@@ -1,6 +1,10 @@
 import { v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
+import {
+  deleteConnectionCascade,
+  forgetPreviousRepository,
+} from "./connection_cleanup";
 import { isRepositoryAccessible } from "./user_access";
 
 export const selectRepository = mutation({
@@ -36,6 +40,13 @@ export const selectRepository = mutation({
       throw new Error(
         "This repository is not available to the GitHub account that connected Reflet. Reconnect GitHub and try again."
       );
+    }
+
+    const isSwitchingRepository =
+      connection.repositoryId !== undefined &&
+      connection.repositoryId !== args.repositoryId;
+    if (isSwitchingRepository) {
+      await forgetPreviousRepository(ctx, connection);
     }
 
     await ctx.db.patch(connection._id, {
@@ -94,35 +105,47 @@ export const toggleAutoSync = mutation({
   },
 });
 
-export const disconnect = mutation({
+export const removeConnection = internalMutation({
+  args: { connectionId: v.id("githubConnections") },
+  handler: async (ctx, args) => {
+    await deleteConnectionCascade(ctx, args.connectionId);
+    return null;
+  },
+  returns: v.null(),
+});
+
+export const setWebhookCleanupError = internalMutation({
+  args: { connectionId: v.id("githubConnections"), error: v.string() },
+  handler: async (ctx, args) => {
+    const connection = await ctx.db.get(args.connectionId);
+    if (connection) {
+      await ctx.db.patch(connection._id, {
+        updatedAt: Date.now(),
+        webhookCleanupError: args.error,
+      });
+    }
+    return null;
+  },
+  returns: v.null(),
+});
+
+export const dismissWebhookCleanupError = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrgAdmin(ctx, args.organizationId, "disconnect GitHub");
-
+    await requireOrgAdmin(ctx, args.organizationId, "configure GitHub");
     const connection = await ctx.db
       .query("githubConnections")
       .withIndex("by_organization", (q) =>
         q.eq("organizationId", args.organizationId)
       )
       .first();
-
-    if (!connection) {
-      return false;
+    if (connection) {
+      await ctx.db.patch(connection._id, {
+        updatedAt: Date.now(),
+        webhookCleanupError: undefined,
+      });
     }
-
-    const releases = await ctx.db
-      .query("githubReleases")
-      .withIndex("by_connection", (q) =>
-        q.eq("githubConnectionId", connection._id)
-      )
-      .collect();
-
-    for (const release of releases) {
-      await ctx.db.delete(release._id);
-    }
-
-    await ctx.db.delete(connection._id);
-
-    return true;
+    return null;
   },
+  returns: v.null(),
 });

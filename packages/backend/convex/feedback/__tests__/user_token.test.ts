@@ -72,6 +72,30 @@ describe("verifyUserToken", () => {
     });
   });
 
+  test("carries the avatar and metadata object of a signed token", async () => {
+    const result = await verifyUserToken(
+      await signedToken({
+        avatar: "https://cdn.acme.test/ada.png",
+        id: "u1",
+        metadata: { plan: "pro" },
+      }),
+      SIGNING_KEY
+    );
+
+    expect(result?.user.avatar).toBe("https://cdn.acme.test/ada.png");
+    expect(result?.user.metadata).toEqual({ plan: "pro" });
+  });
+
+  test("ignores metadata that is not an object", async () => {
+    const result = await verifyUserToken(
+      await signedToken({ avatar: 42, id: "u1", metadata: ["pro"] }),
+      SIGNING_KEY
+    );
+
+    expect(result?.user.avatar).toBeUndefined();
+    expect(result?.user.metadata).toBeUndefined();
+  });
+
   test("rejects a token signed with another key", async () => {
     const token = await signedToken({ id: "u1" }, "c".repeat(64));
 

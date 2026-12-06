@@ -113,7 +113,11 @@ describe("status monitors", () => {
     const status = await t.query(api.status.monitors.getAggregateStatus, {
       organizationId,
     });
-    expect(status).toEqual({ monitorCount: 0, status: "no_monitors" });
+    const dashboard = await admin.query(api.status.monitors.listMonitors, {
+      organizationId,
+    });
+    expect(status).toEqual({ status: "no_monitors" });
+    expect(dashboard.overallStatus).toBe("major_outage");
   });
 
   test("pausing a down monitor closes its outage incident on the public page", async () => {
@@ -222,7 +226,7 @@ describe("status monitors", () => {
     const listMonitor = async () =>
       (
         await admin.query(api.status.monitors.listMonitors, { organizationId })
-      ).find((monitor) => monitor._id === monitorId);
+      ).monitors.find((monitor) => monitor._id === monitorId);
 
     expect(await listMonitor()).toMatchObject({
       bodyKeyword: "healthy",
@@ -259,5 +263,67 @@ describe("status monitors", () => {
     );
     expect(publicStatus).toBeNull();
     expect(memberPreview?.overallStatus).toBe("operational");
+  });
+
+  test("lists the check interval the plan really allows after a downgrade", async () => {
+    const { admin, organizationId, t } = await setup();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("statusMonitors", {
+        alertThreshold: 3,
+        checkIntervalMinutes: 1,
+        consecutiveFailures: 0,
+        createdAt: Date.now(),
+        isPublic: true,
+        name: "API",
+        organizationId,
+        status: "operational",
+        updatedAt: Date.now(),
+        url: "https://api.example.com/",
+      });
+    });
+
+    const { monitors } = await admin.query(api.status.monitors.listMonitors, {
+      organizationId,
+    });
+
+    expect(monitors[0]?.checkIntervalMinutes).toBe(
+      PLAN_LIMITS.free.minCheckIntervalMinutes
+    );
+  });
+
+  test("a monitor can be renamed, grouped and ungrouped", async () => {
+    const { admin, organizationId } = await setup();
+    const monitorId = await admin.mutation(api.status.monitors.createMonitor, {
+      name: "api.example.com",
+      organizationId,
+      url: "https://api.example.com/",
+    });
+    const listMonitor = async () =>
+      (
+        await admin.query(api.status.monitors.listMonitors, { organizationId })
+      ).monitors.find((monitor) => monitor._id === monitorId);
+
+    await admin.mutation(api.status.monitors.updateMonitor, {
+      groupName: "  Core  ",
+      monitorId,
+      name: "  Public API  ",
+    });
+    expect(await listMonitor()).toMatchObject({
+      groupName: "Core",
+      name: "Public API",
+    });
+
+    await admin.mutation(api.status.monitors.updateMonitor, {
+      groupName: null,
+      monitorId,
+    });
+    expect((await listMonitor())?.groupName).toBeUndefined();
+
+    await expect(
+      admin.mutation(api.status.monitors.updateMonitor, {
+        monitorId,
+        name: "   ",
+      })
+    ).rejects.toThrow("Name is required");
   });
 });

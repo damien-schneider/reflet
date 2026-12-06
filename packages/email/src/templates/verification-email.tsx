@@ -11,31 +11,29 @@ export function VerificationEmail({
   userName,
   verificationUrl = "https://example.com/verify",
 }: VerificationEmailProps) {
-  const greeting = userName ? `Bonjour ${userName}` : "Bonjour";
+  const greeting = userName ? `Hi ${userName}` : "Hi";
 
   return (
-    <BaseLayout preview="Vérifiez votre adresse email pour activer votre compte Reflet">
+    <BaseLayout preview="Verify your email address for Reflet">
       <Heading style={baseStyles.heading}>{greeting},</Heading>
       <Text style={baseStyles.paragraph}>
-        Merci de vous être inscrit sur Reflet. Pour activer votre compte,
-        veuillez vérifier votre adresse email en cliquant sur le bouton
-        ci-dessous.
+        Confirm that this email address belongs to you to finish setting up your
+        Reflet account.
       </Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={verificationUrl} style={baseStyles.button}>
-          Vérifier mon email
+          Verify email
         </Button>
       </Section>
       <Text style={baseStyles.linkText}>
-        Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre
-        navigateur :
+        If the button doesn’t work, copy and paste this link into your browser:
       </Text>
       <Link href={verificationUrl} style={baseStyles.link}>
         {verificationUrl}
       </Link>
       <Hr style={baseStyles.hr} />
       <Text style={baseStyles.disclaimer}>
-        Si vous n'avez pas créé de compte sur Reflet, vous pouvez ignorer cet
+        If you didn’t ask to use this address on Reflet, you can ignore this
         email.
       </Text>
     </BaseLayout>

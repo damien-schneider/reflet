@@ -53,28 +53,67 @@ export interface WidgetConfig {
  */
 export interface WidgetState {
   boardConfig: BoardConfig | null;
+  changelog: Remote<ChangelogEntry[]> | null;
+  create: CreateFormState;
   error: string | null;
   feedbackItems: FeedbackItem[];
   isLoading: boolean;
   isOpen: boolean;
+  /** Confirmation shown above the list, e.g. after submitting feedback. */
+  notice: string | null;
+  roadmap: Remote<RoadmapLane[]> | null;
   selectedFeedback: FeedbackItem | null;
   selectedFeedbackComments: Comment[];
   view: "list" | "detail" | "create" | "roadmap" | "changelog";
 }
 
+export type Remote<T> =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ready"; data: T };
+
+export interface CreateFormState {
+  description: string;
+  error: string | null;
+  hasScreenshot: boolean;
+  isSubmitting: boolean;
+  title: string;
+}
+
+export const EMPTY_CREATE_FORM: CreateFormState = {
+  description: "",
+  error: null,
+  hasScreenshot: false,
+  isSubmitting: false,
+  title: "",
+};
+
+export interface RoadmapLane {
+  color: string;
+  id: string;
+  items: Array<{ id: string; title: string; voteCount: number }>;
+  name: string;
+}
+
+export interface ChangelogEntry {
+  id: string;
+  items: Array<{ id: string; title: string }>;
+  publishedAt?: number;
+  title: string;
+  version?: string;
+}
+
 /**
- * Board configuration from API
+ * Organization configuration from GET /api/v1/feedback
  */
 export interface BoardConfig {
-  description?: string;
+  /** True when a Pro organization turned off the "Powered by Reflet" badge. */
+  hideBranding?: boolean;
   id: string;
+  isPublic: boolean;
+  logo?: string;
   name: string;
-  organization: {
-    id: string;
-    name: string;
-    logo?: string;
-    primaryColor?: string;
-  };
+  primaryColor?: string;
   slug: string;
   statuses: Array<{
     id: string;

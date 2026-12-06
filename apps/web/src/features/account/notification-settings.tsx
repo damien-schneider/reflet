@@ -1,19 +1,21 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
 import { FieldGroup } from "@ctrl-ui/react/ui/field";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { toast } from "@ctrl-ui/react/ui/toast";
-import { BellSlash, Warning } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { formatDistanceToNow } from "date-fns";
 import { useId, useState } from "react";
+import {
+  type PushDevice,
+  PushDevicesSection,
+} from "@/features/account/push-devices-section";
 import {
   SettingsRow,
   SettingsSection,
 } from "@/features/project/components/settings-page";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { withPending } from "@/lib/with-pending";
 
 type NotificationTypeKey =
   | "notifyOnStatusChange"
@@ -144,11 +146,13 @@ function SwitchRow({
   );
 }
 
-interface PushSubscriptionInfo {
-  _id: string;
-  createdAt: number;
-  endpoint: string;
-  userAgent?: string;
+function pushSwitchDescription(pushEnabled: boolean, hasDevices: boolean) {
+  if (!pushEnabled) {
+    return "Off for your account. No device gets push notifications.";
+  }
+  return hasDevices
+    ? "On for your account. Every device under Devices gets them."
+    : "On for your account, but no device is added yet. Add one under Devices.";
 }
 
 export function NotificationSettings() {
@@ -156,47 +160,35 @@ export function NotificationSettings() {
   const updatePreferences = useMutation(
     api.notifications.preferences.updatePreferences
   );
-  const subscriptions = useQuery(
+  const devices: PushDevice[] | undefined = useQuery(
     api.notifications.push_queries.getUserSubscriptions
   );
-  const unsubscribeMutation = useMutation(
-    api.notifications.push_queries.unsubscribe
-  );
-  const {
-    isSupported,
-    permissionState,
-    isSubscribed,
-    isLoading: isPushLoading,
-    subscribe,
-    unsubscribe,
-  } = usePushNotifications();
+  const push = usePushNotifications();
   const [isToggling, setIsToggling] = useState(false);
 
   const isPrefsLoading = preferences === undefined;
   const pushEnabled = preferences?.pushEnabled ?? false;
-  const isPushDenied = permissionState === "denied";
+  const hasDevices = (devices?.length ?? 0) > 0;
+  const canAddThisBrowser =
+    push.isSupported && push.permissionState !== "denied";
 
-  const handlePushToggle = async (enabled: boolean) => {
-    setIsToggling(true);
-    try {
-      if (enabled) {
-        const success = await subscribe();
-        if (success) {
-          await updatePreferences({ pushEnabled: true });
-        } else if (!isPushDenied) {
+  const handlePushToggle = (enabled: boolean) =>
+    withPending(setIsToggling, async () => {
+      try {
+        const shouldAddThisBrowser =
+          enabled && !push.isSubscribed && canAddThisBrowser;
+        const added = shouldAddThisBrowser ? await push.subscribe() : true;
+        if (!(added || hasDevices)) {
           toast.error(
-            "Couldn’t turn on push notifications. Check your browser settings and try again."
+            "Couldn’t add this browser. Check your browser settings and try again."
           );
+          return;
         }
-      } else {
-        await unsubscribe();
-        await updatePreferences({ pushEnabled: false });
+        await updatePreferences({ pushEnabled: enabled });
+      } catch {
+        toast.error("Couldn’t update push notifications. Try again.");
       }
-    } catch {
-      toast.error("Couldn’t update push notifications. Try again.");
-    }
-    setIsToggling(false);
-  };
+    });
 
   const handleTypeToggle = async (key: PreferenceKey, value: boolean) => {
     try {
@@ -206,60 +198,28 @@ export function NotificationSettings() {
     }
   };
 
-  const handleRemoveDevice = async (endpoint: string) => {
-    try {
-      await unsubscribeMutation({ endpoint });
-    } catch {
-      toast.error("Couldn’t remove that device. Try again.");
-    }
-  };
-
   return (
     <>
       <SettingsSection
-        description="Get notified on this device, even when Reflet isn’t open."
+        description="Applies to your whole account, on every device you add."
         title="Push notifications"
       >
-        {isSupported ? null : (
-          <div className="flex items-start gap-3 rounded-(--radius-panel) bg-warning-subtle p-3 text-body text-warning-text">
-            <Warning aria-hidden className="mt-0.5 size-5 shrink-0" />
-            <p>
-              Push notifications are not supported in this browser. Install
-              Reflet as an app to get them.
-            </p>
-          </div>
-        )}
-
-        {isPushDenied ? (
-          <div className="flex items-start gap-3 rounded-(--radius-panel) bg-destructive-subtle p-3 text-body text-destructive-text">
-            <BellSlash aria-hidden className="mt-0.5 size-5 shrink-0" />
-            <p>
-              Notifications are blocked by your browser. To turn them on, allow
-              notifications for this site in your browser settings.
-            </p>
-          </div>
-        ) : null}
-
         <FieldGroup variant="card">
           <SwitchRow
-            checked={pushEnabled && isSubscribed}
-            description={
-              pushEnabled && isSubscribed
-                ? "You’ll get push notifications on this device."
-                : "Turn on to get push notifications on this device."
-            }
+            checked={pushEnabled}
+            description={pushSwitchDescription(pushEnabled, hasDevices)}
             disabled={
-              !isSupported ||
-              isPushDenied ||
               isToggling ||
-              isPushLoading ||
-              isPrefsLoading
+              isPrefsLoading ||
+              !(pushEnabled || canAddThisBrowser || hasDevices)
             }
-            label="Enable push notifications"
+            label="Push notifications"
             onCheckedChange={handlePushToggle}
           />
         </FieldGroup>
       </SettingsSection>
+
+      <PushDevicesSection devices={devices} push={push} />
 
       <SettingsSection
         description={
@@ -300,72 +260,6 @@ export function NotificationSettings() {
           ))}
         </FieldGroup>
       </SettingsSection>
-
-      {subscriptions && subscriptions.length > 0 ? (
-        <SettingsSection
-          description="Browsers and devices that receive your push notifications."
-          title="Active devices"
-        >
-          <ul className="divide-y rounded-(--radius-panel) border">
-            {subscriptions.map((sub: PushSubscriptionInfo) => {
-              const deviceName = parseUserAgent(sub.userAgent);
-              return (
-                <li
-                  className="flex items-center justify-between gap-4 p-4"
-                  key={sub._id}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-label">{deviceName}</p>
-                    <p className="text-caption text-muted-foreground">
-                      Added{" "}
-                      {formatDistanceToNow(sub.createdAt, { addSuffix: true })}
-                    </p>
-                  </div>
-                  <Button
-                    aria-label={`Remove ${deviceName}`}
-                    onClick={() => handleRemoveDevice(sub.endpoint)}
-                    size="sm"
-                    tone="danger"
-                    variant="ghost"
-                  >
-                    Remove
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        </SettingsSection>
-      ) : null}
     </>
   );
-}
-
-const MOBILE_REGEX = /mobile|android|iphone|ipad/i;
-const EDGE_REGEX = /edg/i;
-const CHROME_REGEX = /chrome/i;
-const FIREFOX_REGEX = /firefox/i;
-const SAFARI_REGEX = /safari/i;
-
-function parseUserAgent(userAgent?: string): string {
-  if (!userAgent) {
-    return "Unknown device";
-  }
-  const device = MOBILE_REGEX.test(userAgent) ? "Mobile" : "Desktop";
-  return `${detectBrowser(userAgent)} on ${device}`;
-}
-
-function detectBrowser(userAgent: string): string {
-  if (EDGE_REGEX.test(userAgent)) {
-    return "Edge";
-  }
-  if (CHROME_REGEX.test(userAgent)) {
-    return "Chrome";
-  }
-  if (FIREFOX_REGEX.test(userAgent)) {
-    return "Firefox";
-  }
-  if (SAFARI_REGEX.test(userAgent)) {
-    return "Safari";
-  }
-  return "Browser";
 }

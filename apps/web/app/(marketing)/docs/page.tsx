@@ -6,12 +6,15 @@ import {
   DocsSection,
   DocsText,
 } from "@/components/docs/docs-page";
+import { generatePageMetadata } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = generatePageMetadata({
   description:
     "Use Reflet, integrate feedback into your app, or run your own deployment.",
+  keywords: ["documentation", "sdk", "components", "api reference"],
+  path: "/docs",
   title: "Documentation",
-};
+});
 
 const SECTIONS = [
   { id: "use", label: "Use Reflet" },

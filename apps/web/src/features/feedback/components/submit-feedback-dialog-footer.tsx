@@ -12,13 +12,12 @@ import {
 } from "@ctrl-ui/react/ui/select";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useQuery } from "convex/react";
 import { useId } from "react";
 import { toId } from "@/lib/convex-helpers";
 import { getTagSwatchClass } from "@/lib/tag-colors";
 import { AssigneeSelect } from "./assignee-select";
-
-export const MAX_TITLE_LENGTH = 100;
 
 export interface Tag {
   _id: string;

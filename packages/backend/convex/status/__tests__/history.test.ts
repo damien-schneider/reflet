@@ -72,6 +72,20 @@ describe("status history", () => {
     ]);
   });
 
+  test("a monitor without checks has no uptime yet instead of 100%", async () => {
+    const { monitorId, t } = await setup();
+
+    const bars = await t.query(api.status.publicQueries.getPublicUptimeBars, {
+      orgSlug: "acme",
+    });
+
+    expect(bars?.[monitorId]).toEqual({
+      days: [],
+      monitorId,
+      overallUptime: null,
+    });
+  });
+
   test("the public page keeps loading past Convex's read limit of raw checks in one day", async () => {
     const { monitorId, organizationId, t } = await setup({
       enforceTransactionLimits: true,

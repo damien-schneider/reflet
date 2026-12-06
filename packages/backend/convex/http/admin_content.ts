@@ -1,19 +1,37 @@
 import type { httpRouter } from "convex/server";
+import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
+import { RELEASE_LIST_STATUSES } from "../admin_api/releases";
+import { FEEDBACK_STATUS_VALUES } from "../shared/validators";
 import {
   adminGet,
   adminPost,
   bool,
   corsOptionsHandler,
   num,
+  optionalChoice,
   optionalTagColor,
   parseId,
+  requireChoice,
   requireStr,
   requireTagColor,
   str,
 } from "./helpers";
 
 type Router = ReturnType<typeof httpRouter>;
+
+const LINK_ACTIONS = ["link", "unlink"] as const;
+const DUPLICATE_ACTIONS = ["confirm", "reject"] as const;
+
+function requireEpochMs(value: unknown, fieldName: string): number {
+  const ms = num(value);
+  if (ms === undefined || !Number.isInteger(ms) || ms < 0) {
+    throw new ConvexError(
+      `${fieldName} is required, as a time in epoch milliseconds`
+    );
+  }
+  return ms;
+}
 
 const ADMIN_CONTENT_PATHS = [
   "/api/v1/admin/tags",
@@ -100,11 +118,7 @@ export function registerAdminContentRoutes(http: Router): void {
         limit: limitParam ? Number.parseInt(limitParam, 10) : undefined,
         offset: offsetParam ? Number.parseInt(offsetParam, 10) : undefined,
         organizationId,
-        status: (statusParam ?? undefined) as
-          | "all"
-          | "draft"
-          | "published"
-          | undefined,
+        status: optionalChoice(statusParam, "status", RELEASE_LIST_STATUSES),
       });
     }),
     method: "GET",
@@ -186,7 +200,7 @@ export function registerAdminContentRoutes(http: Router): void {
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.linkReleaseFeedback, {
-        action: requireStr(body.action, "action") as "link" | "unlink",
+        action: requireChoice(body.action, "action", LINK_ACTIONS),
         feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
         organizationId,
         releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
@@ -199,17 +213,17 @@ export function registerAdminContentRoutes(http: Router): void {
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.scheduleRelease, {
-        feedbackStatus: str(body.feedbackStatus) as
-          | "open"
-          | "under_review"
-          | "planned"
-          | "in_progress"
-          | "completed"
-          | "closed"
-          | undefined,
+        feedbackStatus: optionalChoice(
+          body.feedbackStatus,
+          "feedbackStatus",
+          FEEDBACK_STATUS_VALUES
+        ),
         organizationId,
         releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
-        scheduledPublishAt: num(body.scheduledPublishAt) ?? 0,
+        scheduledPublishAt: requireEpochMs(
+          body.scheduledPublishAt,
+          "scheduledPublishAt"
+        ),
       })
     ),
     method: "POST",
@@ -292,7 +306,7 @@ export function registerAdminContentRoutes(http: Router): void {
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.duplicates.resolveDuplicate, {
-        action: requireStr(body.action, "action") as "confirm" | "reject",
+        action: requireChoice(body.action, "action", DUPLICATE_ACTIONS),
         organizationId,
         pairId: parseId<"duplicatePairs">(str(body.pairId), "pairId"),
         resolvedBy: "api-admin",

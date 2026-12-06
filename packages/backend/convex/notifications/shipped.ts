@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { NOTIFICATION_SETTINGS_PATH } from "./preferences";
 import { optedInEmailAddress } from "./team_alerts";
 
@@ -48,6 +49,7 @@ export const sendShippedNotifications = internalMutation({
       return null;
     }
     const siteUrl = process.env.SITE_URL ?? "";
+    const publicBaseUrl = orgPublicBaseUrl(organization);
     const links = await ctx.db
       .query("releaseFeedback")
       .withIndex("by_release", (q) => q.eq("releaseId", release._id))
@@ -63,10 +65,10 @@ export const sendShippedNotifications = internalMutation({
           internal.email.renderer.sendFeedbackShippedEmail,
           {
             feedbackTitle: feedback.title,
-            feedbackUrl: `${siteUrl}/${organization.slug}/feedback/${feedback._id}`,
+            feedbackUrl: `${publicBaseUrl}/feedback/${feedback._id}`,
             organizationName: organization.name,
             releaseTitle: release.title,
-            releaseUrl: `${siteUrl}/${organization.slug}/changelog`,
+            releaseUrl: `${publicBaseUrl}/changelog#release-${release._id}`,
             to,
             unsubscribeUrl: `${siteUrl}${NOTIFICATION_SETTINGS_PATH}`,
           }

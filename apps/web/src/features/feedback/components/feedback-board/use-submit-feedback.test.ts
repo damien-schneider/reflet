@@ -3,7 +3,13 @@
  */
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { act, renderHook } from "@testing-library/react";
+import { ConvexError } from "convex/values";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const mockToastSuccess = vi.fn();
+vi.mock("@ctrl-ui/react/ui/toast", () => ({
+  toast: { success: (...args: unknown[]) => mockToastSuccess(...args) },
+}));
 
 import { useSubmitFeedback } from "./use-submit-feedback";
 
@@ -174,5 +180,59 @@ describe("useSubmitFeedback", () => {
 
     expect(failParams.closeSubmitDrawer).not.toHaveBeenCalled();
     expect(result.current.isSubmitting).toBe(false);
+  });
+
+  it("tells a visitor their feedback arrived even though the board hides it", async () => {
+    const params = { ...baseParams, isMember: false };
+    const { result } = renderHook(() => useSubmitFeedback(params));
+    act(() => {
+      result.current.setNewFeedback({
+        attachments: [],
+        description: "",
+        email: "",
+        title: "Dark mode",
+      });
+    });
+
+    await act(async () => {
+      await result.current.handleSubmitFeedback();
+    });
+
+    expect(mockToastSuccess).toHaveBeenCalledWith(
+      "Thanks, your feedback was sent.",
+      expect.objectContaining({
+        description: "It appears on the board once the team publishes it.",
+      })
+    );
+  });
+
+  it("explains a rate limit instead of blaming the connection", async () => {
+    const params = {
+      ...baseParams,
+      createFeedbackPublic: vi
+        .fn()
+        .mockRejectedValue(
+          new ConvexError({ kind: "RateLimited", name: "anonymousFeedback" })
+        ),
+      isMember: false,
+    };
+    const { result } = renderHook(() => useSubmitFeedback(params));
+    act(() => {
+      result.current.setNewFeedback({
+        attachments: [],
+        description: "",
+        email: "",
+        title: "Dark mode",
+      });
+    });
+
+    await act(async () => {
+      await result.current.handleSubmitFeedback();
+    });
+
+    expect(result.current.submitError).toBe(
+      "You’ve sent a lot of feedback in a short time. Wait a minute, then try again."
+    );
+    expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 
 export function useGitHubSettingsMutations() {
   const selectRepositoryMutation = useMutation(
@@ -10,8 +10,11 @@ export function useGitHubSettingsMutations() {
   const toggleAutoSyncMutation = useMutation(
     api.integrations.github.mutations.toggleAutoSync
   );
-  const disconnectMutation = useMutation(
-    api.integrations.github.mutations.disconnect
+  const disconnectAction = useAction(
+    api.integrations.github.client_actions.disconnect
+  );
+  const dismissWebhookCleanupErrorMutation = useMutation(
+    api.integrations.github.mutations.dismissWebhookCleanupError
   );
   const toggleIssuesSyncMutation = useMutation(
     api.integrations.github.issue_sync.toggleIssuesSync
@@ -28,7 +31,8 @@ export function useGitHubSettingsMutations() {
 
   return {
     deleteLabelMappingMutation,
-    disconnectMutation,
+    disconnectAction,
+    dismissWebhookCleanupErrorMutation,
     selectRepositoryMutation,
     setPromoteTriggerMutation,
     toggleAutoSyncMutation,

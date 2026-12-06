@@ -127,6 +127,21 @@ describe("survey list and detail", () => {
     });
   });
 
+  it("returns no survey for a malformed id or a viewer outside the organization", async () => {
+    const { member, organizationId, outsider, t } = await setup();
+    const surveyId = await t.run((ctx) => insertSurvey(ctx, organizationId));
+
+    expect(
+      await member.query(api.surveys.queries.get, { surveyId: "not-an-id" })
+    ).toBeNull();
+    expect(
+      await outsider.query(api.surveys.queries.get, { surveyId })
+    ).toBeNull();
+    expect(
+      await member.query(api.surveys.queries.get, { surveyId })
+    ).toMatchObject({ _id: surveyId, canEdit: false });
+  });
+
   it("returns branching logic and stored endings with questions in order", async () => {
     const { member, organizationId, t } = await setup();
     const { first, second, surveyId } = await t.run(async (ctx) => {

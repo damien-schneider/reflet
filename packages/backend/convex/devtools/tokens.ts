@@ -108,9 +108,19 @@ export const listMine = query({
       lastUsedAt: number;
       organizationName: string;
     }[] = [];
+    // Same rules as validateDevtoolsToken: a connection that can no longer authenticate is not listed.
+    const idleCutoff = Date.now() - DEVTOOLS_TOKEN_IDLE_EXPIRY_MS;
     for (const token of tokens) {
+      if (token.lastUsedAt < idleCutoff) {
+        continue;
+      }
       const organization = await ctx.db.get(token.organizationId);
-      if (organization) {
+      const membership = await getOrgMembership(
+        ctx,
+        token.organizationId,
+        user._id
+      );
+      if (organization && membership) {
         connections.push({
           _id: token._id,
           createdAt: token.createdAt,

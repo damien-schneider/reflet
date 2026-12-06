@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   Meter,
   MeterIndicator,
@@ -11,12 +12,6 @@ import { SettingsSection } from "../settings-page";
 import type { LimitsData, UsageData } from "./billing-types";
 
 const NEAR_LIMIT_RATIO = 0.8;
-const AT_LIMIT_STYLE = {
-  "--cui-range-indicator-background": "var(--destructive)",
-} as const;
-const NEAR_LIMIT_STYLE = {
-  "--cui-range-indicator-background": "var(--warning)",
-} as const;
 
 function UsageProgress({
   label,
@@ -37,15 +32,6 @@ function UsageProgress({
   const isNearLimit =
     !(isUnlimited || isAtLimit) && current >= max * NEAR_LIMIT_RATIO;
   const meterMax = isUnlimited ? Math.max(current, 1) : max;
-  let indicatorStyle:
-    | typeof AT_LIMIT_STYLE
-    | typeof NEAR_LIMIT_STYLE
-    | undefined;
-  if (isAtLimit) {
-    indicatorStyle = AT_LIMIT_STYLE;
-  } else if (isNearLimit) {
-    indicatorStyle = NEAR_LIMIT_STYLE;
-  }
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -63,7 +49,13 @@ function UsageProgress({
           }
         </MeterValue>
         <MeterTrack>
-          <MeterIndicator style={indicatorStyle} />
+          <MeterIndicator
+            className={cn(
+              isAtLimit &&
+                "[--cui-range-indicator-background:var(--destructive)]",
+              isNearLimit && "[--cui-range-indicator-background:var(--warning)]"
+            )}
+          />
         </MeterTrack>
       </Meter>
       {isAtLimit && (
@@ -131,11 +123,19 @@ export function UsageSection({
           nearLimitMessage="Almost at your limit. Upgrade to Pro for unlimited members."
         />
         <UsageProgress
-          atLimitMessage="Limit reached. Upgrade to Pro for 5,000 feedback items."
+          atLimitMessage={
+            isPro
+              ? "Limit reached. New feedback is rejected until you delete some items."
+              : "Limit reached. New feedback is rejected. Upgrade to Pro for 5,000 feedback items."
+          }
           current={usage.feedback}
           label="Feedback items"
           max={limits.maxFeedback}
-          nearLimitMessage="Almost at your limit. Upgrade to Pro for 5,000 feedback items."
+          nearLimitMessage={
+            isPro
+              ? "Almost at your limit. Delete old items to make room."
+              : "Almost at your limit. Upgrade to Pro for 5,000 feedback items."
+          }
         />
         <ul className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2">
           <FeatureStatus
@@ -143,7 +143,6 @@ export function UsageSection({
             label="Custom branding"
           />
           <FeatureStatus enabled={limits.customDomain} label="Custom domain" />
-          <FeatureStatus enabled={limits.apiAccess} label="API access" />
           <FeatureStatus
             enabled={limits.prioritySupport}
             label="Priority support"

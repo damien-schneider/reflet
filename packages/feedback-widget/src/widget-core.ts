@@ -3,13 +3,26 @@ import { DEFAULT_PRIMARY_COLOR } from "./color-utils";
 import { ModalFocusManager } from "./modal-focus";
 import { getWidgetStyles } from "./styles";
 import { SurveyController } from "./survey/controller";
-import type { WidgetConfig, WidgetState } from "./types";
+import {
+  EMPTY_CREATE_FORM,
+  type WidgetConfig,
+  type WidgetState,
+} from "./types";
 import { attachWidgetEventListeners } from "./widget-events";
 import { renderWidgetHTML } from "./widget-html";
 import { generateSimpleToken } from "./widget-utils";
 
+const DEFAULT_FEATURES: NonNullable<WidgetConfig["features"]> = {
+  changelog: false,
+  comments: true,
+  createFeedback: true,
+  roadmap: false,
+  voting: true,
+};
+
 export abstract class WidgetCore {
   protected abstract loadFeedback(): Promise<void>;
+  protected abstract loadView(view: WidgetState["view"]): Promise<void>;
   protected abstract openFeedbackDetail(feedbackId: string): Promise<void>;
   protected abstract handleVote(feedbackId: string): Promise<void>;
   protected abstract handleCreateSubmit(): Promise<void>;
@@ -21,33 +34,33 @@ export abstract class WidgetCore {
   protected readonly surveys: SurveyController;
   protected container: HTMLElement | null = null;
   protected shadowRoot: ShadowRoot | null = null;
+  protected styleElement: HTMLStyleElement | null = null;
   protected pendingScreenshot: Blob | null = null;
   protected focusManager: ModalFocusManager | null = null;
   protected readonly state: WidgetState = {
     boardConfig: null,
+    changelog: null,
+    create: EMPTY_CREATE_FORM,
     error: null,
     feedbackItems: [],
     isLoading: true,
     isOpen: false,
+    notice: null,
+    roadmap: null,
     selectedFeedback: null,
     selectedFeedbackComments: [],
     view: "list",
   };
 
   constructor(config: WidgetConfig) {
+    // Options left undefined (e.g. from window.Reflet) keep their defaults; a partial
+    // `features` object only overrides the toggles it names.
     this.config = {
-      features: {
-        changelog: false,
-        comments: true,
-        createFeedback: true,
-        roadmap: false,
-        voting: true,
-      },
-      mode: "floating",
-      position: "bottom-right",
-      primaryColor: DEFAULT_PRIMARY_COLOR,
-      theme: "light",
       ...config,
+      features: { ...DEFAULT_FEATURES, ...config.features },
+      mode: config.mode ?? "floating",
+      position: config.position ?? "bottom-right",
+      theme: config.theme ?? "light",
     };
 
     this.api = createApi(config.publicKey);
@@ -79,6 +92,10 @@ export abstract class WidgetCore {
     } catch {
       // Private organizations reject the public key for the board; surveys still work, so the feedback UI just stays hidden.
       return;
+    }
+    // The organization's brand color applies unless the host page set its own.
+    if (!this.config.primaryColor && this.state.boardConfig.primaryColor) {
+      this.injectStyles();
     }
     this.state.isLoading = false;
     this.render();
@@ -124,12 +141,16 @@ export abstract class WidgetCore {
         : "light";
     }
 
-    const style = document.createElement("style");
-    style.textContent = getWidgetStyles(
-      primaryColor ?? DEFAULT_PRIMARY_COLOR,
+    if (!this.styleElement) {
+      this.styleElement = document.createElement("style");
+      this.shadowRoot.prepend(this.styleElement);
+    }
+    this.styleElement.textContent = getWidgetStyles(
+      primaryColor ??
+        this.state.boardConfig?.primaryColor ??
+        DEFAULT_PRIMARY_COLOR,
       resolvedTheme
     );
-    this.shadowRoot.appendChild(style);
   }
 
   protected render(): void {
@@ -179,19 +200,26 @@ export abstract class WidgetCore {
       onCreateSubmit: () => this.handleCreateSubmit(),
       open: () => this.open(),
       openDetail: (id) => this.openFeedbackDetail(id),
-      setView: (view) => {
-        this.state.view = view;
-        this.render();
-      },
+      setView: (view) => this.showView(view),
       vote: (id) => this.handleVote(id),
     });
+  }
+
+  protected showView(view: WidgetState["view"]): void {
+    this.state.view = view;
+    this.state.notice = null;
+    this.render();
+    this.loadView(view);
   }
 
   protected handleAction(action: string | null): void {
     switch (action) {
       case "create":
-        this.state.view = "create";
-        this.render();
+        this.showView("create");
+        break;
+      case "retry-roadmap":
+      case "retry-changelog":
+        this.showView(this.state.view);
         break;
       case "back":
         this.state.view = "list";

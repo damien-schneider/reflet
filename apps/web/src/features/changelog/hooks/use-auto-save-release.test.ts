@@ -134,6 +134,26 @@ describe("useAutoSaveRelease", () => {
     );
   });
 
+  it("sends an empty version to clear it", async () => {
+    const { result } = renderAutoSave({
+      initialRelease: existingRelease({ version: "v1.0.0" }),
+      suggestedVersion: "v1.2.0",
+    });
+    act(() => result.current.setVersion(""));
+    await flushDebounce();
+    expect(updateRelease).toHaveBeenCalledWith(
+      expect.objectContaining({ id: existingReleaseId, version: "" })
+    );
+  });
+
+  it("shows an existing unversioned release without a version it would not publish with", () => {
+    const { result } = renderAutoSave({
+      initialRelease: existingRelease(),
+      suggestedVersion: "v1.2.0",
+    });
+    expect(result.current.version).toBe("");
+  });
+
   it("adopts server text while there are no unsaved edits", () => {
     const { rerender, result } = renderAutoSave({
       initialRelease: existingRelease(),

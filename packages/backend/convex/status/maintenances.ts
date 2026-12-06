@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -7,13 +7,13 @@ import {
   mutation,
   query,
 } from "../_generated/server";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
 import {
   notifySubscribers,
   publicMonitorNamesFor,
-  statusPageUrlOf,
 } from "./incidentNotifications";
 import { openOutageIncident } from "./lib/autoIncidents";
 import {
@@ -21,6 +21,7 @@ import {
   isUnderMaintenance,
   listUnfinishedMaintenances,
 } from "./lib/maintenanceWindows";
+import { parseRequiredText } from "./lib/requiredText";
 import { affectedMonitorNames } from "./lib/visibility";
 
 const reportOutagesLeftByMaintenance = async (
@@ -69,7 +70,7 @@ const announceToSubscribers = async (
       message: maintenance.message,
       organizationName: organization.name,
       startsAt: maintenance.startsAt,
-      statusPageUrl: statusPageUrlOf(organization),
+      statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
       title: maintenance.title,
     },
     kind: "maintenance",
@@ -120,18 +121,14 @@ export const scheduleMaintenance = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "schedule maintenance");
 
-    const title = args.title.trim();
+    const title = parseRequiredText(args.title, MAX_TITLE_LENGTH, "Title");
     const message = args.message?.trim() || undefined;
-    if (title === "") {
-      throw new Error("Title is required");
-    }
-    validateInputLength(title, MAX_TITLE_LENGTH, "Title");
     validateInputLength(message, MAX_DESCRIPTION_LENGTH, "Message");
 
     const now = Date.now();
     const startsAt = Math.max(args.startsAt, now);
     if (args.endsAt <= startsAt) {
-      throw new Error("Maintenance must end after it starts");
+      throw new ConvexError("Maintenance must end after it starts");
     }
 
     const affectedMonitorIds = [...new Set(args.affectedMonitorIds)];
@@ -180,7 +177,7 @@ export const cancelMaintenance = mutation({
 
     const now = Date.now();
     if (maintenance.endsAt <= now) {
-      throw new Error("Maintenance has already ended");
+      throw new ConvexError("Maintenance has already ended");
     }
     if (maintenance.startsAt > now) {
       await ctx.db.delete(args.maintenanceId);

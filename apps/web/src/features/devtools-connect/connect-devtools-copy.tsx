@@ -46,9 +46,10 @@ export const CONNECT_COPY: Record<ConnectClient, ConnectCopy> = {
     approvingLabel: "Connecting…",
     consent: ({ organizationName, serverOrigin }) => (
       <>
-        Reflet devtools on <strong>{serverOrigin}</strong> will read and add
-        internal feedback on <strong>{organizationName}</strong>’s board as you.
-        Only continue if you just clicked Connect in your own dev server.
+        Reflet devtools on <strong>{serverOrigin}</strong> will record sessions
+        and read and add internal feedback on{" "}
+        <strong>{organizationName}</strong>’s board as you. Only continue if you
+        just clicked Connect in your own dev server.
       </>
     ),
     invalidLink:

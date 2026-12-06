@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
+import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { supportConversationStatus } from "../shared/validators";
 import { isOrgAdminViewer } from "./access";
 import { resolveConversationPerson } from "./people";
@@ -117,17 +118,14 @@ export const assign = mutation({
 
     const { assignedTo } = args;
     if (assignedTo) {
-      const assigneeMembership = await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_org_user", (q) =>
-          q
-            .eq("organizationId", conversation.organizationId)
-            .eq("userId", assignedTo)
-        )
-        .unique();
-
-      if (!assigneeMembership) {
-        throw new Error("Assignee is not a member of this organization");
+      const assigneeMembership = await getOrgMembership(
+        ctx,
+        conversation.organizationId,
+        assignedTo
+      );
+      // only admins and owners can open the inbox, so anyone else would never see the conversation
+      if (!isOrgAdmin(assigneeMembership?.role)) {
+        throw new Error("Assignee is not an admin of this organization");
       }
     }
 

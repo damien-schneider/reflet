@@ -84,13 +84,21 @@ ${style.bold("Examples")}
   npx reflet-cli screenshot download <id>
   npx reflet-cli feedback status <id> completed`;
 
-function install(manager: PackageManager): void {
+const AGENT_INSTALL_HELP = `${style.bold("reflet agent install")} [--global] [--dry-run] [--cwd <dir>]
+
+  Writes the feedback and live loops as agent skills in this repository.
+
+  --global     write the live loop once for every repository (~/.claude, ~/.agents)
+  --dry-run    show what would change without writing
+  --cwd <dir>  repository root (defaults to the current directory)`;
+
+function install(manager: PackageManager, cwd: string): void {
   const args = [...INSTALL_COMMAND[manager], SDK_PACKAGE];
   process.stdout.write(
     `${SYMBOL.info} ${style.dim(`${manager} ${args.join(" ")}`)}\n`
   );
 
-  const result = spawnSync(manager, args, { stdio: "inherit" });
+  const result = spawnSync(manager, args, { cwd, stdio: "inherit" });
   if (result.status !== 0) {
     throw new Error(
       `${manager} ${args.join(" ")} failed — install ${SDK_PACKAGE} yourself and rerun with --skip-install`
@@ -210,8 +218,13 @@ function commandAgentInstall(argv: string[]): number {
       cwd: { type: "string" },
       "dry-run": { type: "boolean" },
       global: { type: "boolean" },
+      help: { short: "h", type: "boolean" },
     },
   });
+  if (values.help) {
+    process.stdout.write(`${AGENT_INSTALL_HELP}\n`);
+    return 0;
+  }
   const dryRun = values["dry-run"] === true;
   const isGlobal = values.global === true;
   const changes = runAgentInstall({
@@ -303,11 +316,25 @@ export async function run(argv: string[]): Promise<number> {
   }
 }
 
+/** Points a mistyped flag at the help of the command it was given to. */
+function nextStepFor(error: unknown, argv: string[]): string {
+  const code = error instanceof Error ? Reflect.get(error, "code") : undefined;
+  if (typeof code !== "string" || !code.startsWith("ERR_PARSE_ARGS_")) {
+    return "";
+  }
+  const firstFlag = argv.findIndex((arg) => arg.startsWith("-"));
+  const words = argv.slice(0, firstFlag === -1 ? argv.length : firstFlag);
+  const command = ["reflet", ...words.slice(0, 2), "--help"].join(" ");
+  return `\n  Run \`${command}\` for its options.`;
+}
+
+const cliArgs = process.argv.slice(2);
 try {
-  process.exitCode = await run(process.argv.slice(2));
+  process.exitCode = await run(cliArgs);
 } catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
   process.stderr.write(
-    `${SYMBOL.cross} ${terminalSafe(error instanceof Error ? error.message : String(error))}\n`
+    `${SYMBOL.cross} ${terminalSafe(message)}${nextStepFor(error, cliArgs)}\n`
   );
   process.exitCode = 1;
 }

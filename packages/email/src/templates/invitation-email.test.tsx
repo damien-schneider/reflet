@@ -28,7 +28,7 @@ describe("InvitationEmail", () => {
       />
     );
 
-    expect(html).toContain("membre");
+    expect(html).toContain("a member");
   });
 
   it("renders admin role correctly", async () => {
@@ -42,7 +42,7 @@ describe("InvitationEmail", () => {
       />
     );
 
-    expect(html).toContain("admin");
+    expect(html).toContain("an admin");
   });
 
   it("renders accept button with correct URL", async () => {
@@ -70,8 +70,6 @@ describe("InvitationEmail", () => {
       />
     );
 
-    expect(html).toContain(
-      "Vous avez reçu une invitation à rejoindre Acme Corp"
-    );
+    expect(html).toContain("You’re invited to join Acme Corp on Reflet");
   });
 });

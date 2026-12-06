@@ -185,6 +185,22 @@ describe("team tokens in the account", () => {
     expect(await t.run(async (ctx) => ctx.db.get(otherTokenId))).not.toBeNull();
   });
 
+  test("leaving the organization removes its team access from the account", async () => {
+    const { binding, memberId, t } = await setup();
+    await insertToken(t, { binding, token: TOKEN, userId: MEMBER._id });
+    const member = t.withIdentity({
+      sessionId: MEMBER._id,
+      subject: MEMBER._id,
+    });
+
+    await member.mutation(api.organizations.members.remove, {
+      memberId,
+      organizationId: binding.organizationId,
+    });
+
+    expect(await member.query(api.team_access.tokens.listMine, {})).toEqual([]);
+  });
+
   test("cleanup deletes expired codes and tokens and keeps live ones", async () => {
     const { binding, t } = await setup();
     const liveTokenId = await insertToken(t, {

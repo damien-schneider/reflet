@@ -132,7 +132,12 @@ export function FlowCanvas() {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const pressedDelete = event.key === "Delete" || event.key === "Backspace";
     const deletableStep = selection?.kind === "start" ? null : selection;
-    if (pressedDelete && deletableStep && !isTypingTarget(event.target)) {
+    if (
+      model.survey.canEdit &&
+      pressedDelete &&
+      deletableStep &&
+      !isTypingTarget(event.target)
+    ) {
       event.preventDefault();
       requestDelete(deletableStep);
     }
@@ -148,6 +153,7 @@ export function FlowCanvas() {
       maxZoom={MAX_ZOOM}
       minZoom={MIN_ZOOM}
       nodes={nodes}
+      nodesConnectable={model.survey.canEdit}
       nodesDraggable={false}
       nodeTypes={NODE_TYPES}
       onConnect={handleConnect}

@@ -1,7 +1,29 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
+import {
+  assertPlanAllowsBranding,
+  parseOrganizationName,
+} from "../organizations/mutations";
+import { organizationTables } from "../organizations/tableFields";
 import { logVisibilityChange } from "../organizations/visibility_log";
 import { API_ACTOR_ID } from "../shared/actors";
+
+const orgFields = organizationTables.organizations.validator.fields;
+
+const organizationResponse = v.object({
+  changelogSettings: orgFields.changelogSettings,
+  createdAt: orgFields.createdAt,
+  feedbackSettings: orgFields.feedbackSettings,
+  id: v.id("organizations"),
+  isPublic: orgFields.isPublic,
+  logo: orgFields.logo,
+  name: orgFields.name,
+  primaryColor: orgFields.primaryColor,
+  slug: orgFields.slug,
+  subscriptionStatus: orgFields.subscriptionStatus,
+  subscriptionTier: orgFields.subscriptionTier,
+  supportEnabled: orgFields.supportEnabled,
+});
 
 // ============================================
 // ORGANIZATION QUERIES
@@ -32,6 +54,7 @@ export const getOrganization = internalQuery({
       supportEnabled: org.supportEnabled,
     };
   },
+  returns: v.union(organizationResponse, v.null()),
 });
 
 // ============================================
@@ -47,31 +70,32 @@ export const updateOrganization = internalMutation({
     supportEnabled: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    const name = parseOrganizationName(args.name);
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
       throw new Error("Organization not found");
     }
+    await assertPlanAllowsBranding(ctx, {
+      id: org._id,
+      primaryColor: args.primaryColor,
+    });
 
     await logVisibilityChange(ctx, {
       actorId: API_ACTOR_ID,
       isPublic: args.isPublic,
       organization: org,
     });
-    const updates: Record<string, unknown> = {};
-    if (args.name !== undefined) {
-      updates.name = args.name;
-    }
-    if (args.isPublic !== undefined) {
-      updates.isPublic = args.isPublic;
-    }
-    if (args.primaryColor !== undefined) {
-      updates.primaryColor = args.primaryColor;
-    }
-    if (args.supportEnabled !== undefined) {
-      updates.supportEnabled = args.supportEnabled;
-    }
-
-    await ctx.db.patch(args.organizationId, updates);
+    // Undefined fields would be removed by `patch`, so only set what was sent.
+    await ctx.db.patch(args.organizationId, {
+      ...(name !== undefined && { name }),
+      ...(args.isPublic !== undefined && { isPublic: args.isPublic }),
+      ...(args.primaryColor !== undefined && {
+        primaryColor: args.primaryColor,
+      }),
+      ...(args.supportEnabled !== undefined && {
+        supportEnabled: args.supportEnabled,
+      }),
+    });
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),

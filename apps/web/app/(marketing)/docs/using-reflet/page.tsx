@@ -7,12 +7,14 @@ import {
   DocsSection,
   DocsText,
 } from "@/components/docs/docs-page";
+import { generatePageMetadata } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = generatePageMetadata({
   description:
     "Set up a workspace, review feedback, plan work, and publish updates in Reflet.",
+  path: "/docs/using-reflet",
   title: "Using Reflet",
-};
+});
 
 const SECTIONS = [
   { id: "first-feedback", label: "Collect your first feedback" },

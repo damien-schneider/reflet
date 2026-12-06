@@ -3,9 +3,7 @@ import { env } from "@reflet/env/server";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
-import { Suspense } from "react";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
-import { PostHogPageView } from "@/components/posthog-pageview";
 import { RefletDevtools } from "@/components/reflet-devtools";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { defaultMetadata, viewport as seoViewport } from "@/lib/seo-config";
@@ -57,9 +55,6 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <Suspense fallback={null}>
-          <PostHogPageView />
-        </Suspense>
         <ThemeProvider>
           <ThemeColorSync />
           <TooltipProvider>{children}</TooltipProvider>

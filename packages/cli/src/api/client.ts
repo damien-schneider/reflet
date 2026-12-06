@@ -26,7 +26,7 @@ export class RefletAdminClient extends ContentApi {
 
   createInvitation(params: {
     email: string;
-    role: "admin" | "member";
+    role?: "member";
   }): Promise<CreatedResponse> {
     return this.request("POST", "/api/v1/admin/invitation/create", params);
   }
@@ -41,7 +41,7 @@ export class RefletAdminClient extends ContentApi {
     return this.request("GET", "/api/v1/admin/invitations");
   }
 
-  getOrganization(): Promise<OrganizationResponse | null> {
+  getOrganization(): Promise<OrganizationResponse> {
     return this.request("GET", "/api/v1/admin/organization");
   }
 

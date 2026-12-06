@@ -1,5 +1,8 @@
 import type { PublicSurvey } from "@reflet/survey-core";
-import type { SurveyTransport } from "@reflet/survey-core/client";
+import {
+  SurveyRejectedError,
+  type SurveyTransport,
+} from "@reflet/survey-core/client";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { SurveyCard } from "../card/survey-card";
@@ -152,4 +155,28 @@ test("a javascript: button URL renders a plain button, not a link", async () => 
     await screen.findByRole("button", { name: "Claim reward" })
   ).toBeDefined();
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+test("a survey that closed shows why, without a retry that can't succeed", async () => {
+  const transport = recordingTransport();
+  transport.start.mockRejectedValue(
+    new SurveyRejectedError("This survey has ended.")
+  );
+  render(<Harness survey={npsSurvey()} transport={transport} />);
+
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "This survey has ended."
+  );
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
+test("a start that failed in transit can be retried", async () => {
+  const transport = recordingTransport();
+  transport.start.mockRejectedValueOnce(new Error("offline"));
+  render(<Harness survey={npsSurvey()} transport={transport} />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+  expect(await screen.findByRole("button", { name: "9" })).toBeDefined();
 });

@@ -22,7 +22,6 @@
     "@convex-dev/better-auth": "catalog:",
     "@convex-dev/rate-limiter": "^0.4.0",
     "@convex-dev/resend": "^0.2.8",
-    "@convex-dev/sharded-counter": "^0.2.1",
     "@convex-dev/stripe": "^0.1.6",
     "@openrouter/ai-sdk-provider": "^3.0.0",
     "@react-email/render": "^2.1.0",

@@ -8,6 +8,8 @@ import type { FeedbackItem } from "../feed-feedback-view";
 
 type VoteType = "upvote" | "downvote" | null;
 
+export const VOTE_FAILED_MESSAGE = "Your vote didn’t go through. Try again.";
+
 export interface OptimisticVoteState {
   pending: boolean;
   voteType: VoteType;
@@ -119,7 +121,7 @@ export function useOptimisticVotes({
     try {
       await toggleVoteMutation({ feedbackId, voteType });
     } catch {
-      toast.error("Your vote didn’t go through. Try again.");
+      toast.error(VOTE_FAILED_MESSAGE);
     }
     pendingVotesRef.current.delete(feedbackId);
     clearOptimisticVote(feedbackId);

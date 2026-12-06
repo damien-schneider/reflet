@@ -24,6 +24,8 @@ import { runLiveWatch } from "./watch-command";
 const STOP_TIMEOUT_MS = 15_000;
 const MAX_PORT = 65_535;
 const INTERRUPTED_EXIT_CODE = 130;
+const STOP_SIGNALS = ["SIGINT", "SIGTERM"] as const;
+const HELP_FLAGS: readonly string[] = ["--help", "-h"];
 
 const USAGE = `${style.bold("reflet live")} [--port <n>] [--no-open]
 
@@ -88,15 +90,17 @@ function eventLine(event: LiveHubEvent): string {
     case "stopped":
       return "■ Stopped";
     case "window-closed":
-      return "Live window closed";
+      return `Live window closed ${style.dim("— run reflet live again to reopen it")}`;
     default:
       return event satisfies never;
   }
 }
 
+/** Reuses the hub `reflet live` already runs; `port` is the one asked with --port, if any. */
 async function reuseRunningHub(
   file: LiveHubFile | null,
-  open: boolean
+  open: boolean,
+  port: number | null
 ): Promise<number | null> {
   if (!(file && isProcessAlive(file.pid))) {
     return null;
@@ -106,6 +110,12 @@ async function reuseRunningHub(
     return null;
   }
   const running = `Reflet Live is already running (pid ${file.pid})`;
+  if (port !== null && port !== file.port) {
+    process.stderr.write(
+      `${SYMBOL.cross} ${running} on port ${file.port}. Stop it first to use --port ${port}, or run reflet live without --port.\n`
+    );
+    return 1;
+  }
   if (health.windowConnected) {
     say(`${running} and its window is open.`);
   } else if (open && (await openWindow(liveWindowUrl(file.port)))) {
@@ -114,6 +124,36 @@ async function reuseRunningHub(
     say(`${running} at ${liveWindowUrl(file.port)}.`);
   }
   return 0;
+}
+
+/**
+ * Resolves on Ctrl+C or on a kill from an agent running `reflet live` in the
+ * background, so both stop the recording cleanly; a second signal exits at once.
+ */
+async function waitForStopSignal(): Promise<void> {
+  const abort = new AbortController();
+  await Promise.race(
+    STOP_SIGNALS.map((signal) =>
+      once(process, signal, { signal: abort.signal })
+    )
+  );
+  abort.abort();
+  for (const signal of STOP_SIGNALS) {
+    process.once(signal, () => process.exit(INTERRUPTED_EXIT_CODE));
+  }
+}
+
+function suggestLiveSkill(): void {
+  const hasLiveSkill = [".claude/skills", ".agents/skills"].some((directory) =>
+    nodeFileSystem.exists(
+      join(homedir(), directory, LIVE_SKILL_NAME, "SKILL.md")
+    )
+  );
+  if (!hasLiveSkill) {
+    say(
+      `Coding agent: run ${style.cyan("npx reflet-cli agent install --global")} once, then ${style.cyan("/reflet-live")}.`
+    );
+  }
 }
 
 async function runHub(port: number, open: boolean): Promise<number> {
@@ -147,19 +187,9 @@ async function runHub(port: number, open: boolean): Promise<number> {
   } else if (await openWindow(hub.url)) {
     say("Opened the Live window. Press Record there.");
   }
-  const hasLiveSkill = [".claude/skills", ".agents/skills"].some((directory) =>
-    nodeFileSystem.exists(
-      join(homedir(), directory, LIVE_SKILL_NAME, "SKILL.md")
-    )
-  );
-  if (!hasLiveSkill) {
-    say(
-      `Coding agent: run ${style.cyan("npx reflet-cli agent install --global")} once, then ${style.cyan("/reflet-live")}.`
-    );
-  }
+  suggestLiveSkill();
 
-  await once(process, "SIGINT");
-  process.once("SIGINT", () => process.exit(INTERRUPTED_EXIT_CODE));
+  await waitForStopSignal();
   say("Stopping the recording…");
   const finished = await hub.stopRecording(STOP_TIMEOUT_MS);
   if (!finished) {
@@ -177,7 +207,7 @@ export async function runLive(argv: string[]): Promise<number> {
   if (action === "watch") {
     return await runLiveWatch(rest);
   }
-  if (argv.includes("--help")) {
+  if (argv.some((arg) => HELP_FLAGS.includes(arg))) {
     process.stdout.write(USAGE);
     return 0;
   }
@@ -188,6 +218,10 @@ export async function runLive(argv: string[]): Promise<number> {
   const port = portOf(values.port);
   const open = values["no-open"] !== true;
 
-  const reused = await reuseRunningHub(await readLiveHubFile(), open);
+  const reused = await reuseRunningHub(
+    await readLiveHubFile(),
+    open,
+    values.port === undefined ? null : port
+  );
   return reused ?? (await runHub(port, open));
 }

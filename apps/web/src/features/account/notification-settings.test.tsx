@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("convex/react", () => ({
   useMutation: vi.fn(() => vi.fn()),
@@ -87,6 +87,20 @@ import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { NotificationSettings } from "./notification-settings";
 
 describe("NotificationSettings", () => {
+  beforeEach(() => {
+    vi.mocked(useQuery).mockReset();
+    vi.mocked(useMutation).mockReset();
+    vi.mocked(useMutation).mockReturnValue(vi.fn());
+    vi.mocked(usePushNotifications).mockReturnValue({
+      isLoading: false,
+      isSubscribed: false,
+      isSupported: true,
+      permissionState: "default",
+      subscribe: vi.fn(),
+      unsubscribe: vi.fn(),
+    });
+  });
+
   it("shows warning when push is not supported", () => {
     vi.mocked(usePushNotifications).mockReturnValue({
       isLoading: false,
@@ -99,7 +113,7 @@ describe("NotificationSettings", () => {
 
     render(<NotificationSettings />);
     expect(
-      screen.getByText(/Push notifications are not supported/)
+      screen.getByText(/This browser doesn’t support push notifications/)
     ).toBeInTheDocument();
   });
 
@@ -115,13 +129,42 @@ describe("NotificationSettings", () => {
 
     render(<NotificationSettings />);
     expect(
-      screen.getByText(/Notifications are blocked by your browser/)
+      screen.getByText(/Notifications are blocked in this browser/)
     ).toBeInTheDocument();
   });
 
-  it("does not render Active Devices when no subscriptions", () => {
+  it("offers to add this browser when it isn't receiving push notifications", () => {
     render(<NotificationSettings />);
-    expect(screen.queryByText("Active devices")).not.toBeInTheDocument();
+    expect(screen.getByText("Add this browser")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Added devices" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows push as on for the account even when this browser isn't added", () => {
+    vi.mocked(useQuery)
+      .mockReturnValueOnce({ pushEnabled: true })
+      .mockReturnValueOnce([
+        {
+          _id: "sub1",
+          createdAt: Date.now(),
+          endpoint: "https://push.example.com",
+          userAgent: "Chrome/120 Mobile",
+        },
+      ]);
+
+    render(<NotificationSettings />);
+
+    expect(screen.getAllByRole("switch")[0]).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(
+      screen.getByText(
+        "On for your account. Every device under Devices gets them."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("Add this browser")).toBeInTheDocument();
   });
 
   it("renders Active Devices when subscriptions exist", () => {
@@ -144,7 +187,9 @@ describe("NotificationSettings", () => {
       ]);
 
     render(<NotificationSettings />);
-    expect(screen.getByText("Active devices")).toBeInTheDocument();
+    expect(
+      screen.getByRole("list", { name: "Added devices" })
+    ).toBeInTheDocument();
   });
 
   it("calls subscribe when push toggle is clicked while disabled", async () => {
@@ -172,8 +217,10 @@ describe("NotificationSettings", () => {
     expect(mockSubscribe).toHaveBeenCalled();
   });
 
-  it("calls unsubscribe when push toggle is clicked while enabled", async () => {
-    const mockUnsubscribe = vi.fn().mockResolvedValue(undefined);
+  it("turning push off for the account keeps this browser added", async () => {
+    const mockUnsubscribe = vi.fn().mockResolvedValue(true);
+    const mockUpdatePrefs = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useMutation).mockReturnValue(mockUpdatePrefs);
     vi.mocked(usePushNotifications).mockReturnValue({
       isLoading: false,
       isSubscribed: true,
@@ -194,7 +241,8 @@ describe("NotificationSettings", () => {
     render(<NotificationSettings />);
     const switches = screen.getAllByRole("switch");
     await user.click(switches[0]);
-    expect(mockUnsubscribe).toHaveBeenCalled();
+    expect(mockUpdatePrefs).toHaveBeenCalledWith({ pushEnabled: false });
+    expect(mockUnsubscribe).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -236,7 +284,9 @@ describe("NotificationSettings", () => {
         },
       ]);
     render(<NotificationSettings />);
-    expect(screen.getByText("Active devices")).toBeInTheDocument();
+    expect(
+      screen.getByRole("list", { name: "Added devices" })
+    ).toBeInTheDocument();
     expect(screen.getByText(device, { exact: false })).toBeInTheDocument();
   });
 

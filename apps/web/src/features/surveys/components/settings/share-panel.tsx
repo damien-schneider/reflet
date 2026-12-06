@@ -31,10 +31,12 @@ import {
 import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { BASE_URL } from "@/lib/seo-config";
+import { withPending } from "@/lib/with-pending";
 
 type ShareSurvey = Pick<
   SurveyDetail,
   | "_id"
+  | "canEdit"
   | "linkEnabled"
   | "organizationId"
   | "status"
@@ -81,18 +83,16 @@ function HostedLink({ survey }: { survey: ShareSurvey }) {
   );
   const linkUrl = `${origin}/s/${survey._id}`;
 
-  const toggleLink = async (linkEnabled: boolean) => {
-    setIsSaving(true);
-    try {
-      await updateSurvey({ linkEnabled, surveyId: survey._id });
-    } catch (error) {
-      toast.error(
-        convexErrorMessage(error, "Couldn’t update the link. Try again.")
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const toggleLink = (linkEnabled: boolean) =>
+    withPending(setIsSaving, async () => {
+      try {
+        await updateSurvey({ linkEnabled, surveyId: survey._id });
+      } catch (error) {
+        toast.error(
+          convexErrorMessage(error, "Couldn’t update the link. Try again.")
+        );
+      }
+    });
 
   return (
     <ShareBlock
@@ -104,7 +104,7 @@ function HostedLink({ survey }: { survey: ShareSurvey }) {
         <Label htmlFor="share-link-toggle">Share with a public link</Label>
         <Switch
           checked={survey.linkEnabled}
-          disabled={isSaving}
+          disabled={isSaving || !survey.canEdit}
           id="share-link-toggle"
           onCheckedChange={toggleLink}
         />
@@ -134,7 +134,7 @@ function HostedLink({ survey }: { survey: ShareSurvey }) {
           </div>
           {survey.status === "active" ? null : (
             <p className="text-pretty text-muted-foreground text-xs">
-              The link shows “not available” until the survey is active.
+              Until the survey is active, the link says it isn’t taking answers.
             </p>
           )}
         </div>

@@ -16,6 +16,9 @@ import {
   SettingsSection,
 } from "@/features/project/components/settings-page";
 import { authClient } from "@/lib/auth-client";
+import { withPending } from "@/lib/with-pending";
+
+const EMAIL_CHANGE_FAILED = "Couldn’t send the confirmation link. Try again.";
 
 interface EmailSectionProps {
   isLoading: boolean;
@@ -40,22 +43,24 @@ export function EmailSection({
     resolver: zodResolver(updateEmailSchema),
   });
 
-  const handleUpdateEmail = async (data: UpdateEmailForm) => {
-    setIsLoading(true);
-    try {
-      await authClient.changeEmail({
-        callbackURL: `${window.location.origin}/dashboard/account`,
-        newEmail: data.newEmail,
-      });
-      setRequestedEmail(data.newEmail);
-      reset();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update email"
-      );
-    }
-    setIsLoading(false);
-  };
+  const handleUpdateEmail = (data: UpdateEmailForm) =>
+    withPending(setIsLoading, async () => {
+      setRequestedEmail(null);
+      try {
+        const { error } = await authClient.changeEmail({
+          callbackURL: `${window.location.origin}/dashboard/account`,
+          newEmail: data.newEmail,
+        });
+        if (error) {
+          toast.error(error.message || EMAIL_CHANGE_FAILED);
+          return;
+        }
+        setRequestedEmail(data.newEmail);
+        reset();
+      } catch {
+        toast.error(EMAIL_CHANGE_FAILED);
+      }
+    });
 
   const currentEmail = user?.email;
 

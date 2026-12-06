@@ -15,6 +15,7 @@ interface InvitationInfo {
   _creationTime: number;
   _id: Id<"invitations">;
   email: string;
+  expiresAt: number;
   lastSentAt?: number;
   role: "owner" | "admin" | "member";
 }
@@ -92,6 +93,7 @@ function InvitationItem({
   const [isResending, setIsResending] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
   const [justSent, setJustSent] = useState(false);
+  const [openedAt] = useState(Date.now);
   const justSentTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
@@ -130,6 +132,7 @@ function InvitationItem({
 
   const canResend =
     remainingSeconds === 0 && !isResending && !justSent && !isCanceling;
+  const isExpired = invitation.expiresAt <= openedAt;
 
   return (
     <li className="flex items-center justify-between gap-4 py-3">
@@ -143,6 +146,12 @@ function InvitationItem({
           >
             {format(invitation._creationTime, "PP")}
           </time>
+          {isExpired ? (
+            <span className="text-warning-text">
+              {" "}
+              · Expired, resend to renew
+            </span>
+          ) : null}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">

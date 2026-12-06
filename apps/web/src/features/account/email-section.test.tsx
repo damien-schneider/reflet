@@ -113,15 +113,22 @@ describe("EmailSection", () => {
     expect(screen.getByLabelText("New email")).toHaveValue("");
   });
 
-  it("shows the server error on failure", async () => {
-    vi.mocked(authClient.changeEmail).mockRejectedValueOnce(
-      new Error("Email taken")
-    );
+  it("shows the server error instead of a confirmation prompt", async () => {
+    vi.mocked(authClient.changeEmail).mockResolvedValueOnce({
+      data: null,
+      error: {
+        message: "Too many requests. Please try again later.",
+        status: 429,
+        statusText: "TOO_MANY_REQUESTS",
+      },
+    });
     const user = userEvent.setup();
     renderSection("test@test.com");
     await user.type(screen.getByLabelText("New email"), "taken@example.com");
     await user.click(screen.getByRole("button", { name: "Change email" }));
-    expect(toast.error).toHaveBeenCalledWith("Email taken");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Too many requests. Please try again later."
+    );
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });

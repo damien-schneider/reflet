@@ -1,6 +1,7 @@
 "use node";
 
 import { render } from "@react-email/render";
+import { ChangelogNotificationEmail } from "@reflet/email/templates/changelog-notification-email";
 import { InvitationEmail } from "@reflet/email/templates/invitation-email";
 import { PlatformAlertEmail } from "@reflet/email/templates/platform-alert-email";
 import { StatusIncidentEmail } from "@reflet/email/templates/status-incident-email";
@@ -39,7 +40,7 @@ export const sendVerificationEmail = internalAction({
       from: defaultFrom,
       html,
       replyTo: SUPPORT_EMAIL,
-      subject: "Vérifiez votre adresse email",
+      subject: "Verify your email address",
       text,
       to: args.to,
     });
@@ -68,7 +69,7 @@ export const sendPasswordResetEmail = internalAction({
       from: defaultFrom,
       html,
       replyTo: SUPPORT_EMAIL,
-      subject: "Réinitialisez votre mot de passe",
+      subject: "Reset your Reflet password",
       text,
       to: args.to,
     });
@@ -97,7 +98,7 @@ export const sendInvitationEmail = internalAction({
       from: defaultFrom,
       html,
       replyTo: SUPPORT_EMAIL,
-      subject: `Invitation à rejoindre ${args.organizationName}`,
+      subject: `Join ${args.organizationName} on Reflet`,
       text,
       to: args.to,
     });
@@ -106,8 +107,11 @@ export const sendInvitationEmail = internalAction({
 
 export const sendChangelogNotificationEmail = internalAction({
   args: {
+    listUnsubscribeUrl: v.string(),
+    organizationId: v.id("organizations"),
     organizationName: v.string(),
     releaseDescription: v.string(),
+    releaseId: v.id("releases"),
     releaseTitle: v.string(),
     releaseUrl: v.string(),
     releaseVersion: v.optional(v.string()),
@@ -115,10 +119,6 @@ export const sendChangelogNotificationEmail = internalAction({
     unsubscribeUrl: v.string(),
   },
   handler: async (ctx, args) => {
-    const { ChangelogNotificationEmail } = await import(
-      "@reflet/email/templates/changelog-notification-email"
-    );
-
     const component = ChangelogNotificationEmail({
       organizationName: args.organizationName,
       releaseDescription: args.releaseDescription,
@@ -131,18 +131,23 @@ export const sendChangelogNotificationEmail = internalAction({
     const text = await render(component, { plainText: true });
 
     await ctx.runMutation(internal.email.send.sendEmail, {
+      emailType: "changelog_notification",
       from: defaultFrom,
       headers: [
-        { name: "List-Unsubscribe", value: args.unsubscribeUrl },
+        { name: "List-Unsubscribe", value: `<${args.listUnsubscribeUrl}>` },
         { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
       ],
       html,
+      organizationId: args.organizationId,
+      releaseId: args.releaseId,
       replyTo: SUPPORT_EMAIL,
       subject: `${args.organizationName} - ${args.releaseTitle}`,
       text,
       to: args.to,
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const sendSubscriptionConfirmationEmail = internalAction({
@@ -173,7 +178,7 @@ export const sendSubscriptionConfirmationEmail = internalAction({
       from: defaultFrom,
       html,
       replyTo: SUPPORT_EMAIL,
-      subject: `Confirmez votre abonnement à ${args.organizationName}`,
+      subject: `Confirm your subscription to ${args.organizationName}`,
       text,
       to: args.to,
     });
@@ -242,7 +247,7 @@ export const sendStatusMaintenanceEmail = internalAction({
     const { to, ...props } = args;
     await sendStatusSubscriberEmail(ctx, {
       component: StatusMaintenanceEmail(props),
-      subject: `${args.organizationName} - Maintenance planifiée : ${args.title}`,
+      subject: `${args.organizationName} - Scheduled maintenance: ${args.title}`,
       to,
       unsubscribeUrl: args.unsubscribeUrl,
     });

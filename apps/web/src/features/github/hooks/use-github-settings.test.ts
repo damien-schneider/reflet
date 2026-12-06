@@ -52,6 +52,13 @@ vi.mock("@/lib/analytics", () => ({
   capture: vi.fn(),
 }));
 
+const toastMock = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+  warning: vi.fn(),
+}));
+vi.mock("@ctrl-ui/react/ui/toast", () => ({ toast: toastMock }));
+
 import { useGitHubSettings } from "./use-github-settings";
 
 beforeEach(() => {
@@ -68,7 +75,7 @@ afterEach(() => {
 
 const defaultProps = {
   deleteLabelMapping: vi.fn().mockResolvedValue(undefined),
-  disconnect: vi.fn().mockResolvedValue(undefined),
+  disconnect: vi.fn().mockResolvedValue({}),
   hasRepository: true,
   hasWebhook: false,
   isConnected: true,
@@ -114,8 +121,10 @@ describe("useGitHubSettings", () => {
     expect(result.current.connectHref).not.toContain("userId");
   });
 
-  it("handleDisconnect calls disconnect mutation", async () => {
-    const disconnect = vi.fn().mockResolvedValue(undefined);
+  it("handleDisconnect calls disconnect without warning when the webhook is gone", async () => {
+    toastMock.warning.mockClear();
+    toastMock.error.mockClear();
+    const disconnect = vi.fn().mockResolvedValue({});
     const { result } = renderHook(() =>
       useGitHubSettings({ ...defaultProps, disconnect })
     );
@@ -127,6 +136,26 @@ describe("useGitHubSettings", () => {
     expect(disconnect).toHaveBeenCalledWith({
       organizationId: "org1",
     });
+    expect(toastMock.warning).not.toHaveBeenCalled();
+    expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
+  it("handleDisconnect tells the admin which webhook is left on GitHub", async () => {
+    const webhookCleanupError =
+      "Reflet couldn't remove its webhook from acme/app (GitHub answered 403 Forbidden). Delete it in that repository's Settings → Webhooks.";
+    const disconnect = vi.fn().mockResolvedValue({ webhookCleanupError });
+    const { result } = renderHook(() =>
+      useGitHubSettings({ ...defaultProps, disconnect })
+    );
+
+    await act(async () => {
+      await result.current.handleDisconnect();
+    });
+
+    expect(toastMock.warning).toHaveBeenCalledWith(
+      "GitHub disconnected, but its webhook is still there",
+      { description: webhookCleanupError }
+    );
   });
 
   it("handleSyncReleases schedules a release sync", async () => {
@@ -258,21 +287,6 @@ describe("useGitHubSettings", () => {
     });
   });
 
-  it("handleDeleteLabelMapping calls deleteLabelMapping", async () => {
-    const deleteLabelMapping = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() =>
-      useGitHubSettings({ ...defaultProps, deleteLabelMapping })
-    );
-
-    await act(async () => {
-      await result.current.handleDeleteLabelMapping("mapping1" as never);
-    });
-
-    expect(deleteLabelMapping).toHaveBeenCalledWith({
-      mappingId: "mapping1",
-    });
-  });
-
   it("does nothing when orgId is undefined", async () => {
     mockListRepositories.mockClear();
     mockTriggerReleaseSync.mockClear();
@@ -291,19 +305,6 @@ describe("useGitHubSettings", () => {
     expect(mockListRepositories).not.toHaveBeenCalled();
     expect(mockTriggerReleaseSync).not.toHaveBeenCalled();
     expect(mockSetupWebhook).not.toHaveBeenCalled();
-  });
-
-  it("handleSyncIssues calls syncIssues action", async () => {
-    const { result } = renderHook(() => useGitHubSettings(defaultProps));
-
-    await act(async () => {
-      await result.current.handleSyncIssues();
-    });
-
-    expect(mockSyncIssues).toHaveBeenCalledWith({
-      organizationId: "org1",
-      state: "all",
-    });
   });
 
   it("fetchLabels calls listLabels action", async () => {

@@ -7,9 +7,9 @@ export const COMMAND_GROUPS = [
     resource: "feedback",
   },
   {
-    actions: "next, claim-next, claim, issue, comments, comment, vote",
+    actions: "next, claim-next, claim, issue, comments, comment",
     description:
-      "Queue and GitHub work. next/claim-next accept --statuses and --tags as comma-separated lists; --as labels claims. comments reads a thread. comment and vote currently lack the signed-user token required by their backend routes and return 401.",
+      "Queue and GitHub work. next/claim-next accept --statuses and --tags as comma-separated lists; --as labels claims. comments reads a thread. comment --body posts an official reply from the organization; --parent replies in a thread.",
     resource: "feedback",
   },
   {
@@ -47,7 +47,7 @@ export const COMMAND_GROUPS = [
     actions:
       "list, get, create, update, status, duplicate, delete, analytics, responses",
     description:
-      "Manage surveys. create requires --title, --trigger and --questions JSON. update accepts settings, not question edits. status takes draft|active|paused|closed. responses supports --status, --limit and --cursor; output uses page, continueCursor and isDone.",
+      "Manage surveys. create requires --title, --trigger and --questions JSON. update accepts settings, not question edits; --max-responses none removes the response cap. status takes draft|active|paused|closed. responses supports --status, --limit and --cursor; output uses page, continueCursor and isDone.",
     resource: "survey",
   },
   {
@@ -70,13 +70,13 @@ export const COMMAND_GROUPS = [
   {
     actions: "list, create, cancel",
     description:
-      "create requires --email and --role member. Although the CLI parser accepts admin, the server rejects it. Creation checks seats and schedules an email subject to limits/suppression. cancel takes an invitation ID.",
+      "create requires --email. The API invites members only; promote admins from the dashboard. Creation checks seats and schedules an email subject to limits/suppression. cancel takes an invitation ID.",
     resource: "invitation",
   },
   {
     actions: "get, update",
     description:
-      "Read settings or change --name, --public true|false, --color and --support true|false. Making an organization public changes board access.",
+      "Read settings or change --name, --public true|false, --color and --support true|false. --color requires the Pro plan, like custom branding in the dashboard. Making an organization public changes board access.",
     resource: "org",
   },
   {

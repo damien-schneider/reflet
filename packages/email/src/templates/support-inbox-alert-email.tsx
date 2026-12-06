@@ -11,27 +11,27 @@ interface SupportInboxAlertEmailProps {
 
 export function SupportInboxAlertEmail({
   conversationUrl = "https://www.reflet.app/dashboard",
-  organizationName = "Mon Organisation",
-  personLabel = "client@example.com",
-  preview = "Bonjour, j'ai une question sur ma facture.",
+  organizationName = "Acme",
+  personLabel = "customer@example.com",
+  preview = "Hi, I have a question about my invoice.",
 }: SupportInboxAlertEmailProps) {
   return (
-    <BaseLayout preview={`Nouveau message de ${personLabel}`}>
+    <BaseLayout preview={`New message from ${personLabel}`}>
       <Heading style={baseStyles.heading}>
-        Nouveau message de {personLabel}
+        New message from {personLabel}
       </Heading>
       <Text style={baseStyles.paragraph}>
-        Un client a écrit au support de <strong>{organizationName}</strong> :
+        A customer wrote to <strong>{organizationName}</strong> support:
       </Text>
-      <Text style={baseStyles.paragraph}>« {preview} »</Text>
+      <Text style={baseStyles.paragraph}>“{preview}”</Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={conversationUrl} style={baseStyles.button}>
-          Ouvrir la conversation
+          Open conversation
         </Button>
       </Section>
       <Text style={baseStyles.linkText}>
-        Vous ne recevrez pas d'autre e-mail pour cette conversation tant que ce
-        message n'a pas été lu.
+        You won’t get another email for this conversation until this message is
+        read.
       </Text>
     </BaseLayout>
   );

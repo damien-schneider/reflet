@@ -1,7 +1,14 @@
 "use client";
 
+import { toast } from "@ctrl-ui/react/ui/toast";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useState } from "react";
+import {
+  FEEDBACK_AWAITING_PUBLICATION_MESSAGE,
+  FEEDBACK_SENT_MESSAGE,
+  feedbackSubmissionErrorMessage,
+} from "@/features/feedback/lib/feedback-submission-copy";
 import { capture } from "@/lib/analytics";
 
 interface NewFeedbackState {
@@ -17,8 +24,6 @@ const INITIAL_FEEDBACK: NewFeedbackState = {
   email: "",
   title: "",
 };
-
-const MAX_TITLE_LENGTH = 100;
 
 interface UseSubmitFeedbackParams {
   assignFeedback: (args: {
@@ -61,6 +66,31 @@ export function useSubmitFeedback({
     string | undefined
   >();
 
+  const createFeedback = async (title: string) => {
+    const attachments =
+      newFeedback.attachments.length > 0 ? newFeedback.attachments : undefined;
+    if (!isMember) {
+      await createFeedbackPublic({
+        attachments,
+        description: newFeedback.description.trim() || undefined,
+        email: newFeedback.email.trim() || undefined,
+        organizationId,
+        title,
+      });
+      return;
+    }
+    const feedbackId = await createFeedbackMember({
+      attachments,
+      description: newFeedback.description.trim() || "",
+      organizationId,
+      tagId: submitTagId,
+      title,
+    });
+    if (submitAssigneeId) {
+      await assignFeedback({ assigneeId: submitAssigneeId, feedbackId });
+    }
+  };
+
   const handleSubmitFeedback = async () => {
     const trimmedTitle = newFeedback.title.trim();
     if (!trimmedTitle || trimmedTitle.length > MAX_TITLE_LENGTH) {
@@ -70,45 +100,21 @@ export function useSubmitFeedback({
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      const attachments =
-        newFeedback.attachments.length > 0
-          ? newFeedback.attachments
-          : undefined;
-      let createdFeedbackId: Id<"feedback"> | undefined;
-      if (isMember) {
-        createdFeedbackId = await createFeedbackMember({
-          attachments,
-          description: newFeedback.description.trim() || "",
-          organizationId,
-          tagId: submitTagId,
-          title: trimmedTitle,
-        });
-      } else {
-        await createFeedbackPublic({
-          attachments,
-          description: newFeedback.description.trim() || undefined,
-          email: newFeedback.email.trim() || undefined,
-          organizationId,
-          title: trimmedTitle,
-        });
-      }
+      await createFeedback(trimmedTitle);
       capture("feedback_created", {
         source: isMember ? "admin" : "public_board",
       });
-      if (createdFeedbackId && submitAssigneeId) {
-        await assignFeedback({
-          assigneeId: submitAssigneeId,
-          feedbackId: createdFeedbackId,
-        });
-      }
       closeSubmitDrawer();
       setNewFeedback(INITIAL_FEEDBACK);
       setSubmitTagId(undefined);
       setSubmitAssigneeId(undefined);
-    } catch {
-      setSubmitError(
-        "Couldn’t submit your feedback. Check your connection and try again."
-      );
+      if (!isMember) {
+        toast.success(FEEDBACK_SENT_MESSAGE, {
+          description: FEEDBACK_AWAITING_PUBLICATION_MESSAGE,
+        });
+      }
+    } catch (error) {
+      setSubmitError(feedbackSubmissionErrorMessage(error));
     }
     setIsSubmitting(false);
   };

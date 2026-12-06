@@ -1,15 +1,39 @@
 import type { AnswerValue, PublicSurvey } from "@reflet/survey-core";
-import type { BoardConfig, Comment, FeedbackItem } from "./types";
+import {
+  isActiveSurvey,
+  isBoardConfig,
+  isChangelog,
+  isComments,
+  isCreatedFeedback,
+  isEligibleSurveys,
+  isErrorResponse,
+  isFeedbackPage,
+  isRoadmap,
+  isStartedResponse,
+  isStoredFile,
+  isUploadUrl,
+  isVoteResult,
+  parseResponse,
+} from "./api-guards";
+import type {
+  BoardConfig,
+  ChangelogEntry,
+  Comment,
+  FeedbackItem,
+  RoadmapLane,
+} from "./types";
 
 declare const __API_URL__: string;
 
-function isErrorResponse(data: unknown): data is { error: string } {
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    "error" in data &&
-    typeof data.error === "string"
-  );
+/** A request the API refused; `status` tells a rejected input (4xx) from an outage (5xx). */
+export class ApiError extends Error {
+  override readonly name = "ApiError";
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 class FeedbackApi {
@@ -24,11 +48,11 @@ class FeedbackApi {
     this.userToken = token;
   }
 
-  private async request<T>(
+  private async request(
     method: string,
     path: string,
     body?: unknown
-  ): Promise<T> {
+  ): Promise<unknown> {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.publicKey}`,
       "Content-Type": "application/json",
@@ -48,14 +72,17 @@ class FeedbackApi {
 
     if (!response.ok) {
       const message = isErrorResponse(data) ? data.error : "Request failed";
-      throw new Error(message);
+      throw new ApiError(message, response.status);
     }
 
-    return data as T;
+    return data;
   }
 
   async getConfig(): Promise<BoardConfig> {
-    return await this.request<BoardConfig>("GET", "/api/v1/feedback");
+    return parseResponse(
+      await this.request("GET", "/api/v1/feedback"),
+      isBoardConfig
+    );
   }
 
   async listFeedback(params?: {
@@ -75,23 +102,22 @@ class FeedbackApi {
     }
 
     const query = searchParams.toString();
-    return await this.request(
-      "GET",
-      `/api/v1/feedback/list${query ? `?${query}` : ""}`
-    );
-  }
-
-  async getFeedback(id: string): Promise<FeedbackItem | null> {
-    return await this.request(
-      "GET",
-      `/api/v1/feedback/item?id=${encodeURIComponent(id)}`
+    return parseResponse(
+      await this.request(
+        "GET",
+        `/api/v1/feedback/list${query ? `?${query}` : ""}`
+      ),
+      isFeedbackPage
     );
   }
 
   async getComments(feedbackId: string): Promise<Comment[]> {
-    return await this.request(
-      "GET",
-      `/api/v1/feedback/comments?feedbackId=${encodeURIComponent(feedbackId)}`
+    return parseResponse(
+      await this.request(
+        "GET",
+        `/api/v1/feedback/comments?feedbackId=${encodeURIComponent(feedbackId)}`
+      ),
+      isComments
     );
   }
 
@@ -99,74 +125,47 @@ class FeedbackApi {
     title: string;
     description: string;
   }): Promise<{ feedbackId: string; isApproved: boolean }> {
-    return await this.request("POST", "/api/v1/feedback/create", data);
+    return parseResponse(
+      await this.request("POST", "/api/v1/feedback/create", data),
+      isCreatedFeedback
+    );
   }
 
   async vote(
     feedbackId: string
   ): Promise<{ voted: boolean; voteCount: number }> {
-    return await this.request("POST", "/api/v1/feedback/vote", { feedbackId });
+    return parseResponse(
+      await this.request("POST", "/api/v1/feedback/vote", { feedbackId }),
+      isVoteResult
+    );
   }
 
-  async addComment(
-    feedbackId: string,
-    body: string
-  ): Promise<{ commentId: string }> {
-    return await this.request("POST", "/api/v1/feedback/comment", {
+  async addComment(feedbackId: string, body: string): Promise<void> {
+    await this.request("POST", "/api/v1/feedback/comment", {
       body,
       feedbackId,
     });
   }
 
-  async subscribe(feedbackId: string): Promise<{ subscribed: boolean }> {
-    return await this.request("POST", "/api/v1/feedback/subscribe", {
-      feedbackId,
-    });
-  }
-
-  async getRoadmap(): Promise<{
-    lanes: Array<{
-      id: string;
-      name: string;
-      color: string;
-      items: Array<{ id: string; title: string; voteCount: number }>;
-    }>;
-  }> {
-    return await this.request("GET", "/api/v1/feedback/roadmap");
-  }
-
-  async getChangelog(): Promise<
-    Array<{
-      id: string;
-      title: string;
-      description?: string;
-      version?: string;
-      publishedAt?: number;
-    }>
-  > {
-    return await this.request("GET", "/api/v1/feedback/changelog");
-  }
-
-  async getSimilarFeedback(
-    title: string
-  ): Promise<
-    Array<{ _id: string; title: string; voteCount: number; status: string }>
-  > {
-    if (title.length < 3) {
-      return [];
-    }
-    return await this.request(
-      "GET",
-      `/api/v1/feedback/similar?title=${encodeURIComponent(title)}`
+  async getRoadmap(): Promise<{ lanes: RoadmapLane[] }> {
+    return parseResponse(
+      await this.request("GET", "/api/v1/feedback/roadmap"),
+      isRoadmap
     );
   }
 
-  async getScreenshotUploadUrl(): Promise<{ uploadUrl: string }> {
-    return await this.request("POST", "/api/v1/feedback/screenshot/upload-url");
+  async getChangelog(): Promise<ChangelogEntry[]> {
+    return parseResponse(
+      await this.request("GET", "/api/v1/feedback/changelog"),
+      isChangelog
+    );
   }
 
   async uploadScreenshot(file: Blob): Promise<string> {
-    const { uploadUrl } = await this.getScreenshotUploadUrl();
+    const { uploadUrl } = parseResponse(
+      await this.request("POST", "/api/v1/feedback/screenshot/upload-url"),
+      isUploadUrl
+    );
 
     const uploadResponse = await fetch(uploadUrl, {
       body: file,
@@ -178,8 +177,11 @@ class FeedbackApi {
       throw new Error("Failed to upload screenshot");
     }
 
-    const result: unknown = await uploadResponse.json();
-    return (result as { storageId: string }).storageId;
+    const { storageId } = parseResponse(
+      await uploadResponse.json(),
+      isStoredFile
+    );
+    return storageId;
   }
 
   async saveScreenshot(params: {
@@ -191,8 +193,8 @@ class FeedbackApi {
     width?: number;
     height?: number;
     pageUrl?: string;
-  }): Promise<{ screenshotId: string }> {
-    return await this.request("POST", "/api/v1/feedback/screenshot/save", {
+  }): Promise<void> {
+    await this.request("POST", "/api/v1/feedback/screenshot/save", {
       feedbackId: params.feedbackId,
       filename: params.filename ?? "screenshot.png",
       height: params.height,
@@ -205,9 +207,12 @@ class FeedbackApi {
   }
 
   async getEligibleSurveys(respondentId: string): Promise<PublicSurvey[]> {
-    const { surveys } = await this.request<{ surveys: PublicSurvey[] }>(
-      "GET",
-      `/api/v1/surveys/eligible?respondentId=${encodeURIComponent(respondentId)}`
+    const { surveys } = parseResponse(
+      await this.request(
+        "GET",
+        `/api/v1/surveys/eligible?respondentId=${encodeURIComponent(respondentId)}`
+      ),
+      isEligibleSurveys
     );
     return surveys;
   }
@@ -217,7 +222,10 @@ class FeedbackApi {
     surveyId: string;
   }): Promise<PublicSurvey | null> {
     const searchParams = new URLSearchParams(params);
-    return await this.request("GET", `/api/v1/surveys/active?${searchParams}`);
+    return parseResponse(
+      await this.request("GET", `/api/v1/surveys/active?${searchParams}`),
+      isActiveSurvey
+    );
   }
 
   async startSurveyResponse(params: {
@@ -226,27 +234,28 @@ class FeedbackApi {
     surveyId: string;
     userAgent?: string;
   }): Promise<{ responseId: string }> {
-    return await this.request("POST", "/api/v1/surveys/respond/start", params);
+    return parseResponse(
+      await this.request("POST", "/api/v1/surveys/respond/start", params),
+      isStartedResponse
+    );
   }
 
   async answerSurveyQuestion(params: {
     questionId: string;
     responseId: string;
     value: AnswerValue | null;
-  }): Promise<{ answerId: string | null }> {
-    return await this.request("POST", "/api/v1/surveys/respond/answer", params);
+  }): Promise<void> {
+    await this.request("POST", "/api/v1/surveys/respond/answer", params);
   }
 
-  async completeSurveyResponse(
-    responseId: string
-  ): Promise<{ success: true; endingId: string }> {
-    return await this.request("POST", "/api/v1/surveys/respond/complete", {
+  async completeSurveyResponse(responseId: string): Promise<void> {
+    await this.request("POST", "/api/v1/surveys/respond/complete", {
       responseId,
     });
   }
 
-  async dismissSurveyResponse(responseId: string): Promise<{ success: true }> {
-    return await this.request("POST", "/api/v1/surveys/respond/dismiss", {
+  async dismissSurveyResponse(responseId: string): Promise<void> {
+    await this.request("POST", "/api/v1/surveys/respond/dismiss", {
       responseId,
     });
   }

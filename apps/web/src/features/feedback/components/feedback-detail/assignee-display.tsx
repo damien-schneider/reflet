@@ -36,7 +36,10 @@ export function AssigneeDisplay({
   assignee,
   onAssigneeChange,
 }: AssigneeDisplayProps) {
-  if (!(isAdmin && members)) {
+  if (!isAdmin) {
+    return assignee ? <AssigneeBadge assignee={assignee} /> : null;
+  }
+  if (!members) {
     return null;
   }
 
@@ -54,18 +57,7 @@ export function AssigneeDisplay({
         }
       >
         {assignee ? (
-          <>
-            <Avatar className="size-3.5">
-              <AvatarImage src={assignee.image ?? undefined} />
-              <AvatarFallback>{assignee.name?.charAt(0) ?? "?"}</AvatarFallback>
-            </Avatar>
-            <span
-              className="truncate"
-              title={assignee.name ?? assignee.email ?? undefined}
-            >
-              {assignee.name ?? assignee.email ?? "Unknown"}
-            </span>
-          </>
+          <AssigneeIdentity assignee={assignee} />
         ) : (
           <span>Assignee</span>
         )}
@@ -94,5 +86,30 @@ export function AssigneeDisplay({
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+type Assignee = NonNullable<AssigneeDisplayProps["assignee"]>;
+
+function AssigneeIdentity({ assignee }: { assignee: Assignee }) {
+  const label = assignee.name ?? assignee.email ?? "Unknown";
+  return (
+    <>
+      <Avatar className="size-3.5">
+        <AvatarImage src={assignee.image ?? undefined} />
+        <AvatarFallback>{label.charAt(0)}</AvatarFallback>
+      </Avatar>
+      <span className="truncate" title={label}>
+        {label}
+      </span>
+    </>
+  );
+}
+
+function AssigneeBadge({ assignee }: { assignee: Assignee }) {
+  return (
+    <TagBadge className="max-w-full" variant="outline">
+      <AssigneeIdentity assignee={assignee} />
+    </TagBadge>
   );
 }

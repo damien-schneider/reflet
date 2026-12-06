@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
+import { deleteConnectionCascade } from "./connection_cleanup";
 import { accessibleRepository } from "./tableFields";
 
 export const saveUserInstallation = internalMutation({
@@ -127,29 +128,7 @@ export const handleInstallationDeleted = internalMutation({
     }
 
     for (const connection of orgConnections) {
-      const releases = await ctx.db
-        .query("githubReleases")
-        .withIndex("by_connection", (q) =>
-          q.eq("githubConnectionId", connection._id)
-        )
-        .collect();
-
-      for (const release of releases) {
-        await ctx.db.delete(release._id);
-      }
-
-      const mappings = await ctx.db
-        .query("githubLabelMappings")
-        .withIndex("by_connection", (q) =>
-          q.eq("githubConnectionId", connection._id)
-        )
-        .collect();
-
-      for (const mapping of mappings) {
-        await ctx.db.delete(mapping._id);
-      }
-
-      await ctx.db.delete(connection._id);
+      await deleteConnectionCascade(ctx, connection._id);
     }
 
     return { deleted: true };

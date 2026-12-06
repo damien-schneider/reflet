@@ -19,8 +19,12 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import {
+  RedirectType,
+  redirect,
+  useParams,
+  usePathname,
+} from "next/navigation";
 import { CommandPalette } from "@/features/command-palette/components/command-palette";
 import { DashboardSidebar } from "@/features/dashboard/components/dashboard-sidebar";
 import { useOrgSections } from "@/features/dashboard/components/navigation/org-navigation";
@@ -201,15 +205,6 @@ function DashboardBreadcrumb({
   );
 }
 
-function useReplaceRoute(target: string | null) {
-  const router = useRouter();
-  useEffect(() => {
-    if (target) {
-      router.replace(target);
-    }
-  }, [router, target]);
-}
-
 function useDashboardNavigation() {
   const params = useParams();
   const rawOrgSlug = params?.orgSlug;
@@ -230,9 +225,17 @@ function useDashboardNavigation() {
   const isNonOrgRoute = relevantSegments[0] === ACCOUNT_ROUTE;
 
   const { redirectTo, orgNotAccessible, hasOrganizations } =
-    computeDashboardNavigation({ activeOrgSlug, org, organizations, orgSlug });
+    computeDashboardNavigation({
+      activeOrgSlug,
+      org,
+      organizations,
+      orgSlug,
+      pathname,
+    });
 
-  useReplaceRoute(redirectTo && !isNonOrgRoute ? redirectTo : null);
+  if (redirectTo && !isNonOrgRoute) {
+    redirect(redirectTo, RedirectType.replace);
+  }
 
   return {
     activeOrgSlug,

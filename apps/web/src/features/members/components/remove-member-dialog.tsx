@@ -10,12 +10,29 @@ import {
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { useState } from "react";
+import { withPending } from "@/lib/with-pending";
 
 interface RemoveMemberDialogProps {
-  member: { id: string; name: string } | null;
+  /** `isSelf` turns the removal into the viewer leaving the organization. */
+  member: { id: string; isSelf: boolean; name: string } | null;
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }
+
+const COPY = {
+  leave: {
+    action: "Leave organization",
+    failed: "Couldn’t leave the organization",
+    pending: "Leaving…",
+    title: "Leave organization",
+  },
+  remove: {
+    action: "Remove member",
+    failed: "Couldn’t remove the member",
+    pending: "Removing…",
+    title: "Remove member",
+  },
+} as const;
 
 export function RemoveMemberDialog({
   member,
@@ -23,27 +40,31 @@ export function RemoveMemberDialog({
   onConfirm,
 }: RemoveMemberDialogProps) {
   const [isRemoving, setIsRemoving] = useState(false);
+  const copy = member?.isSelf ? COPY.leave : COPY.remove;
 
-  const handleConfirm = async () => {
-    setIsRemoving(true);
-    try {
-      await onConfirm();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Couldn’t remove the member"
-      );
-    }
-    setIsRemoving(false);
-  };
+  const handleConfirm = () =>
+    withPending(setIsRemoving, async () => {
+      try {
+        await onConfirm();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : copy.failed);
+      }
+    });
 
   return (
     <Dialog onOpenChange={() => onClose()} open={!!member}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Remove member</DialogTitle>
+          <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>
-            Remove <strong>{member?.name}</strong> from this organization? They
-            lose access to its boards and data right away.
+            {member?.isSelf ? (
+              "You lose access to this organization’s boards and data right away. You need a new invitation to rejoin."
+            ) : (
+              <>
+                Remove <strong>{member?.name}</strong> from this organization?
+                They lose access to its boards and data right away.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -59,7 +80,7 @@ export function RemoveMemberDialog({
             {isRemoving ? (
               <Spinner aria-hidden data-icon="inline-start" size="xs" />
             ) : null}
-            {isRemoving ? "Removing…" : "Remove member"}
+            {isRemoving ? copy.pending : copy.action}
           </Button>
         </DialogFooter>
       </DialogContent>

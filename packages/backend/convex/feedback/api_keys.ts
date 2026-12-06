@@ -35,6 +35,11 @@ export const generateOrganizationApiKeys = internalMutation({
       secretKey, // Only returned on creation!
     };
   },
+  returns: v.object({
+    apiKeyId: v.id("organizationApiKeys"),
+    publicKey: v.string(),
+    secretKey: v.string(),
+  }),
 });
 
 /**
@@ -61,6 +66,7 @@ export const regenerateOrganizationSecretKey = internalMutation({
       secretKey: newSecretKey, // Only returned on regeneration!
     };
   },
+  returns: v.object({ secretKey: v.string() }),
 });
 
 /**
@@ -74,5 +80,7 @@ export const updateOrganizationApiKeyLastUsed = internalMutation({
     await ctx.db.patch(args.apiKeyId, {
       lastUsedAt: Date.now(),
     });
+    return null;
   },
+  returns: v.null(),
 });

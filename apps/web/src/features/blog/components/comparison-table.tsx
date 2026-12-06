@@ -8,6 +8,8 @@ import {
   TableRow,
 } from "@ctrl-ui/react/ui/table";
 import { Check, CheckCheck, Minus, X } from "lucide-react";
+import { PLANS } from "@/features/project/components/billing/billing-config";
+import type { Plan } from "@/features/project/components/billing/billing-types";
 
 type FeatureValue = "yes" | "no" | "partial" | "strong" | string;
 
@@ -103,8 +105,37 @@ interface PlanPricing {
 interface PricingComparisonProps {
   competitorName: string;
   competitorPricing: PlanPricing;
-  refletPricing: PlanPricing;
 }
+
+const INTERVAL_SUFFIX = { monthly: "/mo", yearly: "/yr" } as const;
+const FREE_PLAN_LIMITS_SHOWN = 2;
+
+function describePlans(tier: Plan["id"], describe: (plan: Plan) => string) {
+  return PLANS.filter((plan) => plan.id === tier)
+    .map(describe)
+    .join(", ");
+}
+
+// Read from the plans the billing page sells, so posts never quote stale prices.
+const REFLET_PRICING: PlanPricing = {
+  free: describePlans("free", (plan) =>
+    plan.features
+      .filter((feature) => feature.included)
+      .slice(0, FREE_PLAN_LIMITS_SHOWN)
+      .map((feature) => feature.label)
+      .join(", ")
+  ),
+  paid: describePlans(
+    "pro",
+    (plan) =>
+      `${plan.name} ${plan.prices
+        .map(
+          (price) =>
+            `${price.currency}${price.amount}${INTERVAL_SUFFIX[price.interval]}`
+        )
+        .join(" or ")}`
+  ),
+};
 
 function PricingCard({
   highlighted,
@@ -149,7 +180,6 @@ function PricingCard({
 
 export function PricingComparison({
   competitorName,
-  refletPricing,
   competitorPricing,
 }: PricingComparisonProps) {
   return (
@@ -158,7 +188,7 @@ export function PricingComparison({
         Pricing comparison
       </h3>
       <div className="grid gap-4 md:grid-cols-2">
-        <PricingCard highlighted name="Reflet" pricing={refletPricing} />
+        <PricingCard highlighted name="Reflet" pricing={REFLET_PRICING} />
         <PricingCard name={competitorName} pricing={competitorPricing} />
       </div>
     </section>

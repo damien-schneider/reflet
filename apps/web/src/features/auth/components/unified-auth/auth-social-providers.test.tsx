@@ -61,3 +61,19 @@ it("returns to devtools consent after social sign-in", async () => {
     provider: "google",
   });
 });
+
+it("says why social sign-in failed and lets the person retry", async () => {
+  mockSignInSocial.mockResolvedValueOnce({
+    data: null,
+    error: { message: "Provider not configured" },
+  });
+  const user = userEvent.setup();
+  render(<AuthSocialProviders />);
+  await user.click(
+    screen.getByRole("button", { name: "Continue with GitHub" })
+  );
+  expect(await screen.findByText("Provider not configured")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Continue with GitHub" })
+  ).toBeEnabled();
+});

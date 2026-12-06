@@ -1,11 +1,10 @@
 import { v } from "convex/values";
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import {
-  getOrgSubscription,
-  getOrgTier,
-  planTierFor,
-} from "./org_subscription";
+import { getEffectiveBranding } from "../organizations/branding";
+import { getOrgSubscription, planTierFor } from "./org_subscription";
 import { stripeTimestampToMs } from "./stripe_timestamp";
 
 export const PLAN_LIMITS = {
@@ -32,6 +31,18 @@ export const PLAN_LIMITS = {
     supportEmailDomain: true,
   },
 } as const;
+
+/** Feedback in the trash does not count against the plan limit. */
+export const countActiveFeedback = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<number> => {
+  const feedback = await ctx.db
+    .query("feedback")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  return feedback.filter((item) => !item.deletedAt).length;
+};
 
 export const getStatus = query({
   args: { organizationId: v.id("organizations") },
@@ -67,13 +78,6 @@ export const getStatus = query({
       )
       .collect();
 
-    const feedbackCount = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
     const limits = PLAN_LIMITS[tier];
     const isOwner = membership.role === "owner";
 
@@ -95,7 +99,7 @@ export const getStatus = query({
         : null,
       tier,
       usage: {
-        feedback: feedbackCount.length,
+        feedback: await countActiveFeedback(ctx, args.organizationId),
         members: members.length,
       },
     };
@@ -109,12 +113,8 @@ export const getPublicPlanFeatures = query({
     if (!org) {
       return { hideBranding: false };
     }
-
-    const tier = await getOrgTier(ctx, args.organizationId);
-
-    return {
-      hideBranding: org.hideBranding === true && tier === "pro",
-    };
+    const { hideBranding } = await getEffectiveBranding(ctx, org);
+    return { hideBranding };
   },
   returns: v.object({ hideBranding: v.boolean() }),
 });

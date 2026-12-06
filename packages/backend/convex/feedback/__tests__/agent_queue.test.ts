@@ -166,14 +166,19 @@ describe("agent queue", () => {
     });
     expect(next.map((item) => item.title)).toEqual(["eligible"]);
 
-    for (const feedbackId of [ids.fromSession, ids.deleted, ids.merged]) {
+    const rejections = [
+      [ids.fromSession, "isn't available to agents"],
+      [ids.deleted, "Feedback not found"],
+      [ids.merged, "merged into another post"],
+    ] as const;
+    for (const [feedbackId, message] of rejections) {
       await expect(
         t.mutation(internal.feedback.agent_queue.claimFeedback, {
           claimedBy: "agent-1",
           feedbackId,
           organizationId: ids.organizationId,
         })
-      ).rejects.toThrow("Feedback not found");
+      ).rejects.toThrow(message);
     }
   });
 });

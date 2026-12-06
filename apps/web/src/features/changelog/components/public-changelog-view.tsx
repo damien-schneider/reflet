@@ -25,6 +25,8 @@ import { ReleaseTimeline, ReleaseTimelineSkeleton } from "./release-timeline";
 
 interface PublicChangelogOrg {
   _id: Id<"organizations">;
+  /** The RSS feed only serves public organizations. */
+  isPublic?: boolean;
   name?: string;
   slug: string;
 }
@@ -55,7 +57,7 @@ export function PublicChangelogView({
     );
   }
 
-  const rssUrl = `${env.NEXT_PUBLIC_CONVEX_URL.replace(".convex.cloud", ".convex.site")}/rss/${org.slug}`;
+  const rssUrl = `${env.NEXT_PUBLIC_CONVEX_SITE_URL}/rss/${encodeURIComponent(org.slug)}`;
 
   return (
     <PageLayout scroll="page" width="content">
@@ -67,23 +69,25 @@ export function PublicChangelogView({
             : "New features, fixes and improvements."}
         </PageDescription>
         <PageActions>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <ButtonLink
-                  aria-label={RSS_LABEL}
-                  href={rssUrl}
-                  iconOnly
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  variant="surface"
-                />
-              }
-            >
-              <IconRss aria-hidden="true" className="size-4" />
-            </TooltipTrigger>
-            <TooltipContent>{RSS_LABEL}</TooltipContent>
-          </Tooltip>
+          {org.isPublic === false ? null : (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <ButtonLink
+                    aria-label={RSS_LABEL}
+                    href={rssUrl}
+                    iconOnly
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    variant="surface"
+                  />
+                }
+              >
+                <IconRss aria-hidden="true" className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent>{RSS_LABEL}</TooltipContent>
+            </Tooltip>
+          )}
           <ChangelogSubscribe organizationId={org._id} />
         </PageActions>
       </PageHeader>

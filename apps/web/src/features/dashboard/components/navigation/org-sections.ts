@@ -125,7 +125,12 @@ function developerItems(base: string): NavItem[] {
       icon: TerminalWindow,
       label: "Agents & CLI",
     },
-    { href: `${base}/project/api-keys`, icon: Key, label: "API keys" },
+    {
+      adminOnly: true,
+      href: `${base}/project/api-keys`,
+      icon: Key,
+      label: "API keys",
+    },
     { adminOnly: true, href: `${base}/in-app`, icon: Code, label: "In-app" },
   ];
 }

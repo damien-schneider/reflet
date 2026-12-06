@@ -20,6 +20,11 @@ export const feedbackDashboardPath = (
   feedbackId: Id<"feedback">
 ): string => `/dashboard/${organizationSlug}/feedback/${feedbackId}`;
 
+export const publicFeedbackPath = (
+  organizationSlug: string,
+  feedbackId: Id<"feedback">
+): string => `/${organizationSlug}/feedback/${feedbackId}`;
+
 const authorEmailOf = async (
   ctx: MutationCtx,
   feedback: Doc<"feedback">

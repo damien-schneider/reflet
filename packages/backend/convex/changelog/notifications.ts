@@ -1,109 +1,72 @@
 "use node";
 
-import { v } from "convex/values";
-import { components, internal } from "../_generated/api";
+import { setTimeout as sleep } from "node:timers/promises";
+import { type Infer, v } from "convex/values";
+import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import { internalAction } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { stripHtml } from "../shared/text_formatters";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
+import { CHANGELOG_ONE_CLICK_UNSUBSCRIBE_PATH } from "./http_routes";
+import { releaseExcerpt } from "./release_text";
 
 const BATCH_SIZE = 10;
 const BATCH_DELAY_MS = 100;
+// The email template shows at most 300 characters; cut at a word here instead.
+const EMAIL_EXCERPT_LENGTH = 300;
+const DEFAULT_EXCERPT = "Check out the latest updates.";
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-interface Subscriber {
-  _id: string;
-  email?: string;
+interface Recipient {
+  email: string;
   unsubscribeToken: string;
-  userId?: string;
 }
 
-async function resolveSubscriberEmail(
-  ctx: ActionCtx,
-  subscriber: Subscriber
-): Promise<string | undefined> {
-  if (subscriber.email) {
-    return subscriber.email;
-  }
-
-  if (subscriber.userId) {
-    const user = (await ctx.runQuery(components.betterAuth.adapter.findOne, {
-      model: "user",
-      where: [{ field: "id", operator: "eq", value: subscriber.userId }],
-    })) as { email?: string } | null;
-
-    return user?.email;
-  }
+interface ReleaseEmail {
+  organizationId: Id<"organizations">;
+  organizationName: string;
+  releaseDescription: string;
+  releaseId: Id<"releases">;
+  releaseTitle: string;
+  releaseUrl: string;
+  releaseVersion?: string;
+  siteUrl: string;
 }
 
-async function sendEmailToSubscriber(
+async function sendEmailToRecipient(
   ctx: ActionCtx,
-  subscriber: Subscriber,
-  params: {
-    siteUrl: string;
-    releaseUrl: string;
-    organizationName: string;
-    releaseTitle: string;
-    releaseVersion?: string;
-    descriptionText: string;
-  }
+  recipient: Recipient,
+  { siteUrl, ...email }: ReleaseEmail
 ): Promise<boolean> {
-  const email = await resolveSubscriberEmail(ctx, subscriber);
-
-  if (!email) {
-    console.warn(
-      "[Changelog Notifications] Could not resolve email for subscriber:",
-      subscriber._id
-    );
-    return false;
-  }
-
   const isSuppressed = await ctx.runQuery(
     internal.email.suppression.isEmailSuppressed,
-    { email }
+    { email: recipient.email }
   );
-
   if (isSuppressed) {
     return false;
   }
 
-  const unsubscribeUrl = `${params.siteUrl}/subscriptions/unsubscribe?list=changelog&token=${subscriber.unsubscribeToken}`;
-
+  const token = recipient.unsubscribeToken;
   await ctx.runAction(internal.email.renderer.sendChangelogNotificationEmail, {
-    organizationName: params.organizationName,
-    releaseDescription: params.descriptionText,
-    releaseTitle: params.releaseTitle,
-    releaseUrl: params.releaseUrl,
-    releaseVersion: params.releaseVersion,
-    to: email,
-    unsubscribeUrl,
+    ...email,
+    listUnsubscribeUrl: `${process.env.CONVEX_SITE_URL ?? ""}${CHANGELOG_ONE_CLICK_UNSUBSCRIBE_PATH}?token=${token}`,
+    to: recipient.email,
+    unsubscribeUrl: `${siteUrl}/subscriptions/unsubscribe?list=changelog&token=${token}`,
   });
-
   return true;
 }
 
-async function processSubscriberBatch(
+async function processRecipientBatch(
   ctx: ActionCtx,
-  batch: Subscriber[],
-  params: {
-    siteUrl: string;
-    releaseUrl: string;
-    organizationName: string;
-    releaseTitle: string;
-    releaseVersion?: string;
-    descriptionText: string;
-  }
+  batch: Recipient[],
+  email: ReleaseEmail
 ): Promise<{ sent: number; errors: string[] }> {
   let sent = 0;
   const errors: string[] = [];
 
-  for (const subscriber of batch) {
+  for (const recipient of batch) {
     try {
-      const success = await sendEmailToSubscriber(ctx, subscriber, params);
-      if (success) {
+      if (await sendEmailToRecipient(ctx, recipient, email)) {
         sent++;
       }
     } catch (error) {
@@ -119,103 +82,94 @@ async function processSubscriberBatch(
   return { errors, sent };
 }
 
+async function buildReleaseEmail(
+  ctx: ActionCtx,
+  releaseId: Id<"releases">
+): Promise<ReleaseEmail | string> {
+  const release = await ctx.runQuery(
+    internal.changelog.notifications_helpers.getRelease,
+    { releaseId }
+  );
+  if (!release) {
+    return "Release not found";
+  }
+  const org = await ctx.runQuery(
+    internal.changelog.notifications_helpers.getOrganization,
+    { organizationId: release.organizationId }
+  );
+  if (!org) {
+    return "Organization not found";
+  }
+
+  const siteUrl = process.env.SITE_URL ?? "";
+  const excerpt = releaseExcerpt(
+    release.description ?? "",
+    EMAIL_EXCERPT_LENGTH
+  );
+  return {
+    organizationId: org._id,
+    organizationName: org.name,
+    releaseDescription: excerpt || DEFAULT_EXCERPT,
+    releaseId,
+    releaseTitle: release.title,
+    releaseUrl: `${orgPublicBaseUrl(org)}/changelog#release-${releaseId}`,
+    releaseVersion: release.version,
+    siteUrl,
+  };
+}
+
+const notificationResult = v.object({
+  emailsSent: v.optional(v.number()),
+  error: v.optional(v.string()),
+  errors: v.optional(v.array(v.string())),
+  reason: v.optional(v.string()),
+  skipped: v.optional(v.boolean()),
+  success: v.boolean(),
+  totalSubscribers: v.optional(v.number()),
+});
+
+type NotificationResult = Infer<typeof notificationResult>;
+
+/** Scheduled once per release by `publishRelease`, on its first announced publish. */
 export const sendReleaseNotifications = internalAction({
   args: {
     releaseId: v.id("releases"),
   },
-  handler: async (ctx, args) => {
-    const release = await ctx.runQuery(
-      internal.changelog.notifications_helpers.getRelease,
-      { releaseId: args.releaseId }
-    );
-
-    if (!release) {
-      console.error(
-        "[Changelog Notifications] Release not found:",
-        args.releaseId
-      );
-      return { error: "Release not found", success: false };
+  handler: async (ctx, args): Promise<NotificationResult> => {
+    const email = await buildReleaseEmail(ctx, args.releaseId);
+    if (typeof email === "string") {
+      console.error(`[Changelog Notifications] ${email}:`, args.releaseId);
+      return { error: email, success: false };
     }
 
-    const org = await ctx.runQuery(
-      internal.changelog.notifications_helpers.getOrganization,
-      { organizationId: release.organizationId }
-    );
-
-    if (!org) {
-      console.error(
-        "[Changelog Notifications] Organization not found:",
-        release.organizationId
-      );
-      return { error: "Organization not found", success: false };
-    }
-
-    const tier = await getOrgTier(ctx, release.organizationId);
-    if (tier !== "pro") {
-      console.log(
-        "[Changelog Notifications] Skipping - organization is not on Pro tier"
-      );
+    if ((await getOrgTier(ctx, email.organizationId)) !== "pro") {
       return { reason: "Not Pro tier", skipped: true, success: true };
     }
 
-    const claimed = await ctx.runMutation(
-      internal.changelog.notifications_helpers.claimReleaseNotification,
-      { releaseId: args.releaseId }
+    const recipients: Recipient[] = await ctx.runQuery(
+      internal.changelog.subscriptions.getRecipientsByOrganization,
+      { organizationId: email.organizationId }
     );
-
-    if (!claimed) {
-      console.log(
-        "[Changelog Notifications] Already notified for release:",
-        args.releaseId
-      );
-      return { reason: "Already notified", skipped: true, success: true };
-    }
-
-    const subscribers: Subscriber[] = await ctx.runQuery(
-      internal.changelog.subscriptions.getSubscribersByOrganization,
-      { organizationId: release.organizationId }
-    );
-
-    if (subscribers.length === 0) {
-      console.log("[Changelog Notifications] No subscribers found");
-      return { emailsSent: 0, success: true };
-    }
-
-    const siteUrl = process.env.SITE_URL ?? "";
-    const params = {
-      descriptionText: release.description
-        ? stripHtml(release.description).slice(0, 500)
-        : "Check out the latest updates.",
-      organizationName: org.name,
-      releaseTitle: release.title,
-      releaseUrl: `${siteUrl}/${org.slug}/changelog`,
-      releaseVersion: release.version,
-      siteUrl,
-    };
 
     let totalSent = 0;
     const allErrors: string[] = [];
-
-    for (let i = 0; i < subscribers.length; i += BATCH_SIZE) {
-      const batch = subscribers.slice(i, i + BATCH_SIZE);
-      const { sent, errors } = await processSubscriberBatch(ctx, batch, params);
+    for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
+      const batch = recipients.slice(i, i + BATCH_SIZE);
+      const { sent, errors } = await processRecipientBatch(ctx, batch, email);
       totalSent += sent;
       allErrors.push(...errors);
 
-      if (i + BATCH_SIZE < subscribers.length) {
+      if (i + BATCH_SIZE < recipients.length) {
         await sleep(BATCH_DELAY_MS);
       }
     }
-
-    console.log(
-      `[Changelog Notifications] Sent ${totalSent}/${subscribers.length} emails`
-    );
 
     return {
       emailsSent: totalSent,
       errors: allErrors.length > 0 ? allErrors : undefined,
       success: true,
-      totalSubscribers: subscribers.length,
+      totalSubscribers: recipients.length,
     };
   },
+  returns: notificationResult,
 });

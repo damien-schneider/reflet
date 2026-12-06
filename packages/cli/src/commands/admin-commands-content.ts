@@ -1,12 +1,14 @@
+import { FEEDBACK_STATUSES } from "./admin-commands-feedback";
 import {
   arg,
   bool,
   type CommandSpec,
   choice,
   json,
-  num,
+  optionalChoice,
   req,
   timestamp,
+  wholeNumber,
 } from "./admin-flags";
 
 const LINK_ACTIONS = ["link", "unlink"] as const;
@@ -15,11 +17,21 @@ const RELEASE_STATUSES = ["draft", "published", "all"] as const;
 
 const MILESTONE_STATUSES = ["active", "completed", "archived", "all"] as const;
 
+const TIME_HORIZONS = [
+  "now",
+  "next_month",
+  "next_quarter",
+  "half_year",
+  "next_year",
+  "future",
+] as const;
+
 const SURVEY_STATUSES = ["draft", "active", "paused", "closed"] as const;
 
 const RESPONSE_STATUSES = ["in_progress", "completed", "abandoned"] as const;
 
-const ROLES = ["admin", "member"] as const;
+/** The API invites members only; admins are promoted from the dashboard. */
+const INVITABLE_ROLES = ["member"] as const;
 
 export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
   invitation: {
@@ -32,7 +44,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       run: (c, _p, f) =>
         c.createInvitation({
           email: req(f.email, "email"),
-          role: choice(req(f.role, "role"), ROLES),
+          role: optionalChoice(f.role, INVITABLE_ROLES),
         }),
     },
     list: { run: (c) => c.listInvitations() },
@@ -61,7 +73,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
           isPublic: bool(f.public),
           name: req(f.name, "name"),
           targetDate: timestamp(f["target-date"]),
-          timeHorizon: req(f.horizon, "horizon"),
+          timeHorizon: choice(req(f.horizon, "horizon"), TIME_HORIZONS),
         }),
     },
     delete: {
@@ -85,10 +97,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       flags: ["status"],
       run: (c, _p, f) =>
         c.listMilestones({
-          status:
-            f.status === undefined
-              ? undefined
-              : choice(f.status, MILESTONE_STATUSES),
+          status: optionalChoice(f.status, MILESTONE_STATUSES),
         }),
     },
     update: {
@@ -111,7 +120,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
           milestoneId: arg(p, 0, "milestoneId"),
           name: f.name,
           targetDate: timestamp(f["target-date"]),
-          timeHorizon: f.horizon,
+          timeHorizon: optionalChoice(f.horizon, TIME_HORIZONS),
         }),
     },
   },
@@ -163,12 +172,9 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       flags: ["status", "limit", "offset"],
       run: (c, _p, f) =>
         c.listReleases({
-          limit: num(f.limit),
-          offset: num(f.offset),
-          status:
-            f.status === undefined
-              ? undefined
-              : choice(f.status, RELEASE_STATUSES),
+          limit: wholeNumber(f.limit, "limit", 1),
+          offset: wholeNumber(f.offset, "offset", 0),
+          status: optionalChoice(f.status, RELEASE_STATUSES),
         }),
     },
     publish: {
@@ -180,7 +186,10 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       flags: ["at", "feedback-status"],
       run: (c, p, f) =>
         c.scheduleRelease({
-          feedbackStatus: f["feedback-status"],
+          feedbackStatus: optionalChoice(
+            f["feedback-status"],
+            FEEDBACK_STATUSES
+          ),
           releaseId: arg(p, 0, "releaseId"),
           scheduledPublishAt: timestamp(req(f.at, "at")) ?? 0,
         }),
@@ -261,10 +270,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       flags: ["status"],
       run: (c, _p, f) =>
         c.listSurveys({
-          status:
-            f.status === undefined
-              ? undefined
-              : choice(f.status, SURVEY_STATUSES),
+          status: optionalChoice(f.status, SURVEY_STATUSES),
         }),
     },
     responses: {
@@ -273,11 +279,8 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       run: (c, p, f) =>
         c.listSurveyResponses(arg(p, 0, "surveyId"), {
           cursor: f.cursor,
-          limit: num(f.limit),
-          status:
-            f.status === undefined
-              ? undefined
-              : choice(f.status, RESPONSE_STATUSES),
+          limit: wholeNumber(f.limit, "limit", 1),
+          status: optionalChoice(f.status, RESPONSE_STATUSES),
         }),
     },
     status: {
@@ -300,7 +303,10 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       run: (c, p, f) =>
         c.updateSurvey({
           description: f.description,
-          maxResponses: num(f["max-responses"]),
+          maxResponses:
+            f["max-responses"] === "none"
+              ? null
+              : wholeNumber(f["max-responses"], "max-responses", 1),
           surveyId: arg(p, 0, "surveyId"),
           title: f.title,
           triggerConfig: json(f["trigger-config"]),

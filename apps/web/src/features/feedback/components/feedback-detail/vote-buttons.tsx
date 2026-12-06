@@ -17,6 +17,8 @@ export function VoteButtons({
     <div className="flex items-center gap-1">
       <Button
         active={userVoteType === "upvote"}
+        aria-label={`Upvote, ${voteCount} ${voteCount === 1 ? "vote" : "votes"}`}
+        aria-pressed={userVoteType === "upvote"}
         className="h-8 gap-1.5"
         onClick={() => onVote("upvote")}
         shape="circle"
@@ -34,6 +36,8 @@ export function VoteButtons({
       </Button>
       <Button
         active={userVoteType === "downvote"}
+        aria-label="Downvote"
+        aria-pressed={userVoteType === "downvote"}
         className="h-8"
         onClick={() => onVote("downvote")}
         shape="circle"

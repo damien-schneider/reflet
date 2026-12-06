@@ -1,6 +1,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { notifyAuthorOfStatusChange } from "../notifications/status_change";
 import type { FeedbackStatusValue } from "../shared/validators";
 import { emitWebhookEvent } from "../webhooks/mutations";
 import { resolveStatusTarget } from "./status_target";
@@ -125,6 +126,10 @@ export async function changeFeedbackStatus(
     event: "feedback.status_changed",
     feedbackId: feedback._id,
     organizationId: feedback.organizationId,
+  });
+  await notifyAuthorOfStatusChange(ctx, feedback, {
+    actorId: change.actorId,
+    organizationStatusId: target.organizationStatusId,
   });
   return true;
 }

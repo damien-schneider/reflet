@@ -2,7 +2,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import type { Metadata } from "next";
 
-import { toId } from "@/lib/convex-helpers";
+import { fetchPublicOrgName } from "@/features/public-org/lib/public-org-name";
 import { BASE_URL, generatePageMetadata } from "@/lib/seo-config";
 
 import ShippedCardClient from "./shipped-card-client";
@@ -16,10 +16,10 @@ export async function generateMetadata({
 
   try {
     const meta = await fetchQuery(api.feedback.queries.getShippedMeta, {
-      id: toId("feedback", feedbackId),
+      id: feedbackId,
     });
 
-    if (meta) {
+    if (meta?.orgSlug === orgSlug) {
       const description = meta.releaseTitle
         ? `"${meta.title}" has been shipped in ${meta.releaseTitle}. See what ${meta.orgName} built based on your feedback.`
         : `"${meta.title}" has been shipped by ${meta.orgName}. You asked, we shipped.`;
@@ -45,11 +45,12 @@ export async function generateMetadata({
     // Fall through to default metadata
   }
 
+  const orgName = await fetchPublicOrgName(orgSlug);
   return generatePageMetadata({
     description: "See what was shipped based on your feedback.",
-    keywords: ["shipped", "feedback", orgSlug],
+    keywords: ["shipped", "feedback", orgName],
     path: `/${orgSlug}/shipped/${feedbackId}`,
-    title: `Shipped – ${orgSlug}`,
+    title: `Shipped – ${orgName}`,
   });
 }
 

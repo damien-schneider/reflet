@@ -88,4 +88,27 @@ describe("admin duplicates API org scoping", () => {
     });
     expect(pair?.status).toBe("merged");
   });
+
+  test("trashed feedback is neither listed as a duplicate nor merged", async () => {
+    const { pairId, sourceFeedbackId, t, targetFeedbackId, victimOrgId } =
+      await setup();
+    await t.run((ctx) =>
+      ctx.db.patch(targetFeedbackId, { deletedAt: Date.now() })
+    );
+
+    const pending = await t.query(
+      internal.admin_api.duplicates.listPendingDuplicates,
+      { organizationId: victimOrgId }
+    );
+    expect(pending).toEqual([]);
+    await expect(
+      t.mutation(internal.admin_api.duplicates.mergeFeedback, {
+        mergedBy: "api-admin",
+        organizationId: victimOrgId,
+        pairId,
+        sourceFeedbackId,
+        targetFeedbackId,
+      })
+    ).rejects.toThrow("Feedback was deleted or already merged");
+  });
 });

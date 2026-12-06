@@ -12,40 +12,40 @@ interface FeedbackShippedEmailProps {
 }
 
 export function FeedbackShippedEmail({
-  organizationName = "Mon Organisation",
-  feedbackTitle = "Mon retour",
-  releaseTitle = "Nouvelle version",
+  organizationName = "Acme",
+  feedbackTitle = "Dark mode",
+  releaseTitle = "Version 2.0",
   feedbackUrl = "https://example.com/feedback",
   releaseUrl = "https://example.com/release",
   unsubscribeUrl = "https://example.com/unsubscribe",
 }: FeedbackShippedEmailProps) {
   return (
     <BaseLayout
-      preview={`${organizationName} a livré votre retour : ${feedbackTitle}`}
+      preview={`${organizationName} shipped your feedback: ${feedbackTitle}`}
     >
-      <Heading style={baseStyles.heading}>Votre retour a été livré !</Heading>
+      <Heading style={baseStyles.heading}>Your feedback shipped</Heading>
       <Text style={baseStyles.paragraph}>
-        Bonne nouvelle ! <strong>{organizationName}</strong> a livré une
-        fonctionnalité que vous aviez demandée.
+        Good news: <strong>{organizationName}</strong> shipped something you
+        asked for.
       </Text>
 
       <Section style={{ marginBottom: "24px" }}>
         <Text style={{ ...baseStyles.paragraph, fontWeight: "bold" }}>
-          Votre retour
+          Your feedback
         </Text>
         <Text style={baseStyles.paragraph}>{feedbackTitle}</Text>
       </Section>
 
       <Section style={{ marginBottom: "24px" }}>
         <Text style={{ ...baseStyles.paragraph, fontWeight: "bold" }}>
-          Inclus dans
+          Included in
         </Text>
         <Text style={baseStyles.paragraph}>{releaseTitle}</Text>
       </Section>
 
       <Section style={baseStyles.buttonWrapper}>
         <Button href={feedbackUrl} style={baseStyles.button}>
-          Voir le retour
+          View feedback
         </Button>
       </Section>
 
@@ -54,18 +54,18 @@ export function FeedbackShippedEmail({
           href={releaseUrl}
           style={{ ...baseStyles.button, backgroundColor: "#6b7280" }}
         >
-          Voir la release
+          View release notes
         </Button>
       </Section>
 
       <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
         <Text style={baseStyles.disclaimer}>
-          Vous recevez cet email car vous suivez ce retour sur{" "}
+          You’re receiving this because you follow this feedback on{" "}
           {organizationName}.
         </Text>
         <Text style={baseStyles.disclaimer}>
           <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Se désabonner
+            Manage email notifications
           </Link>
         </Text>
         <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>

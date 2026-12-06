@@ -2,13 +2,32 @@ import type { PublicSurvey } from "@reflet/survey-core";
 import {
   createSurveyTriggers,
   getRespondentId,
+  SurveyRejectedError,
   SurveySession,
   type SurveyTransport,
   type SurveyTriggers,
 } from "@reflet/survey-core/client";
-import type { FeedbackApi } from "../api";
+import { ApiError, type FeedbackApi } from "../api";
 import type { SurveyCallbacks } from "../types";
 import { SurveyView } from "./view";
+
+const BAD_REQUEST = 400;
+const NOT_FOUND = 404;
+
+/** The API's 400/404 messages explain why it refused (the survey closed, the answer doesn't fit); respondents see them as written. */
+const withServerReason = async <T>(call: () => Promise<T>): Promise<T> => {
+  try {
+    return await call();
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.status === BAD_REQUEST || error.status === NOT_FOUND)
+    ) {
+      throw new SurveyRejectedError(error.message);
+    }
+    throw error;
+  }
+};
 
 interface OpenSurvey {
   container: HTMLElement;
@@ -153,16 +172,20 @@ export class SurveyController {
 
   private transport(): SurveyTransport {
     return {
-      answer: (input) => this.api.answerSurveyQuestion(input),
-      complete: ({ responseId }) => this.api.completeSurveyResponse(responseId),
+      answer: (input) =>
+        withServerReason(() => this.api.answerSurveyQuestion(input)),
+      complete: ({ responseId }) =>
+        withServerReason(() => this.api.completeSurveyResponse(responseId)),
       dismiss: ({ responseId }) => this.api.dismissSurveyResponse(responseId),
       start: ({ surveyId }) =>
-        this.api.startSurveyResponse({
-          pageUrl: window.location.href,
-          respondentId: getRespondentId(),
-          surveyId,
-          userAgent: navigator.userAgent,
-        }),
+        withServerReason(() =>
+          this.api.startSurveyResponse({
+            pageUrl: window.location.href,
+            respondentId: getRespondentId(),
+            surveyId,
+            userAgent: navigator.userAgent,
+          })
+        ),
     };
   }
 

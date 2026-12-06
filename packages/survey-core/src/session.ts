@@ -50,6 +50,8 @@ export type SurveySessionPhase =
 export interface SurveySessionSnapshot {
   answers: Answers;
   canGoBack: boolean;
+  /** Start failed for a transient reason; a refusal such as the survey closing can't be retried. */
+  canRetryStart: boolean;
   ending: SurveyEnding | null;
   error: string | null;
   /** The current answer leads straight to an ending, so the button submits. */
@@ -64,6 +66,14 @@ export interface SurveySessionSnapshot {
 export const REQUIRED_ANSWER_MESSAGE = "This question needs an answer.";
 export const SAVE_FAILED_MESSAGE = "Couldn’t save your answer. Try again.";
 export const START_FAILED_MESSAGE = "Couldn’t load this survey. Try again.";
+
+/** Thrown by a transport when Reflet refused with a reason the respondent should read, such as the survey closing. */
+export class SurveyRejectedError extends Error {
+  override readonly name = "SurveyRejectedError";
+}
+
+const failureMessage = (error: unknown, fallback: string): string =>
+  error instanceof SurveyRejectedError ? error.message : fallback;
 
 export const previewTransport: SurveyTransport = {
   answer: () => Promise.resolve(),
@@ -87,6 +97,8 @@ export class SurveySession {
   private isSubmitting = false;
   private phase: SurveySessionPhase = "starting";
   private responseId: string | null = null;
+  /** The server refused the start (the survey closed or filled up), so retrying can't help. */
+  private startRefused = false;
   private snapshot: SurveySessionSnapshot;
 
   constructor(options: {
@@ -114,7 +126,10 @@ export class SurveySession {
   }
 
   async start(): Promise<void> {
-    if (this.phase !== "starting" && this.phase !== "start_failed") {
+    const canStart =
+      this.phase === "starting" ||
+      (this.phase === "start_failed" && !this.startRefused);
+    if (!canStart) {
       return;
     }
     this.update({ error: null, phase: "starting" });
@@ -135,9 +150,13 @@ export class SurveySession {
       } else {
         await this.finish(step.ending);
       }
-    } catch {
+    } catch (error) {
       if (!this.isDismissed()) {
-        this.update({ error: START_FAILED_MESSAGE, phase: "start_failed" });
+        this.startRefused = error instanceof SurveyRejectedError;
+        this.update({
+          error: failureMessage(error, START_FAILED_MESSAGE),
+          phase: "start_failed",
+        });
       }
     }
   }
@@ -187,9 +206,12 @@ export class SurveySession {
       } else {
         await this.finish(step.ending);
       }
-    } catch {
+    } catch (error) {
       if (!this.isDismissed()) {
-        this.update({ error: SAVE_FAILED_MESSAGE, isSubmitting: false });
+        this.update({
+          error: failureMessage(error, SAVE_FAILED_MESSAGE),
+          isSubmitting: false,
+        });
       }
     }
   }
@@ -330,6 +352,7 @@ export class SurveySession {
     return {
       answers: this.answers,
       canGoBack: question !== null && answered > 0,
+      canRetryStart: this.phase === "start_failed" && !this.startRefused,
       ending: this.phase === "ending" ? this.ending : null,
       error: this.error,
       isLastStep,

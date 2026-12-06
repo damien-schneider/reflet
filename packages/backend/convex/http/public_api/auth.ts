@@ -280,8 +280,10 @@ export async function authenticateApiRequest(
       const resolvedId = await ctx.runMutation(
         internal.feedback.api_auth.getOrCreateExternalUser,
         {
+          avatar: decoded.user.avatar,
           email: decoded.user.email,
           externalId: decoded.user.id,
+          metadata: decoded.user.metadata,
           name: decoded.user.name,
           organizationId,
           verified: decoded.verified,

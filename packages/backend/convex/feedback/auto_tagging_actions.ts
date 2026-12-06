@@ -99,6 +99,7 @@ const TRIAGE_BATCH_SIZE = 8;
 
 export const processBulkAutoTagging = internalAction({
   args: {
+    jobId: v.id("autoTaggingJobs"),
     organizationId: v.id("organizations"),
     scope: triageScopeValidator,
   },
@@ -106,21 +107,10 @@ export const processBulkAutoTagging = internalAction({
     ctx,
     args
   ): Promise<{ processed: number; failed: number }> => {
+    const { jobId } = args;
     const targetIds: Id<"feedback">[] = await ctx.runQuery(
       internal.feedback.auto_tagging.getFeedbackIdsForTriage,
       { organizationId: args.organizationId, scope: args.scope }
-    );
-
-    if (targetIds.length === 0) {
-      return { failed: 0, processed: 0 };
-    }
-
-    const jobId = await ctx.runMutation(
-      internal.feedback.auto_tagging_jobs.createJob,
-      {
-        organizationId: args.organizationId,
-        totalItems: targetIds.length,
-      }
     );
 
     await ctx.runMutation(
@@ -131,6 +121,7 @@ export const processBulkAutoTagging = internalAction({
         processedItems: 0,
         status: "processing",
         successfulItems: 0,
+        totalItems: targetIds.length,
       }
     );
 
@@ -193,7 +184,10 @@ export const processBulkAutoTagging = internalAction({
           failedItems,
           jobId,
           processedItems: successfulItems + failedItems,
-          status: failedItems === targetIds.length ? "failed" : "completed",
+          status:
+            failedItems > 0 && failedItems === targetIds.length
+              ? "failed"
+              : "completed",
           successfulItems,
         }
       );

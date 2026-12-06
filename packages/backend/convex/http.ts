@@ -5,6 +5,7 @@ import { components, internal } from "./_generated/api";
 import { type ActionCtx, httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth/auth";
 import { cancellationFromStripeSubscription } from "./billing/cancellations";
+import { registerChangelogRoutes } from "./changelog/http_routes";
 import { generateRssFeed } from "./changelog/rss";
 import { resend } from "./email/send";
 import { registerAdminAgentRoutes } from "./http/admin_agent";
@@ -88,6 +89,7 @@ http.route({
 });
 
 registerSupportEmailRoutes(http);
+registerChangelogRoutes(http);
 
 http.route({
   handler: httpAction(async (ctx, request) => {
@@ -120,9 +122,8 @@ http.route({
       { limit: 50, organizationId: org._id }
     );
 
-    const siteUrl = process.env.SITE_URL ?? "";
     const feedUrl = `${url.origin}${RSS_PATH_PREFIX}${org.slug}`;
-    const rssXml = generateRssFeed(org, releases, siteUrl, feedUrl);
+    const rssXml = generateRssFeed(org, releases, feedUrl);
 
     return new Response(rssXml, {
       headers: {

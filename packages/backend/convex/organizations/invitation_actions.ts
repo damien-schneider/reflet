@@ -4,7 +4,7 @@ import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/queries";
 import { normalizeEmail } from "../email/suppression";
 import { requireAuthUser } from "../shared/access";
-import { scheduleInvitationEmail } from "./invitations";
+import { deliverInvitation, INVITATION_TTL_MS } from "./invitations";
 
 // Deployments that skip email verification never set emailVerified for password sign-ups.
 const emailVerificationRequired =
@@ -82,6 +82,7 @@ export const accept = mutation({
 
     return invitation.organizationId;
   },
+  returns: v.id("organizations"),
 });
 
 export const cancel = mutation({
@@ -108,6 +109,7 @@ export const cancel = mutation({
     await ctx.db.delete(args.invitationId);
     return true;
   },
+  returns: v.boolean(),
 });
 
 const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
@@ -154,8 +156,12 @@ export const resend = mutation({
       throw new Error("Organization not found");
     }
 
-    await ctx.db.patch(invitation._id, { lastSentAt: Date.now() });
-    await scheduleInvitationEmail(ctx, {
+    const now = Date.now();
+    await ctx.db.patch(invitation._id, {
+      expiresAt: now + INVITATION_TTL_MS,
+      lastSentAt: now,
+    });
+    await deliverInvitation(ctx, {
       invitation,
       inviter: user,
       organizationName: org.name,
@@ -163,4 +169,5 @@ export const resend = mutation({
 
     return { success: true };
   },
+  returns: v.object({ success: v.boolean() }),
 });

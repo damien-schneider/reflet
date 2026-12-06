@@ -2,9 +2,9 @@ import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
-import { validateInputLength } from "../shared/validators";
 import { notifyIncidentChange } from "./incidentNotifications";
 import { listActiveIncidents } from "./lib/activeIncidents";
+import { parseRequiredText } from "./lib/requiredText";
 import { incidentSeverity, incidentStatus } from "./tableFields";
 
 export const getActiveIncidents = query({
@@ -52,10 +52,15 @@ export const createIncident = mutation({
   },
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "declare incidents");
-    validateInputLength(args.title, MAX_TITLE_LENGTH, "Title");
-    validateInputLength(args.message, MAX_DESCRIPTION_LENGTH, "Message");
+    const title = parseRequiredText(args.title, MAX_TITLE_LENGTH, "Title");
+    const message = parseRequiredText(
+      args.message,
+      MAX_DESCRIPTION_LENGTH,
+      "Message"
+    );
 
-    for (const monitorId of args.affectedMonitorIds) {
+    const affectedMonitorIds = [...new Set(args.affectedMonitorIds)];
+    for (const monitorId of affectedMonitorIds) {
       const monitor = await ctx.db.get(monitorId);
       if (monitor?.organizationId !== args.organizationId) {
         throw new Error("Monitor not found");
@@ -65,21 +70,21 @@ export const createIncident = mutation({
     const now = Date.now();
 
     const incidentId = await ctx.db.insert("statusIncidents", {
-      affectedMonitorIds: args.affectedMonitorIds,
+      affectedMonitorIds,
       autoDetected: false,
       createdAt: now,
       organizationId: args.organizationId,
       severity: args.severity,
       startedAt: now,
       status: "investigating",
-      title: args.title,
+      title,
       updatedAt: now,
     });
 
     const updateId = await ctx.db.insert("statusIncidentUpdates", {
       createdAt: now,
       incidentId,
-      message: args.message,
+      message,
       organizationId: args.organizationId,
       status: "investigating",
     });
@@ -87,6 +92,7 @@ export const createIncident = mutation({
 
     return incidentId;
   },
+  returns: v.id("statusIncidents"),
 });
 
 export const postIncidentUpdate = mutation({
@@ -106,23 +112,29 @@ export const postIncidentUpdate = mutation({
       incident.organizationId,
       "post incident updates"
     );
-    validateInputLength(args.message, MAX_DESCRIPTION_LENGTH, "Message");
+    const message = parseRequiredText(
+      args.message,
+      MAX_DESCRIPTION_LENGTH,
+      "Message"
+    );
 
     const now = Date.now();
 
     await ctx.db.patch(args.incidentId, {
+      resolvedAt: args.status === "resolved" ? now : undefined,
       status: args.status,
       updatedAt: now,
-      ...(args.status === "resolved" ? { resolvedAt: now } : {}),
     });
 
     const updateId = await ctx.db.insert("statusIncidentUpdates", {
       createdAt: now,
       incidentId: args.incidentId,
-      message: args.message,
+      message,
       organizationId: incident.organizationId,
       status: args.status,
     });
     await notifyIncidentChange(ctx, { incidentId: args.incidentId, updateId });
+    return null;
   },
+  returns: v.null(),
 });

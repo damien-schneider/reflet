@@ -19,16 +19,16 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { type FormEvent, useId, useState } from "react";
+import {
+  AffectedMonitorsField,
+  type MonitorOption,
+} from "@/features/status/components/affected-monitors-field";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type IncidentSeverity = "minor" | "major" | "critical";
 
-interface Monitor {
-  _id: Id<"statusMonitors">;
-  name: string;
-}
-
 interface IncidentComposerProps {
-  monitors: Monitor[];
+  monitors: MonitorOption[];
   onCancel: () => void;
   onSubmit: (data: {
     title: string;
@@ -64,16 +64,6 @@ export function IncidentComposer({
   const canPublish =
     title.trim() !== "" && message.trim() !== "" && selectedMonitors.size > 0;
 
-  const toggleMonitor = (id: Id<"statusMonitors">) => {
-    const next = new Set(selectedMonitors);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    setSelectedMonitors(next);
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canPublish || isPublishing) {
@@ -87,8 +77,10 @@ export function IncidentComposer({
         severity,
         title: title.trim(),
       });
-    } catch {
-      toast.error("Couldn’t publish the incident. Try again.");
+    } catch (error) {
+      toast.error(
+        convexErrorMessage(error, "Couldn’t publish the incident. Try again.")
+      );
     }
     setIsPublishing(false);
   };
@@ -110,22 +102,11 @@ export function IncidentComposer({
             />
           </Field>
 
-          <FieldSet>
-            <FieldLegend>Affected services</FieldLegend>
-            <div className="flex flex-wrap gap-1.5">
-              {monitors.map((m) => (
-                <Toggle
-                  key={m._id}
-                  onPressedChange={() => toggleMonitor(m._id)}
-                  pressed={selectedMonitors.has(m._id)}
-                  size="xs"
-                  value={m._id}
-                >
-                  {m.name}
-                </Toggle>
-              ))}
-            </div>
-          </FieldSet>
+          <AffectedMonitorsField
+            monitors={monitors}
+            onSelectedChange={setSelectedMonitors}
+            selected={selectedMonitors}
+          />
 
           <FieldSet>
             <FieldLegend>Severity</FieldLegend>

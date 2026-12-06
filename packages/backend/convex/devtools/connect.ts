@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { action, internalMutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
@@ -50,13 +50,13 @@ export const approve = action({
   handler: async (ctx, args): Promise<{ code: string }> => {
     const user = await authComponent.safeGetAuthUser(ctx);
     if (!user) {
-      throw new Error("Not authenticated");
+      throw new ConvexError("Sign in to connect devtools.");
     }
     if (!isAllowedRedirectUri(args.redirectUri)) {
-      throw new Error("This link does not point to a local dev server.");
+      throw new ConvexError("This link does not point to a local dev server.");
     }
     if (!BASE64URL_SHA256.test(args.codeChallenge)) {
-      throw new Error(
+      throw new ConvexError(
         "This connect link is malformed. Start again from the devtools panel."
       );
     }
@@ -85,7 +85,7 @@ export const storeConnectCode = internalMutation({
   handler: async (ctx, args) => {
     const key = await findActivePublicApiKey(ctx, args.publicKey);
     if (!key) {
-      throw new Error("This widget key isn't active on Reflet.");
+      throw new ConvexError("This widget key isn't active on Reflet.");
     }
     const membership = await getOrgMembership(
       ctx,
@@ -93,7 +93,7 @@ export const storeConnectCode = internalMutation({
       args.userId
     );
     if (!membership) {
-      throw new Error(
+      throw new ConvexError(
         "You're not a member of the organization that owns this widget."
       );
     }

@@ -41,13 +41,13 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { Minus, Plus } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_WIDGET_Z_INDEX } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
-import { type ChangeEvent, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/branding";
 
 type WidgetWithSettings = Doc<"widgets"> & {
   settings: Doc<"widgetSettings"> | null;
-  conversationCount: number;
 };
 
 interface WidgetSettingsDialogProps {
@@ -56,230 +56,288 @@ interface WidgetSettingsDialogProps {
   widget: WidgetWithSettings;
 }
 
-type WidgetPosition = "bottom-right" | "bottom-left";
+type ChatSettingsDraft = Pick<
+  Doc<"widgetSettings">,
+  | "autoOpen"
+  | "position"
+  | "primaryColor"
+  | "showLauncher"
+  | "welcomeMessage"
+  | "zIndex"
+> & { greetingMessage: string };
 
-const DEFAULT_Z_INDEX = 9999;
+interface DraftFieldsProps {
+  disabled: boolean;
+  draft: ChatSettingsDraft;
+  update: (changes: Partial<ChatSettingsDraft>) => void;
+}
+
+const FORM_ID = "chat-settings-form";
 const MIN_Z_INDEX = 1;
+const DEFAULT_WELCOME_MESSAGE = "Hi there! How can we help you?";
 
-export function WidgetSettingsDialog({
+function draftFromSettings(
+  settings: Doc<"widgetSettings"> | null
+): ChatSettingsDraft {
+  return {
+    autoOpen: settings?.autoOpen ?? false,
+    greetingMessage: settings?.greetingMessage ?? "",
+    position: settings?.position ?? "bottom-right",
+    primaryColor: settings?.primaryColor ?? DEFAULT_PRIMARY_COLOR,
+    showLauncher: settings?.showLauncher ?? true,
+    welcomeMessage: settings?.welcomeMessage ?? DEFAULT_WELCOME_MESSAGE,
+    zIndex: settings?.zIndex ?? 9999,
+  };
+}
+
+function AppearanceFields({ disabled, draft, update }: DraftFieldsProps) {
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor="primary-color">Primary color</FieldLabel>
+        <ColorPicker
+          disabled={disabled}
+          format="hex"
+          onValueChange={(primaryColor) => update({ primaryColor })}
+          value={draft.primaryColor}
+        >
+          <div className="flex items-center gap-2">
+            <ColorPickerTrigger aria-label="Pick the widget primary color" />
+            <ColorPickerInput
+              aria-label="Primary color"
+              className="flex-1"
+              id="primary-color"
+            />
+          </div>
+          <ColorPickerContent>
+            <ColorPickerArea />
+            <ColorPickerHue />
+          </ColorPickerContent>
+        </ColorPicker>
+        <FieldDescription>
+          Used for the chat bubble and header.
+        </FieldDescription>
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="position">Position</FieldLabel>
+        <Select
+          disabled={disabled}
+          onValueChange={(position) => {
+            if (position === "bottom-right" || position === "bottom-left") {
+              update({ position });
+            }
+          }}
+          value={draft.position}
+        >
+          <SelectTrigger className="w-full" id="position">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="bottom-right">Bottom right</SelectItem>
+            <SelectItem value="bottom-left">Bottom left</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+    </>
+  );
+}
+
+function CopyFields({ disabled, draft, update }: DraftFieldsProps) {
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor="welcome-message">Welcome message</FieldLabel>
+        <Input
+          disabled={disabled}
+          id="welcome-message"
+          onChange={(event) => update({ welcomeMessage: event.target.value })}
+          placeholder={DEFAULT_WELCOME_MESSAGE}
+          required
+          value={draft.welcomeMessage}
+        />
+        <FieldDescription>
+          The greeting shown at the top of the chat window.
+        </FieldDescription>
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="greeting-message">Subtitle (optional)</FieldLabel>
+        <Input
+          disabled={disabled}
+          id="greeting-message"
+          onChange={(event) => update({ greetingMessage: event.target.value })}
+          placeholder="We typically reply within a few hours"
+          value={draft.greetingMessage}
+        />
+        <FieldDescription>Shown below the welcome message.</FieldDescription>
+      </Field>
+    </>
+  );
+}
+
+type SwitchSetting = "autoOpen" | "showLauncher";
+
+const SWITCH_IDS = {
+  autoOpen: "auto-open",
+  showLauncher: "show-launcher",
+} as const satisfies Record<SwitchSetting, string>;
+
+function launchHint(draft: ChatSettingsDraft, setting: SwitchSetting): string {
+  if (setting === "autoOpen") {
+    return "Open the chat as soon as the page loads.";
+  }
+  return draft.showLauncher
+    ? "Display the chat bubble on the page."
+    : "Open the chat from your own button with window.__refletWidgetInstance.open().";
+}
+
+function SwitchRow({
+  fields: { disabled, draft, update },
+  label,
+  setting,
+}: {
+  fields: DraftFieldsProps;
+  label: string;
+  setting: SwitchSetting;
+}) {
+  const id = SWITCH_IDS[setting];
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <Label htmlFor={id}>{label}</Label>
+        <Text as="p" id={`${id}-hint`} size="caption" tone="muted">
+          {launchHint(draft, setting)}
+        </Text>
+      </div>
+      <Switch
+        aria-describedby={`${id}-hint`}
+        checked={draft[setting]}
+        disabled={disabled}
+        id={id}
+        onCheckedChange={(checked) =>
+          update(
+            setting === "autoOpen"
+              ? { autoOpen: checked }
+              : { showLauncher: checked }
+          )
+        }
+      />
+    </div>
+  );
+}
+
+function BehaviorFields(fields: DraftFieldsProps) {
+  const { disabled, draft, update } = fields;
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor="z-index">Z-index</FieldLabel>
+        <NumberField
+          disabled={disabled}
+          format={{ useGrouping: false }}
+          id="z-index"
+          max={MAX_WIDGET_Z_INDEX}
+          min={MIN_Z_INDEX}
+          onValueChange={(next) => update({ zIndex: next ?? MIN_Z_INDEX })}
+          value={draft.zIndex}
+        >
+          <NumberFieldGroup>
+            <NumberFieldDecrement aria-label="Decrease z-index">
+              <Minus aria-hidden />
+            </NumberFieldDecrement>
+            <NumberFieldInput />
+            <NumberFieldIncrement aria-label="Increase z-index">
+              <Plus aria-hidden />
+            </NumberFieldIncrement>
+          </NumberFieldGroup>
+        </NumberField>
+        <FieldDescription>
+          Raise it if the chat appears behind other elements on your site.
+        </FieldDescription>
+      </Field>
+
+      <SwitchRow fields={fields} label="Show launcher" setting="showLauncher" />
+      <SwitchRow
+        fields={fields}
+        label="Open automatically"
+        setting="autoOpen"
+      />
+    </>
+  );
+}
+
+function ChatSettingsForm({
+  onDone,
   widget,
-  open,
-  onOpenChange,
-}: WidgetSettingsDialogProps) {
+}: {
+  onDone: () => void;
+  widget: WidgetWithSettings;
+}) {
   const updateSettings = useMutation(api.widget.admin_settings.updateSettings);
   const [isSaving, setIsSaving] = useState(false);
+  const [draft, setDraft] = useState(() => draftFromSettings(widget.settings));
+  const update = (changes: Partial<ChatSettingsDraft>) =>
+    setDraft((current) => ({ ...current, ...changes }));
+  const canSave = !isSaving && draft.welcomeMessage.trim() !== "";
 
-  const [primaryColor, setPrimaryColor] = useState(
-    widget.settings?.primaryColor ?? DEFAULT_PRIMARY_COLOR
-  );
-  const [position, setPosition] = useState<WidgetPosition>(
-    widget.settings?.position ?? "bottom-right"
-  );
-  const [welcomeMessage, setWelcomeMessage] = useState(
-    widget.settings?.welcomeMessage ?? "Hi there! How can we help you?"
-  );
-  const [greetingMessage, setGreetingMessage] = useState(
-    widget.settings?.greetingMessage ?? ""
-  );
-  const [showLauncher, setShowLauncher] = useState(
-    widget.settings?.showLauncher ?? true
-  );
-  const [autoOpen, setAutoOpen] = useState(widget.settings?.autoOpen ?? false);
-  const [zIndex, setZIndex] = useState(
-    widget.settings?.zIndex ?? DEFAULT_Z_INDEX
-  );
-
-  const handleSave = async () => {
-    const settings = {
-      autoOpen,
-      greetingMessage: greetingMessage || undefined,
-      position,
-      primaryColor,
-      showLauncher,
-      welcomeMessage,
-      widgetId: widget._id,
-      zIndex,
-    };
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setIsSaving(true);
     try {
-      await updateSettings(settings);
+      await updateSettings({ ...draft, widgetId: widget._id });
       toast.success("Chat settings saved");
-      onOpenChange(false);
+      onDone();
     } catch {
       toast.error("Couldn’t save settings. Try again.");
     }
     setIsSaving(false);
   };
 
+  const fieldsProps = { disabled: isSaving, draft, update };
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Chat settings</DialogTitle>
+        <DialogDescription>
+          Customize how {widget.name} looks and behaves on your site.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <form className="contents" id={FORM_ID} onSubmit={handleSave}>
+          <AppearanceFields {...fieldsProps} />
+          <CopyFields {...fieldsProps} />
+          <BehaviorFields {...fieldsProps} />
+        </form>
+      </DialogBody>
+      <DialogFooter>
+        <Button disabled={isSaving} onClick={onDone} variant="surface">
+          Cancel
+        </Button>
+        <Button
+          disabled={!canSave}
+          form={FORM_ID}
+          tone="primary"
+          type="submit"
+          variant="solid"
+        >
+          {isSaving ? "Saving…" : "Save changes"}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+export function WidgetSettingsDialog({
+  widget,
+  open,
+  onOpenChange,
+}: WidgetSettingsDialogProps) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Chat settings</DialogTitle>
-          <DialogDescription>
-            Customize how {widget.name} looks and behaves on your site.
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogBody>
-          <Field>
-            <FieldLabel htmlFor="primary-color">Primary color</FieldLabel>
-            <ColorPicker
-              disabled={isSaving}
-              format="hex"
-              onValueChange={setPrimaryColor}
-              value={primaryColor}
-            >
-              <div className="flex items-center gap-2">
-                <ColorPickerTrigger aria-label="Pick the widget primary color" />
-                <ColorPickerInput
-                  aria-label="Primary color"
-                  className="flex-1"
-                  id="primary-color"
-                />
-              </div>
-              <ColorPickerContent>
-                <ColorPickerArea />
-                <ColorPickerHue />
-              </ColorPickerContent>
-            </ColorPicker>
-            <FieldDescription>
-              Used for the chat bubble and header.
-            </FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor="position">Position</FieldLabel>
-            <Select
-              onValueChange={(val) => {
-                if (val === "bottom-right" || val === "bottom-left") {
-                  setPosition(val);
-                }
-              }}
-              value={position}
-            >
-              <SelectTrigger className="w-full" id="position">
-                <SelectValue placeholder="Select position" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="bottom-right">Bottom right</SelectItem>
-                <SelectItem value="bottom-left">Bottom left</SelectItem>
-              </SelectContent>
-            </Select>
-            <FieldDescription>
-              Where the chat bubble appears on the page.
-            </FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor="welcome-message">Welcome message</FieldLabel>
-            <Input
-              disabled={isSaving}
-              id="welcome-message"
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setWelcomeMessage(e.target.value)
-              }
-              placeholder="Hi there! How can we help you?"
-              value={welcomeMessage}
-            />
-            <FieldDescription>
-              The greeting shown at the top of the chat window.
-            </FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor="greeting-message">
-              Subtitle (optional)
-            </FieldLabel>
-            <Input
-              disabled={isSaving}
-              id="greeting-message"
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setGreetingMessage(e.target.value)
-              }
-              placeholder="We typically reply within a few hours"
-              value={greetingMessage}
-            />
-            <FieldDescription>
-              Shown below the welcome message.
-            </FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor="z-index">Z-index</FieldLabel>
-            <NumberField
-              disabled={isSaving}
-              format={{ useGrouping: false }}
-              id="z-index"
-              min={MIN_Z_INDEX}
-              onValueChange={(next) => setZIndex(next ?? MIN_Z_INDEX)}
-              value={zIndex}
-            >
-              <NumberFieldGroup>
-                <NumberFieldDecrement aria-label="Decrease z-index">
-                  <Minus aria-hidden />
-                </NumberFieldDecrement>
-                <NumberFieldInput />
-                <NumberFieldIncrement aria-label="Increase z-index">
-                  <Plus aria-hidden />
-                </NumberFieldIncrement>
-              </NumberFieldGroup>
-            </NumberField>
-            <FieldDescription>
-              Raise it if the chat appears behind other elements on your site.
-            </FieldDescription>
-          </Field>
-
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label htmlFor="show-launcher">Show launcher</Label>
-              <Text as="p" id="show-launcher-hint" size="caption" tone="muted">
-                Display the chat bubble on the page.
-              </Text>
-            </div>
-            <Switch
-              aria-describedby="show-launcher-hint"
-              checked={showLauncher}
-              disabled={isSaving}
-              id="show-launcher"
-              onCheckedChange={setShowLauncher}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label htmlFor="auto-open">Open automatically</Label>
-              <Text as="p" id="auto-open-hint" size="caption" tone="muted">
-                Open the chat as soon as the page loads.
-              </Text>
-            </div>
-            <Switch
-              aria-describedby="auto-open-hint"
-              checked={autoOpen}
-              disabled={isSaving}
-              id="auto-open"
-              onCheckedChange={setAutoOpen}
-            />
-          </div>
-        </DialogBody>
-
-        <DialogFooter>
-          <Button
-            disabled={isSaving}
-            onClick={() => onOpenChange(false)}
-            variant="surface"
-          >
-            Cancel
-          </Button>
-          <Button
-            disabled={isSaving}
-            onClick={handleSave}
-            tone="primary"
-            variant="solid"
-          >
-            {isSaving ? "Saving…" : "Save changes"}
-          </Button>
-        </DialogFooter>
+        {/* Mounted per opening, so every open starts from the saved settings. */}
+        <ChatSettingsForm onDone={() => onOpenChange(false)} widget={widget} />
       </DialogContent>
     </Dialog>
   );

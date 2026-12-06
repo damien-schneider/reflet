@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
+import { INVITATION_TTL_MS } from "../invitations";
 
 const OWNER = { _id: "user_owner", email: "owner@acme.test" };
 const ADMIN = { _id: "user_admin", email: "admin@acme.test" };
@@ -152,4 +153,68 @@ test("a free org stops at three members including pending invitations", async ()
       role: "member",
     })
   ).rejects.toThrow("Member limit reached. Your free plan allows 3 members.");
+});
+
+test("an expired invitation frees its seat and the address can be invited again", async () => {
+  const { as, organizationId } = await setup(null);
+  const owner = as(OWNER._id);
+  await owner.mutation(api.organizations.invitations.create, {
+    email: "third@acme.test",
+    organizationId,
+    role: "member",
+  });
+
+  vi.advanceTimersByTime(INVITATION_TTL_MS + 1);
+
+  const again = await owner.mutation(api.organizations.invitations.create, {
+    email: "third@acme.test",
+    organizationId,
+    role: "member",
+  });
+  expect(again.token).toBeTruthy();
+});
+
+test("resending an expired invitation renews the link it emails", async () => {
+  const { as, organizationId } = await setup();
+  const { invitationId, token } = await as(OWNER._id).mutation(
+    api.organizations.invitations.create,
+    { email: LINK_HOLDER.email, organizationId, role: "member" }
+  );
+
+  vi.advanceTimersByTime(INVITATION_TTL_MS + 1);
+  await as(OWNER._id).mutation(api.organizations.invitation_actions.resend, {
+    invitationId,
+  });
+
+  await expect(
+    as(LINK_HOLDER._id).mutation(api.organizations.invitation_actions.accept, {
+      token,
+    })
+  ).resolves.toBeTruthy();
+});
+
+test("an invitee who already has an account is told by push", async () => {
+  const { as, organizationId, t } = await setup();
+  const { token } = await as(OWNER._id).mutation(
+    api.organizations.invitations.create,
+    { email: LINK_HOLDER.email, organizationId, role: "member" }
+  );
+  await as(OWNER._id).mutation(api.organizations.invitations.create, {
+    email: "newcomer@else.test",
+    organizationId,
+    role: "member",
+  });
+
+  const pushes = await t.run(async (ctx) =>
+    (await ctx.db.system.query("_scheduled_functions").collect()).filter(
+      (job) => job.name === "notifications/push:sendPushNotification"
+    )
+  );
+  expect(pushes.map((job) => job.args[0])).toEqual([
+    expect.objectContaining({
+      type: "invitation",
+      url: `/invite/${token}`,
+      userId: LINK_HOLDER._id,
+    }),
+  ]);
 });

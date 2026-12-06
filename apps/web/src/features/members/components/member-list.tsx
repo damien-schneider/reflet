@@ -13,6 +13,7 @@ import {
   Crown,
   DotsThreeVertical,
   Shield,
+  SignOut,
   Trash,
   User,
 } from "@phosphor-icons/react";
@@ -30,9 +31,11 @@ const ROLE_CONFIG = {
 
 const SKELETON_ROWS = ["first", "second"];
 
+type MemberRole = "owner" | "admin" | "member";
+
 interface MemberInfo {
   _id: Id<"organizationMembers">;
-  role: "owner" | "admin" | "member";
+  role: MemberRole;
   user: {
     name: string | null;
     email: string | null;
@@ -40,16 +43,49 @@ interface MemberInfo {
   } | null;
 }
 
-interface MemberListProps {
-  isOwner: boolean;
-  members: MemberInfo[] | undefined;
-  onRemoveMember: (id: Id<"organizationMembers">, name: string) => void;
+/** A member the viewer asked to remove; `isSelf` means the viewer is leaving. */
+export interface MemberRemoval {
+  id: Id<"organizationMembers">;
+  isSelf: boolean;
+  name: string;
 }
+
+interface MemberListProps {
+  members: MemberInfo[] | undefined;
+  onRemoveMember: (removal: MemberRemoval) => void;
+  /** The signed-in person's own membership, which decides what they may do. */
+  viewer:
+    | { _id: Id<"organizationMembers">; role: MemberRole }
+    | null
+    | undefined;
+}
+
+interface RowPermissions {
+  canChangeRole: boolean;
+  canRemove: boolean;
+  isSelf: boolean;
+}
+
+const permissionsFor = (
+  member: MemberInfo,
+  viewer: MemberListProps["viewer"]
+): RowPermissions => {
+  const isSelf = viewer?._id === member._id;
+  const isOwnerRow = member.role === "owner";
+  const viewerIsOwner = viewer?.role === "owner";
+  const adminRemovesMember =
+    viewer?.role === "admin" && member.role === "member";
+  return {
+    canChangeRole: viewerIsOwner && !isOwnerRow,
+    canRemove: !isOwnerRow && (isSelf || viewerIsOwner || adminRemovesMember),
+    isSelf,
+  };
+};
 
 export function MemberList({
   members,
-  isOwner,
   onRemoveMember,
+  viewer,
 }: MemberListProps) {
   if (members === undefined) {
     return (
@@ -71,10 +107,10 @@ export function MemberList({
     <ul className="divide-y">
       {members.map((member) => (
         <MemberRow
-          canManage={isOwner && member.role !== "owner"}
           key={member._id}
           member={member}
           onRemoveMember={onRemoveMember}
+          permissions={permissionsFor(member, viewer)}
         />
       ))}
     </ul>
@@ -82,13 +118,13 @@ export function MemberList({
 }
 
 function MemberRow({
-  canManage,
   member,
   onRemoveMember,
+  permissions,
 }: {
-  canManage: boolean;
   member: MemberInfo;
   onRemoveMember: MemberListProps["onRemoveMember"];
+  permissions: RowPermissions;
 }) {
   const role = ROLE_CONFIG[member.role];
   const RoleIcon = role.icon;
@@ -99,7 +135,12 @@ function MemberRow({
       <div className="flex min-w-0 items-center gap-3">
         <UserAvatar user={member.user} />
         <div className="flex min-w-0 flex-col">
-          <p className="truncate font-medium text-label">{name}</p>
+          <p className="truncate font-medium text-label">
+            {name}
+            {permissions.isSelf ? (
+              <span className="font-normal text-muted-foreground"> (you)</span>
+            ) : null}
+          </p>
           {member.user?.email ? (
             <p className="truncate text-caption text-muted-foreground">
               {member.user.email}
@@ -112,11 +153,18 @@ function MemberRow({
           <RoleIcon aria-hidden />
           {role.label}
         </Badge>
-        {canManage ? (
+        {permissions.canChangeRole || permissions.canRemove ? (
           <MemberActions
             member={member}
             name={name}
-            onRemoveMember={onRemoveMember}
+            onRemoveMember={() =>
+              onRemoveMember({
+                id: member._id,
+                isSelf: permissions.isSelf,
+                name,
+              })
+            }
+            permissions={permissions}
           />
         ) : null}
       </div>
@@ -128,10 +176,12 @@ function MemberActions({
   member,
   name,
   onRemoveMember,
+  permissions,
 }: {
   member: MemberInfo;
   name: string;
-  onRemoveMember: MemberListProps["onRemoveMember"];
+  onRemoveMember: () => void;
+  permissions: RowPermissions;
 }) {
   const updateRole = useMutation(api.organizations.members.updateRole);
   const nextRole = member.role === "admin" ? "member" : "admin";
@@ -162,17 +212,24 @@ function MemberActions({
         )}
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={handleUpdateRole}>
-          {nextRole === "admin" ? "Promote to admin" : "Demote to member"}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => onRemoveMember(member._id, name)}
-          tone="danger"
-        >
-          <Trash aria-hidden />
-          Remove
-        </DropdownMenuItem>
+        {permissions.canChangeRole ? (
+          <DropdownMenuItem onClick={handleUpdateRole}>
+            {nextRole === "admin" ? "Promote to admin" : "Demote to member"}
+          </DropdownMenuItem>
+        ) : null}
+        {permissions.canChangeRole && permissions.canRemove ? (
+          <DropdownMenuSeparator />
+        ) : null}
+        {permissions.canRemove ? (
+          <DropdownMenuItem onClick={onRemoveMember} tone="danger">
+            {permissions.isSelf ? (
+              <SignOut aria-hidden />
+            ) : (
+              <Trash aria-hidden />
+            )}
+            {permissions.isSelf ? "Leave organization" : "Remove"}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

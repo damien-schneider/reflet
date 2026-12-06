@@ -23,6 +23,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { UNTITLED_RELEASE_TITLE } from "@reflet/backend/convex/changelog/release_text";
 import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useState } from "react";
@@ -33,17 +34,33 @@ import { SchedulePicker } from "./schedule-picker";
 
 type PublishMode = "now" | "schedule";
 
-function subscriberSummary(count: number | undefined): string {
-  if (count === undefined) {
+type AnnouncementAudience = FunctionReturnType<
+  typeof api.changelog.subscriptions.getAnnouncementAudience
+>;
+
+function subscriberSummary(
+  audience: AnnouncementAudience | undefined,
+  alreadyAnnounced: boolean
+): string {
+  if (alreadyAnnounced) {
+    return "Already announced once, so subscribers won’t be emailed again";
+  }
+  if (audience === undefined) {
     return "Counting subscribers…";
   }
+  const count = audience?.subscriberCount ?? 0;
   if (count === 0) {
     return "No subscribers to notify";
   }
-  return `Notify ${count} subscriber${count === 1 ? "" : "s"} via email`;
+  const subscribers = `${count} subscriber${count === 1 ? "" : "s"}`;
+  return audience?.emailsEnabled
+    ? `Notify ${subscribers} via email`
+    : `${subscribers} won’t be emailed: release emails need the Pro plan.`;
 }
 
 interface PublishConfirmDialogProps {
+  /** An earlier publish already announced the release to subscribers. */
+  alreadyAnnounced?: boolean;
   feedbackLinkStatus?: FeedbackLinkStatus;
   isSubmitting: boolean;
   linkedFeedbackCount?: number;
@@ -58,6 +75,7 @@ interface PublishConfirmDialogProps {
 }
 
 export function PublishConfirmDialog({
+  alreadyAnnounced = false,
   open,
   onOpenChange,
   onConfirm,
@@ -114,6 +132,7 @@ export function PublishConfirmDialog({
           />
 
           <PublishEffects
+            alreadyAnnounced={alreadyAnnounced}
             feedbackLinkStatus={feedbackLinkStatus}
             linkedFeedbackCount={linkedFeedbackCount}
             mode={mode}
@@ -168,7 +187,50 @@ function PublishReleaseSummary({
   );
 }
 
+function SubscriberEffect({
+  alreadyAnnounced,
+  organizationId,
+  orgSlug,
+}: {
+  alreadyAnnounced: boolean;
+  organizationId: Id<"organizations">;
+  orgSlug: string;
+}) {
+  const audience = useQuery(
+    api.changelog.subscriptions.getAnnouncementAudience,
+    { organizationId }
+  );
+  const needsUpgrade =
+    !alreadyAnnounced &&
+    audience?.emailsEnabled === false &&
+    audience.subscriberCount > 0;
+
+  return (
+    <div className="flex items-start gap-2 text-sm">
+      <PaperPlaneTilt
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+      />
+      <span className="text-pretty tabular-nums">
+        {subscriberSummary(audience, alreadyAnnounced)}
+        {needsUpgrade && (
+          <>
+            {" "}
+            <Link
+              className="underline underline-offset-4 hover:text-foreground"
+              href={`/dashboard/${orgSlug}/project/billing`}
+            >
+              Upgrade
+            </Link>
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
 interface PublishEffectsProps {
+  alreadyAnnounced: boolean;
   feedbackLinkStatus: FeedbackLinkStatus;
   linkedFeedbackCount: number;
   mode: PublishMode;
@@ -177,6 +239,7 @@ interface PublishEffectsProps {
 }
 
 function PublishEffects({
+  alreadyAnnounced,
   feedbackLinkStatus,
   linkedFeedbackCount,
   mode,
@@ -188,10 +251,6 @@ function PublishEffects({
   });
   const githubStatus = useQuery(
     api.integrations.github.queries.getConnectionStatus,
-    { organizationId }
-  );
-  const subscriberCount = useQuery(
-    api.changelog.subscriptions.getSubscriberCount,
     { organizationId }
   );
 
@@ -208,15 +267,11 @@ function PublishEffects({
         {mode === "schedule" ? "When it goes live" : "On publish"}
       </p>
 
-      <div className="flex items-center gap-2 text-sm">
-        <PaperPlaneTilt
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
-        />
-        <span className="tabular-nums">
-          {subscriberSummary(subscriberCount)}
-        </span>
-      </div>
+      <SubscriberEffect
+        alreadyAnnounced={alreadyAnnounced}
+        organizationId={organizationId}
+        orgSlug={orgSlug}
+      />
 
       {pushToGithub && hasGithub && (
         <div className="flex items-center gap-2 text-sm">

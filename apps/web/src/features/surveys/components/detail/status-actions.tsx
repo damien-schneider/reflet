@@ -22,56 +22,9 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { FlowIssue } from "@reflet/survey-core";
 import { useMutation } from "convex/react";
 import { useState } from "react";
+import { STATUS_TRANSITIONS } from "@/features/surveys/lib/survey-status";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { SurveyStatus } from "@/store/surveys";
-
-interface StatusTransition {
-  isPrimary: boolean;
-  label: string;
-  pendingLabel: string;
-  target: SurveyStatus;
-}
-
-const STATUS_TRANSITIONS: Record<SurveyStatus, StatusTransition[]> = {
-  active: [
-    {
-      isPrimary: false,
-      label: "Pause",
-      pendingLabel: "Pausing…",
-      target: "paused",
-    },
-  ],
-  closed: [
-    {
-      isPrimary: false,
-      label: "Reopen as draft",
-      pendingLabel: "Reopening…",
-      target: "draft",
-    },
-  ],
-  draft: [
-    {
-      isPrimary: true,
-      label: "Publish",
-      pendingLabel: "Publishing…",
-      target: "active",
-    },
-  ],
-  paused: [
-    {
-      isPrimary: false,
-      label: "Close",
-      pendingLabel: "Closing…",
-      target: "closed",
-    },
-    {
-      isPrimary: true,
-      label: "Resume",
-      pendingLabel: "Resuming…",
-      target: "active",
-    },
-  ],
-};
 
 export interface LocatedIssue extends FlowIssue {
   stepLabel?: string;

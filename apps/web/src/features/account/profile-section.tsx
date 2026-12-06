@@ -17,6 +17,9 @@ import {
   SettingsSection,
 } from "@/features/project/components/settings-page";
 import { authClient } from "@/lib/auth-client";
+import { withPending } from "@/lib/with-pending";
+
+const PROFILE_UPDATE_FAILED = "Couldn’t save your profile. Try again.";
 
 interface ProfileSectionProps {
   isLoading: boolean;
@@ -48,21 +51,23 @@ export function ProfileSection({
   const previewSrc = avatarUrl || user?.image;
   const displayName = user?.name || "Your profile";
 
-  const handleUpdateProfile = async (data: UpdateProfileForm) => {
-    setIsLoading(true);
-    try {
-      await authClient.updateUser({
-        image: data.avatarUrl || undefined,
-        name: data.name,
-      });
-      reset({ avatarUrl: "", name: data.name });
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update profile"
-      );
-    }
-    setIsLoading(false);
-  };
+  const handleUpdateProfile = (data: UpdateProfileForm) =>
+    withPending(setIsLoading, async () => {
+      try {
+        const { error } = await authClient.updateUser({
+          image: data.avatarUrl || undefined,
+          name: data.name,
+        });
+        if (error) {
+          toast.error(error.message || PROFILE_UPDATE_FAILED);
+          return;
+        }
+        toast.success("Profile updated");
+        reset({ avatarUrl: "", name: data.name });
+      } catch {
+        toast.error(PROFILE_UPDATE_FAILED);
+      }
+    });
 
   return (
     <SettingsSection

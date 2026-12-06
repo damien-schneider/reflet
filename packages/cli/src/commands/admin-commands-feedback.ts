@@ -4,30 +4,44 @@ import {
   type CommandSpec,
   choice,
   list,
-  num,
+  optionalChoice,
   req,
   timestamp,
+  wholeNumber,
 } from "./admin-flags";
 import { downloadScreenshots } from "./screenshot-download";
 
-const FEEDBACK_STATUSES = new Set([
+export const FEEDBACK_STATUSES = [
   "open",
   "under_review",
   "planned",
   "in_progress",
   "completed",
   "closed",
-]);
+] as const;
 
-const SORT_ORDERS = ["newest", "oldest"] as const;
+const FEEDBACK_SORTS = ["votes", "newest", "oldest", "comments"] as const;
 
-const VOTES = ["upvote", "downvote"] as const;
+const COMMENT_SORTS = ["newest", "oldest"] as const;
+
+const PRIORITIES = ["critical", "high", "medium", "low", "none"] as const;
+
+const COMPLEXITIES = [
+  "trivial",
+  "simple",
+  "moderate",
+  "complex",
+  "very_complex",
+] as const;
 
 const DUPLICATE_ACTIONS = ["confirm", "reject"] as const;
 
 export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
   changelog: {
-    list: { flags: ["limit"], run: (c, _p, f) => c.getChangelog(num(f.limit)) },
+    list: {
+      flags: ["limit"],
+      run: (c, _p, f) => c.getChangelog(wholeNumber(f.limit, "limit", 1)),
+    },
   },
   comment: {
     delete: {
@@ -77,10 +91,10 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       flags: ["priority", "complexity", "time-estimate", "deadline"],
       run: (c, p, f) =>
         c.updateFeedbackAnalysis({
-          complexity: f.complexity,
+          complexity: optionalChoice(f.complexity, COMPLEXITIES),
           deadline: timestamp(f.deadline),
           feedbackId: arg(p, 0, "feedbackId"),
-          priority: f.priority,
+          priority: optionalChoice(f.priority, PRIORITIES),
           timeEstimate: f["time-estimate"],
         }),
     },
@@ -119,7 +133,7 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       run: (c, p, f) =>
         c.listComments(
           arg(p, 0, "feedbackId"),
-          f.sort === undefined ? undefined : choice(f.sort, SORT_ORDERS)
+          optionalChoice(f.sort, COMMENT_SORTS)
         ),
     },
     create: {
@@ -155,11 +169,11 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       ],
       run: (c, _p, f) =>
         c.listFeedback({
-          limit: num(f.limit),
-          offset: num(f.offset),
+          limit: wholeNumber(f.limit, "limit", 1),
+          offset: wholeNumber(f.offset, "offset", 0),
           search: f.search,
-          sortBy: f.sort,
-          status: f.status,
+          sortBy: optionalChoice(f.sort, FEEDBACK_SORTS),
+          status: optionalChoice(f.status, FEEDBACK_STATUSES),
           statusId: f["status-id"],
           tagId: f.tag,
         }),
@@ -168,7 +182,7 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       flags: ["statuses", "tags", "limit"],
       run: (c, _p, f) =>
         c.nextFeedback({
-          limit: num(f.limit),
+          limit: wholeNumber(f.limit, "limit", 1),
           statuses: list(f.statuses),
           tagIds: list(f.tags),
         }),
@@ -181,7 +195,7 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       args: "<feedbackId> <status|statusId>",
       run: (c, p) => {
         const target = arg(p, 1, "status|statusId");
-        return FEEDBACK_STATUSES.has(target)
+        return FEEDBACK_STATUSES.some((status) => status === target)
           ? c.setFeedbackStatus(arg(p, 0, "feedbackId"), undefined, target)
           : c.setFeedbackStatus(arg(p, 0, "feedbackId"), target);
       },
@@ -205,14 +219,6 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
           feedbackId: arg(p, 0, "feedbackId"),
           title: f.title,
         }),
-    },
-    vote: {
-      args: "<feedbackId> [upvote|downvote]",
-      run: (c, p) =>
-        c.voteFeedback(
-          arg(p, 0, "feedbackId"),
-          p[1] === undefined ? undefined : choice(p[1], VOTES)
-        ),
     },
   },
   roadmap: { get: { run: (c) => c.getRoadmap() } },

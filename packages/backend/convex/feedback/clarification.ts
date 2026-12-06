@@ -10,6 +10,7 @@ import {
 } from "../_generated/server";
 import { FEEDBACK_WRITER_SYSTEM_PROMPT } from "../ai/feedback_writer_prompt";
 import { textModel } from "../ai/openrouter";
+import { formatWebsiteContext } from "../integrations/website_references";
 import { requireAuthUser, requireOrgMember } from "../shared/access";
 
 export const getClarificationStatus = query({
@@ -124,19 +125,9 @@ export const generateClarification = internalAction({
     }
 
     if (websiteRefs.length > 0) {
-      const websiteContext = websiteRefs
-        .map((ref: { url: string; title?: string; description?: string }) => {
-          let text = `- ${ref.url}`;
-          if (ref.title) {
-            text += `: ${ref.title}`;
-          }
-          if (ref.description) {
-            text += ` - ${ref.description}`;
-          }
-          return text;
-        })
-        .join("\n");
-      contextParts.push(`Related Websites:\n${websiteContext}`);
+      contextParts.push(
+        `Related Websites:\n${formatWebsiteContext(websiteRefs)}`
+      );
     }
 
     const contextString =

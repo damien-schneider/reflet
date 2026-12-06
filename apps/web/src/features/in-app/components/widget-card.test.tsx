@@ -203,34 +203,27 @@ const baseWidget = {
 
 describe("WidgetCard", () => {
   it("renders Active badge when widget is active", () => {
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     expect(screen.getByText("Active")).toBeInTheDocument();
   });
 
   it("renders Inactive badge when widget is not active", () => {
-    render(
-      <WidgetCard orgSlug="test" widget={{ ...baseWidget, isActive: false }} />
-    );
+    render(<WidgetCard widget={{ ...baseWidget, isActive: false }} />);
     expect(screen.getByText("Inactive")).toBeInTheDocument();
   });
 
   it("renders conversation count", () => {
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     expect(screen.getByText("5 conversations")).toBeInTheDocument();
   });
 
   it("renders singular for one conversation", () => {
-    render(
-      <WidgetCard
-        orgSlug="test"
-        widget={{ ...baseWidget, conversationCount: 1 }}
-      />
-    );
+    render(<WidgetCard widget={{ ...baseWidget, conversationCount: 1 }} />);
     expect(screen.getByText("1 conversation")).toBeInTheDocument();
   });
 
   it("renders embed code", () => {
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     expect(screen.getByText("Embed code")).toBeInTheDocument();
     expect(
       screen.getByText(/data-widget-id="widget-abc-123"/)
@@ -238,7 +231,7 @@ describe("WidgetCard", () => {
   });
 
   it("renders widget settings color and position", () => {
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     expect(screen.getByText("#5c6d4f")).toBeInTheDocument();
     expect(screen.getByText("Bottom right")).toBeInTheDocument();
   });
@@ -251,7 +244,7 @@ describe("WidgetCard", () => {
       value: { writeText },
       writable: true,
     });
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     const button = screen.getByTestId("copy-icon").closest("button");
     await user.click(button!);
     expect(writeText).toHaveBeenCalledWith(
@@ -262,7 +255,7 @@ describe("WidgetCard", () => {
 
   it("deactivates an active widget", async () => {
     const user = userEvent.setup();
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     await user.click(screen.getByText("Deactivate"));
     expect(mockUpdateWidget).toHaveBeenCalledWith({
       isActive: false,
@@ -272,9 +265,7 @@ describe("WidgetCard", () => {
 
   it("activates an inactive widget", async () => {
     const user = userEvent.setup();
-    render(
-      <WidgetCard orgSlug="test" widget={{ ...baseWidget, isActive: false }} />
-    );
+    render(<WidgetCard widget={{ ...baseWidget, isActive: false }} />);
     await user.click(screen.getByText("Activate"));
     expect(mockUpdateWidget).toHaveBeenCalledWith({
       isActive: true,
@@ -284,19 +275,14 @@ describe("WidgetCard", () => {
 
   it("opens delete dialog when Delete is clicked", async () => {
     const user = userEvent.setup();
-    render(<WidgetCard orgSlug="test" widget={baseWidget} />);
+    render(<WidgetCard widget={baseWidget} />);
     await user.click(screen.getByText("Delete"));
     expect(screen.getByTestId("alert-dialog")).toBeInTheDocument();
     expect(screen.getByText(/embed code stops working/)).toBeInTheDocument();
   });
 
   it("renders widget without settings", () => {
-    render(
-      <WidgetCard
-        orgSlug="test"
-        widget={{ ...baseWidget, settings: null as never }}
-      />
-    );
+    render(<WidgetCard widget={{ ...baseWidget, settings: null as never }} />);
     expect(screen.getByText("Support Widget")).toBeInTheDocument();
   });
 });

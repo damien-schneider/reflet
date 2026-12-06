@@ -1,15 +1,18 @@
 import { v } from "convex/values";
 import { z } from "zod";
-import type { Id } from "../../_generated/dataModel";
+import type { Doc } from "../../_generated/dataModel";
 import {
   internalAction,
   internalMutation,
   type MutationCtx,
 } from "../../_generated/server";
-import { statusFieldsFor } from "../../feedback/status_target";
-import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 import { feedbackIdFromIssueBody } from "./issue_body";
+import {
+  findMatchingMapping,
+  importIssueAsFeedback,
+  listConnectionMappings,
+} from "./issue_import";
 import { attachIssueToFeedback } from "./issue_promote";
 
 const githubLabelsResponse = z.array(
@@ -33,6 +36,7 @@ const githubIssuesResponse = z.array(
     number: z.number(),
     pull_request: z.unknown().optional(),
     state: z.enum(["open", "closed"]),
+    state_reason: z.string().nullable().optional(),
     title: z.string(),
     updated_at: z.string(),
     user: z.object({ avatar_url: z.url(), login: z.string() }).nullable(),
@@ -86,6 +90,7 @@ export const fetchIssues = internalAction({
       githubUpdatedAt: new Date(issue.updated_at).getTime(),
       htmlUrl: issue.html_url,
       state: issue.state,
+      stateReason: issue.state_reason ?? undefined,
       title: issue.title,
     }));
   },
@@ -119,114 +124,46 @@ export const fetchLabels = internalAction({
 
 async function linkPromotedFeedback(
   ctx: MutationCtx,
-  args: {
-    issue: { body?: string };
-    issueId: Id<"githubIssues">;
-    organizationId: Id<"organizations">;
-  }
+  issue: Doc<"githubIssues">
 ): Promise<boolean> {
-  const marker = feedbackIdFromIssueBody(args.issue.body);
+  const marker = feedbackIdFromIssueBody(issue.body);
   const feedbackId = marker ? ctx.db.normalizeId("feedback", marker) : null;
   const feedback = feedbackId ? await ctx.db.get(feedbackId) : null;
-  if (!feedback || feedback.organizationId !== args.organizationId) {
+  if (!feedback || feedback.organizationId !== issue.organizationId) {
     return false;
   }
-  const issue = await ctx.db.get(args.issueId);
-  if (issue && !feedback.githubIssueId) {
+  if (!feedback.githubIssueId) {
     await attachIssueToFeedback(ctx, feedback, issue);
   }
   return true;
 }
 
+/** Runs on every GitHub event for an issue not yet linked to feedback, so a label added later still imports it. */
 export const autoImportIssueToFeedback = internalMutation({
-  args: {
-    connectionId: v.id("githubConnections"),
-    issue: v.object({
-      body: v.optional(v.string()),
-      htmlUrl: v.string(),
-      id: v.string(),
-      labels: v.array(v.string()),
-      number: v.number(),
-      state: v.union(v.literal("open"), v.literal("closed")),
-      title: v.string(),
-    }),
-    issueId: v.id("githubIssues"),
-    organizationId: v.id("organizations"),
-  },
+  args: { issueId: v.id("githubIssues") },
   handler: async (ctx, args) => {
-    if (await linkPromotedFeedback(ctx, args)) {
-      return;
+    const issue = await ctx.db.get(args.issueId);
+    if (!issue || issue.refletFeedbackId) {
+      return null;
+    }
+    if (await linkPromotedFeedback(ctx, issue)) {
+      return null;
     }
 
-    const now = Date.now();
-    const connection = await ctx.db.get(args.connectionId);
-
-    if (!connection?.autoSyncIssues) {
-      return;
+    const connection = await ctx.db.get(issue.githubConnectionId);
+    if (!(connection?.issuesSyncEnabled && connection.autoSyncIssues)) {
+      return null;
     }
 
-    const mappings = await ctx.db
-      .query("githubLabelMappings")
-      .withIndex("by_connection", (q) =>
-        q.eq("githubConnectionId", args.connectionId)
-      )
-      .collect();
-
-    for (const mapping of mappings) {
-      if (!mapping.autoSync) {
-        continue;
-      }
-
-      const hasLabel = args.issue.labels.some(
-        (label) => label.toLowerCase() === mapping.githubLabelName.toLowerCase()
-      );
-
-      if (!hasLabel) {
-        continue;
-      }
-
-      if (args.issue.state === "closed" && !mapping.syncClosedIssues) {
-        continue;
-      }
-
-      const feedbackStatus =
-        args.issue.state === "closed" && !mapping.defaultStatus
-          ? "closed"
-          : (mapping.defaultStatus ?? "open");
-
-      const feedbackId = await ctx.db.insert("feedback", {
-        authorId: SYSTEM_ACTOR_ID,
-        commentCount: 0,
-        createdAt: now,
-        description: args.issue.body ?? "",
-        githubHtmlUrl: args.issue.htmlUrl,
-        githubIssueId: args.issue.id,
-        githubIssueNumber: args.issue.number,
-        isApproved: true,
-        isPinned: false,
-        organizationId: args.organizationId,
-        ...(await statusFieldsFor(ctx, {
-          organizationId: args.organizationId,
-          status: feedbackStatus,
-        })),
-        syncedFromGithub: true,
-        title: args.issue.title,
-        updatedAt: now,
-        voteCount: 0,
-      });
-
-      if (mapping.targetTagId) {
-        await ctx.db.insert("feedbackTags", {
-          feedbackId,
-          tagId: mapping.targetTagId,
-        });
-      }
-
-      await ctx.db.patch(args.issueId, {
-        refletFeedbackId: feedbackId,
-      });
-
-      break;
+    const mappings = await listConnectionMappings(ctx, connection._id);
+    const mapping = findMatchingMapping(
+      issue,
+      mappings.filter((candidate) => candidate.autoSync)
+    );
+    if (mapping) {
+      await importIssueAsFeedback(ctx, issue, mapping);
     }
+    return null;
   },
+  returns: v.null(),
 });

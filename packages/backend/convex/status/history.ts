@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -104,8 +104,17 @@ export const recordUptimeSample = async (
   );
 };
 
+// Every bucket holds at least one check; only a whole window can be empty.
 const toPercentage = (upChecks: number, checks: number): number =>
-  checks > 0 ? Math.round((upChecks / checks) * 10_000) / 100 : 100;
+  Math.round((upChecks / checks) * 10_000) / 100;
+
+const uptimeBarValidator = v.object({
+  days: v.array(v.object({ date: v.string(), uptimePercentage: v.number() })),
+  monitorId: v.id("statusMonitors"),
+  overallUptime: v.union(v.number(), v.null()),
+});
+
+export const uptimeBarsValidator = v.record(v.string(), uptimeBarValidator);
 
 const bucketsSince = (
   ctx: QueryCtx,
@@ -133,7 +142,7 @@ const sumChecks = (buckets: BucketTotals[]) => {
 export const loadUptimeBars = async (
   ctx: QueryCtx,
   monitorId: Id<"statusMonitors">
-) => {
+): Promise<Infer<typeof uptimeBarValidator>> => {
   const firstDay =
     startOfUtcDay(Date.now()) - (UPTIME_HISTORY_DAYS - 1) * DAY_MS;
   const days = await bucketsSince(ctx, "statusUptimeDays", monitorId, firstDay);
@@ -146,7 +155,8 @@ export const loadUptimeBars = async (
       uptimePercentage: toPercentage(day.upChecks, day.checks),
     })),
     monitorId,
-    overallUptime: toPercentage(window.upChecks, window.checks),
+    overallUptime:
+      window.checks > 0 ? toPercentage(window.upChecks, window.checks) : null,
   };
 };
 

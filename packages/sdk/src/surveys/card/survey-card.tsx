@@ -65,6 +65,80 @@ function CloseIcon() {
   );
 }
 
+const themeStyleFor = (
+  primaryColor: string | undefined
+): CSSProperties & Record<`--${string}`, string> =>
+  primaryColor
+    ? {
+        "--rf-survey-primary": primaryColor,
+        "--rf-survey-primary-text": readableTextOn(primaryColor),
+      }
+    : {};
+
+function SurveyProgress({ progress }: { progress: number }) {
+  return (
+    <div
+      aria-label="Survey progress"
+      aria-valuemax={100}
+      aria-valuemin={0}
+      aria-valuenow={Math.round(progress * 100)}
+      className="rfs-progress"
+      role="progressbar"
+    >
+      <div
+        className="rfs-progress-fill"
+        style={{ transform: `scaleX(${progress})` }}
+      />
+    </div>
+  );
+}
+
+interface CardControls {
+  closable: boolean;
+  close: () => void;
+  markInteracted: () => void;
+}
+
+/** Keyboard shortcuts for the card: answer keys, Enter for next, Escape to close. */
+const cardKeyDownHandler =
+  (session: SurveySessionHandle, controls: CardControls) =>
+  (event: KeyboardEvent<HTMLElement>) => {
+    controls.markInteracted();
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+    const action = cardKeyAction(
+      {
+        ctrlKey: event.ctrlKey,
+        key: event.key,
+        metaKey: event.metaKey,
+        target: event.target,
+      },
+      session.snapshot.question
+    );
+    if (!action || (action.kind === "close" && !controls.closable)) {
+      return;
+    }
+    event.preventDefault();
+    if (action.kind === "close") {
+      controls.close();
+      return;
+    }
+    if (action.kind === "pick") {
+      session.setAnswer(action.value);
+    }
+    session.next();
+  };
+
+/** Questions and endings name the card by their heading; other steps use the survey title. */
+const cardLabel = (
+  session: SurveySessionHandle,
+  headingId: string
+): { label?: string; labelledBy?: string } =>
+  session.snapshot.question || session.snapshot.ending
+    ? { labelledBy: headingId }
+    : { label: session.survey.title };
+
 /**
  * Renders any survey session: questions, branching, endings and errors.
  * Ships its own scoped styles, so it works in a shadow root or a page.
@@ -104,71 +178,31 @@ export function SurveyCard({
     session.next();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  const markInteracted = () => {
     hasInteracted.current = true;
-    if (event.nativeEvent.isComposing) {
-      return;
-    }
-    const action = cardKeyAction(
-      {
-        ctrlKey: event.ctrlKey,
-        key: event.key,
-        metaKey: event.metaKey,
-        target: event.target,
-      },
-      question
-    );
-    if (!action || (action.kind === "close" && !closable)) {
-      return;
-    }
-    event.preventDefault();
-    if (action.kind === "close") {
-      close();
-    } else if (action.kind === "next") {
-      session.next();
-    } else {
-      pick(action.value);
-    }
   };
-
-  const themeStyle: CSSProperties & Record<`--${string}`, string> = primaryColor
-    ? {
-        "--rf-survey-primary": primaryColor,
-        "--rf-survey-primary-text": readableTextOn(primaryColor),
-      }
-    : {};
+  const onKeyDown = cardKeyDownHandler(session, {
+    closable,
+    close,
+    markInteracted,
+  });
   const showsProgress = phase === "question" || phase === "ending";
+  const labelling = cardLabel(session, headingId);
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: keyboard shortcuts for the controls inside the card
     <section
-      aria-label={question || ending ? undefined : session.survey.title}
-      aria-labelledby={question || ending ? headingId : undefined}
-      className={className ? `rf-survey ${className}` : "rf-survey"}
+      aria-label={labelling.label}
+      aria-labelledby={labelling.labelledBy}
+      className={["rf-survey", className].filter(Boolean).join(" ")}
       data-theme={theme}
       data-variant={variant}
       onKeyDown={onKeyDown}
-      onPointerDown={() => {
-        hasInteracted.current = true;
-      }}
-      style={themeStyle}
+      onPointerDown={markInteracted}
+      style={themeStyleFor(primaryColor)}
     >
       <style>{SURVEY_CARD_STYLES}</style>
-      {showsProgress && (
-        <div
-          aria-label="Survey progress"
-          aria-valuemax={100}
-          aria-valuemin={0}
-          aria-valuenow={Math.round(snapshot.progress * 100)}
-          className="rfs-progress"
-          role="progressbar"
-        >
-          <div
-            className="rfs-progress-fill"
-            style={{ transform: `scaleX(${snapshot.progress})` }}
-          />
-        </div>
-      )}
+      {showsProgress && <SurveyProgress progress={snapshot.progress} />}
       {closable && (
         <button
           aria-label="Close survey"
@@ -183,7 +217,7 @@ export function SurveyCard({
       {phase === "start_failed" && (
         <StartFailedStep
           message={snapshot.error}
-          onRetry={() => session.start()}
+          onRetry={snapshot.canRetryStart ? () => session.start() : undefined}
         />
       )}
       {ending && (

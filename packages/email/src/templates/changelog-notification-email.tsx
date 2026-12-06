@@ -21,10 +21,11 @@ function truncateDescription(description: string): string {
 }
 
 export function ChangelogNotificationEmail({
-  organizationName = "Mon Organisation",
-  releaseTitle = "Nouvelle version",
-  releaseVersion = "v1.0.0",
-  releaseDescription = "Description de la mise à jour...",
+  organizationName = "Acme",
+  releaseTitle = "New release",
+  // No default: an unversioned release must not show a made-up "(v1.0.0)".
+  releaseVersion,
+  releaseDescription = "What changed in this release...",
   releaseUrl = "https://example.com/changelog",
   unsubscribeUrl = "https://example.com/unsubscribe",
 }: ChangelogNotificationEmailProps) {
@@ -32,30 +33,29 @@ export function ChangelogNotificationEmail({
 
   return (
     <BaseLayout
-      preview={`${organizationName} a publié une nouvelle mise à jour : ${releaseTitle}`}
+      preview={`${organizationName} published an update: ${releaseTitle}`}
     >
       <Heading style={baseStyles.heading}>
         {releaseTitle}
         {releaseVersion ? ` (${releaseVersion})` : ""}
       </Heading>
       <Text style={baseStyles.paragraph}>
-        <strong>{organizationName}</strong> vient de publier une nouvelle mise à
-        jour.
+        <strong>{organizationName}</strong> just published an update.
       </Text>
       <Text style={baseStyles.paragraph}>{truncatedDescription}</Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={releaseUrl} style={baseStyles.button}>
-          Voir la mise à jour
+          Read the update
         </Button>
       </Section>
       <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
         <Text style={baseStyles.disclaimer}>
-          Vous recevez cet email car vous êtes abonné au changelog de{" "}
-          {organizationName}.
+          You’re receiving this email because you subscribed to the{" "}
+          {organizationName} changelog.
         </Text>
         <Text style={baseStyles.disclaimer}>
           <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Se désabonner
+            Unsubscribe
           </Link>
         </Text>
         <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>

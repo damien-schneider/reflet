@@ -4,8 +4,11 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import resendTest from "@convex-dev/resend/test";
 import { defineSchema, queryGeneric } from "convex/server";
 import { v } from "convex/values";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
+import { onTestFinished, vi } from "vitest";
 import schema from "./schema";
+
+const MAX_DRAIN_ROUNDS = 50;
 
 export const modules = import.meta.glob("./**/*.*s");
 
@@ -53,9 +56,14 @@ const createStripeModules = (subscriptionStatus: string | null) => ({
 
 const findAuthRecord = (
   users: AuthTestUser[],
-  args: { model: string; where: { value: unknown }[] }
+  args: { model: string; where: { field: string; value: unknown }[] }
 ) => {
-  const user = users.find(({ _id }) => _id === args.where[0]?.value);
+  const [condition] = args.where;
+  const user = users.find((candidate) =>
+    condition?.field === "email"
+      ? candidate.email === condition.value
+      : candidate._id === condition?.value
+  );
   if (!user) {
     return null;
   }
@@ -104,6 +112,40 @@ const createAuthModules = (users: AuthTestUser[]) => ({
     }),
 });
 
+const hasDueScheduledFunctions = async (test: TestConvex<typeof schema>) => {
+  const jobs = await test.run((ctx) =>
+    ctx.db.system.query("_scheduled_functions").collect()
+  );
+  const now = Date.now();
+  return jobs.some(
+    (job) =>
+      (job.state.kind === "pending" || job.state.kind === "inProgress") &&
+      job.scheduledTime <= now
+  );
+};
+
+const letTimersFire = async () => {
+  if (vi.isFakeTimers()) {
+    await vi.runOnlyPendingTimersAsync();
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+};
+
+// Scheduled work still running when a test file ends logs after the worker
+// closes, which Vitest reports as an unhandled teardown error.
+const drainDueScheduledFunctions = async (test: TestConvex<typeof schema>) => {
+  for (let round = 0; round < MAX_DRAIN_ROUNDS; round++) {
+    if (!(await hasDueScheduledFunctions(test))) {
+      return;
+    }
+    await letTimersFire();
+    await test.finishInProgressScheduledFunctions();
+  }
+};
+
 export const setupTest = ({
   authUsers = [],
   stripeSubscriptionStatus = null,
@@ -127,6 +169,7 @@ export const setupTest = ({
   rateLimiterTest.register(test);
   resendTest.register(test, "resend");
   resendTest.register(test, "supportResend");
+  onTestFinished(() => drainDueScheduledFunctions(test));
   return test;
 };
 

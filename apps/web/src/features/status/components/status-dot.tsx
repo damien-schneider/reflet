@@ -1,5 +1,8 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
-import type { MonitorStatus, OverallStatus } from "../lib/status-meta";
+import type {
+  MonitorStatus,
+  OverallStatus,
+} from "@/features/status/lib/status-meta";
 
 interface StatusDotProps {
   pulse?: boolean;

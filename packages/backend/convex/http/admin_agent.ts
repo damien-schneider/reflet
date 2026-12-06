@@ -1,6 +1,9 @@
 import type { httpRouter } from "convex/server";
+import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
+import { apiError } from "../shared/api_errors";
 import {
   type FeedbackStatusValue,
   isFeedbackStatusValue,
@@ -9,11 +12,8 @@ import {
   adminGet,
   adminPost,
   corsOptionsHandler,
-  num,
   optionalId,
-  parseId,
   requireStr,
-  str,
   strArr,
 } from "./helpers";
 
@@ -34,10 +34,25 @@ function parseStatuses(
   }
   return values.map((value) => {
     if (!isFeedbackStatusValue(value)) {
-      throw new Error(`Invalid status: ${value}`);
+      throw new ConvexError(`Invalid status: ${value}`);
     }
     return value;
   });
+}
+
+/** Same rule for the query string and the JSON body: absent, or a positive integer (numeric strings allowed). */
+function parseLimit(value: unknown): number | undefined {
+  if (value === undefined || value === null) {
+    return;
+  }
+  const limit =
+    typeof value === "number" || typeof value === "string"
+      ? Number(value)
+      : Number.NaN;
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new ConvexError("limit must be a positive integer");
+  }
+  return limit;
 }
 
 function parseTagIds(values: string[] | undefined): Id<"tags">[] | undefined {
@@ -51,9 +66,8 @@ function commaList(value: string | null): string[] | undefined {
 }
 
 function queueFilterFromUrl(url: URL) {
-  const limit = url.searchParams.get("limit");
   return {
-    limit: limit ? Number(limit) : undefined,
+    limit: parseLimit(url.searchParams.get("limit")),
     statuses: parseStatuses(commaList(url.searchParams.get("statuses"))),
     tagIds: parseTagIds(commaList(url.searchParams.get("tagIds"))),
   };
@@ -61,10 +75,29 @@ function queueFilterFromUrl(url: URL) {
 
 function queueFilterFromBody(body: Record<string, unknown>) {
   return {
-    limit: num(body.limit),
+    limit: parseLimit(body.limit),
     statuses: parseStatuses(strArr(body.statuses)),
     tagIds: parseTagIds(strArr(body.tagIds)),
   };
+}
+
+/** 400 for a missing or malformed ID, 404 for one this organization can't see. */
+async function requireFeedbackId(
+  ctx: ActionCtx,
+  organizationId: Id<"organizations">,
+  value: unknown
+): Promise<Id<"feedback">> {
+  const result = await ctx.runQuery(
+    internal.feedback.agent_feedback_ids.resolveFeedbackId,
+    { feedbackId: requireStr(value, "feedbackId"), organizationId }
+  );
+  if (result === "invalid") {
+    throw new ConvexError("Invalid feedbackId");
+  }
+  if (result === "not_found") {
+    throw apiError("not_found", "Feedback not found");
+  }
+  return result;
 }
 
 export function registerAdminAgentRoutes(http: Router): void {
@@ -95,7 +128,11 @@ export function registerAdminAgentRoutes(http: Router): void {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.feedback.agent_queue.claimFeedback, {
         claimedBy: requireStr(body.claimedBy, "claimedBy"),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await requireFeedbackId(
+          ctx,
+          organizationId,
+          body.feedbackId
+        ),
         organizationId,
       })
     ),
@@ -108,7 +145,11 @@ export function registerAdminAgentRoutes(http: Router): void {
       ctx.runAction(
         internal.integrations.github.issue_promote.promoteFeedback,
         {
-          feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+          feedbackId: await requireFeedbackId(
+            ctx,
+            organizationId,
+            body.feedbackId
+          ),
           organizationId,
         }
       )

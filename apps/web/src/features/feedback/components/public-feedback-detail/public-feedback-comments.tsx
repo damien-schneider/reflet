@@ -4,8 +4,15 @@ import { Badge } from "@ctrl-ui/react/ui/badge";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { PaperPlaneRight } from "@phosphor-icons/react";
+import { api } from "@reflet/backend/convex/_generated/api";
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
+import { MarkdownRenderer } from "@/components/ui/tiptap/markdown-renderer";
+import { useAuthGuard } from "@/hooks/use-auth-guard";
 import {
   CommentAvatar,
   CommentTimestamp,
@@ -26,28 +33,6 @@ interface Comment {
   parentId?: string;
 }
 
-interface PublicFeedbackCommentsProps {
-  comments: Comment[] | undefined;
-  isAuthenticated: boolean;
-  isSubmittingComment: boolean;
-  newComment: string;
-  onNewCommentChange: (value: string) => void;
-  onSubmitComment: () => void;
-}
-
-function useSubmitCommentHotkey(canSubmit: boolean, onSubmit: () => void) {
-  useHotkeys(
-    "mod+enter",
-    () => {
-      if (canSubmit) {
-        onSubmit();
-      }
-    },
-    { enabled: canSubmit, enableOnFormTags: true },
-    [canSubmit, onSubmit]
-  );
-}
-
 function buildRepliesMap(comments: Comment[]) {
   const repliesMap = new Map<string, Comment[]>();
   for (const c of comments) {
@@ -61,32 +46,27 @@ function buildRepliesMap(comments: Comment[]) {
 }
 
 export function PublicFeedbackComments({
-  comments,
-  isAuthenticated,
-  newComment,
-  isSubmittingComment,
-  onNewCommentChange,
-  onSubmitComment,
-}: PublicFeedbackCommentsProps) {
-  const canSubmit = Boolean(newComment.trim()) && !isSubmittingComment;
-  useSubmitCommentHotkey(canSubmit, onSubmitComment);
+  feedbackId,
+}: {
+  feedbackId: Id<"feedback">;
+}) {
+  const comments = useQuery(api.feedback.comments.list, { feedbackId });
+  const { isAuthenticated, guard } = useAuthGuard({
+    message: "Sign in to comment on this feedback",
+  });
 
   return (
-    <div>
-      <CommentsHeading comments={comments} />
+    <section aria-labelledby="feedback-discussion">
+      <h2 className="mb-4 font-medium text-sm" id="feedback-discussion">
+        Discussion
+      </h2>
 
       {isAuthenticated ? (
-        <CommentComposer
-          canSubmit={canSubmit}
-          isSubmittingComment={isSubmittingComment}
-          newComment={newComment}
-          onNewCommentChange={onNewCommentChange}
-          onSubmitComment={onSubmitComment}
-        />
+        <CommentComposer feedbackId={feedbackId} />
       ) : (
         <Button
           className="mb-6 w-full"
-          onClick={onSubmitComment}
+          onClick={() => guard(() => undefined)}
           variant="surface"
         >
           Sign in to leave a comment
@@ -94,46 +74,45 @@ export function PublicFeedbackComments({
       )}
 
       <CommentsBody comments={comments} />
-    </div>
+    </section>
   );
 }
 
-function CommentsHeading({ comments }: { comments: Comment[] | undefined }) {
-  return (
-    <h3 className="mb-4 font-medium text-sm">
-      Discussion
-      {comments && comments.length > 0 && (
-        <span className="ml-2 text-muted-foreground tabular-nums">
-          ({comments.length})
-        </span>
-      )}
-    </h3>
+function CommentComposer({ feedbackId }: { feedbackId: Id<"feedback"> }) {
+  const createComment = useMutation(api.feedback.comments.create);
+  const [body, setBody] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const canSubmit = Boolean(body.trim()) && !isSubmitting;
+
+  const submit = async () => {
+    if (!canSubmit) {
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await createComment({ body: body.trim(), feedbackId });
+      setBody("");
+    } catch {
+      toast.error("Couldn’t post your comment. Try again.");
+    }
+    setIsSubmitting(false);
+  };
+
+  useHotkeys(
+    "mod+enter",
+    submit,
+    { enabled: canSubmit, enableOnFormTags: true },
+    [body, isSubmitting]
   );
-}
 
-interface CommentComposerProps {
-  canSubmit: boolean;
-  isSubmittingComment: boolean;
-  newComment: string;
-  onNewCommentChange: (value: string) => void;
-  onSubmitComment: () => void;
-}
-
-function CommentComposer({
-  canSubmit,
-  isSubmittingComment,
-  newComment,
-  onNewCommentChange,
-  onSubmitComment,
-}: CommentComposerProps) {
   return (
     <div className="mb-6 space-y-2">
       <Textarea
         aria-label="Comment"
-        onChange={(e) => onNewCommentChange(e.target.value)}
+        onChange={(e) => setBody(e.target.value)}
         placeholder="Write a comment…"
         rows={3}
-        value={newComment}
+        value={body}
       />
       <div className="flex items-center justify-end gap-2">
         <span className="mr-auto pointer-fine:inline hidden text-muted-foreground text-xs">
@@ -141,13 +120,13 @@ function CommentComposer({
         </span>
         <Button
           disabled={!canSubmit}
-          onClick={onSubmitComment}
+          onClick={submit}
           size="sm"
           tone="primary"
           variant="solid"
         >
-          <PaperPlaneRight className="size-3.5" />
-          {isSubmittingComment ? "Posting…" : "Post"}
+          <PaperPlaneRight aria-hidden className="size-3.5" />
+          {isSubmitting ? "Posting…" : "Post"}
         </Button>
       </div>
     </div>
@@ -157,6 +136,7 @@ function CommentComposer({
 function CommentsSkeleton() {
   return (
     <div aria-busy="true" className="space-y-4">
+      <span className="sr-only">Loading comments…</span>
       {[1, 2].map((i) => (
         <div className="flex gap-3" key={i}>
           <Skeleton className="size-8 shrink-0" shape="circle" />
@@ -208,27 +188,29 @@ function PublicCommentItem({
   isReply?: boolean;
 }) {
   const replies = repliesMap.get(comment._id) ?? [];
+  const authorName = comment.author?.name || comment.author?.email;
 
   return (
     <div className="group flex gap-3">
       <CommentAvatar
         image={comment.author?.image}
         isReply={isReply}
-        name={comment.author?.name || comment.author?.email || "?"}
+        name={authorName || "?"}
       />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate font-medium text-sm">
-            {comment.author?.name || comment.author?.email || "Anonymous"}
+            {authorName || "Anonymous"}
           </span>
           {comment.isOfficial && <Badge size="sm">Official</Badge>}
           <CommentTimestamp createdAt={comment.createdAt} />
         </div>
 
-        <p className="mt-1 whitespace-pre-wrap text-pretty text-sm leading-relaxed">
-          {comment.body}
-        </p>
+        <MarkdownRenderer
+          className="mt-1 text-pretty text-sm leading-relaxed"
+          content={comment.body}
+        />
 
         {replies.length > 0 && (
           <div className="mt-4 space-y-3 border-border border-l-2 pl-4">

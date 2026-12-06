@@ -179,4 +179,18 @@ describe("widget conversations", () => {
       t.mutation(api.widget.public.setEmail, { ...VISITOR, email: "nope" })
     ).rejects.toThrow("Enter a valid email address.");
   });
+
+  test("a visitor cannot start a chat while support is turned off", async () => {
+    const { organizationId, t } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch(organizationId, { supportEnabled: false })
+    );
+
+    await expect(
+      t.mutation(api.widget.public.sendMessage, { ...VISITOR, body: "Hi" })
+    ).rejects.toThrow("Live chat is turned off");
+    expect(
+      await t.run((ctx) => ctx.db.query("supportConversations").collect())
+    ).toEqual([]);
+  });
 });

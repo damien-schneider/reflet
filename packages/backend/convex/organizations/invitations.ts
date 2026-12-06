@@ -4,15 +4,40 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import { findUserIdByEmail } from "../auth/helpers";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/queries";
 import { normalizeEmail } from "../email/suppression";
 import { requireOrgAdmin } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
-import { isValidEmail } from "../shared/validators";
+import {
+  invitationStatus,
+  isValidEmail,
+  memberRole,
+} from "../shared/validators";
 
 const siteUrl = process.env.SITE_URL ?? "";
-const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const invitationDoc = v.object({
+  _creationTime: v.number(),
+  _id: v.id("invitations"),
+  createdAt: v.number(),
+  email: v.string(),
+  expiresAt: v.number(),
+  inviterId: v.string(),
+  lastSentAt: v.optional(v.number()),
+  organizationId: v.id("organizations"),
+  role: memberRole,
+  status: invitationStatus,
+  token: v.string(),
+});
+
+const myInvitation = v.object({
+  ...invitationDoc.fields,
+  organizationLogo: v.optional(v.string()),
+  organizationName: v.string(),
+});
 
 export const listPending = query({
   args: { organizationId: v.id("organizations") },
@@ -43,6 +68,7 @@ export const listPending = query({
 
     return invitations;
   },
+  returns: v.array(invitationDoc),
 });
 
 export const listMyPendingInvitations = query({
@@ -78,6 +104,7 @@ export const listMyPendingInvitations = query({
 
     return invitationsWithOrg;
   },
+  returns: v.array(myInvitation),
 });
 
 export const getByToken = query({
@@ -102,6 +129,10 @@ export const getByToken = query({
       organizationName: org.name,
     };
   },
+  returns: v.union(
+    v.object({ ...invitationDoc.fields, organizationName: v.string() }),
+    v.null()
+  ),
 });
 
 const assertInvitationSlotAvailable = async (
@@ -113,11 +144,20 @@ const assertInvitationSlotAvailable = async (
     .query("organizationMembers")
     .withIndex("by_organization", (q) => q.eq("organizationId", org._id))
     .collect();
-  const pendingInvitations = await ctx.db
+  const now = Date.now();
+  const pendingInvitations: Doc<"invitations">[] = [];
+  const invitations = await ctx.db
     .query("invitations")
     .withIndex("by_organization", (q) => q.eq("organizationId", org._id))
     .filter((q) => q.eq(q.field("status"), "pending"))
     .collect();
+  for (const invitation of invitations) {
+    if (invitation.expiresAt > now) {
+      pendingInvitations.push(invitation);
+    } else if (invitation.email === email) {
+      await ctx.db.patch(invitation._id, { status: "expired" });
+    }
+  }
 
   const tier = await getOrgTier(ctx, org._id);
   const limit = PLAN_LIMITS[tier].maxMembers;
@@ -145,7 +185,8 @@ export interface Inviter {
   name?: string | null;
 }
 
-export const scheduleInvitationEmail = async (
+/** Emails the invitation link, and pushes it to the invitee when they already have an account. */
+export const deliverInvitation = async (
   ctx: MutationCtx,
   options: {
     invitation: Pick<
@@ -169,6 +210,23 @@ export const scheduleInvitationEmail = async (
     throws: true,
   });
 
+  const inviterName = inviter.name || inviter.email || "A teammate";
+  const invitePath = `/invite/${invitation.token}`;
+  const inviteeId = await findUserIdByEmail(ctx, invitation.email);
+  if (inviteeId) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.notifications.push.sendPushNotification,
+      {
+        message: `${inviterName} invited you to join as ${invitation.role === "admin" ? "an admin" : "a member"}.`,
+        title: `Invitation to join ${organizationName}`,
+        type: "invitation",
+        url: invitePath,
+        userId: inviteeId,
+      }
+    );
+  }
+
   const suppressed = await ctx.runQuery(
     internal.email.suppression.isEmailSuppressed,
     { email: invitation.email }
@@ -178,15 +236,15 @@ export const scheduleInvitationEmail = async (
   }
 
   await ctx.scheduler.runAfter(0, internal.email.renderer.sendInvitationEmail, {
-    acceptUrl: `${siteUrl}/invite/${invitation.token}`,
-    inviterName: inviter.name ?? inviter.email ?? "Un membre",
+    acceptUrl: `${siteUrl}${invitePath}`,
+    inviterName,
     organizationName,
     role: invitation.role,
     to: invitation.email,
   });
 };
 
-/** The one path that mints an invitation: validates the address, checks the seat, sends the email. */
+/** The one path that mints an invitation: validates the address, checks the seat, delivers it. */
 export const inviteToOrganization = async (
   ctx: MutationCtx,
   options: {
@@ -222,7 +280,7 @@ export const inviteToOrganization = async (
     status: "pending",
   });
 
-  await scheduleInvitationEmail(ctx, {
+  await deliverInvitation(ctx, {
     invitation,
     inviter: options.inviter,
     organizationName: org.name,

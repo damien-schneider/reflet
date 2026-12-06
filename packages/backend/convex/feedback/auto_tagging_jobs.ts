@@ -4,27 +4,8 @@ import type { Id } from "../_generated/dataModel";
 import { internalMutation, mutation } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
 import { requireOrgAdmin } from "../shared/access";
+import { partitionForTriage } from "./auto_tagging";
 import { triageScopeValidator } from "./triage_scope";
-
-export const createJob = internalMutation({
-  args: {
-    organizationId: v.id("organizations"),
-    totalItems: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const jobId = await ctx.db.insert("autoTaggingJobs", {
-      errors: [],
-      failedItems: 0,
-      organizationId: args.organizationId,
-      processedItems: 0,
-      startedAt: Date.now(),
-      status: "pending",
-      successfulItems: 0,
-      totalItems: args.totalItems,
-    });
-    return jobId;
-  },
-});
 
 const MAX_RETAINED_JOB_ERRORS = 20;
 
@@ -50,6 +31,7 @@ export const updateJobProgress = internalMutation({
       )
     ),
     successfulItems: v.number(),
+    totalItems: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.jobId);
@@ -61,6 +43,7 @@ export const updateJobProgress = internalMutation({
       processedItems: number;
       successfulItems: number;
       failedItems: number;
+      totalItems?: number;
       status?: "pending" | "processing" | "completed" | "failed";
       errors?: { feedbackId: Id<"feedback">; error: string }[];
       completedAt?: number;
@@ -68,6 +51,7 @@ export const updateJobProgress = internalMutation({
       failedItems: args.failedItems,
       processedItems: args.processedItems,
       successfulItems: args.successfulItems,
+      ...(args.totalItems === undefined ? {} : { totalItems: args.totalItems }),
     };
 
     if (args.status) {
@@ -132,10 +116,32 @@ export const startBulkAutoTagging = mutation({
       throw new Error("Triage is already in progress");
     }
 
+    const { live, untriaged } = await partitionForTriage(
+      ctx,
+      args.organizationId
+    );
+    const totalItems = (args.scope === "all" ? live : untriaged).length;
+    if (totalItems === 0) {
+      throw new Error("Nothing left to triage");
+    }
+
+    // The job row is the lock: inserting it here, in the same transaction as
+    // the active-job check, stops a second click from starting a second run.
+    const jobId = await ctx.db.insert("autoTaggingJobs", {
+      errors: [],
+      failedItems: 0,
+      organizationId: args.organizationId,
+      processedItems: 0,
+      startedAt: Date.now(),
+      status: "pending",
+      successfulItems: 0,
+      totalItems,
+    });
+
     await ctx.scheduler.runAfter(
       0,
       internal.feedback.auto_tagging_actions.processBulkAutoTagging,
-      { organizationId: args.organizationId, scope: args.scope }
+      { jobId, organizationId: args.organizationId, scope: args.scope }
     );
 
     return { started: true };

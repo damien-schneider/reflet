@@ -82,27 +82,32 @@ export function QuestionNode({ data, selected }: NodeProps<QuestionFlowNode>) {
         icon={QUESTION_TYPE_ICONS[question.type]}
         isSelected={selected}
         menu={
-          <NodeMenu
-            actions={[
-              {
-                disabled: index === 0,
-                label: "Move earlier",
-                onSelect: () => actions.moveQuestion(question._id, -1),
-              },
-              {
-                disabled: index === model.questions.length - 1,
-                label: "Move later",
-                onSelect: () => actions.moveQuestion(question._id, 1),
-              },
-              {
-                isDestructive: true,
-                label: "Delete step",
-                onSelect: () =>
-                  requestDelete({ kind: "question", questionId: question._id }),
-              },
-            ]}
-            stepTitle={title}
-          />
+          model.survey.canEdit ? (
+            <NodeMenu
+              actions={[
+                {
+                  disabled: index === 0,
+                  label: "Move earlier",
+                  onSelect: () => actions.moveQuestion(question._id, -1),
+                },
+                {
+                  disabled: index === model.questions.length - 1,
+                  label: "Move later",
+                  onSelect: () => actions.moveQuestion(question._id, 1),
+                },
+                {
+                  isDestructive: true,
+                  label: "Delete step",
+                  onSelect: () =>
+                    requestDelete({
+                      kind: "question",
+                      questionId: question._id,
+                    }),
+                },
+              ]}
+              stepTitle={title}
+            />
+          ) : null
         }
         title={title}
       >

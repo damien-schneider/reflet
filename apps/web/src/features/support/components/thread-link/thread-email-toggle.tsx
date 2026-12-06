@@ -1,5 +1,6 @@
 "use client";
 
+import { Label } from "@ctrl-ui/react/ui/label";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
@@ -35,11 +36,9 @@ export function ThreadEmailToggle({ token }: { token: string }) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-(--radius-panel) border p-3">
       <div className="min-w-0">
-        <label className="text-label" htmlFor={id}>
-          Email notifications
-        </label>
+        <Label htmlFor={id}>Email notifications</Label>
         <p
-          className="truncate text-caption text-muted-foreground"
+          className="break-words text-caption text-muted-foreground"
           id={descriptionId}
         >
           {notifications.enabled

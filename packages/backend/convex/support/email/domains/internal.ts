@@ -65,6 +65,12 @@ export const listDomainsDueForCheck = internalQuery({
       sendingDomainId: domain._id,
     }));
   },
+  returns: v.array(
+    v.object({
+      organizationId: v.id("organizations"),
+      sendingDomainId: v.id("supportSendingDomains"),
+    })
+  ),
 });
 
 export const storeResendDomain = internalMutation({

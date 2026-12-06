@@ -20,19 +20,25 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Pulse } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
+import { MaintenanceList } from "@/features/status/components/maintenance-list";
+import {
+  ActiveIncidents,
+  PastIncidents,
+} from "@/features/status/components/public-incidents";
+import { ResponseTimeChart } from "@/features/status/components/response-time-chart";
+import { StatusDot } from "@/features/status/components/status-dot";
+import { StatusSubscribe } from "@/features/status/components/status-subscribe";
+import {
+  UptimeBar,
+  UptimeLegend,
+} from "@/features/status/components/uptime-bar";
 import {
   formatLatency,
   MONITOR_STATUS_LABEL,
   MONITOR_STATUS_TEXT_CLASS,
   OVERALL_STATUS_BANNER_CLASS,
   OVERALL_STATUS_MESSAGE,
-} from "../lib/status-meta";
-import { MaintenanceList } from "./maintenance-list";
-import { ActiveIncidents, PastIncidents } from "./public-incidents";
-import { ResponseTimeChart } from "./response-time-chart";
-import { StatusDot } from "./status-dot";
-import { StatusSubscribe } from "./status-subscribe";
-import { UptimeBar, UptimeLegend } from "./uptime-bar";
+} from "@/features/status/lib/status-meta";
 
 const SKELETON_MONITOR_KEYS = ["first", "second"] as const;
 
@@ -89,7 +95,6 @@ export function PublicStatusView({ orgSlug }: { orgSlug: string }) {
     api.status.publicQueries.getPublicIncidentHistory,
     { orgSlug }
   );
-  const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
 
   if (statusData === undefined) {
     return <PublicStatusSkeleton />;
@@ -108,23 +113,25 @@ export function PublicStatusView({ orgSlug }: { orgSlug: string }) {
         <PageDescription>
           Live status and 90-day uptime for every service.
         </PageDescription>
-        {org?.isPublic && (
+        {statusData.canSubscribe && (
           <PageActions>
-            <StatusSubscribe organizationId={org._id} />
+            <StatusSubscribe organizationId={statusData.organizationId} />
           </PageActions>
         )}
       </PageHeader>
       <PageBody>
         <div className="space-y-10">
-          <output
-            className={cn(
-              "flex items-center justify-center gap-3 rounded-(--radius-panel) p-5 font-medium text-body-lg",
-              OVERALL_STATUS_BANNER_CLASS[overallStatus]
-            )}
-          >
-            <StatusDot pulse size="lg" status={overallStatus} />
-            {OVERALL_STATUS_MESSAGE[overallStatus]}
-          </output>
+          {overallStatus !== "no_monitors" && (
+            <output
+              className={cn(
+                "flex items-center justify-center gap-3 rounded-(--radius-panel) p-5 text-center font-medium text-body-lg",
+                OVERALL_STATUS_BANNER_CLASS[overallStatus]
+              )}
+            >
+              <StatusDot pulse size="lg" status={overallStatus} />
+              {OVERALL_STATUS_MESSAGE[overallStatus]}
+            </output>
+          )}
 
           <ActiveIncidents incidents={statusData.activeIncidents} />
 
@@ -173,7 +180,7 @@ export function PublicStatusView({ orgSlug }: { orgSlug: string }) {
                       ) : (
                         <UptimeBar
                           days={uptimeData?.days ?? []}
-                          overallUptime={uptimeData?.overallUptime}
+                          overallUptime={uptimeData?.overallUptime ?? null}
                         />
                       )}
                       <ResponseTimeChart

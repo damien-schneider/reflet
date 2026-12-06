@@ -11,14 +11,22 @@ import { API_ACTOR_ID } from "../shared/actors";
 import { MAX_CHANGELOG_VERSION_LENGTH } from "../shared/constants";
 import { feedbackStatus, validateInputLength } from "../shared/validators";
 
+const releaseListStatus = v.union(
+  v.literal("draft"),
+  v.literal("published"),
+  v.literal("all")
+);
+
+export const RELEASE_LIST_STATUSES = releaseListStatus.members.map(
+  (member) => member.value
+);
+
 export const listReleases = internalQuery({
   args: {
     limit: v.optional(v.number()),
     offset: v.optional(v.number()),
     organizationId: v.id("organizations"),
-    status: v.optional(
-      v.union(v.literal("draft"), v.literal("published"), v.literal("all"))
-    ),
+    status: v.optional(releaseListStatus),
   },
   handler: async (ctx, args) => {
     let releases = await ctx.db

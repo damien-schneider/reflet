@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
+import { formatWebsiteContext } from "../website_references";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 const dns = vi.hoisted(() => ({ lookup: vi.fn() }));
@@ -107,5 +108,51 @@ describe("website references", () => {
       status: "error",
     });
     expect(reference?.scrapedContent).toBeUndefined();
+  });
+
+  test("keeps the query string that selects a page", async () => {
+    const { admin, organizationId, t } = await setup();
+    const referenceId = await admin.mutation(
+      api.integrations.website_references.create,
+      { organizationId, url: "https://example.com/help/?page=billing#top" }
+    );
+
+    const reference = await t.run((ctx) => ctx.db.get(referenceId));
+    expect(reference?.url).toBe("https://example.com/help?page=billing");
+  });
+
+  test("a successful re-scrape clears the previous error", async () => {
+    const { admin, organizationId, t } = await setup();
+    stubInternet("93.184.216.34", "<title>Docs</title><p>Hello</p>");
+    const referenceId = await admin.mutation(
+      api.integrations.website_references.create,
+      { organizationId, url: "https://docs.example.com/" }
+    );
+    await t.mutation(internal.integrations.website_references.updateStatus, {
+      errorMessage: "Timed out",
+      id: referenceId,
+      status: "error",
+    });
+
+    await t.action(
+      internal.integrations.website_reference_scrape.scrapeWebsite,
+      { referenceId }
+    );
+
+    const reference = await t.run((ctx) => ctx.db.get(referenceId));
+    expect(reference?.status).toBe("success");
+    expect(reference?.errorMessage).toBeUndefined();
+  });
+
+  test("the AI prompt context includes the scraped page text", () => {
+    const context = formatWebsiteContext([
+      {
+        scrapedContent: "Refunds take 5 business days.",
+        title: "Billing help",
+        url: "https://example.com/help",
+      },
+    ]);
+    expect(context).toContain("Billing help");
+    expect(context).toContain("Refunds take 5 business days.");
   });
 });

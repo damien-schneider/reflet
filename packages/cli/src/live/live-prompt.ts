@@ -26,7 +26,8 @@ it.
    It returns once I stop talking for a few seconds, when the recording ends,
    or after ${DEFAULT_TIMEOUT_SECONDS} seconds with nothing new. Give the shell call a timeout above
    ${DEFAULT_TIMEOUT_SECONDS} seconds, or pass \`--timeout <seconds>\` below your tool's limit.
-   Nothing new, or "Reflet Live is not running" → run it again right away.
+   Nothing new → run it again right away. "Reflet Live is not running" → ask
+   me to start \`npx reflet-cli live\` and wait for my answer.
 
 2. Read the new entries as one train of thought.
    - The line above each passage says where I was:

@@ -12,12 +12,12 @@ import {
   SheetTitle,
 } from "@ctrl-ui/react/ui/sheet";
 import { X } from "@phosphor-icons/react";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
 import { TiptapTitleEditor } from "@/components/ui/tiptap/title-editor";
 import { AttachmentUpload } from "./attachment-upload";
 import {
   type FeedbackDraft,
-  MAX_TITLE_LENGTH,
   SubmitFeedbackFooter,
   type SubmitFeedbackFooterProps,
   type TitleValidationState,

@@ -10,6 +10,7 @@ import {
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 export function PublicOrgShellSkeleton() {
   return (
@@ -31,6 +32,8 @@ export function PublicOrgShellSkeleton() {
 }
 
 interface PublicOrgNotFoundProps {
+  /** Extra actions shown before the home link. */
+  children?: ReactNode;
   description: string;
   homeHref: string;
   homeLabel: string;
@@ -38,6 +41,7 @@ interface PublicOrgNotFoundProps {
 }
 
 export function PublicOrgNotFound({
+  children,
   description,
   homeHref,
   homeLabel,
@@ -56,6 +60,7 @@ export function PublicOrgNotFound({
           <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
+          {children}
           <ButtonLink render={<Link href={homeHref} />} variant="surface">
             {homeLabel}
           </ButtonLink>

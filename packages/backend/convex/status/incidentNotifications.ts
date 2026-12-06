@@ -2,6 +2,7 @@ import { type Infer, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { isOrgAdmin } from "../shared/membership";
 import {
   type IncidentAlertEvent,
@@ -132,9 +133,6 @@ const notifyOrgAdmins = async (
   }
 };
 
-export const statusPageUrlOf = (organization: Doc<"organizations">): string =>
-  `${process.env.SITE_URL ?? ""}/${organization.slug}/status`;
-
 export const publicMonitorNamesFor = async (
   ctx: MutationCtx,
   organization: Doc<"organizations">,
@@ -188,7 +186,7 @@ const subscriberEmailFor = async (
     organizationName: organization.name,
     severity: incident.severity,
     status: update.status,
-    statusPageUrl: statusPageUrlOf(organization),
+    statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
     title: incident.title,
   };
 };
@@ -255,7 +253,7 @@ export const fanOutIncidentChange = internalMutation({
         event: ALERT_EVENTS[teamNotificationType],
         incident,
         organization,
-        statusPageUrl: statusPageUrlOf(organization),
+        statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
       });
     }
 

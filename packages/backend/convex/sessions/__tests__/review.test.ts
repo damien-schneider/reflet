@@ -244,6 +244,6 @@ describe("session review", () => {
         feedbackId,
         organizationId,
       })
-    ).rejects.toThrow("Feedback not found");
+    ).rejects.toThrow("isn't available to agents");
   });
 });

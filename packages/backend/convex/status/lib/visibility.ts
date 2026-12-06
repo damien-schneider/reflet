@@ -1,4 +1,4 @@
-import type { Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { isOrgMemberViewer } from "../../shared/access";
@@ -7,17 +7,20 @@ import { isUnderMaintenance } from "./maintenanceWindows";
 
 export type MonitorDisplayStatus = Infer<typeof monitorStatus> | "maintenance";
 
-export type OverallStatus =
-  | "operational"
-  | "degraded"
-  | "major_outage"
-  | "maintenance";
+export const overallStatusValidator = v.union(
+  v.literal("operational"),
+  v.literal("degraded"),
+  v.literal("major_outage"),
+  v.literal("maintenance"),
+  v.literal("no_monitors")
+);
 
-const OVERALL_STATUS_BY_PRIORITY: Exclude<OverallStatus, "operational">[] = [
-  "major_outage",
-  "degraded",
-  "maintenance",
-];
+export type OverallStatus = Infer<typeof overallStatusValidator>;
+
+const OVERALL_STATUS_BY_PRIORITY: Exclude<
+  OverallStatus,
+  "operational" | "no_monitors"
+>[] = ["major_outage", "degraded", "maintenance"];
 
 export const canViewStatusPage = async (
   ctx: QueryCtx,
@@ -43,10 +46,16 @@ export const withMaintenanceStatus = (
 
 export const overallStatusOf = (
   shownMonitors: { status: MonitorDisplayStatus }[]
-): OverallStatus =>
-  OVERALL_STATUS_BY_PRIORITY.find((status) =>
-    shownMonitors.some((monitor) => monitor.status === status)
-  ) ?? "operational";
+): OverallStatus => {
+  if (shownMonitors.length === 0) {
+    return "no_monitors";
+  }
+  return (
+    OVERALL_STATUS_BY_PRIORITY.find((status) =>
+      shownMonitors.some((monitor) => monitor.status === status)
+    ) ?? "operational"
+  );
+};
 
 export const isPublicNotice = (
   notice: { affectedMonitorIds: Id<"statusMonitors">[] },

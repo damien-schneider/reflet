@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { NOTIFICATION_SETTINGS_PATH } from "./preferences";
 import { digestRecipientEmails, weeklyDigestOf } from "./weekly_digest_data";
 
@@ -35,6 +36,7 @@ export const sendOrganizationDigest = internalMutation({
       return null;
     }
     const siteUrl = process.env.SITE_URL ?? "";
+    const publicBaseUrl = orgPublicBaseUrl(organization);
     const email = {
       dashboardUrl: `${siteUrl}/dashboard/${organization.slug}`,
       newFeedbackCount: digest.newFeedbackCount,
@@ -43,7 +45,7 @@ export const sendOrganizationDigest = internalMutation({
       topFeedback: digest.topFeedback.map((feedback) => ({
         status: feedback.status,
         title: feedback.title,
-        url: `${siteUrl}/${organization.slug}/feedback/${feedback._id}`,
+        url: `${publicBaseUrl}/feedback/${feedback._id}`,
         voteCount: feedback.voteCount,
       })),
       totalVotes: digest.totalVotes,

@@ -4,12 +4,10 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useInboxNavigation } from "@/features/inbox/hooks/use-inbox-navigation";
 import { matchesConversationSearch } from "@/features/inbox/lib/conversation-search";
-import {
-  type InboxView,
-  statusesInView,
-} from "@/features/inbox/lib/inbox-views";
+import { statusesInView } from "@/features/inbox/lib/inbox-views";
 
 export type InboxConversation = FunctionReturnType<
   typeof api.support.admin.list
@@ -52,22 +50,21 @@ export function useInbox(orgSlug: string) {
     organizationId ? { organizationId } : "skip"
   );
 
-  const linkedId = useSearchParams().get("conversation");
-  const [view, setView] = useState<InboxView>("open");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [chosenId, setSelectedId] = useState<string | null>(linkedId);
-  const [lastLinkedId, setLastLinkedId] = useState(linkedId);
-  if (linkedId !== lastLinkedId) {
-    setLastLinkedId(linkedId);
-    if (linkedId) {
-      setSelectedId(linkedId);
-    }
-  }
+  const {
+    chosenId,
+    followLink,
+    searchQuery,
+    setSearchQuery,
+    setSelectedId,
+    setView,
+    view,
+  } = useInboxNavigation(useSearchParams().get("conversation"));
 
   const conversations = useQuery(
     api.support.admin.list,
     organizationId ? { organizationId, status: statusesInView(view) } : "skip"
   );
+  followLink(conversations);
   const outboundStatus = useQuery(
     api.support.email.compose.getOutboundStatus,
     organizationId ? { organizationId } : "skip"

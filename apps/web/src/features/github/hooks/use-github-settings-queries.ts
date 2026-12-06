@@ -31,12 +31,17 @@ export function useGitHubSettingsQueries({
     api.feedback.tags.list,
     orgId ? { organizationId: orgId } : "skip"
   );
+  const statuses = useQuery(
+    api.organizations.statuses.list,
+    orgId ? { organizationId: orgId } : "skip"
+  );
 
   return {
     connectionStatus,
     githubReleases,
     issueSyncStatus,
     labelMappings,
+    statuses,
     tags,
   };
 }

@@ -93,6 +93,13 @@ export const organizationTables = {
     .index("by_user", ["userId"])
     .index("by_org_user", ["organizationId", "userId"]),
 
+  // A slug an organization used before; keeps old public links resolving.
+  organizationSlugHistory: defineTable({
+    createdAt: v.number(),
+    organizationId: v.id("organizations"),
+    slug: v.string(),
+  }).index("by_slug", ["slug"]),
+
   organizationStatuses: defineTable({
     color: tagColorValidator,
     createdAt: v.number(),

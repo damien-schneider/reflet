@@ -10,7 +10,7 @@ import {
   type WatchState,
   watchLiveSession,
 } from "./watch";
-import { jsonReport, textReport } from "./watch-report";
+import { jsonReport, LIVE_NOT_RUNNING, textReport } from "./watch-report";
 
 const MAX_TIMEOUT_SECONDS = 3600;
 const MS_PER_SECOND = 1000;
@@ -19,7 +19,7 @@ const USAGE = `${style.bold("reflet live watch")} [--timeout <seconds>] [--json]
 
   Waits for what you say while Reflet Live records, then prints each passage
   with the app it is about, what you clicked or pointed at, source locations
-  and screenshots.
+  and screenshots. Fails at once when Reflet Live is not running.
 
   --timeout <seconds>  return with nothing new after this long (default ${DEFAULT_TIMEOUT_SECONDS})
   --json               print JSON (default when piped)
@@ -67,7 +67,7 @@ function readWatchState(files: FileSystemPort): WatchState | null {
 }
 
 export async function runLiveWatch(argv: string[]): Promise<number> {
-  if (argv.includes("--help")) {
+  if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(USAGE);
     return 0;
   }
@@ -84,6 +84,10 @@ export async function runLiveWatch(argv: string[]): Promise<number> {
     { fetchFeed: fetchHubFeed, now: Date.now, sleep },
     { state: readWatchState(nodeFileSystem), timeoutMs }
   );
+  if (!result.hubRunning) {
+    process.stderr.write(`${LIVE_NOT_RUNNING}\n`);
+    return 1;
+  }
   const saved = result.followed
     ? await saveCitedScreenshots({
         entries: result.entries,

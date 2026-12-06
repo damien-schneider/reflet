@@ -151,6 +151,32 @@ describe("SyncSettingsSection", () => {
     expect(screen.queryByText(/Last synced/)).toBeNull();
   });
 
+  it("reports a failed release sync instead of claiming it synced", () => {
+    render(
+      <SyncSettingsSection
+        {...defaultProps}
+        lastSyncAt={Date.now()}
+        lastSyncError="GitHub API error: 403"
+        lastSyncStatus="error"
+      />
+    );
+    expect(
+      screen.getByText(/Last sync failed .*: GitHub API error: 403/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Last synced/)).toBeNull();
+  });
+
+  it("keeps showing progress while the scheduled sync runs on the server", () => {
+    render(
+      <SyncSettingsSection
+        {...defaultProps}
+        lastSyncAt={Date.now()}
+        lastSyncStatus="syncing"
+      />
+    );
+    expect(screen.getByText("Syncing releases…")).toBeInTheDocument();
+  });
+
   it("shows spinner when setting up", () => {
     render(<SyncSettingsSection {...defaultProps} isSettingUp />);
     expect(screen.getByTestId("icon-spinner")).toBeInTheDocument();

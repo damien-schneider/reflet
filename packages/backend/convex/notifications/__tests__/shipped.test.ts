@@ -85,13 +85,13 @@ const setup = async (stripeSubscriptionStatus: string | null = "active") => {
       .map((job) => job.args[0]);
   };
 
-  return { feedbackId, notify, recipients, t };
+  return { feedbackId, notify, recipients, releaseId, t };
 };
 
 describe("feedback shipped email", () => {
   test("emails each account that voted on or follows the shipped feedback once", async () => {
     vi.stubEnv("SITE_URL", SITE_URL);
-    const { feedbackId, notify, recipients } = await setup();
+    const { feedbackId, notify, recipients, releaseId } = await setup();
 
     await notify();
 
@@ -100,7 +100,7 @@ describe("feedback shipped email", () => {
       feedbackUrl: `${SITE_URL}/acme/feedback/${feedbackId}`,
       organizationName: "Acme",
       releaseTitle: "v1.0.0",
-      releaseUrl: `${SITE_URL}/acme/changelog`,
+      releaseUrl: `${SITE_URL}/acme/changelog#release-${releaseId}`,
       unsubscribeUrl: `${SITE_URL}/dashboard/account?tab=notifications`,
     };
     expect(await recipients()).toEqual([

@@ -8,8 +8,6 @@ import {
   internalMutation,
   internalQuery,
 } from "../_generated/server";
-import { getOrgTier } from "../billing/org_subscription";
-import { PLAN_LIMITS } from "../billing/queries";
 import {
   DnsResolutionUnavailableError,
   describeFetchFailure,
@@ -17,6 +15,10 @@ import {
 } from "../shared/outbound/public_fetch";
 import { recordUptimeSample } from "./history";
 import { openOutageIncident, resolveOutageIncident } from "./lib/autoIncidents";
+import {
+  type CheckIntervalFloor,
+  loadCheckIntervalFloor,
+} from "./lib/checkInterval";
 import {
   CHECK_TIMEOUT_MS,
   type DueMonitor,
@@ -50,18 +52,20 @@ export const getDueMonitorsPage = internalQuery({
       .query("statusMonitors")
       .paginate(args.paginationOpts);
 
-    const orgMinInterval = new Map<Id<"organizations">, number>();
-    const getOrgMinInterval = async (
+    const checkIntervalFloors = new Map<
+      Id<"organizations">,
+      CheckIntervalFloor
+    >();
+    const checkIntervalFloorOf = async (
       orgId: Id<"organizations">
-    ): Promise<number> => {
-      const cached = orgMinInterval.get(orgId);
-      if (cached !== undefined) {
+    ): Promise<CheckIntervalFloor> => {
+      const cached = checkIntervalFloors.get(orgId);
+      if (cached) {
         return cached;
       }
-      const tier = await getOrgTier(ctx, orgId);
-      const min = PLAN_LIMITS[tier].minCheckIntervalMinutes;
-      orgMinInterval.set(orgId, min);
-      return min;
+      const floor = await loadCheckIntervalFloor(ctx, orgId);
+      checkIntervalFloors.set(orgId, floor);
+      return floor;
     };
 
     const monitors: DueMonitor[] = [];
@@ -69,8 +73,8 @@ export const getDueMonitorsPage = internalQuery({
       if (m.status === "paused") {
         continue;
       }
-      const tierMin = await getOrgMinInterval(m.organizationId);
-      const effectiveInterval = Math.max(m.checkIntervalMinutes, tierMin);
+      const checkIntervalFloor = await checkIntervalFloorOf(m.organizationId);
+      const effectiveInterval = checkIntervalFloor(m.checkIntervalMinutes);
       const isDue =
         !m.lastCheckedAt ||
         now + DUE_TOLERANCE_MS >= m.lastCheckedAt + effectiveInterval * 60_000;

@@ -10,7 +10,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const metadata: Metadata = generatePageMetadata({
   description:
-    "Discover how Reflet protects your data with enterprise-grade security, TLS encryption, role-based access controls, GDPR compliance, and regular security audits.",
+    "Discover how Reflet protects your data with TLS encryption, hashed API keys, role-based access controls, and GDPR compliance.",
   keywords: [
     "security",
     "data protection",
@@ -53,7 +53,7 @@ const AUTHENTICATION: MarketingTopic[] = [
   },
   {
     description:
-      "Built on Better-Auth, with bcrypt password hashing, CSRF protection, and automatic session rotation.",
+      "Built on Better Auth, with scrypt password hashing, CSRF protection, and automatic session rotation.",
     id: "secure-auth",
     title: "Secure authentication",
   },
@@ -86,7 +86,7 @@ const DATA_PRIVACY: MarketingTopic[] = [
   },
   {
     description:
-      "Export your feedback, votes, and changelog entries as CSV or JSON. Your data stays yours.",
+      "Pull your feedback and releases as JSON through the REST API, and export survey responses as CSV. Your data stays yours.",
     id: "data-portability",
     title: "Data portability",
   },
@@ -95,19 +95,19 @@ const DATA_PRIVACY: MarketingTopic[] = [
 const API_SECURITY: MarketingTopic[] = [
   {
     description:
-      "Public keys for reads, secret keys for writes. Every key is scoped to one organization.",
+      "Public keys for browser widgets, secret keys for server access. Every key is scoped to one organization.",
     id: "api-key-auth",
     title: "API key authentication",
   },
   {
     description:
-      "Every API endpoint is rate limited to protect against abuse and keep usage fair.",
+      "Writes are rate limited per key to protect against abuse and spam.",
     id: "rate-limiting",
     title: "Rate limiting",
   },
   {
     description:
-      "Inputs are validated with Zod schemas. XSS protection, no SQL injection surface (Convex uses a document model), and Content Security Policy headers.",
+      "Inputs are validated at every entry point. XSS protection, no SQL injection surface (Convex uses a document model), and Content Security Policy headers.",
     id: "input-validation",
     title: "Input validation",
   },

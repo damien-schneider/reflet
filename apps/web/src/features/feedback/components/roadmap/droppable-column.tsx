@@ -4,11 +4,19 @@ import { DraggableFeedbackCard } from "./draggable-feedback-card";
 import { RoadmapColumnHeader } from "./roadmap-column-header";
 import type { DroppableColumnProps } from "./roadmap-types";
 
+function emptyColumnLabel(isDragging: boolean, isFilteredOut: boolean) {
+  if (isDragging) {
+    return "Drop here";
+  }
+  return isFilteredOut ? "Hidden by filters" : "Nothing here yet";
+}
+
 export function DroppableColumn({
   status,
   items,
   isAdmin,
   isDragging,
+  isFilteredOut,
   onFeedbackClick,
   onDeleteClick,
 }: DroppableColumnProps) {
@@ -58,7 +66,7 @@ export function DroppableColumn({
               isOver && "text-foreground"
             )}
           >
-            {isDragging ? "Drop here" : "Nothing here yet"}
+            {emptyColumnLabel(isDragging, isFilteredOut)}
           </p>
         )}
       </div>

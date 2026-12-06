@@ -11,6 +11,7 @@ import {
 } from "@reflet/survey-core";
 import { useId } from "react";
 import { AutosavedField } from "@/features/surveys/components/flow/inspector/autosaved-field";
+import { CharacterLimitField } from "@/features/surveys/components/flow/inspector/character-limit-field";
 import { ChoicesEditor } from "@/features/surveys/components/flow/inspector/choices-editor";
 import type { QuestionPatch } from "@/features/surveys/components/flow/use-update-question";
 import type { SurveyQuestion } from "@/store/surveys";
@@ -93,15 +94,9 @@ export function QuestionTypeFields({
             onSave={(placeholder) => saveConfig({ placeholder })}
             saved={config?.placeholder ?? ""}
           />
-          <AutosavedField
-            label="Character limit"
-            onSave={(text) => {
-              const maxLength = Number.parseInt(text, 10);
-              if (Number.isInteger(maxLength) && maxLength > 0) {
-                saveConfig({ maxLength });
-              }
-            }}
-            saved={String(textMaxChars(config))}
+          <CharacterLimitField
+            onSave={(maxLength) => saveConfig({ maxLength })}
+            saved={textMaxChars(config)}
           />
         </>
       );

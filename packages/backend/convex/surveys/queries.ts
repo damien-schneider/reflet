@@ -11,7 +11,9 @@ import {
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { type QueryCtx, query } from "../_generated/server";
+import { authComponent } from "../auth/auth";
 import { requireOrgMember } from "../shared/access";
+import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { completedSoFar } from "./lib/completed_count";
 import {
   EXPORT_READ_LIMITS,
@@ -82,9 +84,11 @@ export const list = query({
         completionRate: survey.completionRate,
         createdAt: survey.createdAt,
         description: survey.description,
+        endsAt: survey.endsAt,
         linkEnabled: survey.linkEnabled ?? false,
         questionCount: (await loadQuestions(ctx, survey._id)).length,
         responseCount: survey.responseCount,
+        startsAt: survey.startsAt,
         status: survey.status,
         title: survey.title,
         triggerType: survey.triggerType,
@@ -99,9 +103,11 @@ export const list = query({
       completionRate: v.number(),
       createdAt: v.number(),
       description: v.optional(v.string()),
+      endsAt: v.optional(v.number()),
       linkEnabled: v.boolean(),
       questionCount: v.number(),
       responseCount: v.number(),
+      startsAt: v.optional(v.number()),
       status: surveyStatusValidator,
       title: v.string(),
       triggerType: triggerTypeValidator,
@@ -110,21 +116,32 @@ export const list = query({
   ),
 });
 
+/**
+ * One survey for its organization's members, or null when the id is malformed,
+ * unknown, or belongs to an organization the viewer isn't in. `canEdit` tells
+ * the dashboard whether to offer admin-only controls.
+ */
 export const get = query({
   args: {
-    surveyId: v.id("surveys"),
+    surveyId: v.string(),
   },
   handler: async (ctx, args) => {
-    const survey = await ctx.db.get(args.surveyId);
-    if (!survey) {
+    const surveyId = ctx.db.normalizeId("surveys", args.surveyId);
+    const survey = surveyId ? await ctx.db.get(surveyId) : null;
+    const user = survey ? await authComponent.safeGetAuthUser(ctx) : null;
+    const membership =
+      survey && user
+        ? await getOrgMembership(ctx, survey.organizationId, user._id)
+        : null;
+    if (!(survey && membership)) {
       return null;
     }
-    await requireOrgMember(ctx, survey.organizationId);
 
-    const questions = sortByOrder(await loadQuestions(ctx, args.surveyId));
+    const questions = sortByOrder(await loadQuestions(ctx, survey._id));
 
     return {
       _id: survey._id,
+      canEdit: isOrgAdmin(membership.role),
       completedCount: completedSoFar(survey),
       completionRate: survey.completionRate,
       createdAt: survey.createdAt,
@@ -159,6 +176,7 @@ export const get = query({
   returns: v.union(
     v.object({
       _id: v.id("surveys"),
+      canEdit: v.boolean(),
       completedCount: v.number(),
       completionRate: v.number(),
       createdAt: v.number(),

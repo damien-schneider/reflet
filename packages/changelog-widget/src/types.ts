@@ -34,6 +34,8 @@ export interface ChangelogWidgetState {
   error: string | null;
   isLoading: boolean;
   isOpen: boolean;
+  /** Stays false until the plan is known, so a Pro board never flashes the badge. */
+  showBranding: boolean;
   unreadCount: number;
 }
 

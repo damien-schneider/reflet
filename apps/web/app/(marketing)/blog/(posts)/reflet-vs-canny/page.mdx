@@ -42,7 +42,7 @@ This page compares Reflet and Canny across the dimensions that matter most: feat
 
 | Aspect | Reflet | Canny |
 |---|---|---|
-| **Pricing** | Free tier + paid from $15/mo | Free (25 users) then $99–$359+/mo |
+| **Pricing** | Free tier + Pro at €15/mo | Free (25 users) then $99–$359+/mo |
 | **Open Source** | Yes (SSPL) | No |
 | **Self-Hosting** | Available | Not available |
 | **Feedback Boards** | Yes | Yes |
@@ -53,8 +53,8 @@ This page compares Reflet and Canny across the dimensions that matter most: feat
 | **GitHub Sync** | Yes (bidirectional) | No |
 | **API & Webhooks** | Yes (full REST + webhooks) | Yes (paid plans) |
 | **AI Triage** | Yes (auto-tag, score, deduplicate) | Yes (Autopilot) |
-| **Custom Domain** | Yes | Yes (Core plan+) |
-| **White-Label** | Yes | Business plan only (extra cost) |
+| **Custom Domain** | Pro plan | Yes (Core plan+) |
+| **White-Label** | Pro plan (€15/mo) | Business plan only (extra cost) |
 | **Best For** | Startups, privacy-conscious teams, developers | Established companies with budget |
 
 ## Pricing: Where Canny Gets Complicated
@@ -70,9 +70,8 @@ The tracked user model creates a **growth penalty**: the more engaged your users
 
 Reflet's pricing is flat and predictable:
 
-- **Starter (Free)**: Unlimited posts, public roadmap and changelog, 1 admin, embeddable widget included.
-- **Growth ($15/mo)**: Everything in Starter plus additional admins, priority support, and advanced customization.
-- **Business ($49/mo)**: Full team management, RBAC, SSO, and custom integrations.
+- **Free**: Up to 3 team members, 100 feedback items, public roadmap and changelog, REST API and webhooks.
+- **Pro (€15/mo or €150/yr)**: Unlimited team members, 5,000 feedback items, custom domains, custom colors, Reflet branding removed, release emails to subscribers, and priority support.
 
 <Callout type="tip" title="What Self-Hosting Saves">
   Reflet can be self-hosted from the open-source repository at no software cost. You pay only for your own infrastructure — typically a fraction of Canny's Pro pricing even for large user bases.
@@ -159,7 +158,7 @@ Reflet's pricing is not tied to the number of tracked users. You are not penaliz
 
 ### White-Label Without the Upsell
 
-Reflet includes custom branding, custom CSS, and custom domain support without treating them as premium add-ons. On Canny, removing Canny branding requires the Business plan — and is listed as an additional upsell even at that tier.
+Reflet Pro includes custom branding, custom domains, and removing Reflet branding at €15/mo, without treating them as premium add-ons. On Canny, removing Canny branding requires the Business plan — and is listed as an additional upsell even at that tier.
 
 ## Where Canny Has an Edge
 
@@ -179,11 +178,6 @@ Canny's Business plan includes SSO integrations and enterprise-grade support SLA
 
 <PricingComparison
   competitorName="Canny"
-  refletPricing={{
-    free: "Unlimited posts, public roadmap & changelog, 1 admin, embeddable widget",
-    paid: "Growth $15/mo, Business $49/mo — flat pricing, not per tracked user",
-    enterprise: "Custom pricing with SSO and dedicated support",
-  }}
   competitorPricing={{
     free: "Limited to 25 tracked users",
     paid: "Core $19/mo, Pro from $99/mo (scales to $579/mo+)",

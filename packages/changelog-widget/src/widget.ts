@@ -12,12 +12,7 @@ import type {
   ChangelogWidgetConfig,
   ChangelogWidgetState,
 } from "./types";
-import {
-  renderCardModeHTML,
-  renderPanelHTML,
-  renderPopupModeHTML,
-  renderTriggerModeHTML,
-} from "./widget-html";
+import { renderCardModeHTML, renderPanelHTML } from "./widget-html";
 
 const DEFAULT_MAX_ENTRIES = 10;
 
@@ -30,11 +25,14 @@ export class RefletChangelogWidget {
   private readonly boundTriggerHandler: (e: Event) => void;
   private readonly boundEscapeHandler: (e: KeyboardEvent) => void;
   private previousFocus: HTMLElement | null = null;
+  /** Read position before the panel opened, so "New" marks survive opening it. */
+  private lastSeenAtOpen = 0;
   private readonly state: ChangelogWidgetState = {
     entries: [],
     error: null,
     isLoading: true,
     isOpen: false,
+    showBranding: false,
     unreadCount: 0,
   };
 
@@ -74,18 +72,36 @@ export class RefletChangelogWidget {
 
     this.render();
 
+    await Promise.all([this.loadBranding(), this.loadEntries()]);
+  }
+
+  private async loadBranding(): Promise<void> {
+    try {
+      this.state.showBranding = !(await this.api.getHideBranding());
+    } catch {
+      this.state.showBranding = true;
+    }
+    if (this.state.isOpen) {
+      this.render();
+    }
+  }
+
+  private async loadEntries(): Promise<void> {
     try {
       const entries = await this.api.getChangelog(this.config.maxEntries);
       this.state.entries = entries;
       this.state.isLoading = false;
       this.state.unreadCount = this.computeUnreadCount(entries);
+      this.updateTriggerBadges();
 
       if (
         this.config.autoOpenForNew &&
         this.state.unreadCount > 0 &&
         this.config.mode !== "trigger"
       ) {
-        this.state.isOpen = true;
+        // open() marks the updates as read and binds Escape like a manual open.
+        this.open();
+        return;
       }
 
       this.render();
@@ -188,40 +204,25 @@ export class RefletChangelogWidget {
   }
 
   private buildHTML(): string {
-    const { mode } = this.config;
-    const { isOpen, isLoading, entries, unreadCount, error } = this.state;
+    const { mode, position } = this.config;
+    const { isOpen, isLoading, entries, unreadCount, error, showBranding } =
+      this.state;
 
-    switch (mode) {
-      case "card":
-        if (isOpen) {
-          return renderPanelHTML(
-            entries,
-            "popup",
-            isLoading,
-            error,
-            readLastSeen(this.config.publicKey)
-          );
-        }
-        return renderCardModeHTML(
-          entries,
-          unreadCount,
-          isOpen,
-          isLoading,
-          this.config.position
-        );
-      case "popup":
-        return renderPopupModeHTML(entries, isOpen, isLoading, error);
-      case "trigger":
-        return renderTriggerModeHTML(entries, isOpen, isLoading, error);
-      default:
-        return renderCardModeHTML(
-          entries,
-          unreadCount,
-          isOpen,
-          isLoading,
-          this.config.position
-        );
+    if (isOpen) {
+      return renderPanelHTML({
+        entries,
+        entriesClickable: this.config.onEntryClick !== undefined,
+        error,
+        isLoading,
+        lastSeen: this.lastSeenAtOpen,
+        panelType: mode === "trigger" ? "trigger" : "popup",
+        showBranding,
+      });
     }
+    if (mode === "card" && !isLoading && !error) {
+      return renderCardModeHTML(entries, unreadCount, position);
+    }
+    return "";
   }
 
   private attachEventListeners(): void {
@@ -310,10 +311,7 @@ export class RefletChangelogWidget {
 
   private dismiss(): void {
     this.markAllAsRead();
-
-    if (this.config.mode === "card" && this.container) {
-      this.container.style.display = "none";
-    }
+    this.render();
   }
 
   private focusPanel(): void {
@@ -328,6 +326,7 @@ export class RefletChangelogWidget {
         ? document.activeElement
         : null;
     this.state.isOpen = true;
+    this.lastSeenAtOpen = readLastSeen(this.config.publicKey);
     this.markAllAsRead();
     this.config.onOpen?.();
     this.render();

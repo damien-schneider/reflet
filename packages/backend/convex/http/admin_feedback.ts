@@ -1,18 +1,20 @@
 import type { httpRouter } from "convex/server";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import { COMPLEXITIES, PRIORITIES } from "../admin_api/feedback";
 import { publicationStateValidator } from "../feedback/publication";
+import { FEEDBACK_STATUS_VALUES } from "../shared/validators";
 import {
   adminPost,
   corsOptionsHandler,
   num,
+  optionalChoice,
   optionalId,
   parseId,
+  requireChoice,
   requireStr,
   str,
   strArr,
 } from "./helpers";
-import { parseEnumParam } from "./public_api/auth";
 
 type Router = ReturnType<typeof httpRouter>;
 
@@ -29,6 +31,7 @@ const ADMIN_FEEDBACK_PATHS = [
   "/api/v1/admin/feedback/publication",
   "/api/v1/admin/feedback/update-tags",
   "/api/v1/admin/feedback/update-analysis",
+  "/api/v1/admin/comment/create",
   "/api/v1/admin/comment/update",
   "/api/v1/admin/comment/delete",
   "/api/v1/admin/comment/mark-official",
@@ -89,14 +92,7 @@ export function registerAdminFeedbackRoutes(http: Router): void {
       ctx.runMutation(internal.admin_api.feedback.setFeedbackStatus, {
         feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
         organizationId,
-        status: str(body.status) as
-          | "open"
-          | "under_review"
-          | "planned"
-          | "in_progress"
-          | "completed"
-          | "closed"
-          | undefined,
+        status: optionalChoice(body.status, "status", FEEDBACK_STATUS_VALUES),
         statusId: optionalId<"organizationStatuses">(body.statusId),
       })
     ),
@@ -106,12 +102,7 @@ export function registerAdminFeedbackRoutes(http: Router): void {
 
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) => {
-      const state = parseEnumParam(str(body.state) ?? null, PUBLICATION_STATES);
-      if (!state) {
-        throw new Error(
-          `Invalid state: expected one of ${PUBLICATION_STATES.join(", ")}`
-        );
-      }
+      const state = requireChoice(body.state, "state", PUBLICATION_STATES);
       return await ctx.runMutation(
         internal.admin_api.feedback.setFeedbackPublication,
         {
@@ -128,10 +119,14 @@ export function registerAdminFeedbackRoutes(http: Router): void {
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.updateFeedbackTags, {
-        addTagIds: strArr(body.addTagIds) as Id<"tags">[] | undefined,
+        addTagIds: strArr(body.addTagIds)?.map((id) =>
+          parseId<"tags">(id, "addTagIds")
+        ),
         feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
         organizationId,
-        removeTagIds: strArr(body.removeTagIds) as Id<"tags">[] | undefined,
+        removeTagIds: strArr(body.removeTagIds)?.map((id) =>
+          parseId<"tags">(id, "removeTagIds")
+        ),
       })
     ),
     method: "POST",
@@ -141,23 +136,11 @@ export function registerAdminFeedbackRoutes(http: Router): void {
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.updateFeedbackAnalysis, {
-        complexity: str(body.complexity) as
-          | "trivial"
-          | "simple"
-          | "moderate"
-          | "complex"
-          | "very_complex"
-          | undefined,
+        complexity: optionalChoice(body.complexity, "complexity", COMPLEXITIES),
         deadline: num(body.deadline),
         feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
         organizationId,
-        priority: str(body.priority) as
-          | "critical"
-          | "high"
-          | "medium"
-          | "low"
-          | "none"
-          | undefined,
+        priority: optionalChoice(body.priority, "priority", PRIORITIES),
         timeEstimate: str(body.timeEstimate),
       })
     ),
@@ -166,6 +149,19 @@ export function registerAdminFeedbackRoutes(http: Router): void {
   });
 
   // --- Comment mutations ---
+
+  http.route({
+    handler: adminPost(async (ctx, { organizationId }, body) =>
+      ctx.runMutation(internal.admin_api.comments.createComment, {
+        body: requireStr(body.body, "body"),
+        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        organizationId,
+        parentId: optionalId<"comments">(body.parentId),
+      })
+    ),
+    method: "POST",
+    path: "/api/v1/admin/comment/create",
+  });
 
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>

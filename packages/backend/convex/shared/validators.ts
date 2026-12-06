@@ -1,4 +1,4 @@
-import { type Infer, v } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 
 export const subscriptionTier = v.union(v.literal("free"), v.literal("pro"));
 export const subscriptionStatus = v.union(
@@ -114,7 +114,7 @@ export const validateInputLength = (
   fieldName: string
 ) => {
   if (input && input.length > maxLength) {
-    throw new Error(
+    throw new ConvexError(
       `${fieldName} must be ${maxLength} characters or less. Currently ${input.length} characters.`
     );
   }

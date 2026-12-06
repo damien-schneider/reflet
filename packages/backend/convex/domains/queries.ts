@@ -29,7 +29,7 @@ export const getByCustomDomain = query({
       return null;
     }
 
-    return toPublicOrganization(org);
+    return await toPublicOrganization(ctx, org);
   },
   returns: v.union(v.null(), publicOrganizationValidator),
 });
@@ -64,6 +64,7 @@ export const getDomainStatus = query({
       customDomainLastCheckedAt: org.customDomainLastCheckedAt,
       customDomainStatus: org.customDomainStatus,
       customDomainVerification: org.customDomainVerification,
+      isPublic: org.isPublic,
       slug: org.slug,
     };
   },
@@ -93,6 +94,7 @@ export const getDomainStatus = query({
           })
         )
       ),
+      isPublic: v.boolean(),
       slug: v.string(),
     })
   ),

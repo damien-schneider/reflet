@@ -323,8 +323,10 @@ describe("contact confirmation", () => {
 
 describe("thread notifications", () => {
   test("turning notifications off suppresses only this organization", async () => {
-    const { openGuestConversation, organizationId, t } = await setup();
+    const { confirmGuest, openGuestConversation, organizationId, t } =
+      await setup();
     const conversationId = await openGuestConversation();
+    await confirmGuest();
     const token = await t.run((ctx) => ensureThreadToken(ctx, conversationId));
 
     await t.mutation(api.support.email.contacts.setThreadNotifications, {
@@ -354,6 +356,28 @@ describe("thread notifications", () => {
         token,
       })
     ).toEqual({ email: GUEST.email, enabled: true });
+  });
+
+  test("the switch stays hidden while replies can't be emailed for another reason", async () => {
+    const { confirmGuest, openGuestConversation, t } = await setup();
+    const conversationId = await openGuestConversation();
+    const token = await t.run((ctx) => ensureThreadToken(ctx, conversationId));
+    const notifications = () =>
+      t.query(api.support.email.contacts.getThreadNotifications, { token });
+
+    expect(await notifications()).toBeNull();
+
+    await confirmGuest();
+    await t.run((ctx) =>
+      ctx.db.insert("emailSuppressions", {
+        email: GUEST.email,
+        originalEventType: "email.bounced",
+        reason: "hard_bounce",
+        suppressedAt: Date.now(),
+      })
+    );
+
+    expect(await notifications()).toBeNull();
   });
 
   test("an unknown thread token has no notification settings", async () => {

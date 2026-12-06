@@ -333,6 +333,30 @@ describe("survey settings and lifecycle", () => {
     ).rejects.toThrow("reached its response limit");
   });
 
+  it("closes an active survey when its limit drops to the completions it already has", async () => {
+    const { admin, surveyId, t } = await setup();
+    await admin.mutation(api.surveys.mutations.updateStatus, {
+      status: "active",
+      surveyId,
+    });
+    await t.run((ctx) => ctx.db.patch(surveyId, { completedCount: 4 }));
+
+    await admin.mutation(api.surveys.mutations.update, {
+      maxResponses: 10,
+      surveyId,
+    });
+    expect((await t.run((ctx) => ctx.db.get(surveyId)))?.status).toBe("active");
+
+    await admin.mutation(api.surveys.mutations.update, {
+      maxResponses: 4,
+      surveyId,
+    });
+    expect(await t.run((ctx) => ctx.db.get(surveyId))).toMatchObject({
+      maxResponses: 4,
+      status: "closed",
+    });
+  });
+
   it("duplicates jumps onto the copied questions", async () => {
     const { admin, questionsOf, surveyId } = await setup();
 

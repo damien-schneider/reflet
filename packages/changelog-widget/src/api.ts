@@ -42,11 +42,36 @@ function isChangelogEntryArray(data: unknown): data is ChangelogEntry[] {
   return Array.isArray(data) && data.every(isChangelogEntry);
 }
 
+function hidesBranding(data: unknown): boolean {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "hideBranding" in data &&
+    data.hideBranding === true
+  );
+}
+
 export class ChangelogApi {
   private readonly publicKey: string;
 
   constructor(publicKey: string) {
     this.publicKey = publicKey;
+  }
+
+  private get(path: string): Promise<Response> {
+    return fetch(`${__CONVEX_SITE_URL__}${path}`, {
+      headers: {
+        Authorization: `Bearer ${this.publicKey}`,
+        "Content-Type": "application/json",
+      },
+      method: "GET",
+    });
+  }
+
+  /** Whether the organization's plan removes the “Powered by Reflet” badge. */
+  async getHideBranding(): Promise<boolean> {
+    const response = await this.get("/api/v1/feedback");
+    return response.ok && hidesBranding(await response.json());
   }
 
   async getChangelog(limit?: number): Promise<ChangelogEntry[]> {
@@ -56,15 +81,9 @@ export class ChangelogApi {
     }
 
     const query = params.toString();
-    const url = `${__CONVEX_SITE_URL__}/api/v1/feedback/changelog${query ? `?${query}` : ""}`;
-
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${this.publicKey}`,
-        "Content-Type": "application/json",
-      },
-      method: "GET",
-    });
+    const response = await this.get(
+      `/api/v1/feedback/changelog${query ? `?${query}` : ""}`
+    );
 
     const data: unknown = await response.json();
 

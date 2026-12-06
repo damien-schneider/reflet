@@ -96,14 +96,21 @@ export const isSampledIn = (
   return sampleBucket(`${surveyId}:${respondentKey}`) < sampleRate;
 };
 
-export const isWithinSchedule = (
+export type SchedulePhase = "upcoming" | "running" | "ended";
+
+/** Where `now` falls in a survey's optional schedule; both bounds are inclusive. */
+export const schedulePhase = (
   schedule: { endsAt?: number; startsAt?: number },
   now: number
-): boolean =>
-  !(
-    (schedule.startsAt !== undefined && now < schedule.startsAt) ||
-    (schedule.endsAt !== undefined && now > schedule.endsAt)
-  );
+): SchedulePhase => {
+  if (schedule.startsAt !== undefined && now < schedule.startsAt) {
+    return "upcoming";
+  }
+  if (schedule.endsAt !== undefined && now > schedule.endsAt) {
+    return "ended";
+  }
+  return "running";
+};
 
 export interface RespondentHistory {
   hasCompleted: boolean;

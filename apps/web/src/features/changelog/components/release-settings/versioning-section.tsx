@@ -61,7 +61,11 @@ export const VersioningSection = ({
             defaultValue={versionPrefix ?? "v"}
             disabled={!isAdmin || isSaving}
             id="settings-version-prefix"
-            onBlur={(e) => onUpdate({ versionPrefix: e.target.value })}
+            onBlur={(e) => {
+              if (e.target.value !== (versionPrefix ?? "v")) {
+                onUpdate({ versionPrefix: e.target.value });
+              }
+            }}
             placeholder="v"
             size="sm"
           />
@@ -69,7 +73,6 @@ export const VersioningSection = ({
         <div className="flex-1">
           <Label htmlFor="settings-default-increment">Default increment</Label>
           <Select
-            defaultValue={versionIncrement ?? "patch"}
             disabled={!isAdmin || isSaving}
             onValueChange={(val) => {
               const option = INCREMENT_OPTIONS.find((o) => o.value === val);
@@ -77,6 +80,7 @@ export const VersioningSection = ({
                 onUpdate({ versionIncrement: option.value });
               }
             }}
+            value={versionIncrement ?? "patch"}
           >
             <SelectTrigger
               className="mt-1"

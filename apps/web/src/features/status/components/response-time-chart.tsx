@@ -11,7 +11,7 @@ import { Chart, ChartPlot } from "@ctrl-ui/react/ui/chart";
 import { lineChart } from "@ctrl-ui/react/ui/chart-cartesian";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { format } from "date-fns";
-import { formatLatency } from "../lib/status-meta";
+import { formatLatency } from "@/features/status/lib/status-meta";
 
 interface ResponseTimeChartProps {
   lastResponseTimeMs?: number;

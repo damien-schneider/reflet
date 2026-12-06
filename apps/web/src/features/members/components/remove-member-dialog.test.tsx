@@ -46,11 +46,25 @@ describe("RemoveMemberDialog", () => {
   it("displays member name in description", () => {
     render(
       <RemoveMemberDialog
-        member={{ id: "m1", name: "Jane Smith" }}
+        member={{ id: "m1", isSelf: false, name: "Jane Smith" }}
         onClose={vi.fn()}
         onConfirm={vi.fn()}
       />
     );
     expect(screen.getByText("Jane Smith")).toBeInTheDocument();
+  });
+
+  it("asks the viewer to confirm leaving rather than removing someone", () => {
+    render(
+      <RemoveMemberDialog
+        member={{ id: "m1", isSelf: true, name: "Jane Smith" }}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("button", { name: "Leave organization" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Remove member")).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import {
   EmptyTitle,
 } from "@ctrl-ui/react/ui/empty";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { CheckCircle, Clock, UsersThree, XCircle } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
@@ -150,6 +151,9 @@ function PendingInvitation({
   const [error, setError] = useState<string | null>(null);
   const { data: session } = authClient.useSession();
   const isAuthenticated = Boolean(session?.user?.id);
+  const signedInEmail = session?.user?.email ?? "";
+  const isOtherAccount =
+    isAuthenticated && signedInEmail.toLowerCase() !== email.toLowerCase();
 
   const handleAccept = async () => {
     if (isAccepting || !rememberOrganization) {
@@ -184,7 +188,13 @@ function PendingInvitation({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
-      {isAuthenticated ? (
+      {isOtherAccount ? (
+        <OtherAccountNotice
+          invitedEmail={email}
+          signedInEmail={signedInEmail}
+        />
+      ) : null}
+      {isAuthenticated && !isOtherAccount ? (
         <div className="flex w-full flex-col gap-2">
           <Button
             disabled={isAccepting || !rememberOrganization}
@@ -202,17 +212,59 @@ function PendingInvitation({
             onClick={() => router.push("/")}
             variant="surface"
           >
-            Decline
+            Not now
           </Button>
         </div>
-      ) : (
+      ) : null}
+      {isAuthenticated ? null : (
         <div className="flex w-full flex-col gap-4">
           <p className="text-body text-muted-foreground">
             Sign in or create an account with {email} to accept this invitation.
           </p>
-          <UnifiedAuthForm />
+          <UnifiedAuthForm redirectTo={`/invite/${token}`} />
         </div>
       )}
     </InvitationState>
+  );
+}
+
+function OtherAccountNotice({
+  invitedEmail,
+  signedInEmail,
+}: {
+  invitedEmail: string;
+  signedInEmail: string;
+}) {
+  const [isSwitching, setIsSwitching] = useState(false);
+
+  const switchAccount = async () => {
+    setIsSwitching(true);
+    const { error } = await authClient.signOut();
+    if (error) {
+      toast.error(error.message || "Couldn’t sign you out. Try again.");
+      setIsSwitching(false);
+    }
+  };
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <Alert>
+        <AlertDescription>
+          You’re signed in as <strong>{signedInEmail}</strong>. Sign in as{" "}
+          <strong>{invitedEmail}</strong> to accept this invitation.
+        </AlertDescription>
+      </Alert>
+      <Button
+        disabled={isSwitching}
+        onClick={switchAccount}
+        tone="primary"
+        variant="solid"
+      >
+        {isSwitching ? (
+          <Spinner aria-hidden data-icon="inline-start" size="xs" />
+        ) : null}
+        {isSwitching ? "Signing out…" : "Switch account"}
+      </Button>
+    </div>
   );
 }

@@ -1,7 +1,74 @@
 import { capturePageScreenshot, getPageUrl } from "./screenshot";
+import { EMPTY_CREATE_FORM, type Remote, type WidgetState } from "./types";
 import { WidgetCore } from "./widget-core";
 
+const SUBMIT_FAILED = "Couldn’t send your feedback. Try again.";
+
+/** Reads the create form so a re-render can put the typed text back. */
+function readCreateDraft(
+  root: ShadowRoot | null
+): { description: string; title: string } | null {
+  const title = root?.querySelector("#feedback-title");
+  const description = root?.querySelector("#feedback-description");
+  if (
+    !(
+      title instanceof HTMLInputElement &&
+      description instanceof HTMLTextAreaElement
+    )
+  ) {
+    return null;
+  }
+  return { description: description.value, title: title.value };
+}
+
+function createErrorMessage(error: unknown): string {
+  // Network failures surface as TypeError("Failed to fetch"), which means nothing to a visitor.
+  if (!(error instanceof Error) || error instanceof TypeError) {
+    return SUBMIT_FAILED;
+  }
+  if (error.message.includes("identification")) {
+    return "Sign in to submit feedback.";
+  }
+  return error.message || SUBMIT_FAILED;
+}
+
 export class RefletFeedbackWidget extends WidgetCore {
+  protected loadView(view: WidgetState["view"]): Promise<void> {
+    const isPending = (remote: Remote<unknown> | null) =>
+      remote?.status !== "ready" && remote?.status !== "loading";
+    if (view === "roadmap" && isPending(this.state.roadmap)) {
+      return this.loadRemote(
+        async () => (await this.api.getRoadmap()).lanes,
+        (remote) => {
+          this.state.roadmap = remote;
+        }
+      );
+    }
+    if (view === "changelog" && isPending(this.state.changelog)) {
+      return this.loadRemote(
+        () => this.api.getChangelog(),
+        (remote) => {
+          this.state.changelog = remote;
+        }
+      );
+    }
+    return Promise.resolve();
+  }
+
+  private async loadRemote<T>(
+    load: () => Promise<T>,
+    store: (remote: Remote<T>) => void
+  ): Promise<void> {
+    store({ status: "loading" });
+    this.render();
+    try {
+      store({ data: await load(), status: "ready" });
+    } catch {
+      store({ status: "failed" });
+    }
+    this.render();
+  }
+
   protected async loadFeedback(): Promise<void> {
     try {
       const result = await this.api.listFeedback({
@@ -71,63 +138,64 @@ export class RefletFeedbackWidget extends WidgetCore {
   }
 
   protected async handleCreateSubmit(): Promise<void> {
-    if (!this.shadowRoot) {
+    const draft = readCreateDraft(this.shadowRoot);
+    const title = draft?.title.trim();
+    const description = draft?.description.trim();
+    if (!(draft && title && description) || this.state.create.isSubmitting) {
       return;
     }
 
-    const titleInput = this.shadowRoot.querySelector("#feedback-title");
-    const descInput = this.shadowRoot.querySelector("#feedback-description");
+    this.state.create = {
+      ...this.state.create,
+      ...draft,
+      error: null,
+      isSubmitting: true,
+    };
+    this.render();
 
-    if (
-      !(
-        titleInput instanceof HTMLInputElement &&
-        descInput instanceof HTMLTextAreaElement
-      )
-    ) {
-      return;
-    }
-
-    const title = titleInput.value.trim();
-    const description = descInput.value.trim();
-
-    if (!(title && description)) {
-      return;
-    }
-
+    let result: { feedbackId: string; isApproved: boolean };
     try {
-      const result = await this.api.createFeedback({ description, title });
-
-      // Upload screenshot if one was captured
-      if (this.pendingScreenshot) {
-        try {
-          const storageId = await this.api.uploadScreenshot(
-            this.pendingScreenshot
-          );
-          await this.api.saveScreenshot({
-            feedbackId: result.feedbackId,
-            filename: "screenshot.png",
-            mimeType: "image/png",
-            pageUrl: getPageUrl(),
-            size: this.pendingScreenshot.size,
-            storageId,
-          });
-        } catch {
-          // Screenshot upload failed, but feedback was created
-        }
-        this.pendingScreenshot = null;
-      }
-
-      this.config.onFeedbackCreated?.({ id: result.feedbackId, title });
-      this.surveys.notifyFeedbackSubmitted();
-
-      // Refresh list and go back
-      await this.loadFeedback();
-      this.state.view = "list";
-      this.render();
+      result = await this.api.createFeedback({ description, title });
     } catch (error) {
-      this.state.error =
-        error instanceof Error ? error.message : "Failed to submit feedback";
+      this.state.create = {
+        ...this.state.create,
+        error: createErrorMessage(error),
+        isSubmitting: false,
+      };
       this.render();
+      return;
+    }
+
+    await this.uploadPendingScreenshot(result.feedbackId);
+    this.state.create = EMPTY_CREATE_FORM;
+    this.state.view = "list";
+    this.state.notice = result.isApproved
+      ? "Thanks! Your feedback is posted."
+      : "Thanks! Your feedback was sent. It shows up here once the team approves it.";
+    this.render();
+    this.config.onFeedbackCreated?.({ id: result.feedbackId, title });
+    this.surveys.notifyFeedbackSubmitted();
+    await this.loadFeedback();
+  }
+
+  private async uploadPendingScreenshot(feedbackId: string): Promise<void> {
+    const screenshot = this.pendingScreenshot;
+    if (!screenshot) {
+      return;
+    }
+    this.pendingScreenshot = null;
+    try {
+      const storageId = await this.api.uploadScreenshot(screenshot);
+      await this.api.saveScreenshot({
+        feedbackId,
+        filename: "screenshot.png",
+        mimeType: "image/png",
+        pageUrl: getPageUrl(),
+        size: screenshot.size,
+        storageId,
+      });
+    } catch {
+      // The feedback is saved; only its screenshot is missing.
     }
   }
 
@@ -187,17 +255,12 @@ export class RefletFeedbackWidget extends WidgetCore {
 
     if (screenshot) {
       this.pendingScreenshot = screenshot;
-
-      // Show visual feedback that screenshot was captured
-      if (this.shadowRoot) {
-        const screenshotBtn = this.shadowRoot.querySelector(
-          '[data-action="screenshot"]'
-        );
-        if (screenshotBtn) {
-          screenshotBtn.textContent = "✓ Screenshot captured";
-          screenshotBtn.classList.add("reflet-screenshot-captured");
-        }
-      }
+      this.state.create = {
+        ...this.state.create,
+        ...readCreateDraft(this.shadowRoot),
+        hasScreenshot: true,
+      };
+      this.render();
     }
   }
 

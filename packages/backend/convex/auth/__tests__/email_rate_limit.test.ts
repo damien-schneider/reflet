@@ -7,6 +7,7 @@ import { consumeAuthEmailLimit } from "../email_rate_limit";
 
 const SIGN_IN_ATTEMPTS_PER_WINDOW = 10;
 const RESET_REQUESTS_PER_HOUR = 3;
+const VERIFICATION_EMAILS_PER_WINDOW = 3;
 const OUTBOUND_AUTH_EMAILS_PER_HOUR = 2000;
 
 describe("auth email rate limit", () => {
@@ -56,6 +57,30 @@ describe("auth email rate limit", () => {
 
     expect(results.reset.ok).toBe(false);
     expect(results.signIn.ok).toBe(true);
+  });
+
+  test("change-email requests are limited per new address", async () => {
+    const t = setupTest();
+    const results = await t.run(async (ctx) => {
+      for (let i = 0; i < VERIFICATION_EMAILS_PER_WINDOW; i++) {
+        await consumeAuthEmailLimit(ctx, {
+          body: { callbackURL: "/", newEmail: "inbox@victim.test" },
+          path: "/change-email",
+        });
+      }
+      const sameTarget = await consumeAuthEmailLimit(ctx, {
+        body: { newEmail: " INBOX@victim.test " },
+        path: "/change-email",
+      });
+      const otherTarget = await consumeAuthEmailLimit(ctx, {
+        body: { newEmail: "other@acme.test" },
+        path: "/change-email",
+      });
+      return { otherTarget, sameTarget };
+    });
+
+    expect(results.sameTarget.ok).toBe(false);
+    expect(results.otherTarget.ok).toBe(true);
   });
 
   test("outbound auth emails share one global hourly budget, sign-ins do not", async () => {

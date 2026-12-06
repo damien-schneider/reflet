@@ -29,6 +29,7 @@ import type { FunctionReturnType } from "convex/server";
 import { formatDistanceToNow } from "date-fns";
 import { type FormEvent, useId, useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type AlertChannelKind = Doc<"statusAlertChannels">["kind"];
 
@@ -63,9 +64,6 @@ const CHANNEL_KIND_ITEMS = CHANNEL_KIND_ORDER.map((value) => ({
   label: CHANNEL_KINDS[value].label,
   value,
 }));
-
-const errorMessageOr = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message : fallback;
 
 export function AlertChannels({
   isAdmin,
@@ -152,9 +150,10 @@ function AlertChannelRow({
   const handleSendTest = async () => {
     try {
       await sendTestAlert({ channelId: channel._id });
-      toast.success(`Test alert sent to ${name}`);
+      // Delivery runs in the background; the row's last-delivery line shows the outcome.
+      toast.success(`Sending a test alert to ${name}…`);
     } catch (error) {
-      toast.error(errorMessageOr(error, "Couldn’t send the test alert."));
+      toast.error(convexErrorMessage(error, "Couldn’t send the test alert."));
     }
   };
 
@@ -162,7 +161,7 @@ function AlertChannelRow({
     try {
       await removeChannel({ channelId: channel._id });
     } catch (error) {
-      toast.error(errorMessageOr(error, "Couldn’t remove the channel."));
+      toast.error(convexErrorMessage(error, "Couldn’t remove the channel."));
     }
   };
 
@@ -183,7 +182,12 @@ function AlertChannelRow({
         </div>
         {isAdmin && (
           <>
-            <Button onClick={handleSendTest} size="sm" variant="surface">
+            <Button
+              aria-label={`Send test alert to ${name}`}
+              onClick={handleSendTest}
+              size="sm"
+              variant="surface"
+            >
               <PaperPlaneTilt />
               Send test
             </Button>
@@ -248,7 +252,7 @@ function AddAlertChannelForm({
       closeForm();
     } catch (error) {
       toast.error(
-        errorMessageOr(error, "Couldn’t add the channel. Try again.")
+        convexErrorMessage(error, "Couldn’t add the channel. Try again.")
       );
     }
     setIsSaving(false);

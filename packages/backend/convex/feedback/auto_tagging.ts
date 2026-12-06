@@ -4,7 +4,7 @@ import { internalQuery, type QueryCtx, query } from "../_generated/server";
 import { requireOrgMember } from "../shared/access";
 import { triageScopeValidator } from "./triage_scope";
 
-const partitionForTriage = async (
+export const partitionForTriage = async (
   ctx: QueryCtx,
   organizationId: Id<"organizations">
 ) => {

@@ -16,7 +16,7 @@ interface StatusMaintenanceEmailProps {
 const PREVIEW_STARTS_AT = Date.UTC(2026, 0, 15, 22, 0);
 const PREVIEW_DURATION_MS = 2 * 60 * 60 * 1000;
 
-const maintenanceDateFormat = new Intl.DateTimeFormat("fr-FR", {
+const maintenanceDateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
@@ -29,44 +29,44 @@ const maintenanceDateFormat = new Intl.DateTimeFormat("fr-FR", {
 export function StatusMaintenanceEmail({
   affectedMonitorNames = ["API"],
   endsAt = PREVIEW_STARTS_AT + PREVIEW_DURATION_MS,
-  message = "Nous migrons notre base de données vers une infrastructure plus rapide.",
-  organizationName = "Mon Organisation",
+  message = "We’re moving our database to faster infrastructure.",
+  organizationName = "Acme",
   startsAt = PREVIEW_STARTS_AT,
   statusPageUrl = "https://example.com/status",
-  title = "Migration de la base de données",
+  title = "Database migration",
   unsubscribeUrl = "https://example.com/unsubscribe",
 }: StatusMaintenanceEmailProps) {
-  const schedule = `du ${maintenanceDateFormat.format(startsAt)} au ${maintenanceDateFormat.format(endsAt)} (heure de Paris)`;
+  const schedule = `from ${maintenanceDateFormat.format(startsAt)} to ${maintenanceDateFormat.format(endsAt)} (Paris time)`;
 
   return (
     <BaseLayout
-      preview={`${organizationName} · Maintenance planifiée : ${title}`}
+      preview={`${organizationName} · Scheduled maintenance: ${title}`}
     >
       <Heading style={baseStyles.heading}>{title}</Heading>
       <Text style={baseStyles.paragraph}>
-        <strong>Maintenance planifiée</strong> chez{" "}
+        <strong>Scheduled maintenance</strong> at{" "}
         <strong>{organizationName}</strong>, {schedule}.
       </Text>
       {message ? <Text style={baseStyles.paragraph}>{message}</Text> : null}
       <Text style={baseStyles.paragraph}>
-        Services concernés :{" "}
+        Affected services:{" "}
         {affectedMonitorNames.length > 0
           ? affectedMonitorNames.join(", ")
-          : "tous les services"}
+          : "all services"}
       </Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={statusPageUrl} style={baseStyles.button}>
-          Voir la page de statut
+          View status page
         </Button>
       </Section>
       <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
         <Text style={baseStyles.disclaimer}>
-          Vous recevez cet email car vous êtes abonné aux mises à jour de statut
-          de {organizationName}.
+          You’re receiving this email because you subscribed to status updates
+          from {organizationName}.
         </Text>
         <Text style={baseStyles.disclaimer}>
           <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Se désabonner
+            Unsubscribe
           </Link>
         </Text>
         <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>

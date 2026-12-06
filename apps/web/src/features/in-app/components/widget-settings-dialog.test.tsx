@@ -28,14 +28,18 @@ vi.mock("@ctrl-ui/react/ui/button", () => ({
   Button: ({
     children,
     disabled,
+    form,
     onClick,
+    type = "button",
   }: {
     children: React.ReactNode;
     disabled?: boolean;
+    form?: string;
     onClick?: () => void;
+    type?: "button" | "submit";
     variant?: string;
   }) => (
-    <button disabled={disabled} onClick={onClick} type="button">
+    <button disabled={disabled} form={form} onClick={onClick} type={type}>
       {children}
     </button>
   ),
@@ -254,28 +258,64 @@ describe("WidgetSettingsDialog", () => {
     );
   });
 
-  it("converts empty greeting message to undefined", async () => {
+  it("sends an empty subtitle so clearing it removes it from the widget", async () => {
     const { __mockMutationFn } = (await import("convex/react")) as {
       __mockMutationFn: ReturnType<typeof vi.fn>;
     };
     const user = userEvent.setup();
-    const widgetNoGreeting = {
-      ...baseWidget,
-      settings: { ...baseWidget.settings, greetingMessage: "" },
-    };
     render(
       <WidgetSettingsDialog
         onOpenChange={vi.fn()}
         open={true}
-        widget={widgetNoGreeting}
+        widget={baseWidget}
       />
     );
+    await user.clear(screen.getByLabelText("Subtitle (optional)"));
     await user.click(screen.getByText("Save changes"));
-    expect(__mockMutationFn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        greetingMessage: undefined,
-      })
+    expect(__mockMutationFn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ greetingMessage: "" })
     );
+  });
+
+  it("drops unsaved edits when the dialog is cancelled and reopened", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <WidgetSettingsDialog
+        onOpenChange={vi.fn()}
+        open={true}
+        widget={baseWidget}
+      />
+    );
+    await user.clear(screen.getByLabelText("Welcome message"));
+    await user.type(screen.getByLabelText("Welcome message"), "Draft");
+    rerender(
+      <WidgetSettingsDialog
+        onOpenChange={vi.fn()}
+        open={false}
+        widget={baseWidget}
+      />
+    );
+    rerender(
+      <WidgetSettingsDialog
+        onOpenChange={vi.fn()}
+        open={true}
+        widget={baseWidget}
+      />
+    );
+    expect(screen.getByLabelText("Welcome message")).toHaveValue("Hi there!");
+  });
+
+  it("cannot save an empty welcome message", async () => {
+    const user = userEvent.setup();
+    render(
+      <WidgetSettingsDialog
+        onOpenChange={vi.fn()}
+        open={true}
+        widget={baseWidget}
+      />
+    );
+    await user.clear(screen.getByLabelText("Welcome message"));
+    expect(screen.getByText("Save changes")).toBeDisabled();
   });
 
   it("shows Saving… text while save is in progress", async () => {

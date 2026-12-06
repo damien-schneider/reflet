@@ -8,13 +8,14 @@ import {
 } from "@ctrl-ui/react/ui/table";
 import { Text } from "@ctrl-ui/react/ui/typography";
 
+import { CookiePreferences } from "@/components/cookie-preferences";
 import { LegalContactSection } from "@/features/homepage/components/legal-contact-section";
 import { LegalDocument } from "@/features/homepage/components/legal-document";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const metadata = generatePageMetadata({
   description:
-    "Learn how Reflet uses essential, functional, and analytics cookies. Find out which third-party services may set cookies and how to manage your preferences.",
+    "Learn how Reflet uses essential and analytics cookies, which third-party services may set cookies, and how to change your analytics choice.",
   path: "/cookies",
   title: "Cookie policy",
 });
@@ -67,14 +68,15 @@ const ESSENTIAL_COOKIES = [
   ],
 ] as const;
 
-const FUNCTIONAL_COOKIES = [
-  ["theme", "Remembers your light/dark mode preference", "1 year"],
-] as const;
-
 const ANALYTICS_SERVICES = [
   [
+    "PostHog",
+    "Product analytics and session replay, with form inputs masked",
+    "Runs only after you allow analytics. Sets a ph_…_posthog cookie for 1 year",
+  ],
+  [
     "Umami",
-    "Privacy-focused website analytics",
+    "Page view counts",
     "No personal data collected, no cookies stored",
   ],
 ] as const;
@@ -82,7 +84,7 @@ const ANALYTICS_SERVICES = [
 export default function CookiePolicy() {
   return (
     <LegalDocument
-      effectiveDate="February 20, 2026"
+      effectiveDate="December 5, 2026"
       path="/cookies"
       title="Cookie policy"
     >
@@ -118,27 +120,16 @@ export default function CookiePolicy() {
           rows={ESSENTIAL_COOKIES}
         />
 
-        <h3>Functional cookies</h3>
-        <p>These cookies enable enhanced functionality and personalization:</p>
-        <CookieTable
-          columns={COOKIE_COLUMNS}
-          identifierColumn
-          rows={FUNCTIONAL_COOKIES}
-        />
-
-        <h3>Analytics cookies</h3>
+        <h3>Analytics</h3>
         <p>
-          We use privacy-focused analytics to understand how visitors use our
-          website:
+          We use two analytics services to understand how visitors use our
+          website. PostHog runs only if you allow analytics cookies; Umami runs
+          for everyone because it stores nothing on your device:
         </p>
         <CookieTable
           columns={["Service", "Purpose", "Privacy note"]}
           rows={ANALYTICS_SERVICES}
         />
-        <p>
-          Umami is a privacy-focused analytics solution that does not use
-          cookies or collect personal information.
-        </p>
       </section>
 
       <section>
@@ -148,6 +139,10 @@ export default function CookiePolicy() {
           preferences and improve your experience:
         </p>
         <ul>
+          <li>
+            <strong>Cookie choice:</strong> Whether you allowed analytics
+            cookies
+          </li>
           <li>
             <strong>Theme preference:</strong> Your light/dark mode selection
           </li>
@@ -239,8 +234,13 @@ export default function CookiePolicy() {
       <section>
         <h2>6. Managing cookies</h2>
         <p>
-          You can control cookies through your browser settings. Most browsers
-          allow you to:
+          Allow or decline analytics cookies at any time. The page reloads to
+          apply your choice.
+        </p>
+        <CookiePreferences />
+        <p>
+          You can also control cookies through your browser settings. Most
+          browsers allow you to:
         </p>
         <ul>
           <li>View what cookies are stored</li>

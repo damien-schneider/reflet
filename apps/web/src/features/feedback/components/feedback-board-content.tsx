@@ -16,6 +16,7 @@ import { FeedbackToolbar } from "./feedback-board/feedback-toolbar";
 import { useFeedbackBoardState } from "./feedback-board/use-feedback-board-state";
 import { FeedbackDetailDrawer } from "./feedback-detail/feedback-detail-drawer";
 import { FiltersBar } from "./filters-bar";
+import { filteredOutStatusIds } from "./roadmap/filtered-out-columns";
 import { RoadmapView } from "./roadmap-view";
 import { SubmitFeedbackDialog } from "./submit-feedback-dialog";
 
@@ -151,6 +152,10 @@ export function FeedbackBoardContent(props: FeedbackBoardProps) {
             roadmap: (
               <RoadmapView
                 feedback={board.filteredFeedback}
+                filteredOutStatusIds={filteredOutStatusIds(
+                  board.statuses,
+                  filters
+                )}
                 isAdmin={isAdmin}
                 onFeedbackClick={board.openFeedback}
                 organizationId={organizationId}

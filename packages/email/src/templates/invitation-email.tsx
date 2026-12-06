@@ -10,43 +10,42 @@ interface InvitationEmailProps {
 }
 
 export function InvitationEmail({
-  organizationName = "Mon Organisation",
-  inviterName = "Jean Dupont",
+  organizationName = "Acme",
+  inviterName = "Jane Doe",
   role = "member",
   acceptUrl = "https://example.com/accept",
 }: InvitationEmailProps) {
-  const roleLabel = role === "admin" ? "admin" : "membre";
+  const roleLabel = role === "admin" ? "an admin" : "a member";
 
   return (
     <BaseLayout
-      preview={`Vous avez reçu une invitation à rejoindre ${organizationName}`}
+      preview={`You’re invited to join ${organizationName} on Reflet`}
     >
       <Heading style={baseStyles.heading}>
-        Vous êtes invité à rejoindre {organizationName}
+        Join {organizationName} on Reflet
       </Heading>
       <Text style={baseStyles.paragraph}>
-        {inviterName} vous a invité à rejoindre l'organisation{" "}
-        <strong>{organizationName}</strong> en tant que {roleLabel}.
+        {inviterName} invited you to join <strong>{organizationName}</strong> as{" "}
+        {roleLabel}.
       </Text>
       <Text style={baseStyles.paragraph}>
-        En acceptant cette invitation, vous aurez accès aux tableaux de
-        feedback, à la roadmap et au changelog de l'organisation.
+        Once you accept, you can work on the organization’s feedback boards,
+        roadmap, and changelog.
       </Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={acceptUrl} style={baseStyles.button}>
-          Accepter l'invitation
+          Accept invitation
         </Button>
       </Section>
       <Hr style={baseStyles.hr} />
       <Text style={baseStyles.linkText}>
-        Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre
-        navigateur :
+        If the button doesn’t work, copy and paste this link into your browser:
       </Text>
       <Link href={acceptUrl} style={baseStyles.link}>
         {acceptUrl}
       </Link>
       <Text style={baseStyles.expiryText}>
-        Cette invitation expire dans 7 jours.
+        This invitation expires in 7 days.
       </Text>
     </BaseLayout>
   );

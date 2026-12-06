@@ -40,6 +40,7 @@ export function FeedbackDialog({
     dialogRef,
     handleClose,
     handleSubmit,
+    showBranding,
   } = useFeedbackDialog({
     baseUrl,
     labels: labelsProp,
@@ -198,16 +199,18 @@ export function FeedbackDialog({
               </div>
             </form>
 
-            <div className="reflet-powered">
-              Powered by{" "}
-              <a
-                href="https://reflet.app"
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Reflet
-              </a>
-            </div>
+            {showBranding && (
+              <div className="reflet-powered">
+                Powered by{" "}
+                <a
+                  href="https://reflet.app"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Reflet
+                </a>
+              </div>
+            )}
           </>
         )}
       </dialog>

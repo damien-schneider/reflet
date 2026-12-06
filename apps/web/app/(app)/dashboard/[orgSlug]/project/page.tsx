@@ -6,5 +6,5 @@ export default async function ProjectPage({
   params: Promise<{ orgSlug: string }>;
 }) {
   const { orgSlug } = await params;
-  redirect(`/dashboard/${orgSlug}/project/github`);
+  redirect(`/dashboard/${orgSlug}/project/general`);
 }

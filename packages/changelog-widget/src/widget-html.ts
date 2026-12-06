@@ -1,30 +1,27 @@
-import {
-  closeIcon,
-  emptyIcon,
-  externalLinkIcon,
-  megaphoneIcon,
-  sparkleIcon,
-} from "./icons";
+import { closeIcon, emptyIcon, megaphoneIcon, sparkleIcon } from "./icons";
 import type { ChangelogEntry } from "./types";
-import { escapeHtml, formatDate } from "./widget-utils";
+import { escapeHtml, formatDate, markdownToPlainText } from "./widget-utils";
 
+export interface PanelView {
+  entries: ChangelogEntry[];
+  /** Entries are buttons only when the host page handles entry clicks. */
+  entriesClickable: boolean;
+  error: string | null;
+  isLoading: boolean;
+  /** Last-seen timestamp from before the panel opened; newer entries get "New". */
+  lastSeen: number;
+  panelType: "popup" | "trigger";
+  showBranding: boolean;
+}
+
+/** The floating card only announces unread updates; once read it stays hidden. */
 export function renderCardModeHTML(
   entries: ChangelogEntry[],
   unreadCount: number,
-  isOpen: boolean,
-  isLoading: boolean,
   position: string | undefined
 ): string {
-  if (isOpen) {
-    return renderPanelHTML(entries, "popup", isLoading, null);
-  }
-
-  if (isLoading || entries.length === 0) {
-    return "";
-  }
-
   const latest = entries[0];
-  if (!latest) {
+  if (!latest || unreadCount === 0) {
     return "";
   }
 
@@ -34,7 +31,7 @@ export function renderCardModeHTML(
       <div class="reflet-changelog-card-header">
         <span class="reflet-changelog-card-icon">${megaphoneIcon}</span>
         <span class="reflet-changelog-card-label">What's New</span>
-        ${unreadCount > 0 ? `<span class="reflet-changelog-card-badge">${unreadCount}</span>` : ""}
+        <span class="reflet-changelog-card-badge">${unreadCount}</span>
       </div>
       <button class="reflet-changelog-card-dismiss" data-action="dismiss" type="button" aria-label="Dismiss">${closeIcon}</button>
       <div class="reflet-changelog-card-body">
@@ -45,37 +42,8 @@ export function renderCardModeHTML(
   `;
 }
 
-export function renderPopupModeHTML(
-  entries: ChangelogEntry[],
-  isOpen: boolean,
-  isLoading: boolean,
-  error: string | null
-): string {
-  if (!isOpen) {
-    return "";
-  }
-  return renderPanelHTML(entries, "popup", isLoading, error);
-}
-
-export function renderTriggerModeHTML(
-  entries: ChangelogEntry[],
-  isOpen: boolean,
-  isLoading: boolean,
-  error: string | null
-): string {
-  if (!isOpen) {
-    return "";
-  }
-  return renderPanelHTML(entries, "trigger", isLoading, error);
-}
-
-export function renderPanelHTML(
-  entries: ChangelogEntry[],
-  panelType: "popup" | "trigger",
-  isLoading: boolean,
-  error: string | null,
-  lastSeenTimestamp = 0
-): string {
+export function renderPanelHTML(view: PanelView): string {
+  const { error, isLoading, panelType, showBranding } = view;
   const overlayStart =
     panelType === "popup"
       ? `<div class="reflet-changelog-overlay" data-action="close">`
@@ -95,20 +63,27 @@ export function renderPanelHTML(
 
       ${error ? renderErrorHTML(error) : ""}
       ${isLoading ? renderLoadingHTML() : ""}
-      ${isLoading || error ? "" : renderEntriesListHTML(entries, lastSeenTimestamp)}
+      ${isLoading || error ? "" : renderEntriesListHTML(view)}
 
-      <div class="reflet-changelog-footer">
-        Powered by <a href="https://reflet.app" target="_blank" rel="noopener">Reflet</a>
-      </div>
+      ${showBranding ? renderPoweredByHTML() : ""}
     </div>
     ${overlayEnd}
   `;
 }
 
-export function renderEntriesListHTML(
-  entries: ChangelogEntry[],
-  lastSeenTimestamp: number
-): string {
+function renderPoweredByHTML(): string {
+  return `
+      <div class="reflet-changelog-footer">
+        Powered by <a href="https://reflet.app" target="_blank" rel="noopener">Reflet</a>
+      </div>
+  `;
+}
+
+function renderEntriesListHTML({
+  entries,
+  entriesClickable,
+  lastSeen,
+}: PanelView): string {
   if (entries.length === 0) {
     return `
       <div class="reflet-changelog-empty">
@@ -119,44 +94,49 @@ export function renderEntriesListHTML(
     `;
   }
 
+  const opening = entriesClickable
+    ? '<button class="reflet-changelog-entry" type="button"'
+    : '<article class="reflet-changelog-entry static"';
+  const closing = entriesClickable ? "</button>" : "</article>";
   let html = '<div class="reflet-changelog-list">';
   for (const entry of entries) {
-    const isNew = !!(
-      entry.publishedAt && entry.publishedAt > lastSeenTimestamp
-    );
     html += `
-      <button class="reflet-changelog-entry" data-entry-id="${escapeHtml(entry.id)}" type="button">
-        <span class="reflet-changelog-entry-header">
-          ${entry.version ? `<span class="reflet-changelog-entry-version">${escapeHtml(entry.version)}</span>` : ""}
-          ${entry.publishedAt ? `<span class="reflet-changelog-entry-date">${formatDate(entry.publishedAt)}</span>` : ""}
-          ${isNew ? `<span class="reflet-changelog-entry-new">${sparkleIcon} New</span>` : ""}
-        </span>
-        <span class="reflet-changelog-entry-title">${escapeHtml(entry.title)}</span>
-        ${entry.description ? `<span class="reflet-changelog-entry-description">${escapeHtml(entry.description)}</span>` : ""}
-        ${
-          entry.items.length > 0
-            ? `
-          <span class="reflet-changelog-entry-feedback">
-            ${entry.items
-              .map(
-                (item) =>
-                  `<span class="reflet-changelog-entry-feedback-item">${externalLinkIcon} ${escapeHtml(item.title)}</span>`
-              )
-              .join("")}
-          </span>
-        `
-            : ""
-        }
-      </button>
+      ${opening} data-entry-id="${escapeHtml(entry.id)}">
+        ${renderEntryBodyHTML(entry, lastSeen)}
+      ${closing}
     `;
   }
   html += "</div>";
   return html;
 }
 
+function renderEntryBodyHTML(entry: ChangelogEntry, lastSeen: number): string {
+  const isNew = Boolean(entry.publishedAt && entry.publishedAt > lastSeen);
+  const description = entry.description
+    ? markdownToPlainText(entry.description)
+    : "";
+  const feedbackItems = entry.items
+    .map(
+      (item) =>
+        `<span class="reflet-changelog-entry-feedback-item">${escapeHtml(item.title)}</span>`
+    )
+    .join("");
+
+  return `
+    <span class="reflet-changelog-entry-header">
+      ${entry.version ? `<span class="reflet-changelog-entry-version">${escapeHtml(entry.version)}</span>` : ""}
+      ${entry.publishedAt ? `<span class="reflet-changelog-entry-date">${formatDate(entry.publishedAt)}</span>` : ""}
+      ${isNew ? `<span class="reflet-changelog-entry-new">${sparkleIcon} New</span>` : ""}
+    </span>
+    <span class="reflet-changelog-entry-title">${escapeHtml(entry.title)}</span>
+    ${description ? `<span class="reflet-changelog-entry-description">${escapeHtml(description)}</span>` : ""}
+    ${feedbackItems ? `<span class="reflet-changelog-entry-feedback">${feedbackItems}</span>` : ""}
+  `;
+}
+
 function renderLoadingHTML(): string {
   return `
-    <div class="reflet-changelog-loading">
+    <div class="reflet-changelog-loading" role="status" aria-label="Loading updates">
       <div class="reflet-changelog-spinner"></div>
     </div>
   `;
@@ -164,7 +144,7 @@ function renderLoadingHTML(): string {
 
 function renderErrorHTML(error: string): string {
   return `
-    <div class="reflet-changelog-error">
+    <div class="reflet-changelog-error" role="alert">
       <p>${escapeHtml(error)}</p>
       <button class="reflet-changelog-retry-btn" data-action="retry" type="button">Retry</button>
     </div>

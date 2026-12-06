@@ -13,6 +13,8 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { StaleFeedbackSettings } from "@/features/feedback/components/stale-feedback-settings";
+import { ROOT_DOMAIN } from "@/features/project/lib/root-domain";
 import { BrandingSection } from "./branding-section";
 import { SettingsPage, SettingsRow, SettingsSection } from "./settings-page";
 
@@ -20,8 +22,9 @@ const SAVED_STATUS_MS = 2000;
 const NON_SLUG_CHARS = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-|-$/g;
 
-const generateSlug = (text: string): string =>
-  text.toLowerCase().replace(NON_SLUG_CHARS, "-").replace(EDGE_HYPHENS, "");
+// Edge hyphens are only trimmed on save, so a hyphen can be typed mid-word.
+const toSlugDraft = (text: string): string =>
+  text.toLowerCase().replace(NON_SLUG_CHARS, "-");
 
 interface OrganizationSectionProps {
   isAdmin: boolean;
@@ -73,7 +76,7 @@ export function OrganizationSection({
       </SettingsSection>
 
       <SettingsSection
-        description="Shown on your public pages and in the feedback widget."
+        description="Shown on your public pages. Hiding the Reflet badge also hides it in the live chat and feedback widgets."
         title="Branding"
       >
         <BrandingSection
@@ -82,6 +85,11 @@ export function OrganizationSection({
           orgSlug={orgSlug}
         />
       </SettingsSection>
+
+      <StaleFeedbackSettings
+        isAdmin={isAdmin}
+        organizationId={organizationId}
+      />
     </SettingsPage>
   );
 }
@@ -113,8 +121,8 @@ function OrganizationDetailsForm({
   useEffect(() => () => clearTimeout(savedTimerRef.current), []);
 
   const trimmedName = name.trim();
-  const trimmedSlug = slug.trim();
-  const hasChanges = name !== org.name || slug !== org.slug;
+  const trimmedSlug = slug.replace(EDGE_HYPHENS, "");
+  const hasChanges = trimmedName !== org.name || trimmedSlug !== org.slug;
   const canSave = isAdmin && hasChanges && trimmedName && trimmedSlug;
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -156,14 +164,14 @@ function OrganizationDetailsForm({
         </SettingsRow>
 
         <SettingsRow
-          description="Lowercase letters, numbers and hyphens. Changing it breaks existing links."
+          description="Lowercase letters, numbers and hyphens. Links using the old address keep redirecting here."
           descriptionId="org-slug-description"
           htmlFor="org-slug"
           label="URL"
         >
           <div className="flex w-full flex-col gap-1.5">
             <InputGroup data-disabled={!isAdmin || undefined}>
-              <InputGroupAddon>/dashboard/</InputGroupAddon>
+              <InputGroupAddon>{ROOT_DOMAIN}/</InputGroupAddon>
               <Input
                 aria-describedby="org-slug-description org-slug-error"
                 aria-invalid={error ? true : undefined}
@@ -171,7 +179,7 @@ function OrganizationDetailsForm({
                 disabled={!isAdmin}
                 id="org-slug"
                 onChange={(event) => {
-                  setSlug(generateSlug(event.target.value));
+                  setSlug(toSlugDraft(event.target.value));
                   setError(null);
                 }}
                 placeholder="my-organization"
@@ -237,21 +245,20 @@ function VisibilitySetting({
   org: OrganizationValues;
 }) {
   const updateOrg = useMutation(api.organizations.mutations.update);
-  const [isPublic, setIsPublic] = useState(org.isPublic ?? false);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [pendingValue, setPendingValue] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isPublic = pendingValue ?? org.isPublic ?? false;
+  const isUpdating = pendingValue !== null;
 
   const handleChange = async (checked: boolean) => {
-    setIsPublic(checked);
-    setIsUpdating(true);
+    setPendingValue(checked);
     setError(null);
     try {
       await updateOrg({ id: org._id, isPublic: checked });
     } catch {
-      setIsPublic(!checked);
       setError("Couldn’t update visibility. Try again.");
     }
-    setIsUpdating(false);
+    setPendingValue(null);
   };
 
   return (

@@ -33,7 +33,7 @@ const READS = [
   {
     cells: [
       "getConfig()",
-      "Organization name, branding, settings, and custom statuses.",
+      "Organization name, logo, primary color, feedback settings, public tags, and statuses.",
     ],
     key: "getConfig",
   },
@@ -277,10 +277,11 @@ export default function SdkClientPage() {
             <code>message</code>, and optional <code>code</code>.
           </li>
           <li>
-            HTTP 401 becomes <code>RefletAuthError</code>; HTTP 404 becomes{" "}
-            <code>RefletNotFoundError</code>. Other HTTP failures, including
-            400, are <code>RefletError</code>. Do not rely on the exported{" "}
-            <code>RefletValidationError</code> for API validation failures.
+            HTTP 400 becomes <code>RefletValidationError</code>; HTTP 401
+            becomes <code>RefletAuthError</code>; HTTP 404 becomes{" "}
+            <code>RefletNotFoundError</code>. Other HTTP failures are{" "}
+            <code>RefletError</code>. All of them extend{" "}
+            <code>RefletError</code>.
           </li>
           <li>
             Network failures have status 0. Invalid JSON also throws{" "}

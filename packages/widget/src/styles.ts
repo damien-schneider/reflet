@@ -1,20 +1,38 @@
+import { readableTextOn } from "./color";
+import { getEmailCardStyles } from "./styles-email";
+
 export function getWidgetStyles(primaryColor: string, zIndex: number): string {
+  const onPrimary = readableTextOn(primaryColor);
+  const onPrimaryRgb = onPrimary === "#ffffff" ? "255 255 255" : "0 0 0";
   return `
     .reflet-widget-container {
+      all: initial;
+      display: block;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
       font-size: 14px;
       line-height: 1.5;
       color: #1a1a1a;
       box-sizing: border-box;
+      --reflet-on-primary: ${onPrimary};
+      --reflet-on-primary-rgb: ${onPrimaryRgb};
     }
     
     .reflet-widget-container * {
       box-sizing: border-box;
     }
+
+    .reflet-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     
     .reflet-launcher {
       position: fixed;
-      bottom: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
       width: 60px;
       height: 60px;
       border-radius: 50%;
@@ -29,9 +47,11 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
       z-index: ${zIndex};
     }
     
-    .reflet-launcher:hover {
-      transform: scale(1.05);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    @media (hover: hover) {
+      .reflet-launcher:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      }
     }
     
     .reflet-launcher.bottom-right {
@@ -45,7 +65,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
     .reflet-launcher-icon {
       width: 28px;
       height: 28px;
-      fill: white;
+      fill: var(--reflet-on-primary);
     }
     
     .reflet-launcher-badge {
@@ -70,7 +90,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
       bottom: 90px;
       width: 380px;
       height: 520px;
-      max-height: calc(100vh - 120px);
+      max-height: calc(100dvh - 120px);
       background: white;
       border-radius: 16px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
@@ -79,6 +99,10 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
       overflow: hidden;
       z-index: ${zIndex};
       animation: reflet-slide-in 0.3s ease;
+    }
+
+    .reflet-window:focus {
+      outline: none;
     }
     
     .reflet-window.bottom-right {
@@ -103,7 +127,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
     .reflet-header {
       padding: 16px 20px;
       background: ${primaryColor};
-      color: white;
+      color: var(--reflet-on-primary);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -131,7 +155,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
       width: 32px;
       height: 32px;
       border: none;
-      background: rgba(255, 255, 255, 0.15);
+      background: rgb(var(--reflet-on-primary-rgb) / 15%);
       border-radius: 8px;
       cursor: pointer;
       display: flex;
@@ -141,13 +165,13 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
     }
     
     .reflet-close-btn:hover {
-      background: rgba(255, 255, 255, 0.25);
+      background: rgb(var(--reflet-on-primary-rgb) / 25%);
     }
     
     .reflet-close-btn svg {
       width: 16px;
       height: 16px;
-      fill: white;
+      fill: var(--reflet-on-primary);
     }
     
     .reflet-messages {
@@ -169,7 +193,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
     .reflet-message.own {
       align-self: flex-end;
       background: ${primaryColor};
-      color: white;
+      color: var(--reflet-on-primary);
       border-bottom-right-radius: 4px;
     }
     
@@ -230,67 +254,6 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
       text-decoration: none;
     }
 
-    .reflet-email-card {
-      align-self: stretch;
-      margin: 0;
-      padding: 12px;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      background: #f9fafb;
-    }
-
-    .reflet-email-note {
-      font-size: 13px;
-      color: #4b5563;
-    }
-
-    .reflet-email-label {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .reflet-email-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .reflet-email-input {
-      flex: 1;
-      min-width: 0;
-      padding: 8px 12px;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      font-size: 16px;
-      font-family: inherit;
-      outline: none;
-    }
-
-    .reflet-email-input:focus {
-      border-color: ${primaryColor};
-    }
-
-    .reflet-email-btn {
-      padding: 8px 12px;
-      border: none;
-      border-radius: 8px;
-      background: ${primaryColor};
-      color: white;
-      font-size: 13px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-
-    .reflet-email-btn:disabled {
-      cursor: default;
-      opacity: 0.6;
-    }
-
-    .reflet-email-card .reflet-send-error {
-      padding: 8px 0 0;
-    }
-
     .reflet-input-container {
       padding: 12px 16px;
       border-top: 1px solid #e5e7eb;
@@ -306,7 +269,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
       padding: 10px 14px;
       border: 1px solid #e5e7eb;
       border-radius: 20px;
-      font-size: 14px;
+      font-size: 16px;
       font-family: inherit;
       resize: none;
       outline: none;
@@ -346,7 +309,7 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
     .reflet-send-btn svg {
       width: 18px;
       height: 18px;
-      fill: white;
+      fill: var(--reflet-on-primary);
     }
     
     .reflet-loading {
@@ -393,8 +356,8 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
         width: calc(100vw - 24px);
         left: 12px !important;
         right: 12px !important;
-        bottom: 80px;
-        height: calc(100vh - 100px);
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         max-height: none;
       }
       
@@ -403,5 +366,16 @@ export function getWidgetStyles(primaryColor: string, zIndex: number): string {
         height: 56px;
       }
     }
-  `;
+
+    @media (prefers-reduced-motion: reduce) {
+      .reflet-window {
+        animation: none;
+      }
+
+      .reflet-launcher,
+      .reflet-send-btn {
+        transition: none;
+      }
+    }
+  ${getEmailCardStyles(primaryColor)}`;
 }

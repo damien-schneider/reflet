@@ -17,6 +17,8 @@ export const webhookEvent = v.union(
   v.literal("survey.response.completed")
 );
 
+export const WEBHOOK_TEST_EVENT = "ping";
+
 export const webhookTables = {
   organizationWebhooks: defineTable({
     consecutiveFailures: v.number(),
@@ -33,7 +35,8 @@ export const webhookTables = {
   webhookDeliveries: defineTable({
     attempts: v.number(),
     createdAt: v.number(),
-    event: webhookEvent,
+    /** "ping" marks a test delivery sent from settings; it is never subscribable. */
+    event: v.union(webhookEvent, v.literal(WEBHOOK_TEST_EVENT)),
     feedbackId: v.optional(v.id("feedback")),
     lastError: v.optional(v.string()),
     nextAttemptAt: v.optional(v.number()),

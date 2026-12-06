@@ -32,9 +32,9 @@ npx reflet-cli feedback next --json
 npx reflet-cli feedback claim-next --as my-agent --json
 ```
 
-Login validates the key and saves `~/.reflet/config.json` with mode `0600`. The interactive prompt is not masked. In automation, supply `REFLET_API_KEY` through a secret store instead. `REFLET_API_URL` overrides the backend origin for self-hosting, without `/api/v1`.
+Login validates the key and saves `~/.reflet/config.json` with mode `0600`. The interactive prompt is not masked. In automation, supply `REFLET_API_KEY` through a secret store instead; it takes precedence over the stored key. `REFLET_API_URL` (or `login --api-url`, which is stored) points at a self-hosted backend origin, without `/api/v1`.
 
-Commands can mutate feedback, create GitHub issues, invite members and publish releases. `claim-next` is a write and moves an item to `in_progress`. JSON is automatic when piped; use `--json` interactively to retain pagination fields. `feedback comment` and `feedback vote` are registered but currently lack the signed-user token their API routes require and return `401`.
+Commands can mutate feedback, create GitHub issues, invite members and publish releases. `claim-next` is a write and moves an item to `in_progress`. `feedback comment` posts an official comment on behalf of the organization. JSON is automatic when piped; use `--json` interactively to retain pagination fields.
 
 ## Install agent instructions
 
@@ -56,7 +56,7 @@ npx reflet-cli live
 npx reflet-cli live watch --json
 ```
 
-On macOS, `live` opens its window as a small floating dial that stays above your apps; elsewhere it opens a Chrome or Edge app window. The local hub hands passages and cited screenshots to the agent. Recording/transcription uses the connected organization's backend, not local-only storage. `watch` writes a cursor and screenshots under `.reflet/live/`; keep this directory out of git. Ctrl+C requests a recording stop and waits briefly for uploads.
+On macOS, `live` opens its window as a small floating dial that stays above your apps; elsewhere it opens a Chrome or Edge app window. The local hub hands passages and cited screenshots to the agent. Recording/transcription uses the connected organization's backend, not local-only storage. `watch` writes a cursor and screenshots under `.reflet/live/`; keep this directory out of git. It exits 1 at once when `live` is not running. Ctrl+C (or SIGTERM) requests a recording stop and waits briefly for uploads.
 
 ## Reference
 

@@ -26,7 +26,7 @@ interface WeeklyDigestEmailProps {
 }
 
 export function WeeklyDigestEmail({
-  organizationName = "Mon Organisation",
+  organizationName = "Acme",
   newFeedbackCount = 0,
   totalVotes = 0,
   topFeedback = [],
@@ -36,28 +36,29 @@ export function WeeklyDigestEmail({
 }: WeeklyDigestEmailProps) {
   return (
     <BaseLayout
-      preview={`${organizationName} - Digest hebdomadaire : ${newFeedbackCount} nouveaux retours`}
+      preview={`${organizationName} weekly digest: ${newFeedbackCount} new feedback`}
     >
-      <Heading style={baseStyles.heading}>Digest hebdomadaire</Heading>
+      <Heading style={baseStyles.heading}>Weekly digest</Heading>
       <Text style={baseStyles.paragraph}>
-        Voici le résumé de la semaine pour <strong>{organizationName}</strong>.
+        Here’s what happened this week at <strong>{organizationName}</strong>.
       </Text>
 
       <Section style={{ marginBottom: "24px" }}>
         <Text style={baseStyles.paragraph}>
-          <strong>{newFeedbackCount}</strong> nouveaux retours &middot;{" "}
-          <strong>{totalVotes}</strong> votes
+          <strong>{newFeedbackCount}</strong> new feedback &middot;{" "}
+          <strong>{totalVotes}</strong> {totalVotes === 1 ? "vote" : "votes"}
         </Text>
       </Section>
 
       {topFeedback.length > 0 && (
         <Section style={{ marginBottom: "24px" }}>
           <Text style={{ ...baseStyles.paragraph, fontWeight: "bold" }}>
-            Top retours
+            Top feedback
           </Text>
           {topFeedback.map((item) => (
             <Text key={item.title} style={baseStyles.paragraph}>
-              {item.title} &middot; {item.voteCount} votes
+              {item.title} &middot; {item.voteCount}{" "}
+              {item.voteCount === 1 ? "vote" : "votes"}
             </Text>
           ))}
         </Section>
@@ -66,11 +67,11 @@ export function WeeklyDigestEmail({
       {statusChanges.length > 0 && (
         <Section style={{ marginBottom: "24px" }}>
           <Text style={{ ...baseStyles.paragraph, fontWeight: "bold" }}>
-            Changements de statut
+            Status changes
           </Text>
           {statusChanges.map((change) => (
             <Text key={change.title} style={baseStyles.paragraph}>
-              {change.title} &rarr; {change.to}
+              {change.title}: {change.from} &rarr; {change.to}
             </Text>
           ))}
         </Section>
@@ -78,17 +79,17 @@ export function WeeklyDigestEmail({
 
       <Section style={baseStyles.buttonWrapper}>
         <Button href={dashboardUrl} style={baseStyles.button}>
-          Voir le tableau de bord
+          Open dashboard
         </Button>
       </Section>
 
       <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
         <Text style={baseStyles.disclaimer}>
-          Vous recevez cet email car vous êtes membre de {organizationName}.
+          You’re receiving this because you’re a member of {organizationName}.
         </Text>
         <Text style={baseStyles.disclaimer}>
           <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Se désabonner
+            Manage email notifications
           </Link>
         </Text>
         <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>

@@ -92,6 +92,20 @@ const parseWholeNumber = (value: string): number | null => {
   return value.trim() !== "" && Number.isInteger(parsed) ? parsed : null;
 };
 
+/** Saving a limit the survey already met closes it, as the server does right away. */
+export const closesOnSave = (
+  draft: SettingsDraft,
+  survey: Pick<SurveyDetail, "completedCount" | "status">
+): boolean => {
+  const maxResponses = parseWholeNumber(draft.maxResponses);
+  return (
+    survey.status === "active" &&
+    maxResponses !== null &&
+    maxResponses >= 1 &&
+    survey.completedCount >= maxResponses
+  );
+};
+
 function triggerIssues(draft: SettingsDraft): SettingsIssues {
   if (draft.triggerType === "event" && draft.eventName.trim() === "") {
     return { eventName: "Name the event that shows this survey." };

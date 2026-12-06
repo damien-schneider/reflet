@@ -110,17 +110,43 @@ export const validateApiKey = internalQuery({
   },
 });
 
-/** Unsigned tokens never edit a user and never resolve to one a signed token marked `verified`. */
+type ExternalUserProfile = Pick<
+  Doc<"externalUsers">,
+  "avatar" | "email" | "metadata" | "name"
+>;
+
+/** A signed token rewrites the profile; fields it omits keep only what an earlier signed token set. */
+function signedProfile(
+  existingUser: Doc<"externalUsers">,
+  profile: ExternalUserProfile
+): ExternalUserProfile {
+  const trusted: ExternalUserProfile = existingUser.verified
+    ? existingUser
+    : {};
+  return {
+    avatar: profile.avatar ?? trusted.avatar,
+    email: profile.email ?? trusted.email,
+    metadata: profile.metadata ?? trusted.metadata,
+    name: profile.name ?? trusted.name,
+  };
+}
+
+/**
+ * Unsigned tokens never edit a user and never resolve to one a signed token marked `verified`.
+ * Avatar and metadata come from signed tokens only.
+ */
 export const getOrCreateExternalUser = internalMutation({
   args: {
+    avatar: v.optional(v.string()),
     email: v.optional(v.string()),
     externalId: v.string(),
+    metadata: v.optional(v.record(v.string(), v.any())),
     name: v.optional(v.string()),
     organizationId: v.id("organizations"),
     verified: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const { organizationId, externalId, email, name, verified } = args;
+    const { organizationId, externalId, verified, ...profile } = args;
     const now = Date.now();
 
     const existingUser = await ctx.db
@@ -135,36 +161,37 @@ export const getOrCreateExternalUser = internalMutation({
     }
 
     if (existingUser) {
-      const trustedProfile: Pick<
-        Doc<"externalUsers">,
-        "email" | "name"
-      > = existingUser.verified ? existingUser : {};
       await ctx.db.patch(existingUser._id, {
-        email: email ?? trustedProfile.email,
+        ...signedProfile(existingUser, profile),
         lastSeenAt: now,
-        name: name ?? trustedProfile.name,
         verified: true,
       });
       return existingUser._id;
     }
 
-    if (!verified) {
-      const { ok } = await rateLimiter.limit(
-        ctx,
-        "unsignedExternalUserPerOrg",
-        { key: organizationId }
-      );
-      if (!ok) {
-        return null;
-      }
+    if (verified) {
+      return await ctx.db.insert("externalUsers", {
+        ...profile,
+        createdAt: now,
+        externalId,
+        lastSeenAt: now,
+        organizationId,
+        verified,
+      });
     }
 
+    const { ok } = await rateLimiter.limit(ctx, "unsignedExternalUserPerOrg", {
+      key: organizationId,
+    });
+    if (!ok) {
+      return null;
+    }
     return await ctx.db.insert("externalUsers", {
       createdAt: now,
-      email,
+      email: profile.email,
       externalId,
       lastSeenAt: now,
-      name,
+      name: profile.name,
       organizationId,
       verified,
     });

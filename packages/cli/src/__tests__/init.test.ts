@@ -38,7 +38,7 @@ function init(
   extra: Record<string, string> = {}
 ) {
   const { files, store } = project(extra);
-  const install = vi.fn<(manager: PackageManager) => void>();
+  const install = vi.fn<(manager: PackageManager, cwd: string) => void>();
 
   const report = runInit({
     cwd: "/app",
@@ -95,10 +95,10 @@ describe("runInit", () => {
     );
   });
 
-  it("installs the sdk with the detected package manager", () => {
+  it("installs the sdk with the detected package manager in the project root", () => {
     const { install } = init();
 
-    expect(install).toHaveBeenCalledWith("bun");
+    expect(install).toHaveBeenCalledWith("bun", "/app");
   });
 
   it("skips the install when the dependency is already declared", () => {

@@ -147,6 +147,7 @@ function useRoadmapMove({
 
 export function RoadmapView({
   feedback,
+  filteredOutStatusIds,
   statuses,
   onFeedbackClick,
   organizationId,
@@ -228,6 +229,9 @@ export function RoadmapView({
                   <DroppableColumn
                     isAdmin={isAdmin}
                     isDragging={activeItem !== null}
+                    isFilteredOut={
+                      filteredOutStatusIds?.has(status._id) ?? false
+                    }
                     items={optimisticFeedback.filter(
                       (f) => f.organizationStatusId === status._id
                     )}

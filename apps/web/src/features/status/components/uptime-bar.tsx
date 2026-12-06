@@ -18,7 +18,10 @@ import type { ChartColor } from "@ctrl-ui/react/ui/chart-colors";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { scaleBand } from "@tanstack/charts/scales/band";
 import { useSyncExternalStore } from "react";
-import { formatUptime } from "../lib/status-meta";
+import {
+  formatUptime,
+  formatUptimeDay,
+} from "@/features/status/lib/status-meta";
 
 interface DayData {
   date: string;
@@ -27,7 +30,8 @@ interface DayData {
 
 interface UptimeBarProps {
   days: DayData[];
-  overallUptime?: number;
+  /** Share of all checks in the window that passed; null before the first check. */
+  overallUptime: number | null;
   totalDays?: number;
 }
 
@@ -93,17 +97,6 @@ const getBand = (uptime: number | null): UptimeBand => {
   return down;
 };
 
-const formatDay = (value: unknown): string => {
-  if (typeof value !== "string" && typeof value !== "number") {
-    return "";
-  }
-  return new Date(value).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-};
-
 const toIsoDay = (timestamp: number): string =>
   new Date(timestamp).toISOString().split("T")[0];
 
@@ -144,21 +137,17 @@ export function UptimeBar({
     return { date, raw: dayMap.get(date) ?? null, uptime: 100 };
   });
 
-  const averageUptime =
-    days.length > 0
-      ? days.reduce((sum, d) => sum + d.uptimePercentage, 0) / days.length
-      : null;
-  const computedUptime = overallUptime ?? averageUptime;
   const summary =
-    computedUptime === null
+    overallUptime === null
       ? `No uptime data in the last ${totalDays} days.`
-      : `${formatUptime(computedUptime)} uptime over the last ${totalDays} days. Use the arrow keys to inspect each day.`;
+      : `${formatUptime(overallUptime)} uptime over the last ${totalDays} days. Use the arrow keys to inspect each day.`;
   const definition = barChart({
     data: chartData,
     fill: "solid",
     formatValue: (_uptime, day) =>
       day.raw === null ? "No data" : `${formatUptime(day.raw)} uptime`,
-    formatX: formatDay,
+    formatX: (value) =>
+      typeof value === "string" ? formatUptimeDay(value) : "",
     grid: false,
     radius: 3,
     series: [
@@ -182,9 +171,9 @@ export function UptimeBar({
         <CardTitle>Uptime</CardTitle>
         <CardAction>
           <Text numeric weight="semibold">
-            {computedUptime === null
+            {overallUptime === null
               ? "No data yet"
-              : formatUptime(computedUptime)}
+              : formatUptime(overallUptime)}
           </Text>
         </CardAction>
       </CardHeader>

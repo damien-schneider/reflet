@@ -2,14 +2,17 @@ import {
   displayOf,
   frequencyAllows,
   isSampledIn,
-  isWithinSchedule,
   type RespondentHistory,
+  schedulePhase,
 } from "@reflet/survey-core";
 import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import { completedSoFar } from "../lib/completed_count";
-import type { triggerTypeValidator } from "../tableFields";
+import { completedSoFar, type SurveyCounts } from "../lib/completed_count";
+import type {
+  surveyClosureValidator,
+  triggerTypeValidator,
+} from "../tableFields";
 import {
   loadSortedQuestions,
   type PublicSurveyRecord,
@@ -21,25 +24,45 @@ export interface Respondent {
   respondentId?: string;
 }
 
-export const hasReachedCap = (survey: Doc<"surveys">): boolean =>
+export type SurveyClosure = Infer<typeof surveyClosureValidator>;
+
+export const hasReachedCap = (
+  survey: SurveyCounts & Pick<Doc<"surveys">, "maxResponses">
+): boolean =>
   survey.maxResponses !== undefined &&
   completedSoFar(survey) >= survey.maxResponses;
 
 /** Why nobody can answer this survey right now, or null when it is open. */
+export const surveyClosure = (
+  survey: Doc<"surveys">,
+  now: number
+): SurveyClosure | null => {
+  if (survey.status !== "active") {
+    return "not_accepting";
+  }
+  const phase = schedulePhase(survey, now);
+  if (phase === "upcoming") {
+    return "not_started";
+  }
+  if (phase === "ended") {
+    return "ended";
+  }
+  return hasReachedCap(survey) ? "full" : null;
+};
+
+const CLOSURE_MESSAGES: Record<SurveyClosure, string> = {
+  ended: "This survey has ended.",
+  full: "This survey has reached its response limit.",
+  not_accepting: "This survey is not accepting responses.",
+  not_started: "This survey hasn’t started yet.",
+};
+
 export const surveyClosedReason = (
   survey: Doc<"surveys">,
   now: number
 ): string | null => {
-  if (survey.status !== "active") {
-    return "This survey is not accepting responses.";
-  }
-  if (!isWithinSchedule(survey, now)) {
-    return "This survey is not running right now.";
-  }
-  if (hasReachedCap(survey)) {
-    return "This survey has reached its response limit.";
-  }
-  return null;
+  const closure = surveyClosure(survey, now);
+  return closure ? CLOSURE_MESSAGES[closure] : null;
 };
 
 const responsesOf = async (

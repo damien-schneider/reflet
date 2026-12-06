@@ -38,11 +38,18 @@ import {
   OverallStatusBanner,
 } from "./status-dashboard-sections";
 
-type Monitor = FunctionReturnType<
-  typeof api.status.monitors.listMonitors
->[number];
+type MonitorList = FunctionReturnType<typeof api.status.monitors.listMonitors>;
 
 type Composer = "incident" | "maintenance";
+
+/** Present only for admins: everyone else on the team reads the dashboard. */
+type AddMonitor = ((monitor: NewMonitor) => Promise<void>) | undefined;
+
+interface DashboardScope {
+  isAdmin: boolean;
+  organizationId: Id<"organizations">;
+  orgSlug: string;
+}
 
 const SKELETON_MONITOR_KEYS = ["first", "second", "third"] as const;
 
@@ -85,53 +92,48 @@ export default function StatusDashboardPage({
 
   return (
     <StatusDashboard
-      isAdmin={org.role === "admin" || org.role === "owner"}
-      organizationId={org._id}
-      orgSlug={orgSlug}
+      scope={{
+        isAdmin: org.role === "admin" || org.role === "owner",
+        organizationId: org._id,
+        orgSlug,
+      }}
     />
   );
 }
 
-function StatusDashboard({
-  isAdmin,
-  organizationId,
-  orgSlug,
-}: {
-  isAdmin: boolean;
-  organizationId: Id<"organizations">;
-  orgSlug: string;
-}) {
-  const monitors = useQuery(api.status.monitors.listMonitors, {
-    organizationId,
+function StatusDashboard({ scope }: { scope: DashboardScope }) {
+  const monitorList = useQuery(api.status.monitors.listMonitors, {
+    organizationId: scope.organizationId,
   });
   const createMonitor = useMutation(api.status.monitors.createMonitor);
 
-  if (monitors === undefined) {
+  if (monitorList === undefined) {
     return <StatusDashboardSkeleton />;
   }
 
-  const handleAddMonitor = async (monitor: NewMonitor) => {
-    await createMonitor({ ...monitor, organizationId });
-  };
+  const onAddMonitor: AddMonitor = scope.isAdmin
+    ? async (monitor) => {
+        await createMonitor({
+          ...monitor,
+          organizationId: scope.organizationId,
+        });
+      }
+    : undefined;
 
-  if (monitors.length === 0) {
-    return <NoMonitorsState onAddMonitor={handleAddMonitor} />;
+  if (monitorList.monitors.length === 0) {
+    return <NoMonitorsState onAddMonitor={onAddMonitor} />;
   }
 
   return (
     <MonitorsDashboard
-      monitors={monitors}
-      onAddMonitor={handleAddMonitor}
-      scope={{ isAdmin, organizationId, orgSlug }}
+      monitorList={monitorList}
+      onAddMonitor={onAddMonitor}
+      scope={scope}
     />
   );
 }
 
-function NoMonitorsState({
-  onAddMonitor,
-}: {
-  onAddMonitor: (monitor: NewMonitor) => Promise<void>;
-}) {
+function NoMonitorsState({ onAddMonitor }: { onAddMonitor: AddMonitor }) {
   return (
     <PageLayout width="content">
       <PageHeader>
@@ -145,13 +147,16 @@ function NoMonitorsState({
             </EmptyMedia>
             <EmptyTitle>No monitors yet</EmptyTitle>
             <EmptyDescription>
-              Add a URL and we’ll check it around the clock, then publish its
-              uptime on your status page.
+              {onAddMonitor
+                ? "Add a URL and we’ll check it around the clock, then publish its uptime on your status page."
+                : "Monitors check your services around the clock and publish their uptime on your status page. Ask an admin to add one."}
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent className="w-full max-w-md space-y-4">
-            <AddMonitorInput onAdd={onAddMonitor} />
-          </EmptyContent>
+          {onAddMonitor && (
+            <EmptyContent className="w-full max-w-md space-y-4">
+              <AddMonitorInput onAdd={onAddMonitor} />
+            </EmptyContent>
+          )}
         </Empty>
       </PageBody>
     </PageLayout>
@@ -159,43 +164,85 @@ function NoMonitorsState({
 }
 
 function MonitorsDashboard({
-  monitors,
+  monitorList,
   onAddMonitor,
   scope,
 }: {
-  monitors: Monitor[];
-  onAddMonitor: (monitor: NewMonitor) => Promise<void>;
-  scope: {
-    isAdmin: boolean;
-    organizationId: Id<"organizations">;
-    orgSlug: string;
-  };
+  monitorList: MonitorList;
+  onAddMonitor: AddMonitor;
+  scope: DashboardScope;
 }) {
-  const { isAdmin, organizationId, orgSlug } = scope;
-  const createIncident = useMutation(api.status.incidents.createIncident);
-  const scheduleMaintenance = useMutation(
-    api.status.maintenances.scheduleMaintenance
-  );
+  const { isAdmin, organizationId } = scope;
   const [openComposer, setOpenComposer] = useState<Composer | null>(null);
-  const monitorOptions = monitors.map((m) => ({ _id: m._id, name: m.name }));
-  const toggleComposer = (composer: Composer) =>
-    setOpenComposer(openComposer === composer ? null : composer);
 
   return (
     <PageLayout width="content">
       <PageHeader>
         <PageTitle>Status</PageTitle>
-        <PageActions className="flex-wrap">
-          <ButtonLink
-            href={`/${orgSlug}/status`}
-            rel="noopener"
-            size="sm"
-            target="_blank"
-            variant="surface"
-          >
-            <ArrowSquareOut />
-            View public page
-          </ButtonLink>
+        <StatusPageActions
+          isAdmin={isAdmin}
+          openComposer={openComposer}
+          orgSlug={scope.orgSlug}
+          setOpenComposer={setOpenComposer}
+        />
+      </PageHeader>
+      <PageBody>
+        <div className="space-y-8">
+          <OverallStatusBanner {...monitorList} />
+          {openComposer && (
+            <OpenComposer
+              composer={openComposer}
+              monitors={monitorList.monitors}
+              onClose={() => setOpenComposer(null)}
+              organizationId={organizationId}
+            />
+          )}
+          <ActiveIncidents isAdmin={isAdmin} organizationId={organizationId} />
+          <ScheduledMaintenances
+            isAdmin={isAdmin}
+            organizationId={organizationId}
+          />
+          <MonitorGroups
+            isAdmin={isAdmin}
+            monitors={monitorList.monitors}
+            organizationId={organizationId}
+          />
+          {onAddMonitor && <AddMonitorInput onAdd={onAddMonitor} />}
+          <AlertChannels isAdmin={isAdmin} organizationId={organizationId} />
+        </div>
+      </PageBody>
+    </PageLayout>
+  );
+}
+
+function StatusPageActions({
+  isAdmin,
+  openComposer,
+  orgSlug,
+  setOpenComposer,
+}: {
+  isAdmin: boolean;
+  openComposer: Composer | null;
+  orgSlug: string;
+  setOpenComposer: (composer: Composer | null) => void;
+}) {
+  const toggleComposer = (composer: Composer) =>
+    setOpenComposer(openComposer === composer ? null : composer);
+
+  return (
+    <PageActions className="flex-wrap">
+      <ButtonLink
+        href={`/${orgSlug}/status`}
+        rel="noopener"
+        size="sm"
+        target="_blank"
+        variant="surface"
+      >
+        <ArrowSquareOut />
+        View public page
+      </ButtonLink>
+      {isAdmin && (
+        <>
           <Button
             aria-expanded={openComposer === "maintenance"}
             onClick={() => toggleComposer("maintenance")}
@@ -214,38 +261,53 @@ function MonitorsDashboard({
             <Warning />
             Report incident
           </Button>
-        </PageActions>
-      </PageHeader>
-      <PageBody>
-        <div className="space-y-8">
-          <OverallStatusBanner organizationId={organizationId} />
-          {openComposer === "incident" && (
-            <IncidentComposer
-              monitors={monitorOptions}
-              onCancel={() => setOpenComposer(null)}
-              onSubmit={async (data) => {
-                await createIncident({ organizationId, ...data });
-                setOpenComposer(null);
-              }}
-            />
-          )}
-          {openComposer === "maintenance" && (
-            <MaintenanceComposer
-              monitors={monitorOptions}
-              onCancel={() => setOpenComposer(null)}
-              onSubmit={async (data) => {
-                await scheduleMaintenance({ organizationId, ...data });
-                setOpenComposer(null);
-              }}
-            />
-          )}
-          <ActiveIncidents organizationId={organizationId} />
-          <ScheduledMaintenances organizationId={organizationId} />
-          <MonitorGroups monitors={monitors} organizationId={organizationId} />
-          <AddMonitorInput onAdd={onAddMonitor} />
-          <AlertChannels isAdmin={isAdmin} organizationId={organizationId} />
-        </div>
-      </PageBody>
-    </PageLayout>
+        </>
+      )}
+    </PageActions>
+  );
+}
+
+function OpenComposer({
+  composer,
+  monitors,
+  onClose,
+  organizationId,
+}: {
+  composer: Composer;
+  monitors: MonitorList["monitors"];
+  onClose: () => void;
+  organizationId: Id<"organizations">;
+}) {
+  const createIncident = useMutation(api.status.incidents.createIncident);
+  const scheduleMaintenance = useMutation(
+    api.status.maintenances.scheduleMaintenance
+  );
+  const monitorOptions = monitors.map(({ _id, isPublic, name }) => ({
+    _id,
+    isPublic,
+    name,
+  }));
+
+  if (composer === "incident") {
+    return (
+      <IncidentComposer
+        monitors={monitorOptions}
+        onCancel={onClose}
+        onSubmit={async (data) => {
+          await createIncident({ organizationId, ...data });
+          onClose();
+        }}
+      />
+    );
+  }
+  return (
+    <MaintenanceComposer
+      monitors={monitorOptions}
+      onCancel={onClose}
+      onSubmit={async (data) => {
+        await scheduleMaintenance({ organizationId, ...data });
+        onClose();
+      }}
+    />
   );
 }

@@ -153,6 +153,8 @@ function createAuth(ctx: GenericCtx<DataModel>) {
         }),
     },
     trustedOrigins: [siteUrl, ...additionalOrigins],
+    // Verified users confirm the new address through the link sent to it.
+    user: { changeEmail: { enabled: true } },
   });
 }
 

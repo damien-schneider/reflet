@@ -22,6 +22,23 @@ export const DEFAULT_PREFERENCES = {
   pushPromptDismissed: false,
 } as const;
 
+const preferencesView = v.object({
+  emailOnFeedbackShipped: v.boolean(),
+  emailOnInboxMessage: v.boolean(),
+  emailOnNewFeedback: v.boolean(),
+  emailOnWeeklyDigest: v.boolean(),
+  notifyOnInboxMessage: v.boolean(),
+  notifyOnIncident: v.boolean(),
+  notifyOnInvitation: v.boolean(),
+  notifyOnNewComment: v.boolean(),
+  notifyOnNewFeedback: v.boolean(),
+  notifyOnNewSupportMessage: v.boolean(),
+  notifyOnStatusChange: v.boolean(),
+  notifyOnVoteMilestone: v.boolean(),
+  pushEnabled: v.boolean(),
+  pushPromptDismissed: v.boolean(),
+});
+
 /**
  * Get notification preferences for the current user.
  * Returns sensible defaults if no record exists.
@@ -73,6 +90,7 @@ export const getPreferences = query({
       pushPromptDismissed: preferences.pushPromptDismissed,
     };
   },
+  returns: preferencesView,
 });
 
 /**
@@ -140,6 +158,7 @@ export const updatePreferences = mutation({
       userId: user._id,
     });
   },
+  returns: v.id("userNotificationPreferences"),
 });
 
 /**
@@ -176,4 +195,5 @@ export const dismissPushPrompt = mutation({
       updatedAt: now,
     });
   },
+  returns: v.id("userNotificationPreferences"),
 });

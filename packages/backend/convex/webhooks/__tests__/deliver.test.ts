@@ -203,4 +203,51 @@ describe("webhook delivery", () => {
     const state = await readState(t, ids);
     expect(state.delivery?.status).toBe("skipped");
   });
+
+  test("a test ping reaches a paused endpoint and never retries or counts as a failure", async () => {
+    const t = convexTest(schema, modules);
+    const ids = await seedDelivery(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(ids.webhookId, { isActive: false });
+      await ctx.db.patch(ids.deliveryId, {
+        event: "ping",
+        feedbackId: undefined,
+      });
+    });
+    const { hookCalls } = stubFetch(
+      () => new Response("nope", { status: 500 })
+    );
+
+    await t.action(internal.webhooks.deliver.deliver, {
+      deliveryId: ids.deliveryId,
+    });
+
+    expect(hookCalls()).toHaveLength(1);
+    const state = await readState(t, ids);
+    expect(state.delivery?.status).toBe("failed");
+    expect(state.delivery?.lastError).toBe("HTTP 500");
+    expect(
+      state.scheduled.filter((job) => job.name.includes("deliver"))
+    ).toHaveLength(0);
+    expect(state.webhook?.consecutiveFailures).toBe(0);
+  });
+
+  test("a paused endpoint skips real events and says why", async () => {
+    const t = convexTest(schema, modules);
+    const ids = await seedDelivery(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(ids.webhookId, { isActive: false });
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await t.action(internal.webhooks.deliver.deliver, {
+      deliveryId: ids.deliveryId,
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    const state = await readState(t, ids);
+    expect(state.delivery?.status).toBe("skipped");
+    expect(state.delivery?.lastError).toBe("Webhook paused");
+  });
 });

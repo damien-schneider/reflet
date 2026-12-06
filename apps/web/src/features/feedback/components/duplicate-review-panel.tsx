@@ -199,8 +199,8 @@ function MergeHistory({
                   {entry.sourceTitle}
                 </p>
                 <p className="text-muted-foreground text-xs tabular-nums">
-                  {entry.sourceVoteCount}{" "}
-                  {entry.sourceVoteCount === 1 ? "vote" : "votes"} transferred
+                  Had {entry.sourceVoteCount}{" "}
+                  {entry.sourceVoteCount === 1 ? "vote" : "votes"} when merged
                 </p>
               </div>
               <time

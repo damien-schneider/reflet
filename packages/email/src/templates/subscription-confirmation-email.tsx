@@ -9,12 +9,12 @@ interface SubscriptionConfirmationEmailProps {
 }
 
 const LIST_LABELS = {
-  changelog: "au changelog",
-  status: "aux mises à jour de statut",
+  changelog: "changelog",
+  status: "status updates",
 } as const;
 
 export function SubscriptionConfirmationEmail({
-  organizationName = "Mon Organisation",
+  organizationName = "Acme",
   list = "changelog",
   confirmUrl = "https://example.com/subscriptions/confirm",
 }: SubscriptionConfirmationEmailProps) {
@@ -22,29 +22,28 @@ export function SubscriptionConfirmationEmail({
 
   return (
     <BaseLayout
-      preview={`Confirmez votre abonnement ${listLabel} de ${organizationName}`}
+      preview={`Confirm your subscription to ${organizationName} ${listLabel}`}
     >
-      <Heading style={baseStyles.heading}>Confirmez votre abonnement</Heading>
+      <Heading style={baseStyles.heading}>Confirm your subscription</Heading>
       <Text style={baseStyles.paragraph}>
-        Quelqu'un a demandé à abonner cette adresse {listLabel} de{" "}
-        <strong>{organizationName}</strong>. Vous ne recevrez aucun email tant
-        que vous n'aurez pas confirmé.
+        Someone asked to subscribe this address to{" "}
+        <strong>{organizationName}</strong> {listLabel}. You won’t get any
+        emails until you confirm.
       </Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={confirmUrl} style={baseStyles.button}>
-          Confirmer mon abonnement
+          Confirm subscription
         </Button>
       </Section>
       <Text style={baseStyles.linkText}>
-        Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre
-        navigateur :
+        If the button doesn’t work, copy and paste this link into your browser:
       </Text>
       <Link href={confirmUrl} style={baseStyles.link}>
         {confirmUrl}
       </Link>
       <Hr style={baseStyles.hr} />
       <Text style={baseStyles.disclaimer}>
-        Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.
+        If you didn’t ask for this, you can ignore this email.
       </Text>
     </BaseLayout>
   );

@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { isFeedbackPubliclyVisible } from "../feedback/public_projection";
@@ -13,6 +14,22 @@ const TIME_HORIZON_ORDER = [
   "next_year",
   "future",
 ] as const;
+
+/** Trashed and merged feedback no longer counts toward a milestone, for anyone. */
+function isLinkedFeedbackVisible(
+  org: Doc<"organizations">,
+  feedback: Doc<"feedback">,
+  isMember: boolean
+): boolean {
+  if (
+    feedback.organizationId !== org._id ||
+    feedback.deletedAt ||
+    feedback.isMerged
+  ) {
+    return false;
+  }
+  return isMember || isFeedbackPubliclyVisible(org, feedback);
+}
 
 function getHorizonSortIndex(horizon: string): number {
   const index = TIME_HORIZON_ORDER.indexOf(
@@ -79,11 +96,7 @@ export const list = query({
         const feedbackItems = await Promise.all(
           junctions.map(async (j) => {
             const fb = await ctx.db.get(j.feedbackId);
-            const isVisible =
-              fb?.organizationId === org._id &&
-              (isMember ||
-                (isFeedbackPubliclyVisible(org, fb) && !fb.isMerged));
-            if (!(fb && isVisible)) {
+            if (!(fb && isLinkedFeedbackVisible(org, fb, isMember))) {
               return null;
             }
             return {
@@ -155,10 +168,7 @@ export const get = query({
     const feedbackItems = await Promise.all(
       junctions.map(async (j) => {
         const fb = await ctx.db.get(j.feedbackId);
-        const isVisible =
-          fb?.organizationId === org._id &&
-          (isMember || (isFeedbackPubliclyVisible(org, fb) && !fb.isMerged));
-        if (!(fb && isVisible)) {
+        if (!(fb && isLinkedFeedbackVisible(org, fb, isMember))) {
           return null;
         }
 

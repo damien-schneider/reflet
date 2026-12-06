@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   internalMutation,
   type MutationCtx,
@@ -9,10 +9,14 @@ import {
 import { requireOrgAdmin } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
-import { type WebhookEvent, webhookEvent } from "./tableFields";
+import {
+  WEBHOOK_TEST_EVENT,
+  type WebhookEvent,
+  webhookEvent,
+} from "./tableFields";
 
 const RETRY_DELAYS_MS = [60_000, 600_000];
-const CONSECUTIVE_FAILURES_BEFORE_DISABLE = 20;
+export const CONSECUTIVE_FAILURES_BEFORE_DISABLE = 20;
 
 type WebhookSubject =
   | {
@@ -140,6 +144,68 @@ export const remove = mutation({
   },
 });
 
+/** Queues a signed "ping" to the endpoint, even while it is paused, so admins can check it before relying on it. */
+export const sendTest = mutation({
+  args: { webhookId: v.id("organizationWebhooks") },
+  handler: async (ctx, args) => {
+    const webhook = await ctx.db.get(args.webhookId);
+    if (!webhook) {
+      throw new Error("Webhook not found");
+    }
+    await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
+    const deliveryId = await ctx.db.insert("webhookDeliveries", {
+      attempts: 0,
+      createdAt: Date.now(),
+      event: WEBHOOK_TEST_EVENT,
+      organizationId: webhook.organizationId,
+      status: "pending",
+      webhookId: webhook._id,
+    });
+    await ctx.scheduler.runAfter(0, internal.webhooks.deliver.deliver, {
+      deliveryId,
+    });
+    return deliveryId;
+  },
+  returns: v.id("webhookDeliveries"),
+});
+
+async function recordFailure(
+  ctx: MutationCtx,
+  delivery: Doc<"webhookDeliveries">,
+  failure: { error?: string; responseStatus?: number }
+): Promise<void> {
+  const now = Date.now();
+  const attempts = delivery.attempts + 1;
+  const isTest = delivery.event === WEBHOOK_TEST_EVENT;
+  const retryDelayMs = isTest ? undefined : RETRY_DELAYS_MS[attempts - 1];
+  await ctx.db.patch(delivery._id, {
+    attempts,
+    lastError: failure.error,
+    nextAttemptAt: retryDelayMs === undefined ? undefined : now + retryDelayMs,
+    responseStatus: failure.responseStatus,
+    status: retryDelayMs === undefined ? "failed" : "pending",
+  });
+  if (retryDelayMs !== undefined) {
+    await ctx.scheduler.runAfter(
+      retryDelayMs,
+      internal.webhooks.deliver.deliver,
+      { deliveryId: delivery._id }
+    );
+  }
+
+  const webhook = isTest ? null : await ctx.db.get(delivery.webhookId);
+  if (!webhook) {
+    return;
+  }
+  const consecutiveFailures = webhook.consecutiveFailures + 1;
+  const exhausted = consecutiveFailures >= CONSECUTIVE_FAILURES_BEFORE_DISABLE;
+  await ctx.db.patch(webhook._id, {
+    consecutiveFailures,
+    isActive: exhausted ? false : webhook.isActive,
+    updatedAt: now,
+  });
+}
+
 export const recordResult = internalMutation({
   args: {
     deliveryId: v.id("webhookDeliveries"),
@@ -156,60 +222,36 @@ export const recordResult = internalMutation({
     if (!delivery) {
       return;
     }
-    const webhook = await ctx.db.get(delivery.webhookId);
-    const now = Date.now();
 
     if (args.outcome === "skipped") {
-      await ctx.db.patch(delivery._id, { status: "skipped" });
-      return;
-    }
-
-    const attempts = delivery.attempts + 1;
-
-    if (args.outcome === "success") {
       await ctx.db.patch(delivery._id, {
-        attempts,
-        lastError: undefined,
+        lastError: args.error,
         nextAttemptAt: undefined,
-        responseStatus: args.responseStatus,
-        status: "success",
+        status: "skipped",
       });
-      if (webhook) {
-        await ctx.db.patch(webhook._id, {
-          consecutiveFailures: 0,
-          updatedAt: now,
-        });
-      }
+      return;
+    }
+    if (args.outcome === "failed") {
+      await recordFailure(ctx, delivery, args);
       return;
     }
 
-    const retryDelayMs = RETRY_DELAYS_MS[attempts - 1];
-    const willRetry = retryDelayMs !== undefined;
     await ctx.db.patch(delivery._id, {
-      attempts,
-      lastError: args.error,
-      nextAttemptAt: willRetry ? now + retryDelayMs : undefined,
+      attempts: delivery.attempts + 1,
+      lastError: undefined,
+      nextAttemptAt: undefined,
       responseStatus: args.responseStatus,
-      status: willRetry ? "pending" : "failed",
+      status: "success",
     });
-    if (willRetry) {
-      await ctx.scheduler.runAfter(
-        retryDelayMs,
-        internal.webhooks.deliver.deliver,
-        { deliveryId: delivery._id }
-      );
+    const webhook =
+      delivery.event === WEBHOOK_TEST_EVENT
+        ? null
+        : await ctx.db.get(delivery.webhookId);
+    if (webhook) {
+      await ctx.db.patch(webhook._id, {
+        consecutiveFailures: 0,
+        updatedAt: Date.now(),
+      });
     }
-
-    if (!webhook) {
-      return;
-    }
-    const consecutiveFailures = webhook.consecutiveFailures + 1;
-    const exhausted =
-      consecutiveFailures >= CONSECUTIVE_FAILURES_BEFORE_DISABLE;
-    await ctx.db.patch(webhook._id, {
-      consecutiveFailures,
-      isActive: exhausted ? false : webhook.isActive,
-      updatedAt: now,
-    });
   },
 });

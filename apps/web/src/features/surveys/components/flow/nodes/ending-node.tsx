@@ -30,18 +30,20 @@ export function EndingNode({ data, selected }: NodeProps<EndingFlowNode>) {
         icon={FlagCheckered}
         isSelected={selected}
         menu={
-          <NodeMenu
-            actions={[
-              {
-                disabled: isOnlyEnding,
-                isDestructive: true,
-                label: "Delete ending",
-                onSelect: () =>
-                  requestDelete({ endingId: ending.id, kind: "ending" }),
-              },
-            ]}
-            stepTitle={title}
-          />
+          model.survey.canEdit ? (
+            <NodeMenu
+              actions={[
+                {
+                  disabled: isOnlyEnding,
+                  isDestructive: true,
+                  label: "Delete ending",
+                  onSelect: () =>
+                    requestDelete({ endingId: ending.id, kind: "ending" }),
+                },
+              ]}
+              stepTitle={title}
+            />
+          ) : null
         }
         title={title}
       >

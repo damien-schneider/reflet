@@ -5,7 +5,7 @@ import {
   type SurveySessionCallbacks,
   type SurveyTriggers,
 } from "@reflet/survey-core/client";
-import { DEFAULT_API_URL, type Reflet } from "../client";
+import { type Reflet, resolveApiUrl } from "../client";
 import { createRefletSurveyTransport } from "./client-transport";
 import { surveyControllers, surveyRegistryKey } from "./registry";
 
@@ -182,7 +182,7 @@ export const surveyControllerFor = (
   publicKey: string,
   baseUrl: string | undefined
 ): SurveyController => {
-  const key = surveyRegistryKey(publicKey, baseUrl ?? DEFAULT_API_URL);
+  const key = surveyRegistryKey(publicKey, resolveApiUrl(baseUrl));
   let controller = surveyControllers.get(key);
   if (!controller) {
     controller = new SurveyController();

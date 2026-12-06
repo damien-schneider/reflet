@@ -7,29 +7,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-ui/react/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@ctrl-ui/react/ui/field";
+import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { toast } from "@ctrl-ui/react/ui/toast";
-import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { addHours, format } from "date-fns";
 import { type FormEvent, useId, useState } from "react";
-
-interface Monitor {
-  _id: Id<"statusMonitors">;
-  name: string;
-}
+import {
+  AffectedMonitorsField,
+  type MonitorOption,
+} from "@/features/status/components/affected-monitors-field";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface MaintenanceComposerProps {
-  monitors: Monitor[];
+  monitors: MonitorOption[];
   onCancel: () => void;
   onSubmit: (data: {
     affectedMonitorIds: Id<"statusMonitors">[];
@@ -66,16 +58,6 @@ export function MaintenanceComposer({
   const endsAfterStart = endsAtMs > startsAtMs;
   const canSchedule = title.trim() !== "" && endsAfterStart;
 
-  const toggleMonitor = (id: Id<"statusMonitors">) => {
-    const next = new Set(selectedMonitors);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    setSelectedMonitors(next);
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSchedule || isScheduling) {
@@ -90,8 +72,13 @@ export function MaintenanceComposer({
         startsAt: startsAtMs,
         title: title.trim(),
       });
-    } catch {
-      toast.error("Couldn’t schedule the maintenance. Try again.");
+    } catch (error) {
+      toast.error(
+        convexErrorMessage(
+          error,
+          "Couldn’t schedule the maintenance. Try again."
+        )
+      );
     }
     setIsScheduling(false);
   };
@@ -113,25 +100,12 @@ export function MaintenanceComposer({
             />
           </Field>
 
-          <FieldSet>
-            <FieldLegend>Affected services</FieldLegend>
-            <div className="flex flex-wrap gap-1.5">
-              {monitors.map((m) => (
-                <Toggle
-                  key={m._id}
-                  onPressedChange={() => toggleMonitor(m._id)}
-                  pressed={selectedMonitors.has(m._id)}
-                  size="xs"
-                  value={m._id}
-                >
-                  {m.name}
-                </Toggle>
-              ))}
-            </div>
-            <FieldDescription>
-              Leave empty when the maintenance affects every service.
-            </FieldDescription>
-          </FieldSet>
+          <AffectedMonitorsField
+            description="Leave empty when the maintenance affects every service."
+            monitors={monitors}
+            onSelectedChange={setSelectedMonitors}
+            selected={selectedMonitors}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>

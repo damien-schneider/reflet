@@ -9,11 +9,17 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { type FormEvent, useState } from "react";
+import { convexErrorMessage } from "@/lib/convex-error-message";
+
+const TITLE_SIZE =
+  "min-w-0 [--cui-page-layout-title-font-size:var(--text-heading-2)]";
 
 export function SurveyTitle({
+  canEdit,
   surveyId,
   title,
 }: {
+  canEdit: boolean;
   surveyId: Id<"surveys">;
   title: string;
 }) {
@@ -34,15 +40,27 @@ export function SurveyTitle({
     try {
       await updateSurvey({ surveyId, title: draft.trim() });
       setDraft(null);
-    } catch {
-      toast.error("Couldn’t rename the survey. Try again.");
+    } catch (error) {
+      toast.error(
+        convexErrorMessage(error, "Couldn’t rename the survey. Try again.")
+      );
     }
     setIsSaving(false);
   };
 
+  if (!canEdit) {
+    return (
+      <PageTitle className={TITLE_SIZE}>
+        <span className="block truncate" title={title}>
+          {title}
+        </span>
+      </PageTitle>
+    );
+  }
+
   if (draft === null) {
     return (
-      <PageTitle className="min-w-0 [--cui-page-layout-title-font-size:var(--text-heading-2)]">
+      <PageTitle className={TITLE_SIZE}>
         <Button
           className="group max-w-full [--cui-button-font-size:100%] [--cui-button-font-weight:var(--text-heading-1--font-weight)] [--cui-button-foreground:var(--foreground)]"
           onClick={() => setDraft(title)}

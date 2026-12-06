@@ -10,7 +10,7 @@ import { EmailSection } from "@/features/account/email-section";
 import { useAccountTab } from "@/features/account/hooks/use-account-tab";
 import type { AccountTab } from "@/features/account/lib/account-tabs";
 import { NotificationSettings } from "@/features/account/notification-settings";
-import { PasswordSection } from "@/features/account/password-section";
+import { PasswordTab } from "@/features/account/password-tab";
 import { ProfileSection } from "@/features/account/profile-section";
 import { SettingsPage } from "@/features/project/components/settings-page";
 import { TeamToolsSection } from "@/features/team-access/team-tools-section";
@@ -52,7 +52,11 @@ function AccountSections({ activeTab }: { activeTab: AccountTab }) {
         />
       ) : null}
       {activeTab === "password" ? (
-        <PasswordSection isLoading={isLoading} setIsLoading={setIsLoading} />
+        <PasswordTab
+          email={user?.email}
+          isLoading={isLoading}
+          setIsLoading={setIsLoading}
+        />
       ) : null}
       {activeTab === "notifications" ? <NotificationSettings /> : null}
       {activeTab === "devtools" ? (

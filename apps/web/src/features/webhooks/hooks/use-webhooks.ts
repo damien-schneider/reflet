@@ -2,11 +2,14 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 
-export type WebhookListItem = Omit<Doc<"organizationWebhooks">, "secret">;
+export type WebhookListItem = FunctionReturnType<
+  typeof api.webhooks.queries.list
+>[number];
 
 export type CreateWebhookInput = Omit<
   Parameters<
@@ -27,6 +30,7 @@ export function useWebhooks(organizationId: Id<"organizations">) {
   const createMutation = useMutation(api.webhooks.mutations.create);
   const updateMutation = useMutation(api.webhooks.mutations.update);
   const removeMutation = useMutation(api.webhooks.mutations.remove);
+  const sendTestMutation = useMutation(api.webhooks.mutations.sendTest);
 
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -45,14 +49,16 @@ export function useWebhooks(organizationId: Id<"organizations">) {
     return created;
   };
 
-  const setActive = async (
+  const update = async (
     webhookId: Id<"organizationWebhooks">,
-    isActive: boolean
-  ) => {
+    changes: Pick<CreateWebhookInput, "events"> | { isActive: boolean }
+  ): Promise<boolean> => {
     try {
-      await updateMutation({ isActive, webhookId });
+      await updateMutation({ ...changes, webhookId });
+      return true;
     } catch (error) {
       reportError(error, "Couldn’t update the webhook");
+      return false;
     }
   };
 
@@ -64,6 +70,15 @@ export function useWebhooks(organizationId: Id<"organizations">) {
     }
   };
 
+  const sendTest = async (webhookId: Id<"organizationWebhooks">) => {
+    try {
+      await sendTestMutation({ webhookId });
+      toast.success("Test event sent. Its result shows in Recent deliveries.");
+    } catch (error) {
+      reportError(error, "Couldn’t send the test event");
+    }
+  };
+
   return {
     create,
     deliveries,
@@ -71,7 +86,8 @@ export function useWebhooks(organizationId: Id<"organizations">) {
     isCreating,
     newSecret,
     remove,
-    setActive,
+    sendTest,
+    update,
     webhooks,
   };
 }

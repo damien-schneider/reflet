@@ -1,10 +1,12 @@
 import { displayOf } from "@reflet/survey-core";
 import { ConvexError, v } from "convex/values";
 import { type MutationCtx, mutation, query } from "../_generated/server";
+import { getEffectiveBranding } from "../organizations/branding";
 import { rateLimiter } from "../shared/rate_limits";
 import {
   respondentHistory,
   surveyClosedReason,
+  surveyClosure,
 } from "./respondent/eligibility";
 import {
   loadSortedQuestions,
@@ -16,33 +18,60 @@ import {
   saveAnswer,
   startSurveyResponse,
 } from "./respondent/respond";
-import { answerValueValidator, publicSurveyValidator } from "./tableFields";
+import {
+  answerValueValidator,
+  publicSurveyValidator,
+  surveyClosureValidator,
+} from "./tableFields";
 
 const MAX_RESPONDENT_ID_LENGTH = 200;
 
+const linkOrganizationValidator = v.object({
+  logo: v.optional(v.string()),
+  name: v.string(),
+  primaryColor: v.optional(v.string()),
+  slug: v.string(),
+});
+
+/**
+ * The hosted page for a shared link. Unknown ids and links that are off stay
+ * null; a link that is on but closed says why, so respondents know whether to
+ * come back later.
+ */
 export const get = query({
   args: { respondentId: v.string(), surveyId: v.string() },
   handler: async (ctx, args) => {
     const surveyId = ctx.db.normalizeId("surveys", args.surveyId);
     const survey = surveyId ? await ctx.db.get(surveyId) : null;
-    if (!survey?.linkEnabled || surveyClosedReason(survey, Date.now())) {
+    const organization = survey?.linkEnabled
+      ? await ctx.db.get(survey.organizationId)
+      : null;
+    if (!(survey && organization)) {
       return null;
     }
-    const organization = await ctx.db.get(survey.organizationId);
-    if (!organization) {
-      return null;
+    const branding = {
+      logo: organization.logo,
+      name: organization.name,
+      primaryColor: (await getEffectiveBranding(ctx, organization))
+        .primaryColor,
+      slug: organization.slug,
+    };
+    const closure = surveyClosure(survey, Date.now());
+    if (closure) {
+      return {
+        availability: "closed" as const,
+        closure,
+        opensAt: closure === "not_started" ? survey.startsAt : undefined,
+        organization: branding,
+      };
     }
     const history = await respondentHistory(ctx, survey._id, {
       respondentId: args.respondentId,
     });
     return {
       alreadyCompleted: history.hasCompleted,
-      organization: {
-        logo: organization.logo,
-        name: organization.name,
-        primaryColor: organization.primaryColor,
-        slug: organization.slug,
-      },
+      availability: "open" as const,
+      organization: branding,
       survey: toPublicSurvey(
         survey,
         await loadSortedQuestions(ctx, survey._id)
@@ -52,13 +81,15 @@ export const get = query({
   returns: v.union(
     v.object({
       alreadyCompleted: v.boolean(),
-      organization: v.object({
-        logo: v.optional(v.string()),
-        name: v.string(),
-        primaryColor: v.optional(v.string()),
-        slug: v.string(),
-      }),
+      availability: v.literal("open"),
+      organization: linkOrganizationValidator,
       survey: publicSurveyValidator,
+    }),
+    v.object({
+      availability: v.literal("closed"),
+      closure: surveyClosureValidator,
+      opensAt: v.optional(v.number()),
+      organization: linkOrganizationValidator,
     }),
     v.null()
   ),

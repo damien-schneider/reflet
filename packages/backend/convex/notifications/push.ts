@@ -175,4 +175,9 @@ export const sendPushNotification = internalAction({
 
     return { expired: expiredIds.length, sent };
   },
+  returns: v.object({
+    expired: v.optional(v.number()),
+    reason: v.optional(v.string()),
+    sent: v.number(),
+  }),
 });

@@ -1,59 +1,43 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type React from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { toId } from "@/lib/convex-helpers";
 
 vi.mock(
   "@/features/feedback/components/feedback-detail/feedback-metadata-bar",
   () => ({ FeedbackMetadataBar: () => null })
 );
+vi.mock(
+  "@/features/feedback/components/feedback-detail/feedback-detail-drawer",
+  () => ({ FeedbackDetailSections: () => null })
+);
 
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const feedbackId = toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79");
 
 const mockFeedback = {
-  _id: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
+  _id: feedbackId,
   commentCount: 2,
   createdAt: Date.now() - 86_400_000,
   description: "Test feedback description",
-  hasVoted: false,
-  isAuthor: false,
   isPinned: false,
   organizationId: toId("organizations", "org-1"),
-  organizationStatusId: toId("organizationStatuses", "status-1"),
-  role: "member" as const,
-  tags: [{ _id: "tag1", color: "#ff0000", name: "Bug" }],
   title: "Test Feedback Title",
   voteCount: 5,
 };
 
 const mockOrg = {
   _id: toId("organizations", "org-1"),
-  isPublic: true,
   name: "My Organization",
-  primaryColor: "#6366f1",
   role: "member" as const,
   slug: "my-organization",
-  subscriptionTier: "free" as const,
 };
 
-const mockStatuses = [
-  {
-    _id: toId("organizationStatuses", "status-1"),
-    color: "#6b7280",
-    name: "New",
-    order: 0,
-  },
-];
-
-const mockComments: unknown[] = [];
-
 const mockUseQuery = vi.fn();
-const mockUseMutation = vi.fn(() => vi.fn());
 const mockUseAction = vi.fn(() => vi.fn());
 
 vi.mock("convex/react", () => ({
   useAction: () => mockUseAction(),
-  useMutation: () => mockUseMutation(),
+  useMutation: () => vi.fn(),
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
 }));
 
@@ -63,12 +47,7 @@ vi.mock("@ctrl-ui/react/ui/toast", () => ({
 
 vi.mock("@reflet/backend/convex/_generated/api", () => ({
   api: {
-    feedback: {
-      comments: { list: "comments.list" },
-      queries: { get: "feedback.get" },
-      triage_actions: { assign: "feedback_triage_actions.assign" },
-      votes: { toggle: "votes.toggle" },
-    },
+    feedback: { queries: { get: "feedback.get" } },
     integrations: {
       github: {
         client_actions: {
@@ -77,13 +56,7 @@ vi.mock("@reflet/backend/convex/_generated/api", () => ({
         queries: { getConnectionStatus: "github.getConnectionStatus" },
       },
     },
-    organizations: {
-      members: {
-        list: "members.list",
-      },
-      queries: { getBySlug: "organizations.getBySlug" },
-      statuses: { list: "organization_statuses.list" },
-    },
+    organizations: { queries: { getBySlug: "organizations.getBySlug" } },
   },
 }));
 
@@ -91,657 +64,108 @@ vi.mock("react", async () => {
   const actual = await vi.importActual<typeof React>("react");
   return {
     ...actual,
-    use: (
-      _promise: Promise<{ orgSlug: string; feedbackId: Id<"feedback"> }>
-    ) => ({
-      feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-      orgSlug: "my-organization",
-    }),
+    use: () => ({ feedbackId, orgSlug: "my-organization" }),
   };
 });
 
 vi.mock("next/link", () => ({
   default: ({
     children,
+    className,
     href,
   }: {
     children: React.ReactNode;
+    className?: string;
     href: string;
-  }) => <a href={href}>{children}</a>,
-}));
-
-vi.mock("date-fns", () => ({
-  format: () => "January 1, 2026 at 12:00 PM",
-  formatDistanceToNow: () => "1 day ago",
-}));
-
-vi.mock("@phosphor-icons/react", () => ({
-  ArrowLeft: () => <span data-testid="arrow-left" />,
-  Buildings: () => <span data-testid="buildings" />,
-  CaretUp: () => <span data-testid="caret-up" />,
-  ChatCircle: () => <span data-testid="chat-circle" />,
-  GithubLogo: () => <span data-testid="github-logo" />,
-  PushPin: () => <span data-testid="push-pin" />,
-  User: () => <span data-testid="user-icon" />,
-}));
-
-vi.mock("@ctrl-ui/react/ui/card", () => ({
-  Card: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
   }) => (
-    <div className={className} data-testid="card">
+    <a className={className} href={href}>
       {children}
-    </div>
+    </a>
   ),
-  CardContent: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => (
-    <div className={className} data-testid="card-content">
-      {children}
-    </div>
-  ),
-  CardHeader: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => (
-    <div className={className} data-testid="card-header">
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock("@ctrl-ui/react/ui/badge", () => ({
-  Badge: ({
-    children,
-    style,
-    variant,
-  }: {
-    children: React.ReactNode;
-    style?: React.CSSProperties;
-    variant?: string;
-  }) => (
-    <span data-testid="badge" data-variant={variant} style={style}>
-      {children}
-    </span>
-  ),
-}));
-
-vi.mock("@ctrl-ui/react/ui/button", async () => {
-  const { cloneElement } = await vi.importActual<typeof React>("react");
-  return {
-    Button: ({
-      children,
-      onClick,
-      variant,
-      size,
-      className,
-    }: {
-      children?: React.ReactNode;
-      onClick?: () => void;
-      variant?: string;
-      size?: string;
-      className?: string;
-    }) => (
-      <button
-        className={className}
-        data-size={size}
-        data-variant={variant}
-        onClick={onClick}
-        type="button"
-      >
-        {children}
-      </button>
-    ),
-    ButtonLink: ({
-      children,
-      render,
-    }: {
-      children?: React.ReactNode;
-      render: React.ReactElement;
-    }) => cloneElement(render, undefined, children),
-  };
-});
-
-vi.mock("@ctrl-ui/react/ui/avatar", () => ({
-  Avatar: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => (
-    <span className={className} data-testid="avatar">
-      {children}
-    </span>
-  ),
-  AvatarFallback: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => (
-    <span className={className} data-testid="avatar-fallback">
-      {children}
-    </span>
-  ),
-  AvatarImage: ({ src }: { src?: string }) => (
-    <span data-src={src} data-testid="avatar-image" />
-  ),
-}));
-
-vi.mock("@ctrl-ui/react/ui/select", () => ({
-  Select: ({
-    children,
-  }: {
-    children: React.ReactNode;
-    onValueChange?: (value: string) => void;
-    value?: string;
-  }) => <div data-testid="select">{children}</div>,
-  SelectContent: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="select-content">{children}</div>
-  ),
-  SelectItem: ({ children }: { children: React.ReactNode; value: string }) => (
-    <div data-testid="select-item">{children}</div>
-  ),
-  SelectTrigger: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => (
-    <div className={className} data-testid="select-trigger">
-      {children}
-    </div>
-  ),
-  SelectValue: ({
-    children,
-  }: {
-    children?: React.ReactNode;
-    placeholder?: string;
-  }) => <span data-testid="select-value">{children}</span>,
 }));
 
 import FeedbackDetailPage from "./page";
 
+const params = Promise.resolve({ feedbackId, orgSlug: "my-organization" });
+
+const respondWith =
+  (overrides: Record<string, unknown>) => (queryFn: unknown, args: unknown) => {
+    if (args === "skip") {
+      return;
+    }
+    const responses: Record<string, unknown> = {
+      "feedback.get": mockFeedback,
+      "github.getConnectionStatus": { hasRepository: true },
+      "organizations.getBySlug": mockOrg,
+      ...overrides,
+    };
+    return responses[String(queryFn)];
+  };
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
 describe("FeedbackDetailPage", () => {
-  beforeEach(() => {
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return mockFeedback;
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return mockComments;
-      }
-      if (queryName === "members.list") {
-        return [];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
-  });
+  it("names the page after the feedback and links back to the board", async () => {
+    mockUseQuery.mockImplementation(respondWith({}));
 
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+    render(<FeedbackDetailPage params={params} />);
 
-  it("should display the status badge", async () => {
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("New")).toBeInTheDocument();
-    });
-  });
-
-  it("should show not found message when feedback is null", async () => {
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return null;
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "nonexistent-id"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("heading", { name: "Feedback not found" })
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Test Feedback Title",
+      })
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to feedback" })
     ).toHaveAttribute("href", "/dashboard/my-organization");
   });
 
-  it("should have a back link to the dashboard", async () => {
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
+  it("shows when the feedback is pinned", async () => {
+    mockUseQuery.mockImplementation(
+      respondWith({ "feedback.get": { ...mockFeedback, isPinned: true } })
     );
 
-    await waitFor(() => {
-      const backLink = screen.getByText("Back");
-      expect(backLink).toBeInTheDocument();
-      expect(backLink.closest("a")).toHaveAttribute(
-        "href",
-        "/dashboard/my-organization"
-      );
-    });
+    render(<FeedbackDetailPage params={params} />);
+
+    expect(await screen.findByText("Pinned")).toBeInTheDocument();
   });
 
-  it("should display pinned state when feedback is pinned", async () => {
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return { ...mockFeedback, isPinned: true };
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return mockComments;
-      }
-      if (queryName === "members.list") {
-        return [];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
+  it("explains a missing feedback and offers a way back", async () => {
+    mockUseQuery.mockImplementation(respondWith({ "feedback.get": null }));
 
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
+    render(<FeedbackDetailPage params={params} />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId("push-pin")).toBeInTheDocument();
-    });
-  });
-
-  it("should show organization not found when org is null", async () => {
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "organizations.getBySlug") {
-        return null;
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "nonexistent-org",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("heading", { name: "Organization not found" })
-      ).toBeInTheDocument();
-    });
     expect(
-      screen.getByRole("link", { name: "Back to dashboard" })
-    ).toHaveAttribute("href", "/dashboard");
+      await screen.findByRole("heading", { name: "Feedback not found" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to feedback" })
+    ).toHaveAttribute("href", "/dashboard/my-organization");
   });
 
-  it("should display comments when they exist", async () => {
-    const commentsWithData = [
-      {
-        _id: "c1",
-        author: { name: "Jane Doe" },
-        body: "Great feature!",
-        createdAt: Date.now() - 3_600_000,
-      },
-      {
-        _id: "c2",
-        author: { name: "John Smith" },
-        body: "Needs improvement",
-        createdAt: Date.now() - 7_200_000,
-      },
-    ];
-
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return mockFeedback;
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return commentsWithData;
-      }
-      if (queryName === "members.list") {
-        return [];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
+  it("shows organization not found when the org is missing", async () => {
+    mockUseQuery.mockImplementation(
+      respondWith({ "organizations.getBySlug": null })
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Great feature!")).toBeInTheDocument();
-      expect(screen.getByText("Needs improvement")).toBeInTheDocument();
-      expect(screen.getByText("Jane Doe")).toBeInTheDocument();
-      expect(screen.getByText("John Smith")).toBeInTheDocument();
-    });
-  });
+    render(<FeedbackDetailPage params={params} />);
 
-  it("should display no comments message when empty", async () => {
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("No comments yet.")).toBeInTheDocument();
-    });
-  });
-
-  it("should display assignee selector for admin users", async () => {
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return mockFeedback;
-      }
-      if (queryName === "organizations.getBySlug") {
-        return { ...mockOrg, role: "admin" };
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return mockComments;
-      }
-      if (queryName === "members.list") {
-        return [
-          {
-            user: { email: "admin@test.com", image: null, name: "Admin User" },
-            userId: "u1",
-          },
-        ];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("select")).toBeInTheDocument();
-    });
-  });
-
-  it("should display assignee name when feedback has assignee", async () => {
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return {
-          ...mockFeedback,
-          assignee: {
-            email: "admin@test.com",
-            id: "u1",
-            image: null,
-            name: "Admin User",
-          },
-        };
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return mockComments;
-      }
-      if (queryName === "members.list") {
-        return [];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Admin User")).toBeInTheDocument();
-    });
-  });
-
-  it("should display comment count in heading", async () => {
-    const commentsWithData = [
-      {
-        _id: "c1",
-        author: { name: "User" },
-        body: "Comment body",
-        createdAt: Date.now(),
-      },
-    ];
-
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return mockFeedback;
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return commentsWithData;
-      }
-      if (queryName === "members.list") {
-        return [];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Comments (1)")).toBeInTheDocument();
-    });
-  });
-
-  it("should display anonymous for comments without author name", async () => {
-    const commentsWithNullAuthor = [
-      {
-        _id: "c1",
-        author: null,
-        body: "Anonymous comment",
-        createdAt: Date.now(),
-      },
-    ];
-
-    mockUseQuery.mockImplementation((queryFn, args) => {
-      if (args === "skip") {
-        return;
-      }
-      const queryName = String(queryFn);
-      if (queryName === "feedback.get") {
-        return mockFeedback;
-      }
-      if (queryName === "organizations.getBySlug") {
-        return mockOrg;
-      }
-      if (queryName === "organization_statuses.list") {
-        return mockStatuses;
-      }
-      if (queryName === "comments.list") {
-        return commentsWithNullAuthor;
-      }
-      if (queryName === "members.list") {
-        return [];
-      }
-      if (queryName === "tags.list") {
-        return [];
-      }
-    });
-
-    render(
-      <FeedbackDetailPage
-        params={Promise.resolve({
-          feedbackId: toId("feedback", "js7cqbnxcv3zrgt3jj0ef3gnt17zcz79"),
-          orgSlug: "my-organization",
-        })}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Anonymous")).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole("heading", { name: "Organization not found" })
+    ).toBeInTheDocument();
   });
 });
 
 describe("FeedbackDetailPage GitHub issue", () => {
-  const respondWith =
-    (overrides: Record<string, unknown>) =>
-    (queryFn: unknown, args: unknown) => {
-      if (args === "skip") {
-        return;
-      }
-      const responses: Record<string, unknown> = {
-        "comments.list": mockComments,
-        "feedback.get": mockFeedback,
-        "github.getConnectionStatus": { hasRepository: true },
-        "members.list": [],
-        "organization_statuses.list": mockStatuses,
-        "organizations.getBySlug": { ...mockOrg, role: "admin" },
-        ...overrides,
-      };
-      return responses[String(queryFn)];
-    };
-
-  const params = Promise.resolve({
-    feedbackId: mockFeedback._id,
-    orgSlug: "my-organization",
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+  const asAdmin = { "organizations.getBySlug": { ...mockOrg, role: "admin" } };
 
   it("links the GitHub issue once the feedback is promoted", async () => {
     mockUseQuery.mockImplementation(
       respondWith({
+        ...asAdmin,
         "feedback.get": {
           ...mockFeedback,
           githubHtmlUrl: "https://github.com/acme/app/issues/42",
@@ -752,38 +176,40 @@ describe("FeedbackDetailPage GitHub issue", () => {
 
     render(<FeedbackDetailPage params={params} />);
 
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: "#42" })).toHaveAttribute(
-        "href",
-        "https://github.com/acme/app/issues/42"
-      );
-    });
+    expect(
+      await screen.findByRole("link", { name: "GitHub issue #42" })
+    ).toHaveAttribute("href", "https://github.com/acme/app/issues/42");
     expect(screen.queryByText("Send to GitHub")).toBeNull();
   });
 
   it("lets admins with a repository send unlinked feedback to GitHub", async () => {
     const createIssue = vi.fn(async () => ({ htmlUrl: "u", issueNumber: 7 }));
     mockUseAction.mockReturnValue(createIssue);
-    mockUseQuery.mockImplementation(respondWith({}));
+    mockUseQuery.mockImplementation(respondWith(asAdmin));
 
     render(<FeedbackDetailPage params={params} />);
 
     fireEvent.click(await screen.findByText("Send to GitHub"));
     await waitFor(() => {
-      expect(createIssue).toHaveBeenCalledWith({
-        feedbackId: mockFeedback._id,
-      });
+      expect(createIssue).toHaveBeenCalledWith({ feedbackId });
     });
   });
 
-  it("hides the GitHub action without a connected repository", async () => {
+  it("hides the GitHub action from members and without a repository", async () => {
+    mockUseQuery.mockImplementation(respondWith({}));
+    const { unmount } = render(<FeedbackDetailPage params={params} />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("Send to GitHub")).toBeNull();
+    unmount();
+
     mockUseQuery.mockImplementation(
-      respondWith({ "github.getConnectionStatus": { hasRepository: false } })
+      respondWith({
+        ...asAdmin,
+        "github.getConnectionStatus": { hasRepository: false },
+      })
     );
-
     render(<FeedbackDetailPage params={params} />);
-
-    await screen.findByText("Test Feedback Title");
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText("Send to GitHub")).toBeNull();
   });
 });

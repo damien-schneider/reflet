@@ -33,6 +33,10 @@ async function cancelPendingScheduledPublish(
   }
 }
 
+/**
+ * Subscribers and voters hear about a release once: the first announced
+ * publish claims `notifiedAt`, so unpublish + republish never emails them again.
+ */
 export async function publishRelease(
   ctx: MutationCtx,
   release: Doc<"releases">,
@@ -42,9 +46,12 @@ export async function publishRelease(
     throw new Error("Release is already published");
   }
 
+  const announcesFirstTime =
+    options.announce && release.notifiedAt === undefined;
   await cancelPendingScheduledPublish(ctx, release);
   await ctx.db.patch(release._id, {
     ...CLEARED_SCHEDULE,
+    ...(announcesFirstTime && { notifiedAt: Date.now() }),
     publishedAt: options.publishedAt,
     updatedAt: Date.now(),
   });
@@ -58,19 +65,27 @@ export async function publishRelease(
     );
   }
 
-  if (!options.announce) {
-    return;
+  if (options.announce) {
+    await scheduleAnnouncement(ctx, release._id, announcesFirstTime);
   }
+}
 
-  const releaseId = release._id;
-  await ctx.scheduler.runAfter(
-    0,
-    internal.changelog.notifications.sendReleaseNotifications,
-    { releaseId }
-  );
+async function scheduleAnnouncement(
+  ctx: MutationCtx,
+  releaseId: Id<"releases">,
+  notifyAudience: boolean
+): Promise<void> {
   await ctx.scheduler.runAfter(
     0,
     internal.integrations.github.node_actions.pushReleaseToGithub,
+    { releaseId }
+  );
+  if (!notifyAudience) {
+    return;
+  }
+  await ctx.scheduler.runAfter(
+    0,
+    internal.changelog.notifications.sendReleaseNotifications,
     { releaseId }
   );
   await ctx.scheduler.runAfter(

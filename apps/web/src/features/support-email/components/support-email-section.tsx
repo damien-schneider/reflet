@@ -9,9 +9,10 @@ import {
   SettingsPage,
   SettingsSection,
 } from "@/features/project/components/settings-page";
-import { ForwardingCard } from "./forwarding-card";
-import { SendingDomainCard } from "./sending-domain-card";
-import { SendingPausedAlert } from "./sending-paused-alert";
+import { ForwardingCard } from "@/features/support-email/components/forwarding-card";
+import { SendingDomainCard } from "@/features/support-email/components/sending-domain-card";
+import { SendingPausedAlert } from "@/features/support-email/components/sending-paused-alert";
+import { SupportOffAlert } from "@/features/support-email/components/support-off-alert";
 
 interface SupportEmailSectionProps {
   isAdmin: boolean;
@@ -26,6 +27,10 @@ export function SupportEmailSection({
 }: SupportEmailSectionProps) {
   const settings = useQuery(
     api.support.email.settings.get,
+    isAdmin ? { organizationId } : "skip"
+  );
+  const support = useQuery(
+    api.support.settings.get,
     isAdmin ? { organizationId } : "skip"
   );
 
@@ -48,6 +53,9 @@ export function SupportEmailSection({
       ) : null}
       {settings ? (
         <>
+          {support?.supportEnabled === false ? (
+            <SupportOffAlert organizationId={organizationId} />
+          ) : null}
           {settings.sendingPausedAt ? (
             <SendingPausedAlert reason={settings.sendingPauseReason} />
           ) : null}

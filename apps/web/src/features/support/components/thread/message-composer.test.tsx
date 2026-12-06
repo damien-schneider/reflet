@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ConvexError } from "convex/values";
 import { expect, it, vi } from "vitest";
 import { MessageComposer } from "@/features/support/components/thread/message-composer";
 
@@ -43,6 +44,21 @@ it("restores the draft and explains the failure when sending fails", async () =>
   expect(reportError).not.toHaveBeenCalled();
 });
 
+it("says to wait instead of blaming the connection when rate limited", async () => {
+  const onSend = vi.fn(() =>
+    Promise.reject(new ConvexError({ kind: "RateLimited" }))
+  );
+  render(<MessageComposer field={field} onSend={onSend} />);
+
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Reply" }),
+    "Hello?{Enter}"
+  );
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Wait a few minutes");
+  expect(alert).not.toHaveTextContent("connection");
+});
 it("blocks replies and says why when the conversation is closed", () => {
   render(
     <MessageComposer

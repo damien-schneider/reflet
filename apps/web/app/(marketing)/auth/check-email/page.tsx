@@ -24,6 +24,9 @@ const RESEND_MESSAGES: Record<ResendState, string> = {
 function CheckEmailContent() {
   const email = useSearchParams().get("email");
   const [resendState, setResendState] = useState<ResendState>("idle");
+  const [failureMessage, setFailureMessage] = useState<string>(
+    RESEND_MESSAGES.failed
+  );
 
   const handleResendEmail = async () => {
     if (!email) {
@@ -31,12 +34,18 @@ function CheckEmailContent() {
     }
     setResendState("sending");
     try {
-      await authClient.sendVerificationEmail({
+      const { error } = await authClient.sendVerificationEmail({
         callbackURL: "/auth/verify-email",
         email,
       });
+      if (error) {
+        setFailureMessage(error.message || RESEND_MESSAGES.failed);
+        setResendState("failed");
+        return;
+      }
       setResendState("sent");
     } catch {
+      setFailureMessage(RESEND_MESSAGES.failed);
       setResendState("failed");
     }
   };
@@ -62,7 +71,9 @@ function CheckEmailContent() {
             aria-live="polite"
             className="min-h-[1lh] text-muted-foreground text-sm"
           >
-            {RESEND_MESSAGES[resendState]}
+            {resendState === "failed"
+              ? failureMessage
+              : RESEND_MESSAGES[resendState]}
           </p>
           <ButtonLink render={<Link href="/" />} variant="surface">
             Back to home

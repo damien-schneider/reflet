@@ -4,35 +4,25 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
-import { CONSENT_KEY, getCookieConsent } from "@/lib/cookie-consent";
+import { useSyncExternalStore } from "react";
+import {
+  getCookieConsent,
+  setCookieConsent,
+  subscribeToCookieConsent,
+} from "@/lib/cookie-consent";
 
-const subscribeToNothing = () => () => undefined;
 const hasStoredConsent = () => getCookieConsent() !== null;
 const hasStoredConsentOnServer = () => true;
 
 export function CookieConsentBanner() {
   const pathname = usePathname();
   const storedConsent = useSyncExternalStore(
-    subscribeToNothing,
+    subscribeToCookieConsent,
     hasStoredConsent,
     hasStoredConsentOnServer
   );
-  const [dismissed, setDismissed] = useState(false);
-  const visible = !(storedConsent || dismissed);
 
-  const handleAccept = () => {
-    localStorage.setItem(CONSENT_KEY, "accepted");
-    setDismissed(true);
-    window.location.reload();
-  };
-
-  const handleReject = () => {
-    localStorage.setItem(CONSENT_KEY, "rejected");
-    setDismissed(true);
-  };
-
-  if (!visible) {
+  if (storedConsent) {
     return null;
   }
 
@@ -55,11 +45,15 @@ export function CookieConsentBanner() {
           </Link>
         </p>
         <div className="flex shrink-0 gap-2">
-          <Button onClick={handleReject} size="sm" variant="ghost">
+          <Button
+            onClick={() => setCookieConsent("rejected")}
+            size="sm"
+            variant="ghost"
+          >
             Decline
           </Button>
           <Button
-            onClick={handleAccept}
+            onClick={() => setCookieConsent("accepted")}
             size="sm"
             tone="primary"
             variant="solid"

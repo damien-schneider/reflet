@@ -81,14 +81,14 @@ const OPTIONS = [
   },
   {
     description:
-      "Unverified attribution for feedback creation. Requires id; optionally email, name, avatar, and metadata. Does not authorize votes, comments, or subscriptions.",
+      "Unverified attribution for feedback creation. Requires id; optionally email and name. Avatar and metadata are only stored from a signed userToken. Does not authorize votes, comments, or subscriptions.",
     name: "user",
     type: "RefletUser",
   },
   {
     default: "Hosted Reflet API",
     description:
-      "API origin for a self-hosted backend, without a trailing slash. Not your public board URL.",
+      "API origin for a self-hosted backend. Not your public board URL.",
     name: "baseUrl",
     type: "string",
   },

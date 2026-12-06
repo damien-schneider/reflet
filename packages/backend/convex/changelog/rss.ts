@@ -1,7 +1,11 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
-import { stripHtml } from "../shared/text_formatters";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
+import { findOrganizationBySlug } from "../organizations/slug_history";
+import { releaseExcerpt } from "./release_text";
+
+const RSS_EXCERPT_LENGTH = 500;
 
 /**
  * Get organization by slug (internal use only)
@@ -10,11 +14,7 @@ export const getOrganizationBySlug = internalQuery({
   args: {
     slug: v.string(),
   },
-  handler: async (ctx, args) =>
-    await ctx.db
-      .query("organizations")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .unique(),
+  handler: async (ctx, args) => await findOrganizationBySlug(ctx, args.slug),
 });
 
 export const getPublishedReleases = internalQuery({
@@ -50,10 +50,9 @@ function escapeXml(text: string): string {
 export function generateRssFeed(
   org: Doc<"organizations">,
   releases: Doc<"releases">[],
-  siteUrl: string,
   feedUrl: string
 ): string {
-  const channelUrl = `${siteUrl}/${org.slug}/changelog`;
+  const channelUrl = `${orgPublicBaseUrl(org)}/changelog`;
 
   const items = releases
     .map((release) => {
@@ -62,7 +61,7 @@ export function generateRssFeed(
         : new Date(release.createdAt).toUTCString();
 
       const description = release.description
-        ? escapeXml(stripHtml(release.description).slice(0, 500))
+        ? escapeXml(releaseExcerpt(release.description, RSS_EXCERPT_LENGTH))
         : "";
 
       const title = release.version

@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
+import { isMergeable, mergeFeedbackInto } from "../duplicates/merge_feedback";
 import { feedbackStatus } from "../shared/validators";
 
 export const listPendingDuplicates = internalQuery({
@@ -18,7 +19,7 @@ export const listPendingDuplicates = internalQuery({
       pairs.map(async (pair) => {
         const feedbackA = await ctx.db.get(pair.feedbackIdA);
         const feedbackB = await ctx.db.get(pair.feedbackIdB);
-        if (!(feedbackA && feedbackB)) {
+        if (!(isMergeable(feedbackA) && isMergeable(feedbackB))) {
           return null;
         }
         return {
@@ -103,132 +104,7 @@ export const mergeFeedback = internalMutation({
     targetFeedbackId: v.id("feedback"),
   },
   handler: async (ctx, args) => {
-    const source = await ctx.db.get(args.sourceFeedbackId);
-    const target = await ctx.db.get(args.targetFeedbackId);
-
-    if (
-      !(source && target) ||
-      source.organizationId !== args.organizationId ||
-      target.organizationId !== args.organizationId
-    ) {
-      throw new Error("Feedback not found");
-    }
-
-    if (args.pairId) {
-      const pair = await ctx.db.get(args.pairId);
-      if (!pair || pair.organizationId !== args.organizationId) {
-        throw new Error("Duplicate pair not found");
-      }
-    }
-
-    // Transfer votes
-    const sourceVotes = await ctx.db
-      .query("feedbackVotes")
-      .withIndex("by_feedback", (q) =>
-        q.eq("feedbackId", args.sourceFeedbackId)
-      )
-      .collect();
-
-    for (const vote of sourceVotes) {
-      const existingVote = vote.userId
-        ? await ctx.db
-            .query("feedbackVotes")
-            .withIndex("by_feedback_user", (q) =>
-              q
-                .eq("feedbackId", args.targetFeedbackId)
-                .eq("userId", vote.userId as string)
-            )
-            .first()
-        : null;
-
-      if (!existingVote) {
-        await ctx.db.insert("feedbackVotes", {
-          createdAt: vote.createdAt,
-          externalUserId: vote.externalUserId,
-          feedbackId: args.targetFeedbackId,
-          userId: vote.userId,
-          voteType: vote.voteType,
-        });
-      }
-    }
-
-    // Transfer subscriptions
-    const sourceSubscriptions = await ctx.db
-      .query("feedbackSubscriptions")
-      .withIndex("by_feedback", (q) =>
-        q.eq("feedbackId", args.sourceFeedbackId)
-      )
-      .collect();
-
-    for (const sub of sourceSubscriptions) {
-      const existingSub = sub.userId
-        ? await ctx.db
-            .query("feedbackSubscriptions")
-            .withIndex("by_feedback_user", (q) =>
-              q
-                .eq("feedbackId", args.targetFeedbackId)
-                .eq("userId", sub.userId as string)
-            )
-            .first()
-        : null;
-
-      if (!existingSub) {
-        await ctx.db.insert("feedbackSubscriptions", {
-          createdAt: sub.createdAt,
-          externalUserId: sub.externalUserId,
-          feedbackId: args.targetFeedbackId,
-          userId: sub.userId,
-        });
-      }
-    }
-
-    // Recount votes on target
-    const targetVotes = await ctx.db
-      .query("feedbackVotes")
-      .withIndex("by_feedback", (q) =>
-        q.eq("feedbackId", args.targetFeedbackId)
-      )
-      .collect();
-
-    const upvotes = targetVotes.filter((v) => v.voteType === "upvote").length;
-    const downvotes = targetVotes.filter(
-      (v) => v.voteType === "downvote"
-    ).length;
-
-    await ctx.db.patch(args.targetFeedbackId, {
-      updatedAt: Date.now(),
-      voteCount: upvotes - downvotes,
-    });
-
-    // Record merge history
-    await ctx.db.insert("mergeHistory", {
-      mergedAt: Date.now(),
-      mergedBy: args.mergedBy,
-      organizationId: source.organizationId,
-      sourceDescription: source.description,
-      sourceFeedbackId: args.sourceFeedbackId,
-      sourceStatus: source.status,
-      sourceTitle: source.title,
-      sourceVoteCount: source.voteCount,
-      targetFeedbackId: args.targetFeedbackId,
-    });
-
-    // Mark source as merged
-    await ctx.db.patch(args.sourceFeedbackId, {
-      isMerged: true,
-      mergedIntoId: args.targetFeedbackId,
-      updatedAt: Date.now(),
-    });
-
-    // Update pair status if provided
-    if (args.pairId) {
-      await ctx.db.patch(args.pairId, {
-        resolvedAt: Date.now(),
-        resolvedBy: args.mergedBy,
-        status: "merged",
-      });
-    }
-
+    await mergeFeedbackInto(ctx, args);
     return null;
   },
   returns: v.null(),

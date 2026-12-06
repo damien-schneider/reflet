@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Id, TableNames } from "../_generated/dataModel";
 import { httpAction } from "../_generated/server";
 import { isTagColor, type TagColor } from "../feedback/tag_colors";
+import { readApiError } from "../shared/api_errors";
 import { MAX_USER_AGENT_LENGTH } from "../shared/constants";
 import type { ApiCredential } from "./public_api/auth";
 
@@ -56,8 +57,14 @@ const CONVEX_UNCAUGHT_PREFIX_PATTERN = /^Uncaught \w*Error: /;
 
 /** Keeps the thrown message but drops the stack Convex appends across function boundaries. */
 export function clientErrorMessage(error: unknown): string {
-  if (error instanceof ConvexError && typeof error.data === "string") {
-    return error.data;
+  if (error instanceof ConvexError) {
+    const apiError = readApiError(error.data);
+    if (apiError) {
+      return apiError.message;
+    }
+    if (typeof error.data === "string") {
+      return error.data;
+    }
   }
   const firstLine =
     error instanceof Error ? (error.message.split("\n")[0] ?? "") : "";
@@ -101,16 +108,38 @@ export function parseId<T extends TableNames>(
   fieldName: string
 ): Id<T> {
   if (!value) {
-    throw new Error(`Missing required field: ${fieldName}`);
+    throw new ConvexError(`Missing required field: ${fieldName}`);
   }
   return value as Id<T>;
 }
 
 export function requireStr(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || !value) {
-    throw new Error(`Missing required field: ${fieldName}`);
+    throw new ConvexError(`Missing required field: ${fieldName}`);
   }
   return value;
+}
+
+export function requireChoice<T extends string>(
+  value: unknown,
+  fieldName: string,
+  allowed: readonly T[]
+): T {
+  const choice = allowed.find((option) => option === value);
+  if (choice === undefined) {
+    throw new ConvexError(`${fieldName} must be one of: ${allowed.join(", ")}`);
+  }
+  return choice;
+}
+
+export function optionalChoice<T extends string>(
+  value: unknown,
+  fieldName: string,
+  allowed: readonly T[]
+): T | undefined {
+  return value === undefined || value === null
+    ? undefined
+    : requireChoice(value, fieldName, allowed);
 }
 
 export function optionalTagColor(value: unknown): TagColor | undefined {
@@ -268,6 +297,13 @@ const recordFailedApiRequest = async (
   });
 };
 
+function errorStatus(error: unknown): number {
+  if (!(error instanceof ConvexError)) {
+    return 500;
+  }
+  return readApiError(error.data)?.status ?? 400;
+}
+
 export function apiRoute<TAuth extends ApiRequestActor>(
   authenticate: (
     ctx: ActionCtx,
@@ -291,10 +327,7 @@ export function apiRoute<TAuth extends ApiRequestActor>(
     try {
       response = await respond(ctx, request, auth);
     } catch (error) {
-      response = errorResponse(
-        clientErrorMessage(error),
-        error instanceof ConvexError ? 400 : 500
-      );
+      response = errorResponse(clientErrorMessage(error), errorStatus(error));
     }
     await recordFailedApiRequest(ctx, request, auth, response);
     return response;

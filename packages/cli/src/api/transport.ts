@@ -1,5 +1,26 @@
 const DEFAULT_BASE_URL = "https://harmless-clam-802.convex.site";
 
+/** A response the API refused, with its HTTP status so callers can name the next step. */
+export class RefletApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "RefletApiError";
+    this.status = status;
+  }
+}
+
+function errorMessageOf(data: unknown, status: number): string {
+  const error =
+    typeof data === "object" && data !== null
+      ? Reflect.get(data, "error")
+      : undefined;
+  return typeof error === "string"
+    ? error
+    : `Request failed with status ${status}`;
+}
+
 export interface ClientConfig {
   readonly baseUrl?: string;
   readonly secretKey: string;
@@ -34,14 +55,17 @@ export class RefletTransport {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to connect";
-      throw new Error(`Network error: ${message}`);
+      throw new Error(`Network error reaching ${this.baseUrl}: ${message}`);
     }
 
     const text = await response.text();
 
     if (!text) {
       if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
+        throw new RefletApiError(
+          errorMessageOf(null, response.status),
+          response.status
+        );
       }
       return {} as T;
     }
@@ -54,14 +78,10 @@ export class RefletTransport {
     }
 
     if (!response.ok) {
-      const errorMessage =
-        typeof data === "object" &&
-        data !== null &&
-        "error" in data &&
-        typeof (data as Record<string, unknown>).error === "string"
-          ? (data as { error: string }).error
-          : `Request failed with status ${response.status}`;
-      throw new Error(errorMessage);
+      throw new RefletApiError(
+        errorMessageOf(data, response.status),
+        response.status
+      );
     }
 
     return data as T;

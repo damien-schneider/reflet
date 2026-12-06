@@ -25,15 +25,23 @@ vi.mock("convex/react", () => ({
 }));
 
 const mockUseSession = vi.fn();
+const mockSignOut = vi.fn();
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
+    signOut: () => mockSignOut(),
     useSession: () => mockUseSession(),
   },
 }));
 
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
-  default: ({ onSuccess }: { onSuccess?: () => void }) => (
-    <div data-testid={AUTH_FORM_TESTID}>
+  default: ({
+    onSuccess,
+    redirectTo,
+  }: {
+    onSuccess?: () => void;
+    redirectTo?: string;
+  }) => (
+    <div data-redirect-to={redirectTo} data-testid={AUTH_FORM_TESTID}>
       <button data-testid="mock-auth-submit" onClick={onSuccess} type="button">
         Mock Sign In
       </button>
@@ -125,6 +133,7 @@ describe("AcceptInvitationContent", () => {
 
   it("renders invitation details when valid", () => {
     mockInvitationQuery.mockReturnValue({
+      email: "test@example.com",
       expiresAt: Date.now() + 86_400_000,
       organizationName: "Acme Corp",
       role: "member",
@@ -139,6 +148,7 @@ describe("AcceptInvitationContent", () => {
 
   it("renders expired state for expired invitation", () => {
     mockInvitationQuery.mockReturnValue({
+      email: "test@example.com",
       expiresAt: Date.now() - 86_400_000,
       organizationName: "Acme Corp",
       role: "member",
@@ -153,6 +163,7 @@ describe("AcceptInvitationContent", () => {
   it("calls accept mutation when accept button is clicked", async () => {
     const user = userEvent.setup();
     mockInvitationQuery.mockReturnValue({
+      email: "test@example.com",
       expiresAt: Date.now() + 86_400_000,
       organizationName: "Acme Corp",
       role: "member",
@@ -173,6 +184,7 @@ describe("AcceptInvitationContent", () => {
   it("redirects to organization dashboard on successful accept", async () => {
     const user = userEvent.setup();
     mockInvitationQuery.mockReturnValue({
+      email: "test@example.com",
       expiresAt: Date.now() + 86_400_000,
       organizationName: "Acme Corp",
       role: "member",
@@ -194,6 +206,7 @@ describe("AcceptInvitationContent", () => {
   it("shows error message when accept fails", async () => {
     const user = userEvent.setup();
     mockInvitationQuery.mockReturnValue({
+      email: "test@example.com",
       expiresAt: Date.now() + 86_400_000,
       organizationName: "Acme Corp",
       role: "member",
@@ -213,6 +226,7 @@ describe("AcceptInvitationContent", () => {
 
   it("renders already accepted state", () => {
     mockInvitationQuery.mockReturnValue({
+      email: "test@example.com",
       expiresAt: Date.now() + 86_400_000,
       organizationName: "Acme Corp",
       role: "member",
@@ -228,6 +242,7 @@ describe("AcceptInvitationContent", () => {
     it("shows auth form when user is not authenticated", () => {
       mockUseSession.mockReturnValue(createUnauthenticatedSession());
       mockInvitationQuery.mockReturnValue({
+        email: "test@example.com",
         expiresAt: Date.now() + 86_400_000,
         organizationName: "Acme Corp",
         role: "member",
@@ -246,6 +261,7 @@ describe("AcceptInvitationContent", () => {
     it("shows accept button when user is authenticated", () => {
       mockUseSession.mockReturnValue(createAuthenticatedSession());
       mockInvitationQuery.mockReturnValue({
+        email: "test@example.com",
         expiresAt: Date.now() + 86_400_000,
         organizationName: "Acme Corp",
         role: "member",
@@ -261,6 +277,7 @@ describe("AcceptInvitationContent", () => {
     it("does NOT auto-accept invitation after authentication - user must click accept", () => {
       mockUseSession.mockReturnValue(createUnauthenticatedSession());
       mockInvitationQuery.mockReturnValue({
+        email: "test@example.com",
         expiresAt: Date.now() + 86_400_000,
         organizationName: "Acme Corp",
         role: "member",
@@ -287,6 +304,7 @@ describe("AcceptInvitationContent", () => {
     it("shows invitation details even when not authenticated", () => {
       mockUseSession.mockReturnValue(createUnauthenticatedSession());
       mockInvitationQuery.mockReturnValue({
+        email: "test@example.com",
         expiresAt: Date.now() + 86_400_000,
         organizationName: "Acme Corp",
         role: "member",
@@ -297,6 +315,45 @@ describe("AcceptInvitationContent", () => {
 
       expect(screen.getByRole("heading")).toHaveTextContent("Acme Corp");
       expect(screen.getByText(MEMBER_ROLE_PATTERN)).toBeInTheDocument();
+    });
+
+    it("brings a person who signs in from the invitation back to it", () => {
+      mockUseSession.mockReturnValue(createUnauthenticatedSession());
+      mockInvitationQuery.mockReturnValue({
+        email: "test@example.com",
+        expiresAt: Date.now() + 86_400_000,
+        organizationName: "Acme Corp",
+        role: "member",
+        status: "pending",
+      });
+
+      render(<AcceptInvitationContent token="valid-token" />);
+
+      expect(screen.getByTestId(AUTH_FORM_TESTID)).toHaveAttribute(
+        "data-redirect-to",
+        "/invite/valid-token"
+      );
+    });
+
+    it("explains a signed-in account that doesn't match and lets the person switch", async () => {
+      const user = userEvent.setup();
+      mockSignOut.mockResolvedValue({ data: { success: true }, error: null });
+      mockInvitationQuery.mockReturnValue({
+        email: "invitee@example.com",
+        expiresAt: Date.now() + 86_400_000,
+        organizationName: "Acme Corp",
+        role: "member",
+        status: "pending",
+      });
+
+      render(<AcceptInvitationContent token="valid-token" />);
+
+      expect(screen.queryByText(ACCEPT_INVITATION_PATTERN)).toBeNull();
+      expect(screen.getByText(/You’re signed in as/)).toHaveTextContent(
+        "test@example.com"
+      );
+      await user.click(screen.getByText("Switch account"));
+      expect(mockSignOut).toHaveBeenCalled();
     });
   });
 });

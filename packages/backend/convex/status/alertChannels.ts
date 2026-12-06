@@ -1,4 +1,4 @@
-import { type Infer, v } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -8,6 +8,7 @@ import {
   mutation,
   query,
 } from "../_generated/server";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH, MAX_URL_LENGTH } from "../shared/constants";
 import {
@@ -16,7 +17,6 @@ import {
   fetchPublicUrl,
 } from "../shared/outbound/public_fetch";
 import { validateInputLength } from "../shared/validators";
-import { statusPageUrlOf } from "./incidentNotifications";
 import {
   ALERT_REQUEST_BODIES,
   alertChannelsOf,
@@ -70,7 +70,7 @@ const assertChannelUrl = (
     rule.hosts[url.hostname] === true &&
     url.pathname.startsWith(rule.pathPrefix);
   if (!matchesRule) {
-    throw new Error(rule.invalidMessage);
+    throw new ConvexError(rule.invalidMessage);
   }
 };
 
@@ -108,7 +108,7 @@ export const addAlertChannel = mutation({
 
     const existing = await alertChannelsOf(ctx, args.organizationId);
     if (existing.length >= MAX_ALERT_CHANNELS_PER_ORG) {
-      throw new Error(
+      throw new ConvexError(
         `You can add up to ${MAX_ALERT_CHANNELS_PER_ORG} alert channels. Remove one to add another.`
       );
     }
@@ -150,7 +150,7 @@ export const sendTestAlert = mutation({
     await scheduleAlertDelivery(ctx, channel._id, {
       event: "test",
       organization: { name: organization.name, slug: organization.slug },
-      statusPageUrl: statusPageUrlOf(organization),
+      statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
     });
   },
 });

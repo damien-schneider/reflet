@@ -44,6 +44,8 @@ export const githubTables = {
     repositoryId: v.optional(v.string()),
     status: githubConnectionStatus,
     updatedAt: v.number(),
+    /** Why Reflet could not delete its webhook from a repository it left. */
+    webhookCleanupError: v.optional(v.string()),
     webhookId: v.optional(v.string()),
     webhookSecret: v.optional(v.string()),
   })

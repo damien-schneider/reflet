@@ -18,7 +18,8 @@ import Link from "next/link";
 interface PublicPageControlProps {
   onToggle: (enabled: boolean) => void;
   publicHref: string;
-  setting: { enabled: boolean; isSaving: boolean };
+  /** `enabled` is undefined until the saved setting loads. */
+  setting: { enabled: boolean | undefined; isSaving: boolean };
 }
 
 export function PublicPageControl({
@@ -35,20 +36,23 @@ export function PublicPageControl({
       >
         <Globe aria-hidden />
         Public support page
-        <Badge
-          className="ms-auto"
-          color={setting.enabled ? "green" : "neutral"}
-          size="sm"
-        >
-          {setting.enabled ? "On" : "Off"}
-        </Badge>
+        {setting.enabled !== undefined && (
+          <Badge
+            className="ms-auto"
+            color={setting.enabled ? "green" : "neutral"}
+            size="sm"
+          >
+            {setting.enabled ? "On" : "Off"}
+          </Badge>
+        )}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80" side="top">
         <PopoverHeader>
           <PopoverTitle>Public support page</PopoverTitle>
           <PopoverDescription>
             Visitors write to you from your public board. Their messages land in
-            this inbox.
+            this inbox. While it’s off, new emails to your support address are
+            turned away too.
           </PopoverDescription>
         </PopoverHeader>
         <div className="flex items-center justify-between gap-4 pt-1">
@@ -56,8 +60,8 @@ export function PublicPageControl({
             Accept messages from visitors
           </Label>
           <Switch
-            checked={setting.enabled}
-            disabled={setting.isSaving}
+            checked={setting.enabled ?? false}
+            disabled={setting.isSaving || setting.enabled === undefined}
             id="public-support-page-toggle"
             onCheckedChange={onToggle}
           />

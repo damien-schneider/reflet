@@ -143,4 +143,17 @@ describe("computeDashboardNavigation", () => {
       expect(result.hasOrganizations).toBe(false);
     });
   });
+
+  describe("after the organization was renamed", () => {
+    it("moves an old dashboard link to the same page under the new slug", () => {
+      const result = computeDashboardNavigation({
+        org: makeOrg("acme-labs", "owner"),
+        organizations: [makeOrg("acme-labs")],
+        orgSlug: "acme",
+        pathname: "/dashboard/acme/project/general",
+      });
+      expect(result.redirectTo).toBe("/dashboard/acme-labs/project/general");
+      expect(result.orgNotAccessible).toBe(false);
+    });
+  });
 });

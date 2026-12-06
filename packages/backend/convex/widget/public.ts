@@ -1,7 +1,7 @@
 import { ConvexError, type Infer, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, type QueryCtx, query } from "../_generated/server";
-import { getOrgTier } from "../billing/org_subscription";
+import { getEffectiveBranding } from "../organizations/branding";
 import {
   MAX_EMAIL_LENGTH,
   MAX_URL_LENGTH,
@@ -9,7 +9,12 @@ import {
   MAX_VISITOR_ID_LENGTH,
 } from "../shared/constants";
 import { rateLimiter } from "../shared/rate_limits";
-import { isValidEmail, validateInputLength } from "../shared/validators";
+import {
+  isValidEmail,
+  supportMessageSenderType,
+  validateInputLength,
+  widgetPosition,
+} from "../shared/validators";
 import { attachmentViewsByMessage } from "../support/attachments";
 import {
   appendCustomerMessage,
@@ -43,16 +48,17 @@ export const getConfig = query({
     }
 
     const org = await ctx.db.get(widget.organizationId);
-    if (!org) {
+    // With support turned off there is no inbox to answer, so the chat stays hidden.
+    if (!org?.supportEnabled) {
       return null;
     }
 
-    const tier = await getOrgTier(ctx, widget.organizationId);
+    const { hideBranding } = await getEffectiveBranding(ctx, org);
 
     return {
       autoOpen: settings.autoOpen,
       greetingMessage: settings.greetingMessage,
-      hideBranding: org.hideBranding === true && tier === "pro",
+      hideBranding,
       organizationName: org.name,
       position: settings.position,
       primaryColor: settings.primaryColor,
@@ -62,6 +68,21 @@ export const getConfig = query({
       zIndex: settings.zIndex,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      autoOpen: v.boolean(),
+      greetingMessage: v.optional(v.string()),
+      hideBranding: v.boolean(),
+      organizationName: v.string(),
+      position: widgetPosition,
+      primaryColor: v.string(),
+      showLauncher: v.boolean(),
+      welcomeMessage: v.string(),
+      widgetId: v.string(),
+      zIndex: v.number(),
+    })
+  ),
 });
 
 const conversationMetadataValidator = v.object({
@@ -134,6 +155,13 @@ export const getConversation = query({
         }
       : null;
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      conversationId: v.id("supportConversations"),
+      guestEmail: v.optional(v.string()),
+    })
+  ),
 });
 
 export const sendMessage = mutation({
@@ -152,6 +180,10 @@ export const sendMessage = mutation({
     const widget = await findActiveWidget(ctx, args.widgetId);
     if (!widget) {
       throw new Error("Widget not found or inactive");
+    }
+    const org = await ctx.db.get(widget.organizationId);
+    if (!org?.supportEnabled) {
+      throw new ConvexError("Live chat is turned off for this organization.");
     }
 
     const visitorKey = `${widget._id}:${args.visitorId}`;
@@ -211,6 +243,10 @@ export const sendMessage = mutation({
 
     return { conversationId, messageId };
   },
+  returns: v.object({
+    conversationId: v.id("supportConversations"),
+    messageId: v.id("supportMessages"),
+  }),
 });
 
 export const listMessages = query({
@@ -241,6 +277,18 @@ export const listMessages = query({
       senderType: message.senderType,
     }));
   },
+  returns: v.array(
+    v.object({
+      attachments: v.array(
+        v.object({ filename: v.string(), url: v.union(v.string(), v.null()) })
+      ),
+      body: v.string(),
+      createdAt: v.number(),
+      id: v.id("supportMessages"),
+      isOwnMessage: v.boolean(),
+      senderType: supportMessageSenderType,
+    })
+  ),
 });
 
 export const setEmail = mutation({
@@ -295,6 +343,7 @@ export const markMessagesAsRead = mutation({
 
     return true;
   },
+  returns: v.boolean(),
 });
 
 export const getUnreadCount = query({
@@ -303,4 +352,5 @@ export const getUnreadCount = query({
     const conversation = await findVisitorConversation(ctx, args);
     return conversation?.userUnreadCount ?? 0;
   },
+  returns: v.number(),
 });

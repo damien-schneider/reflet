@@ -10,8 +10,7 @@ import {
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Bell } from "@phosphor-icons/react";
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
+import type { NotificationListItem } from "@reflet/backend/convex/notifications/queries";
 import { NotificationItem } from "@/features/notifications/notification-item";
 
 const SKELETON_ROWS = ["first", "second", "third"] as const;
@@ -49,8 +48,13 @@ function NotificationsEmpty() {
   );
 }
 
-export function NotificationsContent() {
-  const notifications = useQuery(api.notifications.queries.list, { limit: 10 });
+export function NotificationsContent({
+  notifications,
+  onOpen,
+}: {
+  notifications: NotificationListItem[] | undefined;
+  onOpen: (notification: NotificationListItem) => void;
+}) {
   if (notifications === undefined) {
     return (
       <div aria-busy="true" className="h-75">
@@ -71,6 +75,7 @@ export function NotificationsContent() {
           <NotificationItem
             key={notification._id}
             notification={notification}
+            onOpen={onOpen}
           />
         ))}
       </ul>

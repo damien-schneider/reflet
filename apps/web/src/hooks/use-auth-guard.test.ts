@@ -94,7 +94,7 @@ describe("useAuthGuard", () => {
     expect(action).not.toHaveBeenCalled();
     expect(returnValue).toBeUndefined();
     expect(mockOpenAuthDialog).toHaveBeenCalledWith({
-      message: "Connectez-vous pour effectuer cette action",
+      message: "Sign in to continue",
     });
   });
 
@@ -102,7 +102,7 @@ describe("useAuthGuard", () => {
     mockUseSession.mockReturnValue({ data: null });
     const action = vi.fn();
     const { result } = renderHook(() =>
-      useAuthGuard({ message: "Veuillez vous connecter pour voter" })
+      useAuthGuard({ message: "Sign in to vote" })
     );
 
     act(() => {
@@ -110,7 +110,7 @@ describe("useAuthGuard", () => {
     });
 
     expect(mockOpenAuthDialog).toHaveBeenCalledWith({
-      message: "Veuillez vous connecter pour voter",
+      message: "Sign in to vote",
     });
   });
 });

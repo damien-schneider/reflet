@@ -1,41 +1,51 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
 import { versionIncrementValidator } from "../changelog/semver";
 import { DEFAULT_TAGS } from "../feedback/tag_definitions";
-import { requireAuthUser } from "../shared/access";
+import { requireAuthUser, requireOrgAdmin } from "../shared/access";
 import { MAX_GIT_BRANCH_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
 import { assertValidSlug, deriveSlugFromName, slugify } from "./slug";
+import {
+  isSlugHeldByAnotherOrganization,
+  recordSlugChange,
+} from "./slug_history";
 import { DEFAULT_STATUSES } from "./status_definitions";
 import { logVisibilityChange } from "./visibility_log";
 
 const assertSlugAvailable = async (
   ctx: MutationCtx,
-  slug: string
+  options: { organizationId?: Id<"organizations">; slug: string }
 ): Promise<void> => {
-  assertValidSlug(slug);
+  assertValidSlug(options.slug);
   const existingOrg = await ctx.db
     .query("organizations")
-    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .withIndex("by_slug", (q) => q.eq("slug", options.slug))
     .unique();
-  if (existingOrg) {
+  if (existingOrg || (await isSlugHeldByAnotherOrganization(ctx, options))) {
     throw new Error("This slug is already taken");
   }
 };
 
-export const resolveSlugUpdate = async (
+const resolveSlugUpdate = async (
   ctx: MutationCtx,
-  options: { current: string; requested: string | undefined }
+  org: Doc<"organizations">,
+  requested: string | undefined
 ): Promise<string> => {
-  const { current, requested } = options;
-  if (requested === undefined || requested === current) {
-    return current;
+  if (requested === undefined || requested === org.slug) {
+    return org.slug;
   }
   const slug = slugify(requested);
-  if (slug !== current) {
-    await assertSlugAvailable(ctx, slug);
+  if (slug !== org.slug) {
+    await assertSlugAvailable(ctx, { organizationId: org._id, slug });
+    await recordSlugChange(ctx, {
+      from: org.slug,
+      organizationId: org._id,
+      to: slug,
+    });
   }
   return slug;
 };
@@ -47,7 +57,7 @@ const insertOrganization = async (
   const slug = options.slug
     ? slugify(options.slug)
     : deriveSlugFromName(options.name);
-  await assertSlugAvailable(ctx, slug);
+  await assertSlugAvailable(ctx, { slug });
 
   const now = Date.now();
   const organizationId = await ctx.db.insert("organizations", {
@@ -113,6 +123,36 @@ const assertValidGitBranch = (branch: string | undefined): void => {
   }
 };
 
+export const assertPlanAllowsBranding = async (
+  ctx: MutationCtx,
+  args: {
+    hideBranding?: boolean;
+    id: Id<"organizations">;
+    primaryColor?: string;
+  }
+): Promise<void> => {
+  if (!(args.primaryColor || args.hideBranding)) {
+    return;
+  }
+  if ((await getOrgTier(ctx, args.id)) !== "pro") {
+    throw new Error("Custom branding requires a Pro subscription");
+  }
+};
+
+export const parseOrganizationName = (
+  name: string | undefined
+): string | undefined => {
+  if (name === undefined) {
+    return;
+  }
+  const trimmed = name.trim();
+  if (!trimmed) {
+    throw new Error("Name can't be empty");
+  }
+  validateInputLength(trimmed, MAX_TITLE_LENGTH, "Name");
+  return trimmed;
+};
+
 export const update = mutation({
   args: {
     changelogSettings: v.optional(
@@ -143,54 +183,41 @@ export const update = mutation({
         requireApproval: v.optional(v.boolean()),
       })
     ),
+    hideBranding: v.optional(v.boolean()),
     id: v.id("organizations"),
     isPublic: v.optional(v.boolean()),
-    logo: v.optional(v.string()),
+    // null removes the logo; undefined leaves it unchanged.
+    logo: v.optional(v.union(v.string(), v.null())),
     name: v.optional(v.string()),
     primaryColor: v.optional(v.string()),
     slug: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.id).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("You don't have permission to update this organization");
-    }
-
-    validateInputLength(args.name, MAX_TITLE_LENGTH, "Name");
+    const { user } = await requireOrgAdmin(
+      ctx,
+      args.id,
+      "update this organization"
+    );
+    const name = parseOrganizationName(args.name);
     assertValidGitBranch(args.changelogSettings?.targetBranch);
 
     const org = await ctx.db.get(args.id);
     if (!org) {
       throw new Error("Organization not found");
     }
-
-    if (args.primaryColor) {
-      const tier = await getOrgTier(ctx, args.id);
-      if (tier !== "pro") {
-        throw new Error("Custom branding requires a Pro subscription");
-      }
-    }
+    await assertPlanAllowsBranding(ctx, args);
 
     await logVisibilityChange(ctx, {
       actorId: user._id,
       isPublic: args.isPublic,
       organization: org,
     });
-    const { id, changelogSettings, feedbackSettings, ...updates } = args;
+    const { id, changelogSettings, feedbackSettings, logo, ...updates } = args;
     await ctx.db.patch(id, {
       ...updates,
-      slug: await resolveSlugUpdate(ctx, {
-        current: org.slug,
-        requested: args.slug,
-      }),
+      ...(name !== undefined && { name }),
+      slug: await resolveSlugUpdate(ctx, org, args.slug),
+      ...(logo !== undefined && { logo: logo ?? undefined }),
       ...(changelogSettings && {
         changelogSettings: { ...org.changelogSettings, ...changelogSettings },
       }),
@@ -201,4 +228,5 @@ export const update = mutation({
 
     return id;
   },
+  returns: v.id("organizations"),
 });

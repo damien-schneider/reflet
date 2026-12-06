@@ -1,8 +1,11 @@
 import { v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
-import { statusFieldsFor } from "../../feedback/status_target";
 import { requireOrgAdmin } from "../../shared/access";
-import { SYSTEM_ACTOR_ID } from "../../shared/actors";
+import {
+  findMatchingMapping,
+  importIssueAsFeedback,
+  listConnectionMappings,
+} from "./issue_import";
 
 export const upsertLabelMapping = mutation({
   args: {
@@ -101,6 +104,7 @@ export const deleteLabelMapping = mutation({
   },
 });
 
+/** Manual "Sync issues now": every mapping imports; a mapping's autoSync only governs webhook-driven imports. */
 export const autoImportIssuesByLabel = internalMutation({
   args: {
     organizationId: v.id("organizations"),
@@ -116,17 +120,12 @@ export const autoImportIssuesByLabel = internalMutation({
     if (!connection) {
       throw new Error("No GitHub connection found");
     }
+    if (!connection.issuesSyncEnabled) {
+      return { imported: 0 };
+    }
 
-    const mappings = await ctx.db
-      .query("githubLabelMappings")
-      .withIndex("by_connection", (q) =>
-        q.eq("githubConnectionId", connection._id)
-      )
-      .collect();
-
-    const activeMappings = mappings.filter((m) => m.autoSync);
-
-    if (activeMappings.length === 0) {
+    const mappings = await listConnectionMappings(ctx, connection._id);
+    if (mappings.length === 0) {
       return { imported: 0 };
     }
 
@@ -137,71 +136,17 @@ export const autoImportIssuesByLabel = internalMutation({
       )
       .collect();
 
-    const unimportedIssues = issues.filter((i) => !i.refletFeedbackId);
-
-    let importedCount = 0;
-    const now = Date.now();
-
-    for (const issue of unimportedIssues) {
-      const matchingMapping = activeMappings.find((mapping) => {
-        const hasLabel = issue.githubLabels.some(
-          (label) =>
-            label.toLowerCase() === mapping.githubLabelName.toLowerCase()
-        );
-
-        if (!hasLabel) {
-          return false;
-        }
-
-        if (issue.state === "closed" && !mapping.syncClosedIssues) {
-          return false;
-        }
-
-        return true;
-      });
-
-      if (matchingMapping) {
-        let feedbackStatus = matchingMapping.defaultStatus ?? "open";
-        if (issue.state === "closed" && !matchingMapping.defaultStatus) {
-          feedbackStatus = "closed";
-        }
-
-        const feedbackId = await ctx.db.insert("feedback", {
-          authorId: SYSTEM_ACTOR_ID,
-          commentCount: 0,
-          createdAt: now,
-          description: issue.body ?? "",
-          githubHtmlUrl: issue.htmlUrl,
-          githubIssueId: issue.githubIssueId,
-          githubIssueNumber: issue.githubIssueNumber,
-          isApproved: true,
-          isPinned: false,
-          organizationId: args.organizationId,
-          ...(await statusFieldsFor(ctx, {
-            organizationId: args.organizationId,
-            status: feedbackStatus,
-          })),
-          syncedFromGithub: true,
-          title: issue.title,
-          updatedAt: now,
-          voteCount: 0,
-        });
-
-        if (matchingMapping.targetTagId) {
-          await ctx.db.insert("feedbackTags", {
-            feedbackId,
-            tagId: matchingMapping.targetTagId,
-          });
-        }
-
-        await ctx.db.patch(issue._id, {
-          refletFeedbackId: feedbackId,
-        });
-
-        importedCount++;
+    let imported = 0;
+    for (const issue of issues) {
+      const mapping = issue.refletFeedbackId
+        ? undefined
+        : findMatchingMapping(issue, mappings);
+      if (mapping) {
+        await importIssueAsFeedback(ctx, issue, mapping);
+        imported++;
       }
     }
 
-    return { imported: importedCount };
+    return { imported };
   },
 });

@@ -156,6 +156,7 @@ export function ReleaseEditor({
       </div>
 
       <PublishConfirmDialog
+        alreadyAnnounced={release?.notifiedAt !== undefined}
         feedbackLinkStatus={feedbackLinkStatus}
         isSubmitting={isSubmitting}
         linkedFeedbackCount={linkedFeedbackCount}

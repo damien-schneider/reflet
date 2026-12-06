@@ -30,13 +30,20 @@ export function bool(value: string | undefined): boolean | undefined {
   throw new Error(`Expected true or false, got "${value}"`);
 }
 
-export function num(value: string | undefined): number | undefined {
+/** A whole number of at least `min`: 1 for limits, 0 for offsets. */
+export function wholeNumber(
+  value: string | undefined,
+  name: string,
+  min: number
+): number | undefined {
   if (value === undefined) {
     return;
   }
   const parsed = Number(value);
-  if (Number.isNaN(parsed)) {
-    throw new Error(`Expected a number, got "${value}"`);
+  if (value.trim() === "" || !Number.isInteger(parsed) || parsed < min) {
+    throw new Error(
+      `--${name} takes a whole number from ${min}, got "${value}"`
+    );
   }
   return parsed;
 }
@@ -48,11 +55,14 @@ export function list(value: string | undefined): string[] | undefined {
     .filter(Boolean);
 }
 
+/** Digits only means epoch milliseconds; anything else is parsed as a date. */
+const EPOCH_MS = /^\d+$/;
+
 export function timestamp(value: string | undefined): number | undefined {
   if (value === undefined) {
     return;
   }
-  const parsed = Number(value) || Date.parse(value);
+  const parsed = EPOCH_MS.test(value) ? Number(value) : Date.parse(value);
   if (Number.isNaN(parsed)) {
     throw new Error(`Expected epoch ms or ISO date, got "${value}"`);
   }
@@ -79,4 +89,12 @@ export function choice<T extends string>(
     throw new Error(`Expected one of ${allowed.join(", ")}, got "${value}"`);
   }
   return match;
+}
+
+/** Like `choice`, for a flag that may be left out. */
+export function optionalChoice<T extends string>(
+  value: string | undefined,
+  allowed: readonly T[]
+): T | undefined {
+  return value === undefined ? undefined : choice(value, allowed);
 }

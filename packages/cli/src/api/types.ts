@@ -136,11 +136,6 @@ export interface CreateFeedbackResponse {
   isApproved: boolean;
 }
 
-export interface VoteResponse {
-  voteCount: number;
-  voted: boolean;
-}
-
 export interface CommentResponse {
   author?: FeedbackAuthor | null;
   body: string;

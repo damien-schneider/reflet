@@ -11,11 +11,11 @@ import {
   TrendUp,
   UserPlus,
 } from "@phosphor-icons/react";
-import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
+import type { NotificationListItem } from "@reflet/backend/convex/notifications/queries";
 import { format, formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 
-type NotificationType = Doc<"notifications">["type"];
+type NotificationType = NotificationListItem["type"];
 
 const notificationIcons: Record<
   NotificationType,
@@ -47,13 +47,15 @@ const notificationColors: Record<NotificationType, string> = {
 };
 
 interface NotificationItemProps {
-  notification: Pick<
-    Doc<"notifications">,
-    "type" | "title" | "message" | "isRead" | "createdAt"
-  > & { href?: string };
+  notification: NotificationListItem;
+  /** Runs when the person opens the notification's link. */
+  onOpen: (notification: NotificationListItem) => void;
 }
 
-export function NotificationItem({ notification }: NotificationItemProps) {
+export function NotificationItem({
+  notification,
+  onOpen,
+}: NotificationItemProps) {
   const rowClassName = cn(
     "flex gap-3 rounded-(--radius-popup-item) p-3",
     !notification.isRead && "bg-accent/50"
@@ -65,6 +67,7 @@ export function NotificationItem({ notification }: NotificationItemProps) {
         <Link
           className={cn(rowClassName, "hover:bg-accent")}
           href={notification.href}
+          onNavigate={() => onOpen(notification)}
         >
           <NotificationContent notification={notification} />
         </Link>
@@ -79,7 +82,11 @@ export function NotificationItem({ notification }: NotificationItemProps) {
   );
 }
 
-function NotificationContent({ notification }: NotificationItemProps) {
+function NotificationContent({
+  notification,
+}: {
+  notification: NotificationListItem;
+}) {
   const Icon = notificationIcons[notification.type];
   return (
     <>

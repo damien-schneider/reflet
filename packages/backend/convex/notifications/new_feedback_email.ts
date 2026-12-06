@@ -40,7 +40,7 @@ export const send = internalAction({
       headers: AUTOMATED_HEADERS,
       html: await render(component),
       organizationId: args.organizationId,
-      subject: `Nouveau feedback : ${args.feedbackTitle}`,
+      subject: `New feedback: ${args.feedbackTitle}`,
       text: await render(component, { plainText: true }),
       to: args.to,
     });

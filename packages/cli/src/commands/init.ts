@@ -34,7 +34,7 @@ export interface InitInput {
   cwd: string;
   dryRun: boolean;
   files: FileSystemPort;
-  install: (manager: PackageManager) => void;
+  install: (manager: PackageManager, cwd: string) => void;
   position?: WidgetPosition;
   publicKey?: string;
   skipInstall: boolean;
@@ -140,7 +140,7 @@ export function runInit(input: InitInput): InitReport {
     input.dryRun
   );
   if (shouldInstall) {
-    input.install(packageManager);
+    input.install(packageManager, input.cwd);
   }
 
   if (project.entryFile) {

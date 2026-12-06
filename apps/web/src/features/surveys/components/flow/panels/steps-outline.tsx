@@ -30,6 +30,7 @@ export function StepsOutline({ className }: { className: string }) {
   const selectStep = useSelectFlowStep();
   const selection = useAtomValue(selectedFlowStepAtom);
   const lastIndex = model.questions.length - 1;
+  const { canEdit } = model.survey;
 
   const addEnding = async () => {
     const ending = await actions.addEnding();
@@ -48,28 +49,30 @@ export function StepsOutline({ className }: { className: string }) {
         {model.questions.map((question, index) => (
           <OutlineItem
             actions={
-              <>
-                <Button
-                  aria-label={`Move “${question.title}” earlier`}
-                  disabled={index === 0}
-                  iconOnly
-                  onClick={() => actions.moveQuestion(question._id, -1)}
-                  size="xs"
-                  variant="ghost"
-                >
-                  <ArrowUp aria-hidden />
-                </Button>
-                <Button
-                  aria-label={`Move “${question.title}” later`}
-                  disabled={index === lastIndex}
-                  iconOnly
-                  onClick={() => actions.moveQuestion(question._id, 1)}
-                  size="xs"
-                  variant="ghost"
-                >
-                  <ArrowDown aria-hidden />
-                </Button>
-              </>
+              canEdit ? (
+                <>
+                  <Button
+                    aria-label={`Move “${question.title}” earlier`}
+                    disabled={index === 0}
+                    iconOnly
+                    onClick={() => actions.moveQuestion(question._id, -1)}
+                    size="xs"
+                    variant="ghost"
+                  >
+                    <ArrowUp aria-hidden />
+                  </Button>
+                  <Button
+                    aria-label={`Move “${question.title}” later`}
+                    disabled={index === lastIndex}
+                    iconOnly
+                    onClick={() => actions.moveQuestion(question._id, 1)}
+                    size="xs"
+                    variant="ghost"
+                  >
+                    <ArrowDown aria-hidden />
+                  </Button>
+                </>
+              ) : null
             }
             icon={QUESTION_TYPE_ICONS[question.type]}
             issues={model.issuesByQuestion.get(question._id)}
@@ -88,26 +91,28 @@ export function StepsOutline({ className }: { className: string }) {
           />
         ))}
       </ol>
-      <div className="flex flex-col gap-1 border-t p-2">
-        <AddStepPopover
-          anchor={reachableInsertAnchor(model, selection)}
-          trigger={
-            <Button className="justify-start" size="sm" variant="ghost" />
-          }
-        >
-          <Plus aria-hidden />
-          Add step
-        </AddStepPopover>
-        <Button
-          className="justify-start"
-          onClick={addEnding}
-          size="sm"
-          variant="ghost"
-        >
-          <FlagCheckered aria-hidden />
-          Add ending
-        </Button>
-      </div>
+      {canEdit ? (
+        <div className="flex flex-col gap-1 border-t p-2">
+          <AddStepPopover
+            anchor={reachableInsertAnchor(model, selection)}
+            trigger={
+              <Button className="justify-start" size="sm" variant="ghost" />
+            }
+          >
+            <Plus aria-hidden />
+            Add step
+          </AddStepPopover>
+          <Button
+            className="justify-start"
+            onClick={addEnding}
+            size="sm"
+            variant="ghost"
+          >
+            <FlagCheckered aria-hidden />
+            Add ending
+          </Button>
+        </div>
+      ) : null}
     </nav>
   );
 }

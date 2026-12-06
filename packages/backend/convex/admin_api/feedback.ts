@@ -45,6 +45,12 @@ const complexityValue = v.union(
   v.literal("very_complex")
 );
 
+export const PRIORITIES = priorityValue.members.map((member) => member.value);
+
+export const COMPLEXITIES = complexityValue.members.map(
+  (member) => member.value
+);
+
 // ============================================
 // FEEDBACK ADMIN MUTATIONS
 // ============================================

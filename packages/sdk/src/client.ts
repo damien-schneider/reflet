@@ -30,6 +30,11 @@ import {
 import { createUnsignedUserToken } from "./user-token";
 
 export const DEFAULT_API_URL = "https://harmless-clam-802.convex.site";
+const TRAILING_SLASHES = /\/+$/;
+
+/** The API origin every request and registry key uses: the default, or `baseUrl` without trailing slashes. */
+export const resolveApiUrl = (baseUrl: string | undefined): string =>
+  (baseUrl ?? DEFAULT_API_URL).replace(TRAILING_SLASHES, "");
 
 /**
  * Reflet SDK Client
@@ -38,18 +43,11 @@ export const DEFAULT_API_URL = "https://harmless-clam-802.convex.site";
  * ```ts
  * import { Reflet } from 'reflet-sdk';
  *
- * const reflet = new Reflet({
- *   publicKey: 'fb_pub_xxx',
- *   user: { id: 'user_123', email: 'user@example.com', name: 'John' }
- * });
+ * // userToken comes from signUser() on your server; votes and comments need it.
+ * const reflet = new Reflet({ publicKey: 'fb_pub_xxx', userToken });
  *
- * // List feedback
  * const { items } = await reflet.list({ status: 'open' });
- *
- * // Vote on feedback
  * await reflet.vote('feedback_id');
- *
- * // Submit new feedback
  * await reflet.create({ title: 'Great idea', description: 'Details...' });
  * ```
  */
@@ -64,7 +62,7 @@ export class Reflet {
 
   constructor(config: RefletConfig) {
     this.publicKey = config.publicKey;
-    this.baseUrl = config.baseUrl ?? DEFAULT_API_URL;
+    this.baseUrl = resolveApiUrl(config.baseUrl);
     this.userToken = config.userToken;
     this.user = config.user;
 

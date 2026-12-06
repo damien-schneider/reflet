@@ -11,34 +11,33 @@ export function PasswordResetEmail({
   userName,
   resetUrl = "https://example.com/reset",
 }: PasswordResetEmailProps) {
-  const greeting = userName ? `Bonjour ${userName}` : "Bonjour";
+  const greeting = userName ? `Hi ${userName}` : "Hi";
 
   return (
-    <BaseLayout preview="Réinitialisez votre mot de passe Reflet">
+    <BaseLayout preview="Reset your Reflet password">
       <Heading style={baseStyles.heading}>{greeting},</Heading>
       <Text style={baseStyles.paragraph}>
-        Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le
-        bouton ci-dessous pour choisir un nouveau mot de passe.
+        We received a request to reset your password. Choose a new one with the
+        button below.
       </Text>
       <Section style={baseStyles.buttonWrapper}>
         <Button href={resetUrl} style={baseStyles.button}>
-          Réinitialiser mon mot de passe
+          Reset password
         </Button>
       </Section>
       <Text style={baseStyles.linkText}>
-        Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre
-        navigateur :
+        If the button doesn’t work, copy and paste this link into your browser:
       </Text>
       <Link href={resetUrl} style={baseStyles.link}>
         {resetUrl}
       </Link>
       <Hr style={baseStyles.hr} />
       <Text style={baseStyles.disclaimer}>
-        Si vous n'avez pas demandé de réinitialisation de mot de passe, vous
-        pouvez ignorer cet email. Votre mot de passe restera inchangé.
+        If you didn’t ask to reset your password, you can ignore this email.
+        Your password stays the same.
       </Text>
       <Text style={{ ...baseStyles.disclaimer, marginTop: "8px" }}>
-        Ce lien expirera dans 1 heure pour des raisons de sécurité.
+        For your security, this link expires in 1 hour.
       </Text>
     </BaseLayout>
   );

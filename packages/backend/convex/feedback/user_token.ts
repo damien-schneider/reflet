@@ -3,18 +3,29 @@ const UNDERSCORE_REGEX = /_/g;
 const PADDING_REGEX = /[=]+$/;
 
 export interface UserTokenPayload {
+  avatar?: string;
   email?: string;
   exp: number;
   id: string;
+  metadata?: Record<string, unknown>;
   name?: string;
 }
 
 interface RawPayload {
+  avatar?: unknown;
   email?: string;
   exp?: unknown;
   id?: string;
+  metadata?: unknown;
   name?: string;
   sub?: string;
+}
+
+function metadataOf(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return;
+  }
+  return Object.fromEntries(Object.entries(value));
 }
 
 function base64UrlDecode(value: string): string {
@@ -90,7 +101,14 @@ function decodePayload(payloadB64: string): UserTokenPayload | null {
       return null;
     }
 
-    return { email: payload.email, exp, id, name: payload.name };
+    return {
+      avatar: typeof payload.avatar === "string" ? payload.avatar : undefined,
+      email: payload.email,
+      exp,
+      id,
+      metadata: metadataOf(payload.metadata),
+      name: payload.name,
+    };
   } catch {
     return null;
   }

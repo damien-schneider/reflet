@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   REQUIRED_ANSWER_MESSAGE,
   SAVE_FAILED_MESSAGE,
+  SurveyRejectedError,
   SurveySession,
   type SurveyTransport,
 } from "../session";
@@ -138,6 +139,46 @@ describe("SurveySession", () => {
       phase: "question",
     });
     expect(currentId(session)).toBe("nps");
+  });
+
+  it("shows the server's reason when it refuses the answer", async () => {
+    const { transport } = recordingTransport();
+    transport.answer = vi.fn(() =>
+      Promise.reject(new SurveyRejectedError("This survey has ended."))
+    );
+    const { session } = await startedSession(transport);
+
+    session.setAnswer(9);
+    await session.next();
+
+    expect(session.getSnapshot()).toMatchObject({
+      error: "This survey has ended.",
+      phase: "question",
+    });
+  });
+
+  it("offers a retry only when starting failed for a transient reason", async () => {
+    const { calls, transport } = recordingTransport();
+    transport.start = vi.fn(() => Promise.reject(new Error("offline")));
+    const { session: offline } = await startedSession(transport);
+    expect(offline.getSnapshot()).toMatchObject({
+      canRetryStart: true,
+      phase: "start_failed",
+    });
+
+    transport.start = vi.fn(() => {
+      calls.push("start");
+      return Promise.reject(new SurveyRejectedError("This survey has ended."));
+    });
+    const { session: closed } = await startedSession(transport);
+    await closed.start();
+
+    expect(closed.getSnapshot()).toMatchObject({
+      canRetryStart: false,
+      error: "This survey has ended.",
+      phase: "start_failed",
+    });
+    expect(calls).toEqual(["start"]);
   });
 
   it("rejects an invalid answer locally with the shared validation message", async () => {

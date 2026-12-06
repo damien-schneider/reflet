@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalQuery } from "../_generated/server";
+import { getEffectiveBranding } from "../organizations/branding";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
 import { categoryVisibleToViewer } from "./categories/visibility";
 import { isFeedbackPublishable } from "./property_values";
@@ -41,13 +42,16 @@ export const getOrganizationConfig = internalQuery({
       categoryVisibleToViewer(tag, false)
     );
 
+    const { hideBranding, primaryColor } = await getEffectiveBranding(ctx, org);
+
     return {
       feedbackSettings: org.feedbackSettings,
+      hideBranding,
       id: org._id,
       isPublic: org.isPublic,
       logo: org.logo,
       name: org.name,
-      primaryColor: org.primaryColor,
+      primaryColor,
       slug: org.slug,
       statuses: statuses.map((s) => ({
         color: s.color,

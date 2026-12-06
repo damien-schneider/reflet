@@ -1,6 +1,7 @@
 import { hostname, userInfo } from "node:os";
 import { parseArgs } from "node:util";
 import { RefletAdminClient } from "../api/client";
+import { RefletApiError } from "../api/transport";
 import { resolveApiKey, resolveApiUrl } from "../config";
 import { heading, indent, SYMBOL, style, table } from "../render";
 import { CONTENT_COMMANDS } from "./admin-commands-content";
@@ -76,17 +77,48 @@ function parseCommand(
   return { flags, json: values.json === true, positional: positionals };
 }
 
+const HELP_FLAGS: readonly string[] = ["--help", "-h"];
+
+const UNAUTHORIZED = 401;
+
+/** A rejected key says what to do about it instead of only "Invalid API key". */
+function withAuthHint(error: unknown): never {
+  if (error instanceof RefletApiError && error.status === UNAUTHORIZED) {
+    throw new Error(
+      `${error.message}. Check REFLET_API_KEY or run \`reflet login\` with a current fb_sec_ key.`,
+      { cause: error }
+    );
+  }
+  throw error;
+}
+
+function findSpec(resource: string, action: string): CommandSpec | undefined {
+  const actions = COMMANDS[resource];
+  return actions && Object.hasOwn(actions, action)
+    ? actions[action]
+    : undefined;
+}
+
 export async function runAdmin(argv: string[]): Promise<number> {
   const [resource = "", action, ...rest] = argv;
-  const resourceCommands = COMMANDS[resource];
-  if (!resourceCommands) {
+  if (!Object.hasOwn(COMMANDS, resource)) {
     process.stderr.write(`${SYMBOL.cross} Unknown resource: ${resource}\n`);
     return 1;
   }
-  const spec = action ? resourceCommands[action] : undefined;
-  if (!spec || rest.includes("--help")) {
+  if (action === undefined || HELP_FLAGS.includes(action)) {
     process.stdout.write(resourceHelp(resource));
-    return spec ? 0 : 1;
+    return 0;
+  }
+  const spec = findSpec(resource, action);
+  if (!spec) {
+    process.stderr.write(
+      `${SYMBOL.cross} Unknown action: ${resource} ${action}\n${resourceHelp(resource)}`
+    );
+    return 1;
+  }
+  if (rest.some((arg) => HELP_FLAGS.includes(arg))) {
+    process.stdout.write(resourceHelp(resource));
+    return 0;
   }
 
   const { flags, json, positional } = parseCommand(spec, rest);
@@ -94,7 +126,7 @@ export async function runAdmin(argv: string[]): Promise<number> {
     baseUrl: resolveApiUrl(),
     secretKey: resolveApiKey(),
   });
-  const result = await spec.run(client, positional, flags);
+  const result = await spec.run(client, positional, flags).catch(withAuthHint);
   const asJson = json || process.stdout.isTTY !== true;
   process.stdout.write(
     `${asJson ? JSON.stringify(result, null, 2) : formatResult(result)}\n`

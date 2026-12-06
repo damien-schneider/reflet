@@ -2,7 +2,6 @@ import {
   createContext,
   type ReactNode,
   useContext,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -41,7 +40,7 @@ export interface RefletProviderProps {
   children: ReactNode;
   /** Your organization's public API key */
   publicKey: string;
-  /** Initial user identification */
+  /** User identification; a changed value replaces any identity set with `setUser`. */
   user?: RefletUser;
   /** Pre-signed user token (alternative to user) */
   userToken?: string;
@@ -73,11 +72,25 @@ function subscribeToNothing(): () => void {
 export function RefletProvider({
   publicKey,
   baseUrl,
-  user: initialUser,
+  user: userProp,
   userToken,
   children,
 }: RefletProviderProps) {
-  const [user, setUser] = useState<RefletUser | undefined>(initialUser);
+  // By value, so an inline `user={{ ... }}` prop is not a new identity on every render.
+  const userPropKey = JSON.stringify(userProp ?? null);
+  const [identity, setIdentity] = useState({
+    propKey: userPropKey,
+    user: userProp,
+  });
+  if (identity.propKey !== userPropKey) {
+    setIdentity({ propKey: userPropKey, user: userProp });
+  }
+  const { user } = identity;
+  const setUser = useMemo(
+    () => (nextUser: RefletUser | undefined) =>
+      setIdentity((current) => ({ ...current, user: nextUser })),
+    []
+  );
   const isReady = useSyncExternalStore(
     subscribeToNothing,
     () => true,
@@ -94,15 +107,6 @@ export function RefletProvider({
     return new Reflet(config);
   }, [publicKey, baseUrl, user, userToken]);
 
-  // Update client when user changes
-  useEffect(() => {
-    if (userToken) {
-      client.setUserToken(userToken);
-    } else {
-      client.setUser(user);
-    }
-  }, [client, user, userToken]);
-
   const value = useMemo(
     () => ({
       baseUrl,
@@ -113,7 +117,7 @@ export function RefletProvider({
       user,
       userToken,
     }),
-    [client, publicKey, baseUrl, isReady, user, userToken]
+    [client, publicKey, baseUrl, isReady, setUser, user, userToken]
   );
 
   return (

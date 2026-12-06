@@ -20,7 +20,8 @@ import {
 } from "@/features/support/lib/conversation-status";
 
 interface RowActions {
-  onAssignToMe: () => void;
+  /** Missing when the conversation is already assigned to the viewer. */
+  onAssignToMe?: () => void;
   onStatusChange: (status: ConversationStatus) => void;
 }
 
@@ -31,13 +32,7 @@ interface QuickAction {
   run: () => void;
 }
 
-function quickActionsFor(status: string, actions: RowActions): QuickAction[] {
-  const assignToMe = {
-    icon: UserCirclePlus,
-    iconClassName: "text-brand-text",
-    label: "Assign to me",
-    run: actions.onAssignToMe,
-  };
+function statusActionsFor(status: string, actions: RowActions): QuickAction[] {
   if (!acceptsReplies(status)) {
     return [
       {
@@ -46,7 +41,6 @@ function quickActionsFor(status: string, actions: RowActions): QuickAction[] {
         label: "Reopen",
         run: () => actions.onStatusChange("open"),
       },
-      assignToMe,
     ];
   }
   return [
@@ -62,7 +56,22 @@ function quickActionsFor(status: string, actions: RowActions): QuickAction[] {
       label: "Close",
       run: () => actions.onStatusChange("closed"),
     },
-    assignToMe,
+  ];
+}
+
+function quickActionsFor(status: string, actions: RowActions): QuickAction[] {
+  const statusActions = statusActionsFor(status, actions);
+  if (!actions.onAssignToMe) {
+    return statusActions;
+  }
+  return [
+    ...statusActions,
+    {
+      icon: UserCirclePlus,
+      iconClassName: "text-brand-text",
+      label: "Assign to me",
+      run: actions.onAssignToMe,
+    },
   ];
 }
 

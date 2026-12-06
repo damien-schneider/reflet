@@ -10,8 +10,9 @@ import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { format, formatDistanceToNow } from "date-fns";
 import { type FormEvent, useId, useState } from "react";
-import { SEVERITY_BADGE_COLOR } from "../lib/status-meta";
-import { StatusDot } from "./status-dot";
+import { StatusDot } from "@/features/status/components/status-dot";
+import { SEVERITY_BADGE_COLOR } from "@/features/status/lib/status-meta";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type IncidentStatus =
   | "investigating"
@@ -36,7 +37,8 @@ interface IncidentCardProps {
     affectedMonitors: Array<{ name: string }>;
     updates: IncidentUpdate[];
   };
-  onPostUpdate: (
+  /** Absent for team members who can't post updates. */
+  onPostUpdate?: (
     incidentId: Id<"statusIncidents">,
     status: IncidentStatus,
     message: string
@@ -60,7 +62,7 @@ export function IncidentCard({ incident, onPostUpdate }: IncidentCardProps) {
 
   const postUpdate = async () => {
     const message = updateMessage.trim();
-    if (!message || isPosting) {
+    if (!(message && onPostUpdate) || isPosting) {
       return;
     }
     setIsPosting(true);
@@ -68,8 +70,10 @@ export function IncidentCard({ incident, onPostUpdate }: IncidentCardProps) {
       await onPostUpdate(incident._id, updateStatus, message);
       setUpdateMessage("");
       setShowUpdateForm(false);
-    } catch {
-      toast.error("Couldn’t post the update. Try again.");
+    } catch (error) {
+      toast.error(
+        convexErrorMessage(error, "Couldn’t post the update. Try again.")
+      );
     }
     setIsPosting(false);
   };
@@ -90,7 +94,9 @@ export function IncidentCard({ incident, onPostUpdate }: IncidentCardProps) {
                   incident.severity === "critical" ? "major_outage" : "degraded"
                 }
               />
-              <h3 className="font-semibold text-sm">{incident.title}</h3>
+              <h3 className="min-w-0 break-words font-semibold text-sm">
+                {incident.title}
+              </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
               <Badge color={SEVERITY_BADGE_COLOR[incident.severity]} size="sm">
@@ -107,14 +113,17 @@ export function IncidentCard({ incident, onPostUpdate }: IncidentCardProps) {
               </span>
             </div>
           </div>
-          <Button
-            aria-expanded={showUpdateForm}
-            onClick={() => setShowUpdateForm(!showUpdateForm)}
-            size="sm"
-            variant="surface"
-          >
-            Post update
-          </Button>
+          {onPostUpdate && (
+            <Button
+              aria-expanded={showUpdateForm}
+              className="shrink-0"
+              onClick={() => setShowUpdateForm(!showUpdateForm)}
+              size="sm"
+              variant="surface"
+            >
+              Post update
+            </Button>
+          )}
         </div>
 
         {incident.affectedMonitors.length > 0 && (

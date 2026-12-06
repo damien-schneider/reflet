@@ -5,6 +5,8 @@ import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { getOrgMembership } from "../shared/membership";
 import { memberRole } from "../shared/validators";
+import { getEffectiveBranding } from "./branding";
+import { findOrganizationBySlug } from "./slug_history";
 import { organizationTables } from "./tableFields";
 
 export type MemberOrganization = Doc<"organizations"> & {
@@ -60,19 +62,19 @@ export const publicOrganizationValidator = v.object({
 
 export type PublicOrganization = Infer<typeof publicOrganizationValidator>;
 
-export const toPublicOrganization = (
+export const toPublicOrganization = async (
+  ctx: QueryCtx,
   org: Doc<"organizations">
-): PublicOrganization => ({
+): Promise<PublicOrganization> => ({
   _creationTime: org._creationTime,
   _id: org._id,
   feedbackSettings: org.feedbackSettings,
-  hideBranding: org.hideBranding,
   isPublic: org.isPublic,
   logo: org.logo,
   name: org.name,
-  primaryColor: org.primaryColor,
   slug: org.slug,
   supportEnabled: org.supportEnabled,
+  ...(await getEffectiveBranding(ctx, org)),
 });
 
 const viewOrganization = async (ctx: QueryCtx, org: Doc<"organizations">) => {
@@ -81,10 +83,16 @@ const viewOrganization = async (ctx: QueryCtx, org: Doc<"organizations">) => {
     ? await getOrgMembership(ctx, org._id, user._id)
     : null;
   if (membership) {
-    return { ...org, role: membership.role };
+    // Members see the board as visitors do; settings edit the saved color.
+    return {
+      ...org,
+      ...(await getEffectiveBranding(ctx, org)),
+      role: membership.role,
+      savedPrimaryColor: org.primaryColor,
+    };
   }
   if (org.isPublic) {
-    return { ...toPublicOrganization(org), role: null };
+    return { ...(await toPublicOrganization(ctx, org)), role: null };
   }
   return null;
 };
@@ -96,6 +104,7 @@ const organizationViewValidator = v.union(
     _creationTime: v.number(),
     _id: v.id("organizations"),
     role: memberRole,
+    savedPrimaryColor: v.optional(v.string()),
   }),
   v.object({ ...publicOrganizationValidator.fields, role: v.null() })
 );
@@ -112,10 +121,7 @@ export const get = query({
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const org = await ctx.db
-      .query("organizations")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .unique();
+    const org = await findOrganizationBySlug(ctx, args.slug);
     return org ? await viewOrganization(ctx, org) : null;
   },
   returns: organizationViewValidator,

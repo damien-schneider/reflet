@@ -35,9 +35,11 @@ export const send = internalAction({
       headers: AUTOMATED_HEADERS,
       html: await render(component),
       organizationId: args.organizationId,
-      subject: `Nouveau message de ${args.personLabel}`,
+      subject: `New message from ${args.personLabel}`,
       text: await render(component, { plainText: true }),
       to: args.to,
     });
+    return null;
   },
+  returns: v.null(),
 });

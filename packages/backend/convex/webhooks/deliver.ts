@@ -7,6 +7,7 @@ import {
   describeFetchFailure,
   fetchPublicUrl,
 } from "../shared/outbound/public_fetch";
+import { WEBHOOK_TEST_EVENT } from "./tableFields";
 
 const DELIVERY_TIMEOUT_MS = 10_000;
 
@@ -14,6 +15,9 @@ const loadPayloadData = async (
   ctx: ActionCtx,
   delivery: Doc<"webhookDeliveries">
 ): Promise<Record<string, unknown> | null> => {
+  if (delivery.event === WEBHOOK_TEST_EVENT) {
+    return { message: "Test event from Reflet", webhookId: delivery.webhookId };
+  }
   if (delivery.surveyResponseId) {
     return await ctx.runQuery(
       internal.webhooks.queries.getSurveyResponsePayload,
@@ -49,10 +53,20 @@ export const deliver = internalAction({
     }
     const { delivery, webhook } = target;
 
-    const data = await loadPayloadData(ctx, delivery);
-    if (!(data && webhook.isActive)) {
+    const isTest = delivery.event === WEBHOOK_TEST_EVENT;
+    if (!(webhook.isActive || isTest)) {
       await ctx.runMutation(internal.webhooks.mutations.recordResult, {
         deliveryId: delivery._id,
+        error: "Webhook paused",
+        outcome: "skipped",
+      });
+      return;
+    }
+    const data = await loadPayloadData(ctx, delivery);
+    if (!data) {
+      await ctx.runMutation(internal.webhooks.mutations.recordResult, {
+        deliveryId: delivery._id,
+        error: "No longer public",
         outcome: "skipped",
       });
       return;

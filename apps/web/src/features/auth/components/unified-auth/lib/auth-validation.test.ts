@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatAuthError, signInSchema, signUpSchema } from "./auth-validation";
+import {
+  formatAuthError,
+  safeRedirectPath,
+  signInSchema,
+  signUpSchema,
+} from "./auth-validation";
 
 describe("signInSchema", () => {
   it("rejects invalid email", () => {
@@ -172,5 +177,19 @@ describe("formatAuthError", () => {
     expect(formatAuthError("USER ALREADY EXISTS")).toBe(
       "An account with this email already exists"
     );
+  });
+});
+
+describe("safeRedirectPath", () => {
+  it("keeps a path on this site, query included", () => {
+    expect(safeRedirectPath("/acme/feedback?sort=top")).toBe(
+      "/acme/feedback?sort=top"
+    );
+  });
+
+  it("drops destinations that would leave the site", () => {
+    expect(safeRedirectPath("https://evil.test")).toBeUndefined();
+    expect(safeRedirectPath("//evil.test")).toBeUndefined();
+    expect(safeRedirectPath("/\\evil.test")).toBeUndefined();
   });
 });

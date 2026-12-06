@@ -111,7 +111,7 @@ describe("weekly team digest", () => {
       dashboardUrl: `${SITE_URL}/dashboard/acme`,
       newFeedbackCount: 1,
       organizationName: "Acme",
-      statusChanges: [{ from: "open", title: "Dark mode", to: "planned" }],
+      statusChanges: [{ from: "Backlog", title: "Dark mode", to: "Planned" }],
       topFeedback: [
         {
           status: "open",

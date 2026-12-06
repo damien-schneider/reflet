@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   frequencyAllows,
   isSampledIn,
-  isWithinSchedule,
   matchesPageUrl,
   npsBreakdown,
+  schedulePhase,
 } from "../targeting";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -133,12 +133,13 @@ describe("frequencyAllows", () => {
   });
 });
 
-describe("isWithinSchedule", () => {
-  it("includes both bounds", () => {
-    expect(isWithinSchedule({ endsAt: 20, startsAt: 10 }, 10)).toBe(true);
-    expect(isWithinSchedule({ endsAt: 20, startsAt: 10 }, 20)).toBe(true);
-    expect(isWithinSchedule({ endsAt: 20, startsAt: 10 }, 21)).toBe(false);
-    expect(isWithinSchedule({ startsAt: 10 }, 9)).toBe(false);
+describe("schedulePhase", () => {
+  it("runs on both bounds, and tells upcoming from ended", () => {
+    expect(schedulePhase({ endsAt: 20, startsAt: 10 }, 10)).toBe("running");
+    expect(schedulePhase({ endsAt: 20, startsAt: 10 }, 20)).toBe("running");
+    expect(schedulePhase({ endsAt: 20, startsAt: 10 }, 21)).toBe("ended");
+    expect(schedulePhase({ startsAt: 10 }, 9)).toBe("upcoming");
+    expect(schedulePhase({}, 9)).toBe("running");
   });
 });
 

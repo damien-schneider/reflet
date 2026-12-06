@@ -20,16 +20,12 @@ import { LinkBreak } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { SupportCredential } from "@reflet/backend/convex/support/access";
 import { useQuery } from "convex/react";
-import { useMemo } from "react";
 import { SupportThread } from "@/features/support/components/desk/support-thread";
 import { ThreadEmailToggle } from "@/features/support/components/thread-link/thread-email-toggle";
 
 export function ThreadLinkView({ token }: { token: string }) {
   const link = useQuery(api.support.thread_links.resolve, { token });
-  const credential = useMemo<SupportCredential>(
-    () => ({ kind: "thread", token }),
-    [token]
-  );
+  const credential: SupportCredential = { kind: "thread", token };
 
   if (link === undefined) {
     return (

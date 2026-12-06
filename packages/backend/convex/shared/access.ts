@@ -1,5 +1,5 @@
 import type { Auth } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { internalQuery } from "../_generated/server";
@@ -22,7 +22,7 @@ export const requireAuthUser = async (
 ): Promise<AuthUser> => {
   const user = await authComponent.safeGetAuthUser(ctx);
   if (!user) {
-    throw new Error("Not authenticated");
+    throw new ConvexError("Not authenticated");
   }
   return user;
 };
@@ -34,7 +34,7 @@ export const requireOrgMember = async (
   const user = await requireAuthUser(ctx);
   const membership = await getOrgMembership(ctx, organizationId, user._id);
   if (!membership) {
-    throw new Error("You don't have access to this organization");
+    throw new ConvexError("You don't have access to this organization");
   }
   return { isAdmin: isOrgAdmin(membership.role), membership, user };
 };
@@ -46,7 +46,7 @@ export const requireOrgAdmin = async (
 ): Promise<OrgAccess> => {
   const access = await requireOrgMember(ctx, organizationId);
   if (!access.isAdmin) {
-    throw new Error(`Only admins can ${action}`);
+    throw new ConvexError(`Only admins can ${action}`);
   }
   return access;
 };
@@ -75,6 +75,6 @@ export const isOrgMemberViewer = async (
 export const assertSuperAdmin = async (ctx: { auth: Auth }): Promise<void> => {
   const identity = await ctx.auth.getUserIdentity();
   if (identity?.issuer !== PLATFORM_ADMIN_ISSUER) {
-    throw new Error("Not authorized");
+    throw new ConvexError("Not authorized");
   }
 };

@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import schema from "../../schema";
-import { modules } from "../../test.helpers";
+import { modules, setupTest } from "../../test.helpers";
 
 import { createOrg } from "./test_helpers";
 
@@ -39,12 +39,12 @@ describe("admin_api_organization", () => {
   });
 
   test("updateOrganization should update fields", async () => {
-    const t = convexTest(testSchema, modules);
+    const t = setupTest({ stripeSubscriptionStatus: "active" });
     const orgId = await createOrg(t);
 
     await t.mutation(internal.admin_api.organization.updateOrganization, {
       isPublic: true,
-      name: "Updated Org",
+      name: "  Updated Org  ",
       organizationId: orgId,
       primaryColor: "#FF0000",
     });
@@ -66,5 +66,42 @@ describe("admin_api_organization", () => {
         organizationId: orgId,
       })
     ).rejects.toThrow("Organization not found");
+  });
+
+  test("updateOrganization keeps custom branding behind the Pro plan", async () => {
+    const t = setupTest();
+    const orgId = await createOrg(t);
+
+    await expect(
+      t.mutation(internal.admin_api.organization.updateOrganization, {
+        organizationId: orgId,
+        primaryColor: "#FF0000",
+      })
+    ).rejects.toThrow("Custom branding requires a Pro subscription");
+  });
+
+  test("updateOrganization refuses a blank name", async () => {
+    const t = setupTest();
+    const orgId = await createOrg(t);
+
+    await expect(
+      t.mutation(internal.admin_api.organization.updateOrganization, {
+        name: "   ",
+        organizationId: orgId,
+      })
+    ).rejects.toThrow("Name can't be empty");
+  });
+
+  test("updateOrganization leaves fields it was not given", async () => {
+    const t = setupTest();
+    const orgId = await createOrg(t);
+
+    await t.mutation(internal.admin_api.organization.updateOrganization, {
+      organizationId: orgId,
+      supportEnabled: true,
+    });
+
+    const org = await t.run(async (ctx) => ctx.db.get(orgId));
+    expect(org).toMatchObject({ name: "Test Org", supportEnabled: true });
   });
 });

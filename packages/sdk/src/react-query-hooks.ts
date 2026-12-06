@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -21,34 +22,48 @@ import type {
 // Generic query hook — single source of truth
 // ============================================
 
+/** `fetchFn` undefined disables the query; only the latest request may write data, error or loading. */
 function useRefletQuery<T>(
-  fetchFn: () => Promise<T>,
-  enabled = true
+  fetchFn: (() => Promise<T>) | undefined
 ): UseQueryResult<T> {
   const [data, setData] = useState<T | undefined>();
-  const [isLoading, setIsLoading] = useState(enabled);
+  // The request still loading; 0 is the first one, about to start.
+  const [pendingRequest, setPendingRequest] = useState<number | null>(0);
   const [error, setError] = useState<Error | null>(null);
+  const latestRequest = useRef(0);
 
   const refetch = useCallback(async () => {
-    setIsLoading(true);
+    latestRequest.current += 1;
+    const request = latestRequest.current;
+    if (!fetchFn) {
+      return;
+    }
+    setPendingRequest(request);
     setError(null);
     try {
       const result = await fetchFn();
-      setData(result);
+      if (request === latestRequest.current) {
+        setData(result);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err : new Error("Request failed"));
+      if (request === latestRequest.current) {
+        setError(err instanceof Error ? err : new Error("Request failed"));
+      }
     } finally {
-      setIsLoading(false);
+      setPendingRequest((pending) => (pending === request ? null : pending));
     }
   }, [fetchFn]);
 
   useEffect(() => {
-    if (enabled) {
-      refetch();
-    }
-  }, [refetch, enabled]);
+    refetch();
+  }, [refetch]);
 
-  return { data, error, isLoading, refetch };
+  return {
+    data,
+    error,
+    isLoading: fetchFn !== undefined && pendingRequest !== null,
+    refetch,
+  };
 }
 
 // ============================================
@@ -88,8 +103,11 @@ export function useFeedbackList(
     [statusId, status, search, sortBy, limit, offset]
   );
 
-  const fetchFn = useCallback(() => client.list(params), [client, params]);
-  return useRefletQuery(fetchFn, enabled);
+  const fetchFn = useMemo(
+    () => (enabled ? () => client.list(params) : undefined),
+    [client, enabled, params]
+  );
+  return useRefletQuery(fetchFn);
 }
 
 // ============================================
@@ -101,14 +119,12 @@ export function useFeedback(
 ): UseQueryResult<FeedbackDetail> {
   const client = useRefletClient();
 
-  const fetchFn = useCallback(() => {
-    if (!feedbackId) {
-      return Promise.resolve(undefined as unknown as FeedbackDetail);
-    }
-    return client.get(feedbackId);
-  }, [client, feedbackId]);
+  const fetchFn = useMemo(
+    () => (feedbackId ? () => client.get(feedbackId) : undefined),
+    [client, feedbackId]
+  );
 
-  return useRefletQuery(fetchFn, !!feedbackId);
+  return useRefletQuery(fetchFn);
 }
 
 // ============================================
@@ -121,14 +137,13 @@ export function useComments(
 ): UseQueryResult<Comment[]> {
   const client = useRefletClient();
 
-  const fetchFn = useCallback(() => {
-    if (!feedbackId) {
-      return Promise.resolve(undefined as unknown as Comment[]);
-    }
-    return client.getComments(feedbackId, sortBy);
-  }, [client, feedbackId, sortBy]);
+  const fetchFn = useMemo(
+    () =>
+      feedbackId ? () => client.getComments(feedbackId, sortBy) : undefined,
+    [client, feedbackId, sortBy]
+  );
 
-  return useRefletQuery(fetchFn, !!feedbackId);
+  return useRefletQuery(fetchFn);
 }
 
 // ============================================

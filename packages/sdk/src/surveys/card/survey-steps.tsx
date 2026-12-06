@@ -128,21 +128,24 @@ export function LoadingStep() {
   );
 }
 
+/** Without `onRetry` the failure is final (the survey closed or filled up), so no retry is offered. */
 export function StartFailedStep({
   message,
   onRetry,
 }: {
   message: string | null;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <div className="rfs-step">
       <p className="rfs-error" role="alert">
         {message}
       </p>
-      <div className="rfs-footer">
-        <ActionButton onClick={onRetry}>Try again</ActionButton>
-      </div>
+      {onRetry ? (
+        <div className="rfs-footer">
+          <ActionButton onClick={onRetry}>Try again</ActionButton>
+        </div>
+      ) : null}
     </div>
   );
 }

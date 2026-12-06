@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { isNonPublicIpAddress } from "./ip_ranges";
 
 const MAX_REDIRECTS = 3;
@@ -15,7 +16,8 @@ const INTERNAL_HOSTNAME_SUFFIXES = [
   ".corp",
 ];
 
-export class NonPublicUrlError extends Error {}
+/** A `ConvexError` so the reason reaches the user who typed the URL. */
+export class NonPublicUrlError extends ConvexError<string> {}
 
 /** DoH itself failed: callers must not treat this as the target being down. */
 export class DnsResolutionUnavailableError extends Error {}

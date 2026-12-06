@@ -12,7 +12,7 @@ vi.mock("@reflet/backend/convex/_generated/api", () => ({
   api: {
     changelog: {
       subscriptions: {
-        getSubscriberCount: "changelog_subscriptions:getSubscriberCount",
+        getAnnouncementAudience: "changelog_subscriptions:audience",
       },
     },
     integrations: {
@@ -175,8 +175,8 @@ describe("PublishConfirmDialog", () => {
       if (queryName === "github:getConnectionStatus") {
         return { hasRepository: false, isConnected: false };
       }
-      if (queryName === "changelog_subscriptions:getSubscriberCount") {
-        return 0;
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: true, subscriberCount: 0 };
       }
     });
   });
@@ -203,8 +203,8 @@ describe("PublishConfirmDialog", () => {
 
   it("shows subscriber count when there are subscribers", () => {
     mockUseQuery.mockImplementation((queryName: string) => {
-      if (queryName === "changelog_subscriptions:getSubscriberCount") {
-        return 5;
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: true, subscriberCount: 5 };
       }
       if (queryName === "organizations:get") {
         return { changelogSettings: {} };
@@ -221,8 +221,8 @@ describe("PublishConfirmDialog", () => {
 
   it("shows singular subscriber text for 1 subscriber", () => {
     mockUseQuery.mockImplementation((queryName: string) => {
-      if (queryName === "changelog_subscriptions:getSubscriberCount") {
-        return 1;
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: true, subscriberCount: 1 };
       }
       if (queryName === "organizations:get") {
         return { changelogSettings: {} };
@@ -235,6 +235,36 @@ describe("PublishConfirmDialog", () => {
     expect(
       screen.getByText("Notify 1 subscriber via email")
     ).toBeInTheDocument();
+  });
+
+  it("does not promise subscriber emails the plan will not send", () => {
+    mockUseQuery.mockImplementation((queryName: string) => {
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: false, subscriberCount: 5 };
+      }
+    });
+    render(<PublishConfirmDialog {...defaultProps} />);
+    expect(
+      screen.getByText(/5 subscribers won’t be emailed/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Notify 5 subscribers/)).not.toBeInTheDocument();
+    expect(screen.getByText("Upgrade").closest("a")).toHaveAttribute(
+      "href",
+      "/dashboard/test-org/project/billing"
+    );
+  });
+
+  it("does not promise a second email when republishing an announced release", () => {
+    mockUseQuery.mockImplementation((queryName: string) => {
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: true, subscriberCount: 5 };
+      }
+    });
+    render(<PublishConfirmDialog {...defaultProps} alreadyAnnounced />);
+    expect(
+      screen.getByText(/subscribers won’t be emailed again/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Notify 5 subscribers/)).not.toBeInTheDocument();
   });
 
   it("shows GitHub integration when push is enabled and connected", () => {
@@ -252,8 +282,8 @@ describe("PublishConfirmDialog", () => {
           repositoryFullName: "org/repo",
         };
       }
-      if (queryName === "changelog_subscriptions:getSubscriberCount") {
-        return 0;
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: true, subscriberCount: 0 };
       }
     });
     render(<PublishConfirmDialog {...defaultProps} />);
@@ -273,8 +303,8 @@ describe("PublishConfirmDialog", () => {
       if (queryName === "github:getConnectionStatus") {
         return { hasRepository: false, isConnected: false };
       }
-      if (queryName === "changelog_subscriptions:getSubscriberCount") {
-        return 0;
+      if (queryName === "changelog_subscriptions:audience") {
+        return { emailsEnabled: true, subscriberCount: 0 };
       }
     });
     render(<PublishConfirmDialog {...defaultProps} />);

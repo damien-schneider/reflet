@@ -36,6 +36,7 @@ export function MessageAttachments({
     >
       {attachments.map((attachment) => (
         <li
+          className="min-w-0 max-w-full"
           key={attachment.url ?? `${attachment.filename}:${attachment.skipped}`}
         >
           <AttachmentItem attachment={attachment} />
@@ -52,8 +53,8 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
       ? SKIPPED_LABELS[attachment.skipped]
       : "Attachment unavailable";
     return (
-      <span className="flex items-center gap-1.5 rounded-md border border-dashed px-2 py-1 text-caption text-muted-foreground">
-        <Paperclip aria-hidden className="size-3.5" />
+      <span className="flex max-w-full items-center gap-1.5 break-all rounded-md border border-dashed px-2 py-1 text-caption text-muted-foreground">
+        <Paperclip aria-hidden className="size-3.5 shrink-0" />
         {label}: {filename}
       </span>
     );
@@ -79,12 +80,12 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
   }
   return (
     <a
-      className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-caption hover:bg-muted"
+      className="flex max-w-full items-center gap-1.5 break-all rounded-md border px-2 py-1 text-caption hover:bg-muted"
       href={url}
       rel="noopener noreferrer"
       target="_blank"
     >
-      <FilePdf aria-hidden className="size-3.5" />
+      <FilePdf aria-hidden className="size-3.5 shrink-0" />
       {filename}
     </a>
   );

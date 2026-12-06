@@ -22,12 +22,10 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { type FlowIssue, flowIssues } from "@reflet/survey-core";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { type ReactNode, use, useState } from "react";
-import { TagBadge } from "@/components/tag-badge";
 import { AnalyticsDashboard } from "@/features/surveys/components/analytics/analytics-dashboard";
 import { ShareDialog } from "@/features/surveys/components/detail/share-dialog";
 import {
@@ -47,7 +45,7 @@ import type { FlowSurvey } from "@/features/surveys/components/flow/flow-model";
 import { SurveyFlowEditor } from "@/features/surveys/components/flow/survey-flow-editor";
 import { ResponsesPanel } from "@/features/surveys/components/responses/responses-panel";
 import { SurveySettings } from "@/features/surveys/components/settings/survey-settings";
-import { STATUS_COLORS, STATUS_LABELS } from "@/features/surveys/lib/constants";
+import { SurveyStatusBadge } from "@/features/surveys/components/survey-status-badge";
 
 const COMPACT_HEADER: PageLayoutProps["style"] = {
   "--cui-page-layout-header-gap": "calc(var(--spacing) * 3)",
@@ -82,14 +80,14 @@ export default function SurveyDetailPage({
   params: Promise<{ orgSlug: string; surveyId: string }>;
 }) {
   const { orgSlug, surveyId } = use(params);
-  const survey = useQuery(api.surveys.queries.get, {
-    surveyId: surveyId as Id<"surveys">,
-  });
+  const survey = useQuery(api.surveys.queries.get, { surveyId });
+  const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
 
-  if (survey === undefined) {
+  if (survey === undefined || org === undefined) {
     return <SurveyDetailSkeleton orgSlug={orgSlug} />;
   }
-  if (survey === null) {
+  // A survey opened under another organization's URL would mix that org's navigation with this survey.
+  if (survey === null || survey.organizationId !== org?._id) {
     return <SurveyNotFound orgSlug={orgSlug} />;
   }
   return <SurveyDetail orgSlug={orgSlug} survey={survey} />;
@@ -153,19 +151,23 @@ function SurveyDetail({
           <BackLink className="lg:hidden" orgSlug={orgSlug} />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <SurveyTitle surveyId={survey._id} title={survey.title} />
-              <TagBadge color={STATUS_COLORS[survey.status]}>
-                {STATUS_LABELS[survey.status]}
-              </TagBadge>
+              <SurveyTitle
+                canEdit={survey.canEdit}
+                surveyId={survey._id}
+                title={survey.title}
+              />
+              <SurveyStatusBadge survey={survey} />
             </div>
             <PageActions>
               <ShareDialog survey={survey} />
-              <StatusActions
-                blockingIssues={locateIssues(survey)}
-                onSelectIssue={selectIssue}
-                status={survey.status}
-                surveyId={survey._id}
-              />
+              {survey.canEdit ? (
+                <StatusActions
+                  blockingIssues={locateIssues(survey)}
+                  onSelectIssue={selectIssue}
+                  status={survey.status}
+                  surveyId={survey._id}
+                />
+              ) : null}
             </PageActions>
           </div>
           <TabsList className="self-start lg:hidden">

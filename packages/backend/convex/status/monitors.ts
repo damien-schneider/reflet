@@ -1,4 +1,4 @@
-import { type ObjectType, v } from "convex/values";
+import { ConvexError, type ObjectType, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { type MutationCtx, mutation, query } from "../_generated/server";
@@ -7,70 +7,42 @@ import { PLAN_LIMITS } from "../billing/queries";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH } from "../shared/constants";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
-import { validateInputLength } from "../shared/validators";
-import { loadLatencyByHour, loadUptimeBarsByMonitor } from "./history";
+import {
+  loadLatencyByHour,
+  loadUptimeBarsByMonitor,
+  uptimeBarsValidator,
+} from "./history";
 import { resolveOutageIncident } from "./lib/autoIncidents";
+import {
+  DEFAULT_CHECK_INTERVAL_MINUTES,
+  loadCheckIntervalFloor,
+} from "./lib/checkInterval";
 import { listActiveMaintenances } from "./lib/maintenanceWindows";
+import {
+  assertKeywordExpectsSuccess,
+  parseBodyKeyword,
+  parseExpectedStatusCodes,
+  parseGroupName,
+} from "./lib/monitorInput";
+import { sortInDisplayOrder } from "./lib/monitorOrder";
+import { parseRequiredText } from "./lib/requiredText";
 import {
   canViewStatusPage,
   isShownOnStatusPage,
   overallStatusOf,
+  overallStatusValidator,
   withMaintenanceStatus,
 } from "./lib/visibility";
-import { monitorMethod } from "./tableFields";
+import { monitorMethod, statusTables } from "./tableFields";
 
-const MAX_EXPECTED_STATUS_CODES = 10;
-const MAX_BODY_KEYWORD_CHARS = 200;
-
-const parseExpectedStatusCodes = (
-  codes: number[] | null | undefined
-): number[] | undefined => {
-  if (!codes) {
-    return undefined;
-  }
-  const uniqueCodes = [...new Set(codes)].sort((a, b) => a - b);
-  if (uniqueCodes.length === 0) {
-    throw new Error("Add at least one expected status code");
-  }
-  if (uniqueCodes.length > MAX_EXPECTED_STATUS_CODES) {
-    throw new Error(
-      `Add at most ${MAX_EXPECTED_STATUS_CODES} expected status codes`
-    );
-  }
-  if (
-    uniqueCodes.some(
-      (code) => !Number.isInteger(code) || code < 100 || code > 599
-    )
-  ) {
-    throw new Error("Status codes must be whole numbers from 100 to 599");
-  }
-  return uniqueCodes;
-};
-
-const parseBodyKeyword = (
-  keyword: string | null | undefined
-): string | undefined => {
-  const trimmed = keyword?.trim();
-  validateInputLength(trimmed, MAX_BODY_KEYWORD_CHARS, "Keyword");
-  return trimmed || undefined;
-};
-
-const assertKeywordExpectsSuccess = ({
-  bodyKeyword,
-  expectedStatusCodes,
-}: {
-  bodyKeyword?: string;
-  expectedStatusCodes?: number[];
-}): void => {
-  const expectsNonSuccess = expectedStatusCodes?.some(
-    (code) => code < 200 || code > 299
-  );
-  if (bodyKeyword !== undefined && expectsNonSuccess) {
-    throw new Error(
-      "Keyword checks read 2xx responses only, so expected status codes must be from 200 to 299"
-    );
-  }
-};
+const listedMonitor = v.object({
+  ...statusTables.statusMonitors.validator.fields,
+  _creationTime: v.number(),
+  _id: v.id("statusMonitors"),
+  latencyByHour: v.array(
+    v.object({ hourStart: v.number(), responseTimeMs: v.number() })
+  ),
+});
 
 export const listMonitors = query({
   args: { organizationId: v.id("organizations") },
@@ -83,46 +55,68 @@ export const listMonitors = query({
         q.eq("organizationId", args.organizationId)
       )
       .collect();
-
-    return await Promise.all(
-      monitors.map(async (monitor) => ({
-        ...monitor,
-        latencyByHour: await loadLatencyByHour(ctx, monitor._id),
-      }))
+    const checkIntervalFloor = await loadCheckIntervalFloor(
+      ctx,
+      args.organizationId
     );
+    const activeMaintenances = await listActiveMaintenances(
+      ctx,
+      args.organizationId,
+      Date.now()
+    );
+
+    return {
+      monitors: await Promise.all(
+        sortInDisplayOrder(monitors).map(async (monitor) => ({
+          ...monitor,
+          checkIntervalMinutes: checkIntervalFloor(
+            monitor.checkIntervalMinutes
+          ),
+          latencyByHour: await loadLatencyByHour(ctx, monitor._id),
+        }))
+      ),
+      overallStatus: overallStatusOf(
+        withMaintenanceStatus(
+          monitors.filter((monitor) => monitor.status !== "paused"),
+          activeMaintenances
+        )
+      ),
+    };
   },
+  returns: v.object({
+    monitors: v.array(listedMonitor),
+    overallStatus: overallStatusValidator,
+  }),
 });
 
 export const getAggregateStatus = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const organization = await ctx.db.get(args.organizationId);
+    if (!(organization && (await canViewStatusPage(ctx, organization)))) {
+      return { status: "no_monitors" as const };
+    }
     const monitors = await ctx.db
       .query("statusMonitors")
       .withIndex("by_organization", (q) =>
         q.eq("organizationId", args.organizationId)
       )
       .collect();
-
-    if (!(organization && (await canViewStatusPage(ctx, organization)))) {
-      return { monitorCount: 0, status: "no_monitors" as const };
-    }
-    const shownMonitors = monitors.filter(isShownOnStatusPage);
-    if (shownMonitors.length === 0) {
-      return { monitorCount: 0, status: "no_monitors" as const };
-    }
     const activeMaintenances = await listActiveMaintenances(
       ctx,
       args.organizationId,
       Date.now()
     );
     return {
-      monitorCount: shownMonitors.length,
       status: overallStatusOf(
-        withMaintenanceStatus(shownMonitors, activeMaintenances)
+        withMaintenanceStatus(
+          monitors.filter(isShownOnStatusPage),
+          activeMaintenances
+        )
       ),
     };
   },
+  returns: v.object({ status: overallStatusValidator }),
 });
 
 export const getMonitorsUptimeBars = query({
@@ -139,6 +133,7 @@ export const getMonitorsUptimeBars = query({
 
     return await loadUptimeBarsByMonitor(ctx, monitors);
   },
+  returns: uptimeBarsValidator,
 });
 
 const createMonitorArgs = {
@@ -158,7 +153,7 @@ export const insertMonitor = async (
   ctx: MutationCtx,
   args: ObjectType<typeof createMonitorArgs>
 ): Promise<Id<"statusMonitors">> => {
-  validateInputLength(args.name, MAX_TITLE_LENGTH, "Name");
+  const name = parseRequiredText(args.name, MAX_TITLE_LENGTH, "Name");
   assertPublicHttpUrl(args.url);
   const bodyKeyword = parseBodyKeyword(args.bodyKeyword);
   const expectedStatusCodes = parseExpectedStatusCodes(
@@ -166,38 +161,39 @@ export const insertMonitor = async (
   );
   assertKeywordExpectsSuccess({ bodyKeyword, expectedStatusCodes });
 
-  const tier = await getOrgTier(ctx, args.organizationId);
-  const limits = PLAN_LIMITS[tier];
+  const { maxMonitors } =
+    PLAN_LIMITS[await getOrgTier(ctx, args.organizationId)];
   const existing = await ctx.db
     .query("statusMonitors")
     .withIndex("by_organization", (q) =>
       q.eq("organizationId", args.organizationId)
     )
-    .take(limits.maxMonitors);
-  if (existing.length >= limits.maxMonitors) {
-    throw new Error(
-      `Your plan allows up to ${limits.maxMonitors} monitors. Remove one or upgrade to add more.`
+    .take(maxMonitors);
+  if (existing.length >= maxMonitors) {
+    throw new ConvexError(
+      `Your plan allows up to ${maxMonitors} monitors. Remove one or upgrade to add more.`
     );
   }
 
   const now = Date.now();
-  const requestedInterval = args.checkIntervalMinutes ?? 5;
-  const checkIntervalMinutes = Math.max(
-    requestedInterval,
-    limits.minCheckIntervalMinutes
+  const checkIntervalFloor = await loadCheckIntervalFloor(
+    ctx,
+    args.organizationId
   );
 
   return await ctx.db.insert("statusMonitors", {
     alertThreshold: args.alertThreshold ?? 3,
     bodyKeyword,
-    checkIntervalMinutes,
+    checkIntervalMinutes: checkIntervalFloor(
+      args.checkIntervalMinutes ?? DEFAULT_CHECK_INTERVAL_MINUTES
+    ),
     consecutiveFailures: 0,
     createdAt: now,
     expectedStatusCodes,
-    groupName: args.groupName,
+    groupName: parseGroupName(args.groupName),
     isPublic: args.isPublic ?? true,
     method: args.method,
-    name: args.name,
+    name,
     organizationId: args.organizationId,
     status: "operational",
     updatedAt: now,
@@ -211,6 +207,7 @@ export const createMonitor = mutation({
     await requireOrgAdmin(ctx, args.organizationId, "create monitors");
     return await insertMonitor(ctx, args);
   },
+  returns: v.id("statusMonitors"),
 });
 
 export const updateMonitor = mutation({
@@ -220,7 +217,7 @@ export const updateMonitor = mutation({
     checkIntervalMinutes: v.optional(v.number()),
     degradedResponseTimeMs: v.optional(v.union(v.number(), v.null())),
     expectedStatusCodes: v.optional(v.union(v.array(v.number()), v.null())),
-    groupName: v.optional(v.string()),
+    groupName: v.optional(v.union(v.string(), v.null())),
     groupOrder: v.optional(v.number()),
     isPublic: v.optional(v.boolean()),
     method: v.optional(monitorMethod),
@@ -232,9 +229,12 @@ export const updateMonitor = mutation({
   handler: async (ctx, args) => {
     const {
       bodyKeyword,
+      checkIntervalMinutes,
       degradedResponseTimeMs,
       expectedStatusCodes,
+      groupName,
       monitorId,
+      name,
       ...updates
     } = args;
 
@@ -245,7 +245,6 @@ export const updateMonitor = mutation({
 
     await requireOrgAdmin(ctx, monitor.organizationId, "update monitors");
 
-    validateInputLength(args.name, MAX_TITLE_LENGTH, "Name");
     if (args.url !== undefined) {
       assertPublicHttpUrl(args.url);
     }
@@ -253,7 +252,9 @@ export const updateMonitor = mutation({
       typeof degradedResponseTimeMs === "number" &&
       !(degradedResponseTimeMs > 0)
     ) {
-      throw new Error("Slow response threshold must be a positive duration");
+      throw new ConvexError(
+        "Slow response threshold must be a positive duration"
+      );
     }
     const responseAssertionChanges = {
       ...(bodyKeyword === undefined
@@ -270,24 +271,31 @@ export const updateMonitor = mutation({
     const filtered = Object.fromEntries(
       Object.entries(updates).filter(([, val]) => val !== undefined)
     );
-
-    if (args.checkIntervalMinutes !== undefined) {
-      const tier = await getOrgTier(ctx, monitor.organizationId);
-      filtered.checkIntervalMinutes = Math.max(
-        args.checkIntervalMinutes,
-        PLAN_LIMITS[tier].minCheckIntervalMinutes
-      );
-    }
+    const checkIntervalFloor = await loadCheckIntervalFloor(
+      ctx,
+      monitor.organizationId
+    );
 
     await ctx.db.patch(monitorId, {
       ...filtered,
       ...responseAssertionChanges,
+      ...(name === undefined
+        ? {}
+        : { name: parseRequiredText(name, MAX_TITLE_LENGTH, "Name") }),
+      ...(groupName === undefined
+        ? {}
+        : { groupName: parseGroupName(groupName) }),
+      ...(checkIntervalMinutes === undefined
+        ? {}
+        : { checkIntervalMinutes: checkIntervalFloor(checkIntervalMinutes) }),
       ...(degradedResponseTimeMs === undefined
         ? {}
         : { degradedResponseTimeMs: degradedResponseTimeMs ?? undefined }),
       updatedAt: Date.now(),
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const setMonitorPaused = mutation({
@@ -329,5 +337,7 @@ export const deleteMonitor = mutation({
       internal.status.history.purgeMonitorHistory,
       { monitorId: args.monitorId }
     );
+    return null;
   },
+  returns: v.null(),
 });

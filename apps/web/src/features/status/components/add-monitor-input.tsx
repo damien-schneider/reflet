@@ -5,12 +5,13 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { ListChecks, Plus } from "@phosphor-icons/react";
 import { type FocusEvent, type FormEvent, useState } from "react";
+import { ResponseChecksFields } from "@/features/status/components/response-checks";
 import {
   EMPTY_RESPONSE_CHECKS_DRAFT,
   type ResponseChecks,
-  ResponseChecksFields,
   responseChecksFromDraft,
-} from "./response-checks";
+} from "@/features/status/lib/response-checks";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 export interface NewMonitor extends ResponseChecks {
   name: string;
@@ -21,17 +22,20 @@ interface AddMonitorInputProps {
   onAdd: (monitor: NewMonitor) => Promise<void>;
 }
 
+const HAS_HTTP_SCHEME = /^https?:\/\//i;
+const LEADING_WWW = /^www\./;
+// Matches the server's limit on monitor names.
+const MAX_NAME_CHARS = 100;
+
 const extractNameFromUrl = (url: string): string => {
   try {
     const parsed = new URL(url);
-    const host = parsed.hostname.replace("www.", "");
-    const pathParts = parsed.pathname.split("/").filter(Boolean);
-    if (pathParts.length > 0) {
-      return `${host}/${pathParts[0]}`;
-    }
-    return host;
+    const host = parsed.hostname.replace(LEADING_WWW, "");
+    const [firstPathPart] = parsed.pathname.split("/").filter(Boolean);
+    const name = firstPathPart ? `${host}/${firstPathPart}` : host;
+    return name.slice(0, MAX_NAME_CHARS);
   } catch {
-    return url;
+    return url.slice(0, MAX_NAME_CHARS);
   }
 };
 
@@ -56,7 +60,9 @@ export function AddMonitorInput({ onAdd }: AddMonitorInputProps) {
       return;
     }
 
-    const fullUrl = trimmed.startsWith("http") ? trimmed : `https://${trimmed}`;
+    const fullUrl = HAS_HTTP_SCHEME.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
     setIsSaving(true);
     try {
       await onAdd({
@@ -67,9 +73,7 @@ export function AddMonitorInput({ onAdd }: AddMonitorInputProps) {
       closeForm();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Couldn’t add the monitor. Try again."
+        convexErrorMessage(error, "Couldn’t add the monitor. Try again.")
       );
     }
     setIsSaving(false);

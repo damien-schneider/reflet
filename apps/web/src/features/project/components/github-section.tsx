@@ -14,6 +14,7 @@ import { LabelMappingsSection } from "@/features/github/components/label-mapping
 import { RepositorySelectorSection } from "@/features/github/components/repository-selector-card";
 import { SyncSettingsSection } from "@/features/github/components/sync-settings-card";
 import { SyncedReleasesSection } from "@/features/github/components/synced-releases-card";
+import { WebhookCleanupNotice } from "@/features/github/components/webhook-cleanup-notice";
 import { useGitHubSettings } from "@/features/github/hooks/use-github-settings";
 import { useGitHubSettingsMutations } from "@/features/github/hooks/use-github-settings-mutations";
 import { useGitHubSettingsQueries } from "@/features/github/hooks/use-github-settings-queries";
@@ -49,11 +50,7 @@ export function GitHubSection({
     ) => {
       await mutations.deleteLabelMappingMutation(args);
     },
-    disconnect: async (
-      args: Parameters<typeof mutations.disconnectMutation>[0]
-    ) => {
-      await mutations.disconnectMutation(args);
-    },
+    disconnect: mutations.disconnectAction,
     hasRepository,
     hasWebhook: queries.connectionStatus?.hasWebhook ?? false,
     isConnected,
@@ -133,6 +130,15 @@ export function GitHubSection({
             selectedRepo={settings.selectedRepo}
           />
         ) : null}
+        {queries.connectionStatus?.webhookCleanupError ? (
+          <WebhookCleanupNotice
+            error={queries.connectionStatus.webhookCleanupError}
+            isAdmin={isAdmin}
+            onDismiss={() =>
+              mutations.dismissWebhookCleanupErrorMutation({ organizationId })
+            }
+          />
+        ) : null}
       </SettingsSection>
 
       {hasRepository ? (
@@ -189,6 +195,8 @@ function GitHubRepoDetails({
             isSettingUp={settings.isSettingUp}
             isSyncing={settings.isSyncing}
             lastSyncAt={queries.connectionStatus?.lastSyncAt}
+            lastSyncError={queries.connectionStatus?.lastSyncError}
+            lastSyncStatus={queries.connectionStatus?.lastSyncStatus}
             onClearError={settings.clearWebhookSetupError}
             onResyncGitHub={settings.handleConnectNavigate}
             onSyncNow={settings.handleSyncReleases}
@@ -207,8 +215,8 @@ function GitHubRepoDetails({
             isEnabled={queries.issueSyncStatus?.isEnabled ?? false}
             isSyncing={isSyncingIssues}
             lastSyncAt={queries.issueSyncStatus?.lastSyncAt}
+            lastSyncError={queries.issueSyncStatus?.lastSyncError}
             lastSyncStatus={queries.issueSyncStatus?.lastSyncStatus}
-            mappingsCount={queries.issueSyncStatus?.mappingsCount ?? 0}
             onPromoteTriggerChange={settings.handleSetPromoteTrigger}
             onSyncNow={settings.handleSyncIssues}
             onToggleSync={settings.handleToggleIssuesSync}
@@ -224,6 +232,7 @@ function GitHubRepoDetails({
             onAddMapping={settings.handleAddLabelMapping}
             onDeleteMapping={settings.handleDeleteLabelMapping}
             onFetchLabels={settings.fetchLabels}
+            statuses={queries.statuses ?? []}
             tags={queries.tags ?? []}
           />
         </CardContent>

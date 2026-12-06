@@ -117,6 +117,7 @@ export type {
   OrganizationConfig,
   OrganizationSettings,
   OrganizationStatus,
+  OrganizationTag,
   RefletConfig,
   RefletUser,
   Roadmap,

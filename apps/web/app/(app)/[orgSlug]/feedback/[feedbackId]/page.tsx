@@ -2,6 +2,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import type { Metadata } from "next";
 
+import { fetchPublicOrgName } from "@/features/public-org/lib/public-org-name";
 import { toId } from "@/lib/convex-helpers";
 import { generatePageMetadata } from "@/lib/seo-config";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({
       id: toId("feedback", feedbackId),
     });
 
-    if (meta) {
+    if (meta?.orgSlug === orgSlug) {
       const description = meta.description
         ? meta.description.slice(0, 160)
         : `Feature request for ${meta.orgName}. ${meta.voteCount} votes.`;
@@ -35,11 +36,12 @@ export async function generateMetadata({
     // Fall through to default metadata
   }
 
+  const orgName = await fetchPublicOrgName(orgSlug);
   return generatePageMetadata({
-    description: `View feedback and feature requests for ${orgSlug}.`,
-    keywords: ["feedback", "feature request", orgSlug],
+    description: `View feedback and feature requests for ${orgName}.`,
+    keywords: ["feedback", "feature request", orgName],
     path: `/${orgSlug}/feedback/${feedbackId}`,
-    title: `Feedback – ${orgSlug}`,
+    title: `Feedback – ${orgName}`,
   });
 }
 

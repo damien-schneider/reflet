@@ -180,13 +180,9 @@ npx reflet-cli feedback status "$FEEDBACK_ID" completed`}
           can renew a specific item owned by the same claimant.
         </DocsText>
         <DocsNote>
-          feedback comment and feedback vote are present in CLI help but cannot
-          currently succeed: their public backend endpoints require a signed
-          X-User-Token and the CLI sends only a bearer key. Use the dashboard
-          for replies or the signed-user HTTP API. Comment editing, deletion and
-          official-reply marking use administrative endpoints and do work with
-          the secret key. The installed agent prompt is not an exception to this
-          authentication boundary.
+          feedback comment --body posts as the organization: the comment is
+          marked official and has no personal author. Add --parent to reply in a
+          thread. Voting stays with signed-in users and the widget.
         </DocsNote>
         <DocsText>
           Downloaded screenshots and feedback context can contain private page
@@ -226,7 +222,8 @@ npx reflet-cli prompt live`}
         </DocsText>
         <DocsText>
           --port chooses the hub port and --no-open leaves the browser unopened.
-          An existing healthy hub is reused. Credentials for the local hub are
+          An existing healthy hub is reused; asking for another --port while it
+          runs fails until you stop it. Credentials for the local hub are
           written to ~/.reflet/live.json with mode 0600. Stop the foreground
           process with Ctrl+C; it asks the window to stop and waits up to 15
           seconds for uploads. If the window does not finish, the final passages
@@ -237,8 +234,9 @@ npx reflet-cli prompt live`}
           returns fresh passages after transcription settles, at session end or
           after --timeout (default 90 seconds; whole seconds from 1 to 3600). It
           is one wait, not a continuous stream: call it again to continue. JSON
-          is the default when piped. Timeout or no running hub returns a report
-          with no new entries and exit 0, not a command error.
+          is the default when piped. A timeout returns a report with no new
+          entries and exit 0. With no running hub, it exits 1 at once and says
+          to start reflet live.
         </DocsText>
         <DocsText>
           The report can include the app, transcript, clicked/pointed elements,
@@ -256,10 +254,10 @@ npx reflet-cli prompt live`}
           Run reflet --help for setup commands, reflet live --help for live
           options, or reflet &lt;resource&gt; &lt;action&gt; --help for every
           action/flag in that resource. Resource help lists flags without
-          executing a request. Bare reflet &lt;resource&gt; also lists actions
-          but exits 1. All admin commands support --json; piped output is JSON
-          automatically. Interactive output may be a table, so use --json to
-          retain pagination metadata.
+          executing a request. Bare reflet &lt;resource&gt; also lists actions;
+          an unknown action exits 1. All admin commands support --json; piped
+          output is JSON automatically. Interactive output may be a table, so
+          use --json to retain pagination metadata.
         </DocsText>
         <ReferenceTable
           columns={[
@@ -311,7 +309,8 @@ npx reflet-cli release schedule "$RELEASE_ID" --at 2027-01-15T09:00:00Z`}
           stored URL; otherwise the default backend is
           https://harmless-clam-802.convex.site. These variables configure API
           commands, not the public widget key written by init. Login's --api-url
-          is stored; the environment override is not.
+          is stored, and logging in again without it keeps the stored URL; the
+          environment override is not stored.
         </DocsText>
         <DocsText>
           Commands print errors to stderr and exit 1 on invalid input, network

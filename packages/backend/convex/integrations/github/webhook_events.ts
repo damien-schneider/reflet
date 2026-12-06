@@ -28,7 +28,8 @@ function statusFromIssue(
   }
 }
 
-async function syncLinkedFeedback(
+/** Mirrors an issue's title, body and open/closed state onto its linked feedback. */
+export async function syncLinkedFeedback(
   ctx: MutationCtx,
   feedbackId: Id<"feedback">,
   action: string,
@@ -54,6 +55,17 @@ async function syncLinkedFeedback(
       status,
     });
   }
+}
+
+async function scheduleAutoImport(
+  ctx: MutationCtx,
+  issueId: Id<"githubIssues">
+): Promise<void> {
+  await ctx.scheduler.runAfter(
+    0,
+    internal.integrations.github.issue_actions.autoImportIssueToFeedback,
+    { issueId }
+  );
 }
 
 export const processIssueWebhook = internalMutation({
@@ -123,6 +135,8 @@ export const processIssueWebhook = internalMutation({
           args.action,
           args.issue
         );
+      } else {
+        await scheduleAutoImport(ctx, existing._id);
       }
     } else {
       const issueId = await ctx.db.insert("githubIssues", {
@@ -144,25 +158,7 @@ export const processIssueWebhook = internalMutation({
         state: args.issue.state,
         title: args.issue.title,
       });
-
-      await ctx.scheduler.runAfter(
-        0,
-        internal.integrations.github.issue_actions.autoImportIssueToFeedback,
-        {
-          connectionId: args.connectionId,
-          issue: {
-            body: args.issue.body,
-            htmlUrl: args.issue.htmlUrl,
-            id: args.issue.id,
-            labels: args.issue.labels,
-            number: args.issue.number,
-            state: args.issue.state,
-            title: args.issue.title,
-          },
-          issueId,
-          organizationId: args.organizationId,
-        }
-      );
+      await scheduleAutoImport(ctx, issueId);
     }
 
     await ctx.db.patch(args.connectionId, {

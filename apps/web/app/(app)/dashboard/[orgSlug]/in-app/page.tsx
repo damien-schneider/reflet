@@ -36,16 +36,15 @@ import { useMutation, useQuery } from "convex/react";
 import { type FormEvent, use, useState } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 import { FeedbackCollectorCard } from "@/features/in-app/components/feedback-collector-card";
+import { LiveChatSupportOffAlert } from "@/features/in-app/components/live-chat-support-off-alert";
 import {
   WidgetCard,
   type WidgetWithSettings,
 } from "@/features/in-app/components/widget-card";
 
 function WidgetList({
-  orgSlug,
   widgets,
 }: {
-  orgSlug: string;
   widgets: WidgetWithSettings[] | undefined;
 }) {
   if (widgets === undefined) {
@@ -77,7 +76,7 @@ function WidgetList({
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {widgets.map((widget) => (
-        <WidgetCard key={widget._id} orgSlug={orgSlug} widget={widget} />
+        <WidgetCard key={widget._id} widget={widget} />
       ))}
     </div>
   );
@@ -155,6 +154,53 @@ function CreateLiveChatDialog({
   );
 }
 
+function LiveChatSection({
+  canManage,
+  organizationId,
+  supportEnabled,
+}: {
+  canManage: boolean;
+  organizationId: Id<"organizations">;
+  supportEnabled: boolean;
+}) {
+  const widgets = useQuery(
+    api.widget.admin.list,
+    canManage ? { organizationId } : "skip"
+  );
+
+  return (
+    <section aria-labelledby="live-chat-heading" className="mt-10 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <Heading id="live-chat-heading" level={3}>
+            Live chat
+          </Heading>
+          <Text as="p" tone="muted">
+            A chat window your visitors can open on any page.
+          </Text>
+        </div>
+        {canManage && <CreateLiveChatDialog organizationId={organizationId} />}
+      </div>
+
+      {canManage && !supportEnabled && (
+        <LiveChatSupportOffAlert organizationId={organizationId} />
+      )}
+      {canManage ? (
+        <WidgetList widgets={widgets} />
+      ) : (
+        <Empty variant="outline">
+          <EmptyHeader>
+            <EmptyTitle>Only admins can manage live chat</EmptyTitle>
+            <EmptyDescription>
+              Ask an admin to add a live chat or change its settings.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )}
+    </section>
+  );
+}
+
 export default function WidgetsPage({
   params,
 }: {
@@ -162,10 +208,6 @@ export default function WidgetsPage({
 }) {
   const { orgSlug } = use(params);
   const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
-  const widgets = useQuery(
-    api.widget.admin.list,
-    org?._id ? { organizationId: org._id } : "skip"
-  );
   const apiKeys = useQuery(
     api.feedback.api_admin.getApiKeys,
     org?._id ? { organizationId: org._id } : "skip"
@@ -194,6 +236,7 @@ export default function WidgetsPage({
     return <OrgNotFound />;
   }
 
+  const isAdmin = org.role === "admin" || org.role === "owner";
   return (
     <PageLayout width="content">
       <PageHeader>
@@ -201,31 +244,18 @@ export default function WidgetsPage({
       </PageHeader>
       <PageBody>
         <FeedbackCollectorCard
-          canManageKeys={org.role === "admin" || org.role === "owner"}
+          canManageKeys={isAdmin}
           isLoading={apiKeys === undefined}
           organizationId={org._id}
           orgSlug={orgSlug}
           publicKey={publicKey}
         />
 
-        <section
-          aria-labelledby="live-chat-heading"
-          className="mt-10 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1">
-              <Heading id="live-chat-heading" level={3}>
-                Live chat
-              </Heading>
-              <Text as="p" tone="muted">
-                A chat window your visitors can open on any page.
-              </Text>
-            </div>
-            <CreateLiveChatDialog organizationId={org._id} />
-          </div>
-
-          <WidgetList orgSlug={orgSlug} widgets={widgets} />
-        </section>
+        <LiveChatSection
+          canManage={isAdmin}
+          organizationId={org._id}
+          supportEnabled={org.supportEnabled === true}
+        />
       </PageBody>
     </PageLayout>
   );

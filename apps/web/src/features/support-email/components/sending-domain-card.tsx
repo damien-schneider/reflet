@@ -24,6 +24,7 @@ import { useState } from "react";
 import { DnsRecordsTable } from "@/components/dns-records-table";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 type SendingDomain = NonNullable<
   FunctionReturnType<typeof api.support.email.settings.get>["domain"]
@@ -80,10 +81,12 @@ export function SendingDomainCard({
       {!domain && isPro ? (
         <AddSendingDomainForm organizationId={organizationId} />
       ) : null}
-      {domain || isPro ? null : (
+      {isPro ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body text-muted-foreground">
-            Sending from your own domain is part of Pro.
+            {domain
+              ? "Your plan doesn’t include sending from your own domain, so customers get a link to read your replies."
+              : "Sending from your own domain is part of Pro."}
           </p>
           <ButtonLink
             render={<Link href={`/dashboard/${orgSlug}/project/billing`} />}
@@ -295,21 +298,24 @@ function FromLocalPartForm({
   const updateFromLocalPart = useMutation(
     api.support.email.domains.mutations.updateFromLocalPart
   );
-  const [value, setValue] = useState(fromLocalPart);
+  // Null until the admin types, so the field follows the saved sender.
+  const [edit, setEdit] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const value = edit ?? fromLocalPart;
   const isUnchanged = value.trim().toLowerCase() === fromLocalPart;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setIsSaving(true);
     setError(null);
-    try {
-      await updateFromLocalPart({ fromLocalPart: value, organizationId });
-    } catch (err) {
-      setError(convexErrorMessage(err, "Couldn’t save the sender"));
-    }
-    setIsSaving(false);
+    await withPending(setIsSaving, async () => {
+      try {
+        await updateFromLocalPart({ fromLocalPart: value, organizationId });
+        setEdit(null);
+      } catch (err) {
+        setError(convexErrorMessage(err, "Couldn’t save the sender"));
+      }
+    });
   };
 
   return (
@@ -325,7 +331,7 @@ function FromLocalPartForm({
               className="sm:w-40"
               id="sending-from"
               onChange={(event) => {
-                setValue(event.target.value);
+                setEdit(event.target.value);
                 setError(null);
               }}
               spellCheck={false}

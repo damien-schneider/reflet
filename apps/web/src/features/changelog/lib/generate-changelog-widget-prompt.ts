@@ -1,4 +1,7 @@
-export function generateChangelogWidgetPrompt(publicKey: string): string {
+export function generateChangelogWidgetPrompt(
+  publicKey: string,
+  brandColor: string
+): string {
   return `# Reflet Changelog Widget Integration Request
 
 I want to add a changelog / "What's New" widget to my application using Reflet. This widget will display product updates to my users directly inside my app.
@@ -7,6 +10,7 @@ I want to add a changelog / "What's New" widget to my application using Reflet. 
 
 \`\`\`
 PUBLIC_KEY=${publicKey}
+BRAND_COLOR=${brandColor}
 \`\`\`
 
 ## Your Task
@@ -34,7 +38,8 @@ Add this script to my HTML \`<head>\` or before \`</body>\`:
   data-public-key="${publicKey}"
   data-mode="card"
   data-theme="auto"
-  data-position="bottom-right">
+  data-position="bottom-right"
+  data-color="${brandColor}">
 </script>
 \`\`\`
 
@@ -64,6 +69,7 @@ export function MyApp() {
         mode="card"
         theme="auto"
         position="bottom-right"
+        primaryColor="${brandColor}"
       />
 
       {/* OR Popup mode: full modal overlay */}
@@ -155,7 +161,7 @@ window.Reflet('mark_changelog_read');
 
 ## Implementation Requirements
 
-1. **Match my design** - Place the widget trigger where it makes sense in my app's navigation
+1. **Match my design** - Place the widget trigger where it makes sense in my app's navigation, and pass my brand color (\`${brandColor}\`) as \`primaryColor\` / \`data-color\` in every mode
 2. **Theme matching** - Use \`theme="auto"\` if my app supports dark mode, or match my app's theme
 3. **Non-intrusive** - The widget should enhance, not disrupt the user experience
 4. **Accessible** - Ensure proper ARIA labels and keyboard navigation

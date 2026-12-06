@@ -99,8 +99,77 @@ describe("runAdmin", () => {
   it("lists actions for a bare resource", async () => {
     const code = await runAdmin(["release"]);
 
-    expect(code).toBe(1);
+    expect(code).toBe(0);
     expect(stdout).toContain("reflet release publish <releaseId>");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("fails on an unknown action instead of passing as help", async () => {
+    const code = await runAdmin(["release", "publsh", "r1"]);
+
+    expect(code).toBe(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a filter value the API would silently drop", async () => {
+    await expect(
+      runAdmin(["feedback", "list", "--status", "done"])
+    ).rejects.toThrow(
+      'Expected one of open, under_review, planned, in_progress, completed, closed, got "done"'
+    );
+    await expect(
+      runAdmin(["feedback", "list", "--sort", "top"])
+    ).rejects.toThrow(/Expected one of votes, newest/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("names the next step when the key is rejected", async () => {
+    fetchSpy.mockResolvedValueOnce(
+      Response.json({ error: "Invalid API key" }, { status: 401 })
+    );
+
+    await expect(runAdmin(["tag", "list"])).rejects.toThrow(
+      /Invalid API key\. Check REFLET_API_KEY or run `reflet login`/
+    );
+  });
+
+  it("invites a member without requiring --role", async () => {
+    await runAdmin(["invitation", "create", "--email", "a@b.co"]);
+
+    expect(lastRequest().body).toEqual({ email: "a@b.co" });
+  });
+
+  it("comments through the admin route the secret key can use", async () => {
+    await runAdmin(["feedback", "comment", "fb1", "--body", "Fixed in #12"]);
+
+    expect(lastRequest()).toMatchObject({
+      body: { body: "Fixed in #12", feedbackId: "fb1" },
+      url: "https://test.convex.site/api/v1/admin/comment/create",
+    });
+  });
+
+  it("clears a survey's response cap with --max-responses none", async () => {
+    await runAdmin(["survey", "update", "s1", "--max-responses", "none"]);
+
+    expect(lastRequest().body).toEqual({ maxResponses: null, surveyId: "s1" });
+  });
+
+  it("rejects a limit the API would ignore", async () => {
+    await expect(
+      runAdmin(["changelog", "list", "--limit", "0"])
+    ).rejects.toThrow('--limit takes a whole number from 1, got "0"');
+    await expect(
+      runAdmin(["feedback", "list", "--offset", ""])
+    ).rejects.toThrow('--offset takes a whole number from 0, got ""');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("reads --at 0 as epoch milliseconds, not a year", async () => {
+    await runAdmin(["release", "schedule", "r1", "--at", "0"]);
+
+    expect(lastRequest().body).toEqual({
+      releaseId: "r1",
+      scheduledPublishAt: 0,
+    });
   });
 });

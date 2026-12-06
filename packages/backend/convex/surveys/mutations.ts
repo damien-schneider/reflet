@@ -13,6 +13,7 @@ import {
   stripTargets,
 } from "./editing/flow_edit";
 import { insertStepsIntoSurvey } from "./editing/insert_steps";
+import { assertSettingsInRange } from "./editing/settings_limits";
 import {
   changeSurveyStatus,
   duplicateSurveyRecords,
@@ -192,6 +193,7 @@ export const updateQuestion = mutation({
   handler: async (ctx, { logic, next, questionId, type, ...fields }) => {
     const { question, survey } = await loadManagedQuestion(ctx, questionId);
     assertButtonLinksSafe({ configs: [fields.config] });
+    assertSettingsInRange({ configs: [fields.config] });
     const siblings = await loadSortedQuestions(ctx, survey._id);
     const endingIds = endingsOf(survey.endings).map((ending) => ending.id);
     const targets = [

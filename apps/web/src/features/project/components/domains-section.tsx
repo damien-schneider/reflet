@@ -11,21 +11,23 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import {
   ArrowsClockwise,
   CheckCircle,
-  Trash,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
+import { ROOT_DOMAIN } from "@/features/project/lib/root-domain";
 import {
   DnsInstructions,
   type DomainStatus,
   DomainStatusBadge,
 } from "./domain-status";
+import { RemoveDomainButton } from "./remove-domain-button";
 import { SettingsPage, SettingsSection } from "./settings-page";
 
 const DOMAIN_FORMAT_REGEX =
@@ -48,26 +50,28 @@ export function DomainsSection({
   const billingStatus = useQuery(api.billing.queries.getStatus, {
     organizationId,
   });
-  const subdomain = `${orgSlug}.reflet.app`;
-  const isLoading = domainStatus === undefined || billingStatus === undefined;
-  const isPro = billingStatus?.tier === "pro";
-  const customDomain = domainStatus?.customDomain;
+  const subdomain = `${orgSlug}.${ROOT_DOMAIN}`;
 
   return (
     <SettingsPage
       description="Where your public roadmap, changelog and feedback board live."
       title="Domains"
     >
+      {domainStatus && !domainStatus.isPublic ? (
+        <PrivateNotice orgSlug={orgSlug} />
+      ) : null}
       <SettingsSection title="Subdomain">
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-1">
             <code className="truncate font-mono text-label">{subdomain}</code>
             <CopyButton label="Copy subdomain" size="xs" value={subdomain} />
           </div>
-          <Badge color="green">
-            <CheckCircle aria-hidden />
-            Active
-          </Badge>
+          {domainStatus?.isPublic ? (
+            <Badge color="green">
+              <CheckCircle aria-hidden />
+              Active
+            </Badge>
+          ) : null}
         </div>
       </SettingsSection>
 
@@ -76,26 +80,87 @@ export function DomainsSection({
         title="Custom domain"
       >
         <div className="flex flex-col gap-4">
-          {isLoading ? <Skeleton aria-busy="true" className="h-9" /> : null}
-          {isLoading || isPro ? null : <ProUpsell orgSlug={orgSlug} />}
-          {!isLoading && isPro && customDomain && domainStatus ? (
-            <CustomDomainDetails
-              challengeToken={domainStatus.customDomainChallengeToken}
-              domain={customDomain}
-              error={domainStatus.customDomainError}
+          {domainStatus === undefined || billingStatus === undefined ? (
+            <Skeleton aria-busy="true" className="h-9" />
+          ) : (
+            <CustomDomainBody
+              domainStatus={domainStatus}
               isAdmin={isAdmin}
+              isPro={billingStatus?.tier === "pro"}
               organizationId={organizationId}
-              status={domainStatus.customDomainStatus}
+              orgSlug={orgSlug}
               subdomain={subdomain}
-              verification={domainStatus.customDomainVerification}
             />
-          ) : null}
-          {!isLoading && isPro && !customDomain ? (
-            <AddDomainForm isAdmin={isAdmin} organizationId={organizationId} />
-          ) : null}
+          )}
         </div>
       </SettingsSection>
     </SettingsPage>
+  );
+}
+
+function PrivateNotice({ orgSlug }: { orgSlug: string }) {
+  return (
+    <Alert>
+      <WarningCircle aria-hidden />
+      <AlertTitle>Your organization is private</AlertTitle>
+      <AlertDescription>
+        Visitors can’t open your subdomain or custom domain until you make it
+        public.{" "}
+        <Link
+          className="font-medium text-foreground underline underline-offset-4"
+          href={`/dashboard/${orgSlug}/project/general`}
+        >
+          Change visibility
+        </Link>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+type DomainStatusData = FunctionReturnType<
+  typeof api.domains.queries.getDomainStatus
+>;
+
+function CustomDomainBody({
+  domainStatus,
+  isAdmin,
+  isPro,
+  organizationId,
+  orgSlug,
+  subdomain,
+}: {
+  domainStatus: DomainStatusData;
+  isAdmin: boolean;
+  isPro: boolean;
+  organizationId: Id<"organizations">;
+  orgSlug: string;
+  subdomain: string;
+}) {
+  const customDomain = domainStatus?.customDomain;
+  if (!(domainStatus && customDomain)) {
+    return isPro ? (
+      <AddDomainForm isAdmin={isAdmin} organizationId={organizationId} />
+    ) : (
+      <ProUpsell orgSlug={orgSlug} />
+    );
+  }
+  return (
+    <>
+      {/* A domain added on Pro stays visible after a downgrade so it can still be removed. */}
+      {isPro ? null : <ProUpsell orgSlug={orgSlug} />}
+      <CustomDomainDetails
+        challengeToken={domainStatus.customDomainChallengeToken}
+        domain={customDomain}
+        error={domainStatus.customDomainError}
+        isAdmin={isAdmin}
+        lastCheckedAt={domainStatus.customDomainLastCheckedAt}
+        organizationId={organizationId}
+        status={domainStatus.customDomainStatus}
+        subdomain={subdomain}
+        verification={domainStatus.customDomainVerification}
+      />
+      {isAdmin ? null : <AdminOnlyNote />}
+    </>
   );
 }
 
@@ -113,6 +178,14 @@ function ProUpsell({ orgSlug }: { orgSlug: string }) {
         Compare plans
       </ButtonLink>
     </div>
+  );
+}
+
+function AdminOnlyNote() {
+  return (
+    <p className="text-caption text-muted-foreground">
+      Only admins and owners can manage custom domains.
+    </p>
   );
 }
 
@@ -185,11 +258,7 @@ function AddDomainForm({
         >
           {error}
         </FieldError>
-        {isAdmin ? null : (
-          <p className="text-caption text-muted-foreground">
-            Only admins and owners can manage custom domains.
-          </p>
-        )}
+        {isAdmin ? null : <AdminOnlyNote />}
       </Field>
     </form>
   );
@@ -200,6 +269,7 @@ interface CustomDomainDetailsProps {
   domain: string;
   error?: string;
   isAdmin: boolean;
+  lastCheckedAt?: number;
   organizationId: Id<"organizations">;
   status?: DomainStatus;
   subdomain: string;
@@ -211,6 +281,7 @@ function CustomDomainDetails({
   domain,
   error,
   isAdmin,
+  lastCheckedAt,
   organizationId,
   status,
   subdomain,
@@ -240,11 +311,19 @@ function CustomDomainDetails({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <code className="break-all font-mono text-label">{domain}</code>
           {status ? <DomainStatusBadge status={status} /> : null}
+          {isVerifiable && lastCheckedAt ? (
+            <span className="text-caption text-muted-foreground">
+              Last checked{" "}
+              <time dateTime={new Date(lastCheckedAt).toISOString()}>
+                {formatDistanceToNow(lastCheckedAt, { addSuffix: true })}
+              </time>
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isVerifiable ? (
             <Button
-              disabled={isChecking}
+              disabled={!isAdmin || isChecking}
               onClick={handleCheckVerification}
               size="sm"
               variant="surface"
@@ -281,54 +360,6 @@ function CustomDomainDetails({
           verification={verification}
         />
       )}
-    </>
-  );
-}
-
-function RemoveDomainButton({
-  disabled,
-  domain,
-  organizationId,
-  subdomain,
-}: {
-  disabled: boolean;
-  domain: string;
-  organizationId: Id<"organizations">;
-  subdomain: string;
-}) {
-  const removeDomain = useMutation(api.domains.publicMutations.removeDomain);
-  const [open, setOpen] = useState(false);
-
-  const handleRemove = async () => {
-    try {
-      await removeDomain({ organizationId });
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Couldn’t remove the domain"
-      );
-    }
-  };
-
-  return (
-    <>
-      <Button
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        size="sm"
-        tone="danger"
-        variant="surface"
-      >
-        <Trash aria-hidden />
-        Remove
-      </Button>
-      <DestructiveConfirmDialog
-        confirmLabel="Remove domain"
-        description={`Links to ${domain} stop working. Your portal stays available at ${subdomain}.`}
-        onConfirm={handleRemove}
-        onOpenChange={setOpen}
-        open={open}
-        title={`Remove ${domain}?`}
-      />
     </>
   );
 }

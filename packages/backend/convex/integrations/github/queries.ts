@@ -99,9 +99,11 @@ export const getConnectionStatus = query({
       isConnected: connection.status === "connected",
       isOwnerLeft: connection.status === "owner_left",
       lastSyncAt: connection.lastSyncAt,
+      lastSyncError: connection.lastSyncError,
       lastSyncStatus: connection.lastSyncStatus,
       linkedByUserId: connection.linkedByUserId,
       repositoryFullName: connection.repositoryFullName,
+      webhookCleanupError: connection.webhookCleanupError,
     };
   },
 });

@@ -1,10 +1,8 @@
-import { env } from "@reflet/env/web";
 import { getSessionCookie } from "better-auth/cookies";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { ROOT_DOMAIN } from "@/features/project/lib/root-domain";
 import { agentOverviewResponse } from "@/lib/agents/overview-response";
-
-const ROOT_DOMAIN = env.NEXT_PUBLIC_ROOT_DOMAIN ?? "reflet.app";
 
 const AUTH_PAGES = [
   "/auth/forgot-password",

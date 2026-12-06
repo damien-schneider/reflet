@@ -18,7 +18,7 @@ interface BaseLayoutProps {
 
 export function BaseLayout({ preview, children }: BaseLayoutProps) {
   return (
-    <Html lang="fr">
+    <Html lang="en">
       <Head>
         <Font
           fallbackFontFamily={["Helvetica", "Arial", "sans-serif"]}
@@ -51,12 +51,12 @@ export function BaseLayout({ preview, children }: BaseLayoutProps) {
           <Section style={baseStyles.footer}>
             <Text style={baseStyles.footerBrand}>Reflet</Text>
             <Text style={baseStyles.footerText}>
-              Des questions ?{" "}
+              Questions?{" "}
               <Link
                 href="mailto:support@reflet.app"
                 style={baseStyles.footerLink}
               >
-                Contactez-nous
+                Contact us
               </Link>
             </Text>
           </Section>

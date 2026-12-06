@@ -1,4 +1,9 @@
-import { RefletAuthError, RefletError, RefletNotFoundError } from "./types";
+import {
+  RefletAuthError,
+  RefletError,
+  RefletNotFoundError,
+  RefletValidationError,
+} from "./types";
 
 /** Returns `unknown`: callers narrow before use. */
 export function parseJsonSafely(text: string, status: number): unknown {
@@ -22,6 +27,9 @@ function isErrorResponse(data: unknown): data is { error: string } {
 }
 
 function throwHttpError(message: string, status: number): never {
+  if (status === 400) {
+    throw new RefletValidationError(message);
+  }
   if (status === 401) {
     throw new RefletAuthError(message);
   }

@@ -1,21 +1,67 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { mutation, query } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import { mutation, type QueryCtx, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireAuthUser } from "../shared/access";
 import { MAX_COMMENT_LENGTH } from "../shared/constants";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { rateLimiter } from "../shared/rate_limits";
 import { validateInputLength } from "../shared/validators";
+import { feedbackNotificationUrl } from "./notification_url";
 import {
   canViewFeedback,
   isFeedbackPubliclyVisible,
 } from "./public_projection";
 
-// Helper to get authenticated user
-// ============================================
-// QUERIES
-// ============================================
+const listedComment = v.object({
+  _creationTime: v.number(),
+  _id: v.id("comments"),
+  author: v.optional(
+    v.object({
+      email: v.optional(v.string()),
+      image: v.optional(v.string()),
+      name: v.optional(v.string()),
+    })
+  ),
+  body: v.string(),
+  createdAt: v.number(),
+  feedbackId: v.id("feedback"),
+  isOfficial: v.boolean(),
+  parentId: v.optional(v.id("comments")),
+  updatedAt: v.number(),
+});
+
+/**
+ * The visible author of a comment: a Reflet user, or the widget/SDK user who
+ * wrote it. Emails are only shown to members of the organization.
+ */
+async function resolveCommentAuthor(
+  ctx: QueryCtx,
+  comment: Doc<"comments">,
+  isMember: boolean
+) {
+  if (comment.authorId) {
+    const user = await authComponent.getAnyUserById(ctx, comment.authorId);
+    return user
+      ? {
+          email: isMember ? user.email : undefined,
+          image: user.image || undefined,
+          name: user.name || undefined,
+        }
+      : undefined;
+  }
+  const externalUser = comment.externalUserId
+    ? await ctx.db.get(comment.externalUserId)
+    : null;
+  return externalUser
+    ? {
+        email: isMember ? externalUser.email : undefined,
+        image: externalUser.avatar,
+        name: externalUser.name,
+      }
+    : undefined;
+}
 
 /**
  * List comments for a feedback item
@@ -68,28 +114,23 @@ export const list = query({
       comments.sort((a, b) => a.createdAt - b.createdAt);
     }
 
-    // Resolve authors for all comments and return flat list
-    const withAuthors = await Promise.all(
-      comments.map(async (comment) => {
-        const author = comment.authorId
-          ? await authComponent.getAnyUserById(ctx, comment.authorId)
-          : null;
-        return {
-          ...comment,
-          author: author
-            ? {
-                email: isMember ? author.email : undefined,
-                image: author.image || undefined,
-                name: author.name || undefined,
-              }
-            : undefined,
-          isAuthor: user?._id === comment.authorId,
-        };
-      })
+    // Only fields the comment views render: who wrote a comment is shown
+    // through `author`, never through raw user or widget-user ids.
+    return await Promise.all(
+      comments.map(async (comment) => ({
+        _creationTime: comment._creationTime,
+        _id: comment._id,
+        author: await resolveCommentAuthor(ctx, comment, isMember),
+        body: comment.body,
+        createdAt: comment.createdAt,
+        feedbackId: comment.feedbackId,
+        isOfficial: comment.isOfficial,
+        parentId: comment.parentId,
+        updatedAt: comment.updatedAt,
+      }))
     );
-
-    return withAuthors;
   },
+  returns: v.array(listedComment),
 });
 
 // ============================================
@@ -168,7 +209,7 @@ export const create = mutation({
           message: `Someone commented on "${feedback.title}"`,
           title: "New comment on your feedback",
           type: "new_comment",
-          url: "/dashboard",
+          url: await feedbackNotificationUrl(ctx, feedback, feedback.authorId),
           userId: feedback.authorId,
         }
       );

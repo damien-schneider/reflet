@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const metadata = generatePageMetadata({
   description:
-    "Start collecting feedback for free. Upgrade to Pro for more feedback, unlimited team members, custom branding, custom domains, and API access.",
+    "Start collecting feedback for free. Upgrade to Pro for more feedback, unlimited team members, custom branding, custom domains, and release emails to your subscribers.",
   keywords: [
     "pricing",
     "free tier",

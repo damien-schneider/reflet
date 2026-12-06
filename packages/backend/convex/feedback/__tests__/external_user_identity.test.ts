@@ -10,7 +10,13 @@ async function setup() {
   const t = setupTest();
   const organizationId = await t.run((ctx) => seedOrganization(ctx));
   const identify = (
-    user: { email?: string; externalId: string; name?: string },
+    user: {
+      avatar?: string;
+      email?: string;
+      externalId: string;
+      metadata?: Record<string, unknown>;
+      name?: string;
+    },
     verified: boolean
   ) =>
     t.mutation(internal.feedback.api_auth.getOrCreateExternalUser, {
@@ -100,6 +106,49 @@ describe("external user identity", () => {
       email: "ada@acme.test",
       name: "Ada",
     });
+  });
+
+  it("stores and updates the avatar and metadata of a signed user", async () => {
+    const { identify, storedUser } = await setup();
+    await identify(
+      {
+        avatar: "https://cdn.acme.test/old.png",
+        externalId: "u10",
+        metadata: { plan: "free" },
+      },
+      true
+    );
+
+    await identify(
+      {
+        avatar: "https://cdn.acme.test/new.png",
+        externalId: "u10",
+        metadata: { plan: "pro" },
+      },
+      true
+    );
+    await identify({ externalId: "u10" }, true);
+
+    expect(await storedUser()).toMatchObject({
+      avatar: "https://cdn.acme.test/new.png",
+      metadata: { plan: "pro" },
+    });
+  });
+
+  it("never stores an avatar or metadata from an unsigned token", async () => {
+    const { identify, storedUser } = await setup();
+    await identify(
+      {
+        avatar: "https://evil.test/a.png",
+        externalId: "v2",
+        metadata: { role: "admin" },
+      },
+      false
+    );
+
+    const user = await storedUser();
+    expect(user?.avatar).toBeUndefined();
+    expect(user?.metadata).toBeUndefined();
   });
 
   it("stops creating unsigned users past the per-organization burst", async () => {

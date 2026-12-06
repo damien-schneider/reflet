@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 import {
   CONNECT_COPY,
   type ConnectClient,
@@ -185,11 +186,7 @@ function ConsentView({
       setPhase("redirecting");
       window.location.assign(callbackUrl);
     } catch (approveError) {
-      setError(
-        approveError instanceof Error
-          ? approveError.message
-          : copy.approveFailed
-      );
+      setError(convexErrorMessage(approveError, copy.approveFailed));
       setPhase("idle");
     }
   };

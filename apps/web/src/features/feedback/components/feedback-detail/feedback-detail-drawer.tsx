@@ -142,38 +142,54 @@ function FeedbackDetailBody({
           feedbackId={feedbackId}
           isAdmin={isAdmin}
         />
-
-        <div className="min-h-[60vh] px-6 py-4">
-          <FeedbackContent
-            attachments={feedback.attachments}
-            description={feedback.description ?? ""}
-            feedbackId={feedbackId}
-            isAdmin={isAdmin}
-            title={feedback.title}
-          />
-        </div>
-
-        {isAdmin && (
-          <div className="px-6 pb-4 empty:hidden">
-            <InlineClarification feedbackId={feedbackId} />
-          </div>
-        )}
-
-        <div className="border-t px-6 py-4">
-          <ScreenshotGallery feedbackId={feedbackId} />
-        </div>
-
-        {isAdmin && (
-          <div className="border-t px-6 py-4 empty:hidden">
-            <ReportContext feedbackId={feedbackId} />
-          </div>
-        )}
-
-        <div className="border-t px-6 py-6">
-          <CommentsSection feedbackId={feedbackId} isAdmin={isAdmin} />
-        </div>
+        <FeedbackDetailSections
+          feedback={feedback}
+          feedbackId={feedbackId}
+          isAdmin={isAdmin}
+        />
       </div>
     </ScrollArea>
+  );
+}
+
+/** Content, screenshots, report context and the comment thread, shared by the drawer and the full page. */
+export function FeedbackDetailSections({
+  feedback,
+  feedbackId,
+  isAdmin,
+}: LoadedFeedbackProps) {
+  return (
+    <>
+      <div className="min-h-[60vh] px-6 py-4">
+        <FeedbackContent
+          attachments={feedback.attachments}
+          description={feedback.description ?? ""}
+          feedbackId={feedbackId}
+          isAdmin={isAdmin}
+          title={feedback.title}
+        />
+      </div>
+
+      {isAdmin && (
+        <div className="px-6 pb-4 empty:hidden">
+          <InlineClarification feedbackId={feedbackId} />
+        </div>
+      )}
+
+      <div className="border-t px-6 py-4">
+        <ScreenshotGallery feedbackId={feedbackId} />
+      </div>
+
+      {isAdmin && (
+        <div className="border-t px-6 py-4 empty:hidden">
+          <ReportContext feedbackId={feedbackId} />
+        </div>
+      )}
+
+      <div className="border-t px-6 py-6">
+        <CommentsSection feedbackId={feedbackId} isAdmin={isAdmin} />
+      </div>
+    </>
   );
 }
 

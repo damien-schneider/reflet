@@ -1,16 +1,6 @@
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
-import type { Metadata } from "next";
 import Link from "next/link";
-import { generatePageMetadata } from "@/lib/seo-config";
 import { DocsMobileNav, DocsSidebarWrapper } from "./docs-sidebar-wrapper";
-
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Guides for using Reflet, integrating feedback, and running your own deployment.",
-  keywords: ["documentation", "sdk", "components", "api reference"],
-  path: "/docs",
-  title: "Documentation",
-});
 
 export default function DocsLayout({
   children,

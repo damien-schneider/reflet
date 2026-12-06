@@ -28,28 +28,28 @@ export function renderWidgetHTML(
 
   if (config.showLauncher && !isOpen) {
     html += `
-      <button class="reflet-launcher ${positionClass}" aria-label="Open chat">
-        <span class="reflet-launcher-icon">${chatIcon}</span>
-        ${unreadCount > 0 ? `<span class="reflet-launcher-badge">${unreadCount > 99 ? "99+" : unreadCount}</span>` : ""}
+      <button type="button" class="reflet-launcher ${positionClass}" aria-label="${launcherLabel(unreadCount)}">
+        <span class="reflet-launcher-icon" aria-hidden="true">${chatIcon}</span>
+        ${unreadCount > 0 ? `<span class="reflet-launcher-badge" aria-hidden="true">${unreadCount > 99 ? "99+" : unreadCount}</span>` : ""}
       </button>
     `;
   }
 
   if (isOpen) {
     html += `
-      <div class="reflet-window ${positionClass}">
+      <div class="reflet-window ${positionClass}" role="dialog" aria-labelledby="reflet-chat-title" tabindex="-1">
         <div class="reflet-header">
           <div class="reflet-header-content">
-            <h3 class="reflet-header-title">${escapeHtml(config.welcomeMessage)}</h3>
+            <h3 class="reflet-header-title" id="reflet-chat-title">${escapeHtml(config.welcomeMessage)}</h3>
             ${config.greetingMessage ? `<p class="reflet-header-subtitle">${escapeHtml(config.greetingMessage)}</p>` : ""}
           </div>
-          <button class="reflet-close-btn" aria-label="Close chat">
+          <button type="button" class="reflet-close-btn" aria-label="Close chat">
             ${closeIcon}
           </button>
         </div>
         
         <div class="reflet-messages">
-          ${isLoading ? '<div class="reflet-loading"><div class="reflet-spinner"></div></div>' : ""}
+          ${isLoading ? '<div class="reflet-loading" role="status" aria-label="Loading messages"><div class="reflet-spinner"></div></div>' : ""}
           ${!isLoading && messages.length === 0 ? renderEmptyStateHTML() : ""}
           ${messages.map((msg) => renderMessageHTML(msg)).join("")}
           ${renderEmailPromptHTML(emailPrompt, emailDraft)}
@@ -63,7 +63,7 @@ export function renderWidgetHTML(
             rows="1"
             aria-label="Message input"
           >${escapeHtml(draft)}</textarea>
-          <button class="reflet-send-btn" aria-label="Send message">
+          <button type="button" class="reflet-send-btn" aria-label="Send message">
             ${sendIcon}
           </button>
         </div>
@@ -87,9 +87,15 @@ function renderEmptyStateHTML(): string {
     <div class="reflet-empty-state">
       <div class="reflet-empty-icon">${messageIcon}</div>
       <p>Start a conversation with us!</p>
-      <p>We typically respond within a few hours.</p>
     </div>
   `;
+}
+
+function launcherLabel(unreadCount: number): string {
+  if (unreadCount === 0) {
+    return "Open chat";
+  }
+  return `Open chat, ${unreadCount} unread ${unreadCount === 1 ? "message" : "messages"}`;
 }
 
 function renderAttachmentHTML(attachment: WidgetAttachment): string {

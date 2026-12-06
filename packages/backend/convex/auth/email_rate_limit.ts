@@ -5,6 +5,7 @@ import type { ActionCtx, MutationCtx } from "../_generated/server";
 import { rateLimiter } from "../shared/rate_limits";
 
 const EMAIL_LIMIT_BY_PATH = {
+  "/change-email": "authVerificationEmailPerEmail",
   "/forget-password": "authPasswordResetPerEmail",
   "/request-password-reset": "authPasswordResetPerEmail",
   "/send-verification-email": "authVerificationEmailPerEmail",
@@ -19,16 +20,23 @@ const isLimitedPath = (path: string): path is LimitedPath =>
 
 const sendsEmail = (path: LimitedPath) => path !== "/sign-in/email";
 
+/** Change-email requests name the address that receives mail as `newEmail`. */
+const emailField = (body: object): unknown => {
+  if ("newEmail" in body) {
+    return body.newEmail;
+  }
+  return "email" in body ? body.email : undefined;
+};
+
 const readEmail = (body: unknown): string | null => {
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !("email" in body) ||
-    typeof body.email !== "string"
-  ) {
+  if (typeof body !== "object" || body === null) {
     return null;
   }
-  const email = body.email.trim().toLowerCase();
+  const value = emailField(body);
+  if (typeof value !== "string") {
+    return null;
+  }
+  const email = value.trim().toLowerCase();
   return email || null;
 };
 

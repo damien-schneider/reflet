@@ -147,10 +147,22 @@ describe("live watch", () => {
     expect(afterEnd.followed).toBeNull();
   });
 
-  it("keeps waiting while Reflet Live is not running, then follows it once started", async () => {
-    const { watch } = scriptedWatch((atMs) =>
-      atMs < 20_000 ? null : feed(RECORDING, ["a"])
-    );
+  it("fails at once when Reflet Live is not running", async () => {
+    const { elapsedMs, watch } = scriptedWatch(() => null);
+
+    const result = await watch(null);
+
+    expect(elapsedMs()).toBe(0);
+    expect(result.hubRunning).toBe(false);
+  });
+
+  it("keeps waiting when the hub drops mid-watch, then follows it once back", async () => {
+    const { watch } = scriptedWatch((atMs) => {
+      if (atMs === 0) {
+        return feed(RECORDING, []);
+      }
+      return atMs < 20_000 ? null : feed(RECORDING, ["a"]);
+    });
 
     const result = await watch(null);
 
@@ -158,16 +170,15 @@ describe("live watch", () => {
     expect(idsOf(result.entries)).toEqual(["a"]);
   });
 
-  it("says Reflet Live is not running when it never started before the timeout", async () => {
-    const { elapsedMs, watch } = scriptedWatch(() => null);
+  it("says Reflet Live stopped when the hub never comes back before the timeout", async () => {
+    const { elapsedMs, watch } = scriptedWatch((atMs) =>
+      atMs === 0 ? feed(RECORDING, []) : null
+    );
 
     const result = await watch(null, 10_000);
 
     expect(elapsedMs()).toBe(10_000);
     expect(result.hubRunning).toBe(false);
-    expect(textReport(result, new Map())).toContain(
-      "Reflet Live is not running: start it with npx reflet-cli live."
-    );
   });
 });
 

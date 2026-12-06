@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../_generated/api";
-import { seedOrganization } from "../../test.fixtures";
+import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
@@ -55,6 +55,24 @@ test("a release published early and then unpublished is not republished by the m
   expect(release?.scheduledPublishAt).toBeUndefined();
 });
 
+test("unpublishing and republishing a release does not email subscribers or voters again", async () => {
+  const { admin, organizationId, t } = await setup();
+  const releaseId = await admin.mutation(api.changelog.mutations.create, {
+    organizationId,
+    title: "Dark mode",
+  });
+
+  await admin.mutation(api.changelog.actions.publish, { id: releaseId });
+  await admin.mutation(api.changelog.actions.unpublish, { id: releaseId });
+  await admin.mutation(api.changelog.actions.publish, { id: releaseId });
+
+  const names = await t.run((ctx) => scheduledFunctionNames(ctx));
+  const count = (name: string) => names.filter((n) => n === name).length;
+  expect(count("changelog/notifications:sendReleaseNotifications")).toBe(1);
+  expect(count("notifications/shipped:sendShippedNotifications")).toBe(1);
+  expect(count("integrations/github/node_actions:pushReleaseToGithub")).toBe(2);
+});
+
 test("a version already used by another release of the organization is rejected", async () => {
   const { admin, organizationId } = await setup();
   await admin.mutation(api.changelog.mutations.create, {
@@ -80,6 +98,23 @@ test("a version already used by another release of the organization is rejected"
       version: "v1.4.0",
     })
   ).rejects.toThrow("already used");
+});
+
+test("an emptied version is removed from the release instead of being kept", async () => {
+  const { admin, organizationId, t } = await setup();
+  const releaseId = await admin.mutation(api.changelog.mutations.create, {
+    organizationId,
+    title: "Unversioned",
+    version: "v2.0.0",
+  });
+
+  await admin.mutation(api.changelog.mutations.update, {
+    id: releaseId,
+    version: "  ",
+  });
+
+  const release = await t.run((ctx) => ctx.db.get(releaseId));
+  expect(release?.version).toBeUndefined();
 });
 
 test("discarding retroactive drafts refuses a release that is already published", async () => {

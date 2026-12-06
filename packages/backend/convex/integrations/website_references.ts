@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
+import type { Doc } from "../_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
@@ -10,6 +11,26 @@ import { requireAuthUser } from "../shared/access";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
 
 const TRAILING_SLASH_REGEX = /\/$/;
+const PROMPT_EXCERPT_LENGTH = 1500;
+
+/** Renders scraped references for an AI prompt, including a bounded excerpt of each page's text. */
+export function formatWebsiteContext(
+  refs: Pick<
+    Doc<"websiteReferences">,
+    "description" | "scrapedContent" | "title" | "url"
+  >[]
+): string {
+  return refs
+    .map((ref) => {
+      const title = ref.title ? `: ${ref.title}` : "";
+      const description = ref.description ? ` - ${ref.description}` : "";
+      const line = `- ${ref.url}${title}${description}`;
+      return ref.scrapedContent
+        ? `${line}\n  Page excerpt: ${ref.scrapedContent.slice(0, PROMPT_EXCERPT_LENGTH)}`
+        : line;
+    })
+    .join("\n");
+}
 
 // ============================================
 // QUERIES
@@ -75,9 +96,11 @@ export const create = mutation({
 
     const parsedUrl = assertPublicHttpUrl(args.url);
 
-    // Normalize URL (remove trailing slash, etc.)
+    // Normalize URL: drop the trailing slash and fragment, keep the query (it can select the page).
     const normalizedUrl =
-      parsedUrl.origin + parsedUrl.pathname.replace(TRAILING_SLASH_REGEX, "");
+      parsedUrl.origin +
+      parsedUrl.pathname.replace(TRAILING_SLASH_REGEX, "") +
+      parsedUrl.search;
 
     // Check for duplicates
     const existing = await ctx.db
@@ -219,7 +242,9 @@ export const updateStatus = internalMutation({
       status,
       ...updates,
       updatedAt: now,
-      ...(status === "success" ? { lastFetchedAt: now } : {}),
+      ...(status === "success"
+        ? { errorMessage: undefined, lastFetchedAt: now }
+        : {}),
     });
   },
 });

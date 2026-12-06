@@ -10,6 +10,7 @@ import {
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { PaperPlaneRight } from "@phosphor-icons/react";
 import { type RefObject, useId, useState } from "react";
+import { sendFailureMessage } from "@/features/support/lib/send-failure-message";
 
 interface MessageComposerProps {
   field: {
@@ -23,17 +24,17 @@ interface MessageComposerProps {
 
 export function MessageComposer({ field, onSend, ref }: MessageComposerProps) {
   const [draft, setDraft] = useState("");
-  const [sendFailed, setSendFailed] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const errorId = useId();
 
   const sendDraft = async ({ value }: { value: string }) => {
-    setSendFailed(false);
+    setSendError(null);
     setDraft("");
     try {
       await onSend(value);
-    } catch {
+    } catch (error) {
       setDraft((current) => current || value);
-      setSendFailed(true);
+      setSendError(sendFailureMessage(error));
     }
   };
 
@@ -48,7 +49,7 @@ export function MessageComposer({ field, onSend, ref }: MessageComposerProps) {
       >
         <ChatComposerShell>
           <ChatComposerTextarea
-            aria-describedby={sendFailed ? errorId : undefined}
+            aria-describedby={sendError ? errorId : undefined}
             aria-label={field.label}
             enterKeyHint="send"
             placeholder={field.disabledReason ?? field.placeholder}
@@ -69,13 +70,13 @@ export function MessageComposer({ field, onSend, ref }: MessageComposerProps) {
             </ChatComposerSubmit>
           </ChatComposerToolbar>
         </ChatComposerShell>
-        {sendFailed && (
+        {sendError && (
           <p
             className="mt-2 text-destructive-text text-label"
             id={errorId}
             role="alert"
           >
-            Message not sent. Check your connection and try again.
+            {sendError}
           </p>
         )}
       </ChatComposer>

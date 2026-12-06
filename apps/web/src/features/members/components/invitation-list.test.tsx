@@ -66,6 +66,7 @@ const makeInvitation = (
     _id: string;
     _creationTime: number;
     email: string;
+    expiresAt: number;
     role: "owner" | "admin" | "member";
     lastSentAt: number;
   }> = {}
@@ -73,6 +74,7 @@ const makeInvitation = (
   _creationTime: overrides._creationTime ?? Date.now() - 120_000,
   _id: overrides._id ?? ("inv1" as never),
   email: overrides.email ?? "invite@example.com",
+  expiresAt: overrides.expiresAt ?? Date.now() + 86_400_000,
   lastSentAt: overrides.lastSentAt,
   role: overrides.role ?? ("member" as const),
 });
@@ -92,6 +94,21 @@ describe("InvitationList", () => {
     render(<InvitationList invitations={[makeInvitation()]} />);
     expect(screen.getByText("invite@example.com")).toBeInTheDocument();
     expect(screen.getByText(/Invited as member/)).toBeInTheDocument();
+  });
+
+  it("flags an invitation whose link has expired", () => {
+    render(
+      <InvitationList
+        invitations={[
+          makeInvitation({ email: "late@example.com", expiresAt: Date.now() }),
+          makeInvitation({ _id: "inv2", email: "fresh@example.com" }),
+        ]}
+      />
+    );
+    expect(screen.getAllByText(/Expired, resend to renew/)).toHaveLength(1);
+    expect(
+      screen.getByText("late@example.com").parentElement
+    ).toHaveTextContent("Expired");
   });
 
   it("calls cancelInvitation when Cancel is clicked", async () => {

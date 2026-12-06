@@ -32,7 +32,7 @@ const BUILD_INTEGRATIONS: MarketingTopic[] = [
     description:
       "Import GitHub issues as feedback and publish releases as changelog entries. Issues and releases sync both ways.",
     id: "github",
-    link: { href: "/docs", label: "GitHub setup guide" },
+    link: { href: "/docs/using-reflet#settings", label: "GitHub setup guide" },
     title: "GitHub",
   },
   {

@@ -9,6 +9,7 @@ import {
 } from "../../_generated/server";
 import {
   addSuppressionOnce,
+  isGloballySuppressed,
   isSupportRecipientSuppressed,
   normalizeEmail,
 } from "../../email/suppression";
@@ -20,6 +21,7 @@ import {
   findSendingDomain,
   findSupportContact,
   orgHasSupportEmailDomainPlan,
+  resolveCustomerDelivery,
 } from "./delivery_policy";
 
 const VERIFICATION_TOKEN_BYTES = 16;
@@ -189,9 +191,13 @@ export const confirmContact = mutation({
   returns: v.object({ orgName: v.string(), orgSlug: v.string() }),
 });
 
-const threadRecipient = async (ctx: QueryCtx, token: string) => {
+const threadConversation = async (ctx: QueryCtx, token: string) => {
   const conversationId = await findConversationIdByThreadToken(ctx, token);
-  const conversation = conversationId && (await ctx.db.get(conversationId));
+  return conversationId ? await ctx.db.get(conversationId) : null;
+};
+
+const threadRecipient = async (ctx: QueryCtx, token: string) => {
+  const conversation = await threadConversation(ctx, token);
   if (!conversation) {
     return null;
   }
@@ -199,6 +205,30 @@ const threadRecipient = async (ctx: QueryCtx, token: string) => {
   return recipient
     ? { email: recipient.email, organizationId: conversation.organizationId }
     : null;
+};
+
+const organizationSuppressions = (
+  ctx: QueryCtx,
+  recipient: { email: string; organizationId: Id<"organizations"> }
+) =>
+  ctx.db
+    .query("emailSuppressions")
+    .withIndex("by_email_org", (q) =>
+      q
+        .eq("email", recipient.email)
+        .eq("organizationId", recipient.organizationId)
+    )
+    .collect();
+
+const isOnlyUnsubscribed = async (
+  ctx: QueryCtx,
+  recipient: { email: string; organizationId: Id<"organizations"> }
+): Promise<boolean> => {
+  if (await isGloballySuppressed(ctx, recipient.email)) {
+    return false;
+  }
+  const rows = await organizationSuppressions(ctx, recipient);
+  return rows.length > 0 && rows.every((row) => row.reason === "unsubscribed");
 };
 
 export const unsubscribeThread = async (
@@ -223,14 +253,7 @@ const resubscribeThread = async (ctx: MutationCtx, token: string) => {
   if (!recipient) {
     return;
   }
-  const rows = await ctx.db
-    .query("emailSuppressions")
-    .withIndex("by_email_org", (q) =>
-      q
-        .eq("email", recipient.email)
-        .eq("organizationId", recipient.organizationId)
-    )
-    .collect();
+  const rows = await organizationSuppressions(ctx, recipient);
   await Promise.all(
     rows
       .filter((row) => row.reason === "unsubscribed")
@@ -241,16 +264,22 @@ const resubscribeThread = async (ctx: MutationCtx, token: string) => {
 export const getThreadNotifications = query({
   args: { token: v.string() },
   handler: async (ctx, args) => {
-    const recipient = await threadRecipient(ctx, args.token);
-    if (!recipient) {
+    const conversation = await threadConversation(ctx, args.token);
+    if (!conversation) {
       return null;
     }
-    const suppressed = await isSupportRecipientSuppressed(
-      ctx,
-      recipient.email,
-      recipient.organizationId
-    );
-    return { email: recipient.email, enabled: !suppressed };
+    const delivery = await resolveCustomerDelivery(ctx, conversation);
+    if (delivery.kind !== "none") {
+      return { email: delivery.to, enabled: true };
+    }
+    // the switch only undoes the customer's own unsubscribe; any other block would make it lie
+    const recipient = await threadRecipient(ctx, args.token);
+    if (!recipient || delivery.reason !== "suppressed") {
+      return null;
+    }
+    return (await isOnlyUnsubscribed(ctx, recipient))
+      ? { email: recipient.email, enabled: false }
+      : null;
   },
   returns: v.union(
     v.object({ email: v.string(), enabled: v.boolean() }),

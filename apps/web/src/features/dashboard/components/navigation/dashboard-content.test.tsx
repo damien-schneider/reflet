@@ -4,7 +4,15 @@ import { act, render, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
 import { organizationSelectionAtom } from "@/features/organizations/lib/organization-selection";
 
 const dashboard = vi.hoisted<{
@@ -13,20 +21,22 @@ const dashboard = vi.hoisted<{
     | { _id: string; name: string; role: string; slug: string }[]
     | undefined;
   pathname: string;
-  replace: ReturnType<typeof vi.fn>;
+  redirect: Mock;
   userId: string | null | undefined;
 }>(() => ({
   organizations: [],
   orgSlug: "acme",
   pathname: "/dashboard/acme",
-  replace: vi.fn(),
+  redirect: vi.fn(),
   userId: "user1",
 }));
 
 vi.mock("next/navigation", () => ({
+  RedirectType: { push: "push", replace: "replace" },
+  redirect: dashboard.redirect,
   useParams: () => ({ orgSlug: dashboard.orgSlug }),
   usePathname: () => dashboard.pathname,
-  useRouter: () => ({ replace: dashboard.replace }),
+  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -88,7 +98,7 @@ beforeEach(() => {
   ];
   dashboard.pathname = "/dashboard/acme";
   dashboard.userId = "user1";
-  dashboard.replace.mockClear();
+  dashboard.redirect.mockClear();
   localStorage.clear();
   vi.stubGlobal(
     "matchMedia",
@@ -181,7 +191,7 @@ describe("Dashboard workspace context", () => {
       "/dashboard/acme"
     );
     expect(screen.getByTestId("command-workspace")).toHaveTextContent("acme");
-    expect(dashboard.replace).not.toHaveBeenCalled();
+    expect(dashboard.redirect).not.toHaveBeenCalled();
   });
 
   it("returns to the selected organization from the dashboard root", () => {
@@ -190,7 +200,10 @@ describe("Dashboard workspace context", () => {
     dashboard.pathname = "/dashboard";
     view.rerender(view.content());
 
-    expect(dashboard.replace).toHaveBeenCalledWith("/dashboard/acme");
+    expect(dashboard.redirect).toHaveBeenCalledWith(
+      "/dashboard/acme",
+      "replace"
+    );
   });
 
   it("restores the workspace after reloading account settings", () => {
@@ -203,7 +216,7 @@ describe("Dashboard workspace context", () => {
       "href",
       "/dashboard/acme"
     );
-    expect(dashboard.replace).not.toHaveBeenCalled();
+    expect(dashboard.redirect).not.toHaveBeenCalled();
   });
 
   it("opens the newly selected organization without restoring the old route's selection", () => {
@@ -219,7 +232,10 @@ describe("Dashboard workspace context", () => {
     dashboard.pathname = "/dashboard";
     view.rerender(view.content());
 
-    expect(dashboard.replace).toHaveBeenCalledWith("/dashboard/beta");
+    expect(dashboard.redirect).toHaveBeenCalledWith(
+      "/dashboard/beta",
+      "replace"
+    );
   });
 
   it("follows organization URLs when switching and going back", () => {
@@ -296,7 +312,7 @@ describe("Dashboard workspace context", () => {
       screen.getByRole("heading", { name: "Organization not found" })
     ).toBeVisible();
     expect(screen.queryByRole("link", { name: "Feedback" })).toBeNull();
-    expect(dashboard.replace).not.toHaveBeenCalled();
+    expect(dashboard.redirect).not.toHaveBeenCalled();
   });
 
   it("keeps the remembered selection while organizations load", () => {
@@ -325,7 +341,7 @@ describe("Dashboard workspace context", () => {
       screen.getByRole("heading", { name: "Account settings" })
     ).toBeVisible();
     expect(screen.queryByRole("link", { name: "Feedback" })).toBeNull();
-    expect(dashboard.replace).not.toHaveBeenCalled();
+    expect(dashboard.redirect).not.toHaveBeenCalled();
   });
 
   it("provides the sole workspace on a direct account visit without leaving settings", () => {
@@ -340,7 +356,7 @@ describe("Dashboard workspace context", () => {
       "href",
       "/dashboard/acme"
     );
-    expect(dashboard.replace).not.toHaveBeenCalled();
+    expect(dashboard.redirect).not.toHaveBeenCalled();
   });
 
   it.each(["invalid json", '{"organizationId":42,"userId":"user1"}'])(

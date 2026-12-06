@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalQuery, query } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
+import { CONSECUTIVE_FAILURES_BEFORE_DISABLE } from "./mutations";
 
 const MAX_DELIVERIES_LISTED = 50;
 
@@ -14,7 +15,12 @@ export const list = query({
         q.eq("organizationId", args.organizationId)
       )
       .collect();
-    return webhooks.map(({ secret: _secret, ...webhook }) => webhook);
+    return webhooks.map(({ secret: _secret, ...webhook }) => ({
+      ...webhook,
+      pausedAutomatically:
+        !webhook.isActive &&
+        webhook.consecutiveFailures >= CONSECUTIVE_FAILURES_BEFORE_DISABLE,
+    }));
   },
 });
 

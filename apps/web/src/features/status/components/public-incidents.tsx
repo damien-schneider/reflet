@@ -6,7 +6,7 @@ import {
   formatDuration,
   formatTimestamp,
   SEVERITY_BADGE_COLOR,
-} from "../lib/status-meta";
+} from "@/features/status/lib/status-meta";
 
 interface IncidentUpdate {
   createdAt: number;
@@ -28,6 +28,7 @@ interface ActiveIncident {
 
 interface PastIncident {
   _id: string;
+  affectedMonitors: string[];
   resolvedAt?: number | null;
   severity: Severity;
   startedAt: number;
@@ -56,6 +57,23 @@ function IncidentTimeline({ updates }: { updates: IncidentUpdate[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function AffectedServices({ names }: { names: string[] }) {
+  if (names.length === 0) {
+    return null;
+  }
+  return (
+    <ul aria-label="Affected services" className="flex flex-wrap gap-1">
+      {names.map((name) => (
+        <li key={name}>
+          <Badge size="sm" variant="outline">
+            {name}
+          </Badge>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -99,20 +117,7 @@ export function ActiveIncidents({
                 </span>
               </div>
             </div>
-            {incident.affectedMonitors.length > 0 && (
-              <ul
-                aria-label="Affected services"
-                className="flex flex-wrap gap-1"
-              >
-                {incident.affectedMonitors.map((name) => (
-                  <li key={name}>
-                    <Badge size="sm" variant="outline">
-                      {name}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <AffectedServices names={incident.affectedMonitors} />
             <div className="border-t pt-3">
               <IncidentTimeline updates={incident.updates} />
             </div>
@@ -144,7 +149,7 @@ export function PastIncidents({ incidents }: { incidents: PastIncident[] }) {
                 aria-hidden
                 className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard) group-open:rotate-90 motion-reduce:transition-none"
               />
-              <span className="min-w-0 flex-1 font-medium">
+              <span className="min-w-0 flex-1 break-words font-medium">
                 {incident.title}
               </span>
               <Badge color={SEVERITY_BADGE_COLOR[incident.severity]} size="sm">
@@ -158,7 +163,8 @@ export function PastIncidents({ incidents }: { incidents: PastIncident[] }) {
                 )}
               </span>
             </summary>
-            <div className="border-t p-3">
+            <div className="space-y-3 border-t p-3">
+              <AffectedServices names={incident.affectedMonitors} />
               <IncidentTimeline updates={incident.updates} />
             </div>
           </details>

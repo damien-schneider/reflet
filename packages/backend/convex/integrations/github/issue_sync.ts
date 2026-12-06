@@ -1,8 +1,14 @@
-import { v } from "convex/values";
-import { internalMutation, mutation } from "../../_generated/server";
+import { type Infer, v } from "convex/values";
+import type { Doc } from "../../_generated/dataModel";
+import {
+  internalMutation,
+  type MutationCtx,
+  mutation,
+} from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import { feedbackStatus } from "../../shared/validators";
 import { promoteTrigger } from "./tableFields";
+import { syncLinkedFeedback } from "./webhook_events";
 
 export const toggleIssuesSync = mutation({
   args: {
@@ -91,26 +97,68 @@ export const updateIssuesSyncStatus = internalMutation({
   },
 });
 
+const syncedIssue = v.object({
+  body: v.optional(v.string()),
+  githubAssignees: v.optional(v.array(v.string())),
+  githubAuthor: v.optional(v.string()),
+  githubAuthorAvatarUrl: v.optional(v.string()),
+  githubClosedAt: v.optional(v.number()),
+  githubCreatedAt: v.number(),
+  githubIssueId: v.string(),
+  githubIssueNumber: v.number(),
+  githubLabels: v.array(v.string()),
+  githubMilestone: v.optional(v.string()),
+  githubUpdatedAt: v.number(),
+  htmlUrl: v.string(),
+  state: v.union(v.literal("open"), v.literal("closed")),
+  stateReason: v.optional(v.string()),
+  title: v.string(),
+});
+
+async function saveSyncedIssue(
+  ctx: MutationCtx,
+  connection: Doc<"githubConnections">,
+  issue: Infer<typeof syncedIssue>
+): Promise<void> {
+  const { stateReason, ...fields } = issue;
+  const existing = await ctx.db
+    .query("githubIssues")
+    .withIndex("by_github_issue_id", (q) =>
+      q
+        .eq("githubConnectionId", connection._id)
+        .eq("githubIssueId", issue.githubIssueId)
+    )
+    .first();
+  if (!existing) {
+    await ctx.db.insert("githubIssues", {
+      ...fields,
+      githubConnectionId: connection._id,
+      lastSyncedAt: Date.now(),
+      organizationId: connection.organizationId,
+    });
+    return;
+  }
+  await ctx.db.patch(existing._id, { ...fields, lastSyncedAt: Date.now() });
+  // Only a change since the last sync moves the feedback, so a status set by hand in Reflet sticks.
+  if (existing.refletFeedbackId && existing.state !== issue.state) {
+    await syncLinkedFeedback(
+      ctx,
+      existing.refletFeedbackId,
+      issue.state === "closed" ? "closed" : "reopened",
+      {
+        body: issue.body,
+        number: issue.githubIssueNumber,
+        state: issue.state,
+        stateReason,
+        title: issue.title,
+      }
+    );
+  }
+}
+
 export const saveSyncedIssues = internalMutation({
   args: {
-    issues: v.array(
-      v.object({
-        body: v.optional(v.string()),
-        githubAssignees: v.optional(v.array(v.string())),
-        githubAuthor: v.optional(v.string()),
-        githubAuthorAvatarUrl: v.optional(v.string()),
-        githubClosedAt: v.optional(v.number()),
-        githubCreatedAt: v.number(),
-        githubIssueId: v.string(),
-        githubIssueNumber: v.number(),
-        githubLabels: v.array(v.string()),
-        githubMilestone: v.optional(v.string()),
-        githubUpdatedAt: v.number(),
-        htmlUrl: v.string(),
-        state: v.union(v.literal("open"), v.literal("closed")),
-        title: v.string(),
-      })
-    ),
+    issues: v.array(syncedIssue),
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
@@ -125,60 +173,11 @@ export const saveSyncedIssues = internalMutation({
       throw new Error("No GitHub connection found");
     }
 
-    const now = Date.now();
-
     for (const issue of args.issues) {
-      // Check if issue already exists
-      const existing = await ctx.db
-        .query("githubIssues")
-        .withIndex("by_github_issue_id", (q) =>
-          q
-            .eq("githubConnectionId", connection._id)
-            .eq("githubIssueId", issue.githubIssueId)
-        )
-        .first();
-
-      if (existing) {
-        // Update existing
-        await ctx.db.patch(existing._id, {
-          body: issue.body,
-          githubAssignees: issue.githubAssignees,
-          githubAuthor: issue.githubAuthor,
-          githubAuthorAvatarUrl: issue.githubAuthorAvatarUrl,
-          githubClosedAt: issue.githubClosedAt,
-          githubLabels: issue.githubLabels,
-          githubMilestone: issue.githubMilestone,
-          githubUpdatedAt: issue.githubUpdatedAt,
-          htmlUrl: issue.htmlUrl,
-          lastSyncedAt: now,
-          state: issue.state,
-          title: issue.title,
-        });
-      } else {
-        // Insert new
-        await ctx.db.insert("githubIssues", {
-          body: issue.body,
-          githubAssignees: issue.githubAssignees,
-          githubAuthor: issue.githubAuthor,
-          githubAuthorAvatarUrl: issue.githubAuthorAvatarUrl,
-          githubClosedAt: issue.githubClosedAt,
-          githubConnectionId: connection._id,
-          githubCreatedAt: issue.githubCreatedAt,
-          githubIssueId: issue.githubIssueId,
-          githubIssueNumber: issue.githubIssueNumber,
-          githubLabels: issue.githubLabels,
-          githubMilestone: issue.githubMilestone,
-          githubUpdatedAt: issue.githubUpdatedAt,
-          htmlUrl: issue.htmlUrl,
-          lastSyncedAt: now,
-          organizationId: args.organizationId,
-          state: issue.state,
-          title: issue.title,
-        });
-      }
+      await saveSyncedIssue(ctx, connection, issue);
     }
 
-    // Update connection sync status
+    const now = Date.now();
     await ctx.db.patch(connection._id, {
       lastIssuesSyncAt: now,
       lastIssuesSyncStatus: "success",

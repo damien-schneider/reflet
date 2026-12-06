@@ -1,7 +1,7 @@
 import { Badge } from "@ctrl-ui/react/ui/badge";
 import { Card, CardContent } from "@ctrl-ui/react/ui/card";
 import type { ReactNode } from "react";
-import { formatTimestamp } from "../lib/status-meta";
+import { formatTimestamp } from "@/features/status/lib/status-meta";
 
 export interface Maintenance {
   _id: string;

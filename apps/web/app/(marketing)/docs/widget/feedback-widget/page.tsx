@@ -77,7 +77,7 @@ const OPTIONS = [
   [
     "primaryColor",
     "CSS color",
-    "Accent color. Host CSS does not reach the shadow root.",
+    "Accent color. Defaults to the organization's color. With a hex color, text on it switches to black or white, whichever reads better. Host CSS does not reach the shadow root.",
   ],
   [
     "userToken",
@@ -97,7 +97,7 @@ const OPTIONS = [
   [
     "features.createFeedback / voting",
     "boolean",
-    "Show the creation action and list vote buttons. Set these explicitly; supplied feature objects are not deep-merged.",
+    "Show the creation action and list vote buttons. Both default to on; set only the ones you want to change.",
   ],
   [
     "features.surveys",
@@ -185,12 +185,12 @@ export default function FeedbackWidgetPage() {
           document.currentScript timing.
         </DocsText>
         <DocsText>
-          The type includes portal, locale, comments, roadmap and changelog
-          options, but these are not complete controls in the current renderer.
-          Portal has no automatic launcher, locale does not translate labels,
-          comments are still rendered in details, and roadmap/changelog tabs
-          reuse the feedback list. Do not use them as separate views or access
-          controls.
+          Set features.roadmap or features.changelog to true to add Roadmap and
+          Changelog tabs next to Feedback. They show the board&apos;s public
+          roadmap columns and published releases. The type also includes portal,
+          locale and comments options, which are not complete controls yet:
+          portal has no automatic launcher, locale does not translate labels and
+          comments are always shown in details.
         </DocsText>
       </DocsSection>
       <DocsSection id="user-identification" sections={SECTIONS}>
@@ -269,9 +269,16 @@ export default function FeedbackWidgetPage() {
             pagination control.
           </li>
           <li>
-            The script creation form requires both title and description. Failed
-            submissions show the API error. An attachment upload failure does
-            not undo a created report.
+            The script creation form requires both title and description. After
+            sending, the board shows a confirmation; if the board requires
+            approval, it says the post appears once the team approves it. Failed
+            submissions keep what was typed and show the API error. An
+            attachment upload failure does not undo a created report.
+          </li>
+          <li>
+            A board that fails to load shows an error with a Try again button.
+            Pro organizations that hide Reflet branding also hide the
+            &quot;Powered by Reflet&quot; footer here.
           </li>
           <li>
             Script screenshots serialize page HTML into an image. They do not

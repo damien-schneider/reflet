@@ -18,10 +18,7 @@ describe("NewFeedbackAlertEmail", () => {
     const html = await render(<NewFeedbackAlertEmail {...alert} />);
 
     expect(html).toMatch(
-      new RegExp(
-        `<a[^>]*href="${FEEDBACK_URL}"[^>]*>.*Ouvrir dans le tableau de bord`,
-        "s"
-      )
+      new RegExp(`<a[^>]*href="${FEEDBACK_URL}"[^>]*>.*Open in dashboard`, "s")
     );
   });
 
@@ -30,12 +27,12 @@ describe("NewFeedbackAlertEmail", () => {
       plainText: true,
     });
 
-    expect(text).toMatch(/Nouveau feedback : Export freezes/i);
-    expect(text).toContain("Organisation : Acme");
-    expect(text).toContain("De : visitor@example.com");
-    expect(text).toContain("« Exporting a 4K recording freezes at 99% »");
+    expect(text).toMatch(/New feedback: Export freezes/i);
+    expect(text).toContain("Organization: Acme");
+    expect(text).toContain("From: visitor@example.com");
+    expect(text).toContain("“Exporting a 4K recording freezes at 99%”");
     expect(text).toContain(
-      "Ce feedback attend votre approbation avant publication."
+      "This feedback is waiting for your approval before it’s published."
     );
     expect(text).toContain(FEEDBACK_URL);
   });
@@ -50,7 +47,7 @@ describe("NewFeedbackAlertEmail", () => {
       { plainText: true }
     );
 
-    expect(text).not.toContain("De :");
-    expect(text).not.toContain("approbation");
+    expect(text).not.toContain("From:");
+    expect(text).not.toContain("approval");
   });
 });

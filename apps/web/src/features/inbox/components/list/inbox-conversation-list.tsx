@@ -24,6 +24,7 @@ interface QuickActions {
     id: Id<"supportConversations">,
     status: ConversationStatus
   ) => void;
+  viewerId: string | undefined;
 }
 
 interface ConversationSelection {
@@ -134,7 +135,10 @@ function ConversationRow({
       {quickActions && (
         <HoverQuickActions
           actions={{
-            onAssignToMe: () => quickActions.onAssignToMe(conversation._id),
+            onAssignToMe:
+              conversation.assignedTo === quickActions.viewerId
+                ? undefined
+                : () => quickActions.onAssignToMe(conversation._id),
             onStatusChange: (status) =>
               quickActions.onStatusChange(conversation._id, status),
           }}

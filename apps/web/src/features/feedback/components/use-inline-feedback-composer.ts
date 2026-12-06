@@ -1,12 +1,17 @@
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useImperativeHandle, useRef, useState } from "react";
+import {
+  FEEDBACK_AWAITING_PUBLICATION_MESSAGE,
+  FEEDBACK_SENT_MESSAGE,
+  feedbackSubmissionErrorMessage,
+} from "@/features/feedback/lib/feedback-submission-copy";
 import type {
   InlineFeedbackInputHandle,
   InlineSubmitData,
 } from "./inline-feedback-input";
 
-export const MAX_TITLE_LENGTH = 100;
 const TITLE_COUNTER_THRESHOLD = 90;
-const CONFIRMATION_MS = 2500;
+const CONFIRMATION_MS = 6000;
 
 const INITIAL_STATE: InlineSubmitData = {
   attachments: [],
@@ -137,11 +142,9 @@ function useFeedbackSubmission({
         email: form.email.trim(),
         title: trimmedTitle,
       });
-    } catch {
+    } catch (error) {
       setIsSubmitting(false);
-      setError(
-        "Couldn’t send your feedback. Check your connection and try again."
-      );
+      setError(feedbackSubmissionErrorMessage(error));
       return;
     }
     setIsSubmitting(false);
@@ -154,9 +157,11 @@ function useFeedbackSubmission({
 export function useInlineFeedbackForm({
   onSubmit,
   collapse,
+  isMember,
 }: {
   onSubmit: (data: InlineSubmitData) => Promise<void>;
   collapse: () => void;
+  isMember: boolean;
 }): InlineFeedbackComposerState {
   const draft = useFeedbackDraft();
   const { confirmation, showConfirmation } = useConfirmation();
@@ -165,7 +170,11 @@ export function useInlineFeedbackForm({
     onSent: () => {
       draft.resetForm();
       collapse();
-      showConfirmation("Thanks, your feedback was sent.");
+      showConfirmation(
+        isMember
+          ? FEEDBACK_SENT_MESSAGE
+          : `${FEEDBACK_SENT_MESSAGE} ${FEEDBACK_AWAITING_PUBLICATION_MESSAGE}`
+      );
     },
     onSubmit,
   });

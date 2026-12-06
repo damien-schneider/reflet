@@ -1,6 +1,23 @@
 import { v } from "convex/values";
+import { z } from "zod";
 import { components } from "../_generated/api";
-import { query } from "../_generated/server";
+import { type QueryCtx, query } from "../_generated/server";
+
+const authUserRecord = z.object({ _id: z.string() }).nullable();
+
+/** The account registered to an already-normalized email address, if any. */
+export const findUserIdByEmail = async (
+  ctx: QueryCtx,
+  email: string
+): Promise<string | null> => {
+  const user = authUserRecord.parse(
+    await ctx.runQuery(components.betterAuth.adapter.findOne, {
+      model: "user",
+      where: [{ field: "email", operator: "eq", value: email }],
+    })
+  );
+  return user?._id ?? null;
+};
 
 /**
  * Deliberately enumerable: the unified auth form needs to know whether to show
@@ -12,27 +29,15 @@ export const checkEmailExists = query({
     email: v.string(),
   },
   handler: async (ctx, { email }) => {
-    // Normalize email to lowercase for consistent checking
     const normalizedEmail = email.toLowerCase().trim();
 
     if (!normalizedEmail) {
       return { exists: false };
     }
 
-    // Query Better Auth's user table directly via the component
-    const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
-      model: "user",
-      where: [
-        {
-          field: "email",
-          operator: "eq",
-          value: normalizedEmail,
-        },
-      ],
-    });
-
     return {
-      exists: !!user,
+      exists: (await findUserIdByEmail(ctx, normalizedEmail)) !== null,
     };
   },
+  returns: v.object({ exists: v.boolean() }),
 });

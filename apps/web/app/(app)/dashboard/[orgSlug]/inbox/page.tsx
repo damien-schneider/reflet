@@ -194,7 +194,7 @@ function SupportPageToggle({
       onToggle={support.toggleSupport}
       publicHref={`/${org.slug}/support`}
       setting={{
-        enabled: inbox.supportEnabled ?? false,
+        enabled: inbox.supportEnabled,
         isSaving: support.isSaving,
       }}
     />
@@ -245,6 +245,7 @@ function ConversationPane({
           messages={detail.messages}
         />
       ) : (
+        detail.conversation === null &&
         detail.hasConversations && <SelectConversationPrompt />
       )}
     </div>

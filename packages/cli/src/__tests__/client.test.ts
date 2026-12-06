@@ -211,7 +211,7 @@ describe("RefletAdminClient - error handling", () => {
     fetchSpy.mockRejectedValueOnce(new Error("Connection refused"));
 
     await expect(client.listTags()).rejects.toThrow(
-      "Network error: Connection refused"
+      "Network error reaching https://test.convex.site: Connection refused"
     );
   });
 

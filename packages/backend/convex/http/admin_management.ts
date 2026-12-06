@@ -2,19 +2,27 @@ import type { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import {
+  MILESTONE_LIST_STATUSES,
+  TIME_HORIZONS,
+} from "../admin_api/milestones";
+import {
   adminGet,
   adminPost,
   bool,
   corsOptionsHandler,
   num,
+  optionalChoice,
   optionalTagColor,
   parseId,
+  requireChoice,
   requireStr,
   requireTagColor,
   str,
 } from "./helpers";
 
 type Router = ReturnType<typeof httpRouter>;
+
+const LINK_ACTIONS = ["link", "unlink"] as const;
 
 const ADMIN_MANAGEMENT_PATHS = [
   "/api/v1/admin/milestones",
@@ -39,15 +47,14 @@ export function registerAdminManagementRoutes(http: Router): void {
 
   http.route({
     handler: adminGet(async (ctx, { organizationId }, url) => {
-      const statusParam = url.searchParams.get("status") as
-        | "active"
-        | "completed"
-        | "archived"
-        | "all"
-        | null;
+      const status = optionalChoice(
+        url.searchParams.get("status"),
+        "status",
+        MILESTONE_LIST_STATUSES
+      );
       return await ctx.runQuery(internal.admin_api.milestones.listMilestones, {
         organizationId,
-        status: statusParam ?? undefined,
+        status,
       });
     }),
     method: "GET",
@@ -68,13 +75,11 @@ export function registerAdminManagementRoutes(http: Router): void {
 
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) => {
-      const timeHorizon = requireStr(body.timeHorizon, "timeHorizon") as
-        | "now"
-        | "next_month"
-        | "next_quarter"
-        | "half_year"
-        | "next_year"
-        | "future";
+      const timeHorizon = requireChoice(
+        body.timeHorizon,
+        "timeHorizon",
+        TIME_HORIZONS
+      );
       return await ctx.runMutation(
         internal.admin_api.milestones.createMilestone,
         {
@@ -95,14 +100,11 @@ export function registerAdminManagementRoutes(http: Router): void {
 
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) => {
-      const timeHorizon = str(body.timeHorizon) as
-        | "now"
-        | "next_month"
-        | "next_quarter"
-        | "half_year"
-        | "next_year"
-        | "future"
-        | undefined;
+      const timeHorizon = optionalChoice(
+        body.timeHorizon,
+        "timeHorizon",
+        TIME_HORIZONS
+      );
       return await ctx.runMutation(
         internal.admin_api.milestones.updateMilestone,
         {
@@ -155,7 +157,7 @@ export function registerAdminManagementRoutes(http: Router): void {
 
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) => {
-      const action = requireStr(body.action, "action") as "link" | "unlink";
+      const action = requireChoice(body.action, "action", LINK_ACTIONS);
       return await ctx.runMutation(
         internal.admin_api.milestones.linkMilestoneFeedback,
         {

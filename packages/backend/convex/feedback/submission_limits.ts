@@ -1,7 +1,7 @@
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { PLAN_LIMITS } from "../billing/queries";
+import { countActiveFeedback, PLAN_LIMITS } from "../billing/queries";
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
@@ -33,12 +33,7 @@ export const enforceFeedbackLimit = async (
   ctx: MutationCtx,
   organizationId: Id<"organizations">
 ): Promise<void> => {
-  const existingFeedback = await ctx.db
-    .query("feedback")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
-  const activeCount = existingFeedback.filter((f) => !f.deletedAt).length;
-
+  const activeCount = await countActiveFeedback(ctx, organizationId);
   const limit = PLAN_LIMITS[await getOrgTier(ctx, organizationId)].maxFeedback;
   if (activeCount >= limit) {
     throw new Error(

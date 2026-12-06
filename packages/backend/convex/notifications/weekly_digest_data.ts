@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { STATUS_DEFINITIONS } from "../organizations/status_definitions";
+import { isFeedbackStatusValue } from "../shared/validators";
 import { optedInEmailAddress } from "./team_alerts";
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -10,6 +12,10 @@ const statusChangeDetails = z.object({
   newStatus: z.string(),
   oldStatus: z.string(),
 });
+
+/** Activity logs store the raw status value; readers see its display name. */
+const statusName = (status: string): string =>
+  isFeedbackStatusValue(status) ? STATUS_DEFINITIONS[status].name : status;
 
 export interface WeeklyDigest {
   newFeedbackCount: number;
@@ -59,9 +65,9 @@ const statusChangesSince = async (
     if (feedback && log.details) {
       const details = statusChangeDetails.parse(JSON.parse(log.details));
       changes.push({
-        from: details.oldStatus,
+        from: statusName(details.oldStatus),
         title: feedback.title,
-        to: details.newStatus,
+        to: statusName(details.newStatus),
       });
     }
   }

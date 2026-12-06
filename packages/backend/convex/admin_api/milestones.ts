@@ -15,6 +15,19 @@ const timeHorizon = v.union(
   v.literal("future")
 );
 
+export const TIME_HORIZONS = timeHorizon.members.map((member) => member.value);
+
+const milestoneListStatus = v.union(
+  v.literal("active"),
+  v.literal("completed"),
+  v.literal("archived"),
+  v.literal("all")
+);
+
+export const MILESTONE_LIST_STATUSES = milestoneListStatus.members.map(
+  (member) => member.value
+);
+
 // ============================================
 // MILESTONE QUERIES
 // ============================================
@@ -22,14 +35,7 @@ const timeHorizon = v.union(
 export const listMilestones = internalQuery({
   args: {
     organizationId: v.id("organizations"),
-    status: v.optional(
-      v.union(
-        v.literal("active"),
-        v.literal("completed"),
-        v.literal("archived"),
-        v.literal("all")
-      )
-    ),
+    status: v.optional(milestoneListStatus),
   },
   handler: async (ctx, args) => {
     let milestones = await ctx.db

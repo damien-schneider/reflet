@@ -8,12 +8,11 @@ import {
 } from "@ctrl-ui/react/ui/alert";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowsClockwise, Warning, X } from "@phosphor-icons/react";
-import { format } from "date-fns";
 
 import { GitHubPermissionErrorAlert } from "./github-permission-error-alert";
 import { SettingSwitchRow } from "./setting-switch-row";
+import { type SyncStatus, SyncStatusLine } from "./sync-status-line";
 
 interface SyncSettingsCardProps {
   autoSyncEnabled: boolean;
@@ -22,6 +21,8 @@ interface SyncSettingsCardProps {
   isSettingUp?: boolean;
   isSyncing: boolean;
   lastSyncAt?: number;
+  lastSyncError?: string;
+  lastSyncStatus?: SyncStatus;
   onClearError?: () => void;
   onResyncGitHub?: () => void;
   onSyncNow: () => void;
@@ -80,6 +81,8 @@ export function SyncSettingsSection({
   isSettingUp = false,
   isAdmin,
   error,
+  lastSyncError,
+  lastSyncStatus,
   onToggleAutoSync,
   onSyncNow,
   onClearError,
@@ -129,12 +132,13 @@ export function SyncSettingsSection({
             Sync now
           </Button>
         ) : null}
-        <Text aria-live="polite" as="p" numeric tone="muted">
-          {isSyncing ? "Syncing releases…" : null}
-          {!isSyncing && lastSyncAt
-            ? `Last synced ${format(lastSyncAt, "PPp")}`
-            : null}
-        </Text>
+        <SyncStatusLine
+          isSyncing={isSyncing}
+          lastSyncAt={lastSyncAt}
+          lastSyncError={lastSyncError}
+          lastSyncStatus={lastSyncStatus}
+          subject="releases"
+        />
       </div>
     </div>
   );

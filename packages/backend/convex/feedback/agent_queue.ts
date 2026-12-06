@@ -7,6 +7,7 @@ import {
   type QueryCtx,
 } from "../_generated/server";
 import { agentActorId } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
 import { feedbackStatus } from "../shared/validators";
 import { shapeFeedbackDetail } from "./api_public_list";
 import { changeFeedbackStatus } from "./status_change";
@@ -177,17 +178,29 @@ export const claimFeedback = internalMutation({
   },
   handler: async (ctx, args) => {
     const feedback = await ctx.db.get(args.feedbackId);
-    const isClaimable =
-      feedback?.organizationId === args.organizationId &&
-      isAgentQueueEligible(feedback);
-    if (!(feedback && isClaimable)) {
-      throw new Error("Feedback not found");
+    if (
+      !feedback ||
+      feedback.organizationId !== args.organizationId ||
+      feedback.deletedAt
+    ) {
+      throw apiError("not_found", "Feedback not found");
+    }
+    if (!isAgentQueueEligible(feedback)) {
+      throw apiError(
+        "conflict",
+        feedback.isMerged
+          ? "Feedback was merged into another post"
+          : "Feedback from a session proposal isn't available to agents"
+      );
     }
     const claimedByOther =
       claimIsLive(feedback, Date.now()) &&
       feedback.claimedBy !== args.claimedBy;
     if (claimedByOther) {
-      throw new Error(`Feedback is already claimed by ${feedback.claimedBy}`);
+      throw apiError(
+        "conflict",
+        `Feedback is already claimed by ${feedback.claimedBy}`
+      );
     }
     return await claim(ctx, feedback, args.claimedBy);
   },

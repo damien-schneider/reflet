@@ -12,6 +12,7 @@ import {
 import { FieldGroup } from "@ctrl-ui/react/ui/field";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { Switch } from "@ctrl-ui/react/ui/switch";
 import { Check, WarningCircle } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
@@ -52,66 +53,55 @@ export function BrandingSection({
     );
   }
 
+  const isProTier = billingStatus?.tier === "pro";
+  // The query already returns what visitors see; the saved color is kept for re-upgrade.
+  const savedColor = org.role === null ? undefined : org.savedPrimaryColor;
   return (
     <BrandingForm
       initialColor={org.primaryColor ?? DEFAULT_PRIMARY_COLOR}
+      initialHideBranding={org.hideBranding === true}
       initialLogo={org.logo ?? null}
       isAdmin={isAdmin}
-      isProTier={billingStatus?.tier === "pro"}
+      isProTier={isProTier}
       key={org._id}
       organizationId={org._id}
       orgSlug={orgSlug}
+      savedColorOutsidePlan={isProTier ? undefined : savedColor}
     />
   );
 }
 
 interface BrandingFormProps {
   initialColor: string;
+  initialHideBranding: boolean;
   initialLogo: string | null;
   isAdmin: boolean;
   isProTier: boolean;
   organizationId: Id<"organizations">;
   orgSlug: string;
+  savedColorOutsidePlan: string | undefined;
 }
 
-function BrandingForm({
-  initialColor,
-  initialLogo,
-  isAdmin,
-  isProTier,
-  organizationId,
-  orgSlug,
-}: BrandingFormProps) {
+type BrandingPatch =
+  | { logo: string | null }
+  | { primaryColor: string }
+  | { hideBranding: boolean };
+
+const PRO_UPSELL_ID = "branding-pro-upsell";
+
+function useBrandingAutosave(organizationId: Id<"organizations">) {
   const updateOrg = useMutation(api.organizations.mutations.update);
-  const [logo, setLogo] = useState(initialLogo);
-  const [primaryColor, setPrimaryColor] = useState(initialColor);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined
-  );
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
 
-  useEffect(
-    () => () => {
-      clearTimeout(debounceTimerRef.current);
-      clearTimeout(savedTimerRef.current);
-    },
-    []
-  );
+  useEffect(() => () => clearTimeout(savedTimerRef.current), []);
 
-  const save = async (newLogo: string | null, newColor: string) => {
-    if (!isAdmin) {
-      return;
-    }
+  const save = async (patch: BrandingPatch) => {
     setSaveStatus("saving");
     try {
-      await updateOrg({
-        id: organizationId,
-        logo: newLogo ?? undefined,
-        ...(isProTier ? { primaryColor: newColor } : {}),
-      });
+      await updateOrg({ id: organizationId, ...patch });
       setSaveStatus("saved");
       clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(
@@ -123,18 +113,46 @@ function BrandingForm({
     }
   };
 
+  return { save, saveStatus };
+}
+
+function BrandingForm({
+  initialColor,
+  initialHideBranding,
+  initialLogo,
+  isAdmin,
+  isProTier,
+  organizationId,
+  orgSlug,
+  savedColorOutsidePlan,
+}: BrandingFormProps) {
+  const { save, saveStatus } = useBrandingAutosave(organizationId);
+  const [logo, setLogo] = useState(initialLogo);
+  const [primaryColor, setPrimaryColor] = useState(initialColor);
+  const [hideBranding, setHideBranding] = useState(initialHideBranding);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+  const canEditProBranding = isAdmin && isProTier;
+
+  useEffect(() => () => clearTimeout(debounceTimerRef.current), []);
+
   const handleColorChange = (value: string) => {
     setPrimaryColor(value);
     clearTimeout(debounceTimerRef.current);
     debounceTimerRef.current = setTimeout(() => {
-      save(logo, value);
+      save({ primaryColor: value });
     }, AUTOSAVE_DEBOUNCE_MS);
   };
 
   const handleLogoChange = (newLogo: string | null) => {
     setLogo(newLogo);
-    clearTimeout(debounceTimerRef.current);
-    save(newLogo, primaryColor);
+    save({ logo: newLogo });
+  };
+
+  const handleHideBrandingChange = (checked: boolean) => {
+    setHideBranding(checked);
+    save({ hideBranding: checked });
   };
 
   return (
@@ -151,16 +169,76 @@ function BrandingForm({
         </SettingsRow>
 
         <PrimaryColorField
-          disabled={!(isAdmin && isProTier)}
+          disabled={!canEditProBranding}
           isProTier={isProTier}
           onChange={handleColorChange}
-          orgSlug={orgSlug}
           value={primaryColor}
         />
+
+        <SettingsRow
+          htmlFor="hide-branding"
+          label={
+            <ProLabel isProTier={isProTier}>Hide “Powered by Reflet”</ProLabel>
+          }
+        >
+          <Switch
+            aria-describedby={isProTier ? undefined : PRO_UPSELL_ID}
+            checked={hideBranding}
+            disabled={!canEditProBranding}
+            id="hide-branding"
+            onCheckedChange={handleHideBrandingChange}
+          />
+        </SettingsRow>
       </FieldGroup>
 
-      <SaveStatusMessage status={saveStatus} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {isProTier ? null : (
+          <ProUpsell orgSlug={orgSlug} savedColor={savedColorOutsidePlan} />
+        )}
+        <SaveStatusMessage status={saveStatus} />
+      </div>
     </div>
+  );
+}
+
+function ProLabel({
+  children,
+  isProTier,
+}: {
+  children: React.ReactNode;
+  isProTier: boolean;
+}) {
+  return (
+    <>
+      {children}
+      {isProTier ? null : (
+        <Badge size="sm" variant="outline">
+          Pro
+        </Badge>
+      )}
+    </>
+  );
+}
+
+function ProUpsell({
+  orgSlug,
+  savedColor,
+}: {
+  orgSlug: string;
+  savedColor: string | undefined;
+}) {
+  return (
+    <p className="text-caption text-muted-foreground" id={PRO_UPSELL_ID}>
+      {savedColor
+        ? `Public pages use the default color on Free. Your saved color, ${savedColor}, comes back when you upgrade.`
+        : "Custom colors and hiding Reflet branding are part of Pro."}{" "}
+      <Link
+        className="font-medium text-foreground underline underline-offset-4"
+        href={`/dashboard/${orgSlug}/project/billing`}
+      >
+        Compare plans
+      </Link>
+    </p>
   );
 }
 
@@ -168,7 +246,6 @@ interface PrimaryColorFieldProps {
   disabled: boolean;
   isProTier: boolean;
   onChange: (value: string) => void;
-  orgSlug: string;
   value: string;
 }
 
@@ -176,36 +253,12 @@ function PrimaryColorField({
   disabled,
   isProTier,
   onChange,
-  orgSlug,
   value,
 }: PrimaryColorFieldProps) {
   return (
     <SettingsRow
-      description={
-        isProTier ? null : (
-          <>
-            Custom colors are part of Pro.{" "}
-            <Link
-              className="font-medium text-foreground underline underline-offset-4"
-              href={`/dashboard/${orgSlug}/project/billing`}
-            >
-              Compare plans
-            </Link>
-          </>
-        )
-      }
-      descriptionId="primary-color-upsell"
       htmlFor="primary-color"
-      label={
-        <>
-          Primary color
-          {isProTier ? null : (
-            <Badge size="sm" variant="outline">
-              Pro
-            </Badge>
-          )}
-        </>
-      }
+      label={<ProLabel isProTier={isProTier}>Primary color</ProLabel>}
     >
       <ColorPicker
         disabled={disabled}
@@ -216,7 +269,7 @@ function PrimaryColorField({
         <div className="flex w-full items-center gap-2">
           <ColorPickerTrigger aria-label="Pick the organization primary color" />
           <ColorPickerInput
-            aria-describedby={isProTier ? undefined : "primary-color-upsell"}
+            aria-describedby={isProTier ? undefined : PRO_UPSELL_ID}
             aria-label="Primary color"
             className="flex-1"
             id="primary-color"
@@ -235,7 +288,7 @@ function SaveStatusMessage({ status }: { status: SaveStatus }) {
   return (
     <p
       aria-live="polite"
-      className="flex min-h-5 items-center justify-end gap-1.5 text-caption text-muted-foreground"
+      className="ms-auto flex min-h-5 items-center justify-end gap-1.5 text-caption text-muted-foreground"
     >
       {status === "saving" ? (
         <>

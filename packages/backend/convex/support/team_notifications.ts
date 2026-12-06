@@ -7,18 +7,18 @@ import { resolveConversationPerson } from "./people";
 
 const NOTIFICATION_TITLE = "New support message";
 
+// an assignee who left the team or lost admin rights can't open the inbox, so the whole team hears instead
 const teamRecipientIds = async (
   ctx: MutationCtx,
   conversation: Doc<"supportConversations">
 ): Promise<string[]> => {
-  if (conversation.assignedTo) {
-    return [conversation.assignedTo];
-  }
-  return await orgAdminIdsExcept(
+  const adminIds = await orgAdminIdsExcept(
     ctx,
     conversation.organizationId,
     conversation.userId
   );
+  const { assignedTo } = conversation;
+  return assignedTo && adminIds.includes(assignedTo) ? [assignedTo] : adminIds;
 };
 
 const scheduleInboxAlertEmail = async (

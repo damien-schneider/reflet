@@ -231,6 +231,16 @@ describe("ChangelogWidgetTab", () => {
     expect(screen.getByText(DEFAULT_PRIMARY_COLOR)).toBeInTheDocument();
   });
 
+  it("embeds the brand color it shows, even the default one the widget does not share", () => {
+    render(<ChangelogWidgetTab {...defaultProps} />);
+    expect(
+      screen.getByText(new RegExp(`data-color="${DEFAULT_PRIMARY_COLOR}"`))
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`primaryColor="${DEFAULT_PRIMARY_COLOR}"`))
+    ).toBeInTheDocument();
+  });
+
   it("copies AI prompt to clipboard", async () => {
     render(<ChangelogWidgetTab {...defaultProps} />);
     fireEvent.click(screen.getByText("Copy full AI prompt"));

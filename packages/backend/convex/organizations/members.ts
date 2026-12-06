@@ -1,7 +1,61 @@
 import { v } from "convex/values";
-import { mutation, query } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import { type MutationCtx, mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireAuthUser } from "../shared/access";
+import { memberRole } from "../shared/validators";
+
+const membershipDoc = v.object({
+  _creationTime: v.number(),
+  _id: v.id("organizationMembers"),
+  createdAt: v.number(),
+  organizationId: v.id("organizations"),
+  role: memberRole,
+  userId: v.string(),
+});
+
+const memberWithUser = v.object({
+  ...membershipDoc.fields,
+  user: v.union(
+    v.null(),
+    v.object({
+      email: v.union(v.string(), v.null()),
+      image: v.union(v.string(), v.null()),
+      name: v.union(v.string(), v.null()),
+    })
+  ),
+});
+
+/** Detaches what a departing member held in the org: their GitHub links and dashboard team-access sessions. */
+const releaseMemberAccess = async (
+  ctx: MutationCtx,
+  member: Doc<"organizationMembers">
+): Promise<void> => {
+  const githubConnections = await ctx.db
+    .query("githubConnections")
+    .withIndex("by_organization", (q) =>
+      q.eq("organizationId", member.organizationId)
+    )
+    .collect();
+  for (const connection of githubConnections) {
+    if (connection.linkedByUserId === member.userId) {
+      await ctx.db.patch(connection._id, {
+        status: "owner_left",
+        updatedAt: Date.now(),
+      });
+    }
+  }
+
+  const teamAccessTokens = await ctx.db
+    .query("teamAccessTokens")
+    .withIndex("by_user", (q) => q.eq("userId", member.userId))
+    .collect();
+  for (const token of teamAccessTokens) {
+    if (token.organizationId === member.organizationId) {
+      await ctx.db.delete(token._id);
+    }
+  }
+};
 
 /**
  * List all members of an organization
@@ -55,6 +109,7 @@ export const list = query({
 
     return membersWithUserInfo;
   },
+  returns: v.array(memberWithUser),
 });
 
 /**
@@ -77,30 +132,8 @@ export const getMembership = query({
 
     return membership;
   },
+  returns: v.union(membershipDoc, v.null()),
 });
-
-/**
- * Get current user's membership in an organization (alias for getMembership)
- */
-export const getCurrentMember = query({
-  args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return null;
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    return membership;
-  },
-});
-
 /**
  * Remove a member from the organization
  */
@@ -134,8 +167,14 @@ export const remove = mutation({
       throw new Error("You are not a member of this organization");
     }
 
-    // Only owner can remove admins
-    if (memberToRemove.role === "admin" && currentMembership.role !== "owner") {
+    const isLeaving = memberToRemove.userId === user._id;
+
+    // Only the owner can remove admins; an admin may still leave on their own
+    if (
+      memberToRemove.role === "admin" &&
+      currentMembership.role !== "owner" &&
+      !isLeaving
+    ) {
       throw new Error("Only the owner can remove admins");
     }
 
@@ -145,33 +184,16 @@ export const remove = mutation({
     }
 
     // Members can only remove themselves
-    if (
-      currentMembership.role === "member" &&
-      memberToRemove.userId !== user._id
-    ) {
+    if (currentMembership.role === "member" && !isLeaving) {
       throw new Error("You don't have permission to remove members");
     }
 
-    // Mark any GitHub connections linked by this user as "owner_left"
-    const githubConnections = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    for (const connection of githubConnections) {
-      if (connection.linkedByUserId === memberToRemove.userId) {
-        await ctx.db.patch(connection._id, {
-          status: "owner_left",
-          updatedAt: Date.now(),
-        });
-      }
-    }
+    await releaseMemberAccess(ctx, memberToRemove);
 
     await ctx.db.delete(args.memberId);
     return true;
   },
+  returns: v.boolean(),
 });
 
 /**
@@ -225,4 +247,5 @@ export const updateRole = mutation({
     await ctx.db.patch(args.memberId, { role: args.role });
     return true;
   },
+  returns: v.boolean(),
 });

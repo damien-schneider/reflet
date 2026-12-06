@@ -3,8 +3,11 @@ import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import { getEffectiveBranding } from "../organizations/branding";
 import { toPublicOrganization } from "../organizations/queries";
+import { statusGroup } from "../organizations/status_definitions";
 import { nonUserActorName } from "../shared/actors";
+import { feedbackStatus } from "../shared/validators";
 import { getFeedbackCategories } from "./categories/visibility";
 import {
   isFeedbackPubliclyVisible,
@@ -96,26 +99,33 @@ export const getPublicMeta = query({
   },
 });
 
+/**
+ * Turns a feedback id taken from a URL into a real id, or null when the text
+ * is not one, so a mistyped link shows not-found instead of an error page.
+ */
+export const resolveId = query({
+  args: { id: v.string() },
+  handler: (ctx, args) => ctx.db.normalizeId("feedback", args.id),
+  returns: v.union(v.id("feedback"), v.null()),
+});
+
+/** Takes the raw id from the shipped page URL; a malformed one is not found. */
 export const getShippedMeta = query({
-  args: { id: v.id("feedback") },
+  args: { id: v.string() },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.id);
-    if (!feedback || feedback.deletedAt) {
+    const feedbackId = ctx.db.normalizeId("feedback", args.id);
+    const feedback = feedbackId ? await ctx.db.get(feedbackId) : null;
+    if (!feedback || statusGroup(feedback.status) !== "completed") {
       return null;
     }
-
     const org = await ctx.db.get(feedback.organizationId);
-    if (!org?.isPublic) {
-      return null;
-    }
-
-    if (!isFeedbackPubliclyVisible(org, feedback)) {
+    if (!(org && isFeedbackPubliclyVisible(org, feedback))) {
       return null;
     }
 
     const releaseLinks = await ctx.db
       .query("releaseFeedback")
-      .withIndex("by_feedback", (q) => q.eq("feedbackId", args.id))
+      .withIndex("by_feedback", (q) => q.eq("feedbackId", feedback._id))
       .collect();
     let releaseTitle: string | null = null;
     for (const link of releaseLinks) {
@@ -133,9 +143,21 @@ export const getShippedMeta = query({
       releaseTitle,
       status: feedback.status,
       title: feedback.title,
-      voteCount: feedback.voteCount ?? 0,
+      voteCount: feedback.voteCount,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      description: v.string(),
+      orgName: v.string(),
+      orgSlug: v.string(),
+      releaseTitle: v.union(v.string(), v.null()),
+      status: feedbackStatus,
+      title: v.string(),
+      voteCount: v.number(),
+    })
+  ),
 });
 
 export const get = query({
@@ -193,7 +215,9 @@ export const get = query({
       hasVoted,
       isAuthor: user?._id === feedback.authorId,
       isMember,
-      organization: isMember ? org : toPublicOrganization(org),
+      organization: isMember
+        ? { ...org, ...(await getEffectiveBranding(ctx, org)) }
+        : await toPublicOrganization(ctx, org),
       organizationStatus,
       role,
       tags,

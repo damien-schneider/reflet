@@ -109,6 +109,41 @@ function usePrimaryColor(
   }, [primaryColor, dialogRef]);
 }
 
+type BrandingState = "hidden" | "shown" | "unknown";
+
+/** The badge waits for the organization's plan so it never flashes on a Pro board. */
+function useShowBranding(
+  open: boolean,
+  options: { baseUrl?: string; publicKey?: string }
+): boolean {
+  const { baseUrl, publicKey } = options;
+  const [branding, setBranding] = useState<BrandingState>("unknown");
+
+  useEffect(() => {
+    if (!(open && publicKey)) {
+      return;
+    }
+    let active = true;
+    new Reflet({ baseUrl, publicKey }).getConfig().then(
+      (config) => {
+        if (active) {
+          setBranding(config.hideBranding === true ? "hidden" : "shown");
+        }
+      },
+      () => {
+        if (active) {
+          setBranding("shown");
+        }
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [open, baseUrl, publicKey]);
+
+  return branding === "shown";
+}
+
 export function useFeedbackDialog({
   open,
   onOpenChange,
@@ -146,6 +181,7 @@ export function useFeedbackDialog({
   usePrimaryColor(primaryColor, dialogRef);
   useModalDialog(open, dialogRef, titleInputRef);
   useScrollLock(open);
+  const showBranding = useShowBranding(open, { baseUrl, publicKey });
 
   useEffect(() => {
     if (open) {
@@ -243,6 +279,7 @@ export function useFeedbackDialog({
     setError,
     setHoneypot,
     setTitle,
+    showBranding,
     title,
     titleInputRef,
   };

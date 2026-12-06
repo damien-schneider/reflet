@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { renderQuestionInput } from "../survey/inputs";
-import type { FeedbackItem, WidgetConfig, WidgetState } from "../types";
+import {
+  EMPTY_CREATE_FORM,
+  type FeedbackItem,
+  type WidgetConfig,
+  type WidgetState,
+} from "../types";
 import { renderWidgetHTML } from "../widget-html";
 
 const BREAKOUT = `x" onmouseover="alert(1)" data-x='y`;
@@ -32,10 +37,14 @@ function feedbackItem(overrides: Partial<FeedbackItem>): FeedbackItem {
 function listState(items: FeedbackItem[]): WidgetState {
   return {
     boardConfig: null,
+    changelog: null,
+    create: EMPTY_CREATE_FORM,
     error: null,
     feedbackItems: items,
     isLoading: false,
     isOpen: true,
+    notice: null,
+    roadmap: null,
     selectedFeedback: null,
     selectedFeedbackComments: [],
     view: "list",

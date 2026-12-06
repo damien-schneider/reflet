@@ -96,59 +96,63 @@ function isValidTheme(
   return value === "light" || value === "dark" || value === "auto";
 }
 
+function parseMaxEntries(value: string | null): number | undefined {
+  const parsed = Number(value);
+  return value && Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+/**
+ * Read the embed config from the script tag's data attributes
+ */
+function configFromScript(
+  script: Element | null
+): ChangelogWidgetConfig | null {
+  const publicKey = script?.getAttribute("data-public-key");
+  if (!(script && publicKey)) {
+    return null;
+  }
+  const modeAttr = script.getAttribute("data-mode");
+  const positionAttr = script.getAttribute("data-position");
+  const themeAttr = script.getAttribute("data-theme");
+
+  return {
+    autoOpenForNew: script.getAttribute("data-auto-open") === "true",
+    maxEntries: parseMaxEntries(script.getAttribute("data-max-entries")),
+    mode: isValidMode(modeAttr) ? modeAttr : "card",
+    position: isValidPosition(positionAttr) ? positionAttr : "bottom-right",
+    primaryColor: script.getAttribute("data-color") ?? undefined,
+    publicKey,
+    theme: isValidTheme(themeAttr) ? themeAttr : "light",
+    triggerSelector: script.getAttribute("data-trigger-selector") ?? undefined,
+  };
+}
+
 /**
  * Initialize the widget from global config or script data attributes
  */
-function initWidget(): void {
-  // Try global config object first
+function initWidget(script: Element | null): void {
   const globalConfig = window.RefletChangelog;
-
-  if (globalConfig?.publicKey) {
-    const widget = new RefletChangelogWidget({
-      ...globalConfig,
-      publicKey: globalConfig.publicKey,
-    });
-    window.__refletChangelogWidgetInstance = widget;
-    registerCommandApi(widget);
-    widget.init();
+  const config = globalConfig?.publicKey
+    ? { ...globalConfig, publicKey: globalConfig.publicKey }
+    : configFromScript(script);
+  if (!config) {
     return;
   }
 
-  // Try data attributes on the current script tag
-  const script = document.currentScript;
-  if (script) {
-    const publicKey = script.getAttribute("data-public-key");
-    if (publicKey) {
-      const modeAttr = script.getAttribute("data-mode");
-      const positionAttr = script.getAttribute("data-position");
-      const themeAttr = script.getAttribute("data-theme");
-
-      const maxEntriesAttr = script.getAttribute("data-max-entries");
-
-      const config: ChangelogWidgetConfig = {
-        autoOpenForNew: script.getAttribute("data-auto-open") === "true",
-        maxEntries: maxEntriesAttr ? Number(maxEntriesAttr) : undefined,
-        mode: isValidMode(modeAttr) ? modeAttr : "card",
-        position: isValidPosition(positionAttr) ? positionAttr : "bottom-right",
-        primaryColor: script.getAttribute("data-color") ?? undefined,
-        publicKey,
-        theme: isValidTheme(themeAttr) ? themeAttr : "light",
-        triggerSelector:
-          script.getAttribute("data-trigger-selector") ?? undefined,
-      };
-
-      const widget = new RefletChangelogWidget(config);
-      window.__refletChangelogWidgetInstance = widget;
-      registerCommandApi(widget);
-      widget.init();
-    }
-  }
+  const widget = new RefletChangelogWidget(config);
+  window.__refletChangelogWidgetInstance = widget;
+  registerCommandApi(widget);
+  widget.init();
 }
 
 window.RefletChangelogWidget = RefletChangelogWidget;
 
+// document.currentScript is only set while this file first runs, so read it now:
+// a script in <head> initializes later, on DOMContentLoaded.
+const embedScript = document.currentScript;
+
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initWidget);
+  document.addEventListener("DOMContentLoaded", () => initWidget(embedScript));
 } else {
-  initWidget();
+  initWidget(embedScript);
 }

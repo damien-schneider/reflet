@@ -80,6 +80,14 @@ export const formatAuthError = (message: string): string => {
   return cleaned;
 };
 
+/** Keeps a post-sign-in destination only when it is a path on this site; anything that could leave the origin is dropped. */
+export const safeRedirectPath = (
+  path: string | undefined
+): string | undefined =>
+  path?.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\")
+    ? path
+    : undefined;
+
 export const revealTransition = {
   duration: 0.2,
   ease: [0.32, 0.72, 0, 1],

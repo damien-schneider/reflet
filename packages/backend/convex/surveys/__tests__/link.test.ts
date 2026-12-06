@@ -6,7 +6,8 @@ import { setupTest } from "../../test.helpers";
 import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed";
 
 async function setup(linkEnabled = true) {
-  const t = setupTest();
+  // Custom colors are a Pro feature; a free organization shows the default.
+  const t = setupTest({ stripeSubscriptionStatus: "active" });
   const seeded = await t.run(async (ctx) => {
     const organizationId = await seedOrganization(ctx, {
       name: "Acme",
@@ -30,10 +31,14 @@ describe("hosted link surveys", () => {
     });
     expect(page).toMatchObject({
       alreadyCompleted: false,
+      availability: "open",
       organization: { name: "Acme", primaryColor: "#ff5500" },
       survey: { _id: surveyId },
     });
-    expect(page?.survey.questions).toHaveLength(3);
+    if (page?.availability !== "open") {
+      throw new Error("Expected the open survey page");
+    }
+    expect(page.survey.questions).toHaveLength(3);
 
     await t.run((ctx) => ctx.db.patch(surveyId, { linkEnabled: false }));
     expect(
@@ -86,6 +91,38 @@ describe("hosted link surveys", () => {
     await expect(
       t.mutation(api.surveys.link.start, { respondentId: "visitor", surveyId })
     ).rejects.toThrow("Survey not found.");
+  });
+
+  it("tells visitors why an enabled link is closed, without the questions", async () => {
+    const { surveyId, t } = await setup();
+    const page = () =>
+      t.query(api.surveys.link.get, { respondentId: "visitor", surveyId });
+    const opensAt = Date.now() + 86_400_000;
+
+    await t.run((ctx) => ctx.db.patch(surveyId, { startsAt: opensAt }));
+    expect(await page()).toEqual({
+      availability: "closed",
+      closure: "not_started",
+      opensAt,
+      organization: expect.objectContaining({ name: "Acme" }),
+    });
+
+    await t.run((ctx) =>
+      ctx.db.patch(surveyId, { endsAt: Date.now() - 1000, startsAt: 0 })
+    );
+    expect(await page()).toMatchObject({ closure: "ended" });
+
+    await t.run((ctx) =>
+      ctx.db.patch(surveyId, {
+        completedCount: 3,
+        endsAt: undefined,
+        maxResponses: 3,
+      })
+    );
+    expect(await page()).toMatchObject({ closure: "full" });
+
+    await t.run((ctx) => ctx.db.patch(surveyId, { status: "paused" }));
+    expect(await page()).toMatchObject({ closure: "not_accepting" });
   });
 
   it("keeps link and in-app responses apart", async () => {

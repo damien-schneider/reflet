@@ -30,7 +30,11 @@ export default function DashboardLayoutClient({
   if (!(loading || isAuthenticated)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background pb-[10vh]">
-        <UnifiedAuthForm />
+        <UnifiedAuthForm
+          redirectTo={
+            pathname && pathname !== "/dashboard" ? pathname : undefined
+          }
+        />
       </div>
     );
   }

@@ -31,16 +31,27 @@ export {
 } from "./flow";
 export type { FlowIssue } from "./flow-issues";
 export { flowIssues, hasBlockingIssues, ruleIssue } from "./flow-issues";
+export {
+  characterLimitIssue,
+  displayIssue,
+  MAX_TEXT_CHARS_LIMIT,
+  questionConfigIssue,
+  triggerConfigIssue,
+} from "./limits";
 export { safeLinkUrl } from "./links";
-export type { NpsBreakdown, RespondentHistory } from "./targeting";
+export type {
+  NpsBreakdown,
+  RespondentHistory,
+  SchedulePhase,
+} from "./targeting";
 export {
   frequencyAllows,
   isSampledIn,
-  isWithinSchedule,
   matchesPageUrl,
   NPS_DETRACTOR_MAX,
   NPS_PROMOTER_MIN,
   npsBreakdown,
   sampleBucket,
+  schedulePhase,
 } from "./targeting";
 export * from "./types";

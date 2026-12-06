@@ -1,4 +1,4 @@
-import { endingsOf, takesAnswer } from "./defaults";
+import { DEFAULT_ENDING, endingsOf, takesAnswer } from "./defaults";
 import type {
   Answers,
   AnswerValue,
@@ -86,9 +86,9 @@ export const sortByOrder = <Q extends FlowQuestion>(
   questions: readonly Q[]
 ): Q[] => [...questions].sort((a, b) => a.order - b.order);
 
-/** `endingsOf` never returns an empty list, so the first ending always exists. */
+/** `endingsOf` never returns an empty list; the default only satisfies the index type. */
 const firstEnding = (endings: readonly SurveyEnding[]): SurveyEnding =>
-  endings[0] as SurveyEnding;
+  endings[0] ?? DEFAULT_ENDING;
 
 /**
  * Jumps only go forward in question order, so every flow ends. A target that

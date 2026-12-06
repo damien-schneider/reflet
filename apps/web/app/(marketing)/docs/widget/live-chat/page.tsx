@@ -26,24 +26,24 @@ const EMBED = `<script src="https://www.reflet.app/widget/reflet-widget.v1.js" d
 const OPTIONS = [
   [
     "Primary color",
-    "Header and launcher accent. Defaults to the organization's color.",
+    "Header, launcher and send button color, as a hex value. Text on it switches to black or white, whichever reads better. Defaults to the organization's color.",
   ],
   ["Position", "Bottom right (default) or bottom left."],
   [
     "Welcome message / subtitle",
-    "Header text and optional greeting beneath it. Set your own response expectations.",
+    "Header text (required) and an optional line beneath it. Leave the subtitle empty to hide it. Set your own response expectations.",
   ],
   [
     "Show launcher",
-    "On by default. Keep on unless Open automatically is enabled; there is no documented custom-trigger API.",
+    "On by default. Turn it off to open the chat from your own button with window.__refletWidgetInstance.open().",
   ],
   [
     "Open automatically",
-    "Off by default. Opens the panel when the page initializes.",
+    "Off by default. Opens the panel when the page loads, without moving the visitor's focus.",
   ],
   [
     "Z-index",
-    "Default 9999. Raise it if the launcher is behind another surface.",
+    "Default 9999, a whole number up to 2147483647. Raise it if the launcher is behind another surface.",
   ],
 ] as const;
 
@@ -68,11 +68,12 @@ export default function LiveChatPage() {
         </DocsList>
         <CodeBlock code={EMBED} />
         <DocsText>
-          The launcher appears after the active widget's settings load. A
-          visitor can send the first message without an account or email. Reply
-          from the organization's support inbox. After the first message, the
-          visitor can request email replies; a confirmation may be required
-          before delivery.
+          The launcher appears after the active widget's settings load. Support
+          must be on: while it is off, the chat stays hidden and visitors
+          can&apos;t send messages. A visitor can send the first message without
+          an account or email. Reply from the organization&apos;s support inbox.
+          After the first message, the visitor can request email replies; a
+          confirmation may be required before delivery.
         </DocsText>
       </DocsSection>
       <DocsSection id="settings" sections={SECTIONS}>
@@ -150,14 +151,15 @@ export default function LiveChatPage() {
             configuration failures do not show an in-page error.
           </li>
           <li>
-            For teardown, window.__refletWidgetInstance.destroy() stops polling
-            and removes the panel. Open/close commands and callbacks are not
+            window.__refletWidgetInstance exposes open(), close() and destroy().
+            destroy() stops polling and removes the panel. Callbacks are not
             exposed.
           </li>
           <li>
-            Controls are labeled, but the panel lacks focus trapping, automatic
-            focus on open and Escape dismissal. Provide another support contact
-            route for visitors who cannot use it.
+            The panel is a labeled dialog. Opening it from the launcher or with
+            open() moves focus into the panel, Escape closes it and returns
+            focus, and new replies are announced to screen readers. Focus is not
+            trapped inside the panel.
           </li>
         </DocsList>
         <DocsText>

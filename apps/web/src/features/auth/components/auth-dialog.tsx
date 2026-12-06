@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { usePathname } from "next/navigation";
 import {
   authDialogMessageAtom,
   authDialogOpenAtom,
@@ -20,6 +21,7 @@ export function AuthDialog() {
   const [isOpen, setIsOpen] = useAtom(authDialogOpenAtom);
   const closeDialog = useSetAtom(closeAuthDialogAtom);
   const message = useAtomValue(authDialogMessageAtom);
+  const pathname = usePathname();
 
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>
@@ -37,7 +39,10 @@ export function AuthDialog() {
             </Alert>
           </div>
         )}
-        <UnifiedAuthForm onSuccess={closeDialog} />
+        <UnifiedAuthForm
+          onSuccess={closeDialog}
+          redirectTo={pathname ?? undefined}
+        />
       </DialogContent>
     </Dialog>
   );

@@ -1,12 +1,15 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { VOTE_FAILED_MESSAGE } from "@/features/feedback/components/feedback-board/use-optimistic-votes";
 import { FeedbackMetadataBar } from "@/features/feedback/components/feedback-detail/feedback-metadata-bar";
 import type { FeedbackDetail } from "@/features/feedback/components/properties/property-types";
 import { toId } from "@/lib/convex-helpers";
 
+const mockMutation = vi.hoisted(() => vi.fn());
 vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn(),
+  useMutation: () => mockMutation,
   useQuery: () => [],
 }));
 vi.mock("@/hooks/use-auth-guard", () => ({
@@ -80,6 +83,23 @@ test("public detail omits private team assessments", () => {
   ).not.toBeInTheDocument();
 });
 
+test("a team member who cannot assign still sees who owns the feedback", () => {
+  render(
+    <FeedbackMetadataBar
+      feedback={{
+        ...feedback,
+        assignee: { email: "ada@example.com", id: "user-ada", name: "Ada" },
+        role: "member",
+      }}
+      isAdmin={false}
+    />
+  );
+  expect(screen.getByText("Ada")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: /Change assignee/ })
+  ).not.toBeInTheDocument();
+});
+
 test("the properties panel names each field and returns focus after inspecting publication", async () => {
   render(
     <FeedbackMetadataBar
@@ -133,4 +153,16 @@ test("drawer moves follow actions out of the bar", () => {
   expect(
     screen.queryByRole("button", { name: "Subscribe to updates" })
   ).not.toBeInTheDocument();
+});
+
+test("a vote that fails says so instead of silently snapping back", async () => {
+  const showError = vi.spyOn(toast, "error");
+  mockMutation.mockRejectedValueOnce(new Error("offline"));
+  render(<FeedbackMetadataBar feedback={feedback} isAdmin={false} />);
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Upvote, 3 votes" })
+  );
+
+  expect(showError).toHaveBeenCalledWith(VOTE_FAILED_MESSAGE);
 });

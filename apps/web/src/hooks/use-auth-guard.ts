@@ -1,7 +1,6 @@
 "use client";
 
 import { useSetAtom } from "jotai";
-import { useCallback } from "react";
 import { authClient } from "@/lib/auth-client";
 import { openAuthDialogAtom } from "@/store/auth";
 
@@ -20,7 +19,7 @@ interface AuthGuardOptions {
  * @example
  * ```tsx
  * const guardedVote = useAuthGuard({
- *   message: "Connectez-vous pour voter sur ce feedback"
+ *   message: "Sign in to vote on this feedback"
  * });
  *
  * const handleVote = () => {
@@ -37,19 +36,17 @@ export function useAuthGuard(options: AuthGuardOptions = {}) {
 
   const isAuthenticated = Boolean(session?.user?.id);
 
-  const guard = useCallback(
-    <T>(action: () => T | Promise<T>): T | Promise<T> | undefined => {
-      if (isAuthenticated) {
-        return action();
-      }
+  const guard = <T>(
+    action: () => T | Promise<T>
+  ): T | Promise<T> | undefined => {
+    if (isAuthenticated) {
+      return action();
+    }
 
-      openAuthDialog({
-        message:
-          options.message ?? "Connectez-vous pour effectuer cette action",
-      });
-    },
-    [isAuthenticated, openAuthDialog, options.message]
-  );
+    openAuthDialog({
+      message: options.message ?? "Sign in to continue",
+    });
+  };
 
   return {
     /** Wrap an action to require authentication before executing */

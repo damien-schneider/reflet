@@ -115,6 +115,8 @@ export default function SurveysPage({
     );
   }
 
+  const canEdit = org.role === "admin" || org.role === "owner";
+
   return (
     <PageLayout width="content">
       <PageHeader>
@@ -123,15 +125,23 @@ export default function SurveysPage({
             ? "Surveys"
             : `${STATUS_LABELS[statusFilter]} surveys`}
         </PageTitle>
-        <PageActions>
-          <CreateSurveyDialog organizationId={org._id} orgSlug={orgSlug} />
-        </PageActions>
+        {canEdit ? (
+          <PageActions>
+            <CreateSurveyDialog organizationId={org._id} orgSlug={orgSlug} />
+          </PageActions>
+        ) : null}
       </PageHeader>
       <PageBody>
         <SurveyList
-          onDelete={handleDelete}
-          onDuplicate={handleDuplicate}
-          onStatusChange={handleStatusChange}
+          actions={
+            canEdit
+              ? {
+                  onDelete: handleDelete,
+                  onDuplicate: handleDuplicate,
+                  onStatusChange: handleStatusChange,
+                }
+              : undefined
+          }
           orgSlug={orgSlug}
           statusFilter={statusFilter}
           surveys={surveys}

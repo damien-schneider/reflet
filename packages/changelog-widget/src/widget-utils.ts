@@ -44,3 +44,27 @@ export function escapeHtml(text: string): string {
     (char) => HTML_ENTITIES[char] ?? char
   );
 }
+
+const HTML_TAG = /<[^>]*>/g;
+const CODE_FENCE = /^\s*(?:```|~~~).*$/gm;
+const IMAGE = /!\[([^\]]*)\]\([^)]*\)/g;
+const LINK = /\[([^\]]*)\]\([^)]*\)/g;
+const HORIZONTAL_RULE = /^\s*(?:[-*_]\s*){3,}$/gm;
+const LINE_MARKER =
+  /^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/gm;
+const INLINE_MARK = /(\*\*|__|~~|\*|`)(\S(?:[^\n]*?\S)?)\1/g;
+const WHITESPACE = /\s+/g;
+
+/** Release notes are markdown; the two-line preview shows them as plain text. */
+export function markdownToPlainText(markdown: string): string {
+  return markdown
+    .replace(HTML_TAG, "")
+    .replace(CODE_FENCE, "")
+    .replace(IMAGE, "$1")
+    .replace(LINK, "$1")
+    .replace(HORIZONTAL_RULE, "")
+    .replace(LINE_MARKER, "")
+    .replace(INLINE_MARK, "$2")
+    .replace(WHITESPACE, " ")
+    .trim();
+}

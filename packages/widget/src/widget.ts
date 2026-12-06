@@ -7,6 +7,13 @@ import {
   sendMessage,
   setEmail,
 } from "./api";
+import {
+  announceReply,
+  captureFocus,
+  createAnnouncer,
+  fitToContent,
+  restoreFocus,
+} from "./focus";
 import { getWidgetStyles } from "./styles";
 import type { WidgetState } from "./types";
 import { renderWidgetHTML } from "./widget-html";
@@ -30,6 +37,8 @@ export class RefletWidget {
   private container: HTMLDivElement | null = null;
   private shadowRoot: ShadowRoot | null = null;
   private pollTimer: number | null = null;
+  private returnFocusTo: HTMLElement | null = null;
+  private announcer: HTMLElement | null = null;
   private readonly state: WidgetState = {
     config: null,
     draft: "",
@@ -70,16 +79,20 @@ export class RefletWidget {
     this.injectStyles();
     this.render();
 
-    if (config.autoOpen) {
-      this.open();
-    }
-
     const conversation = await fetchConversation(this.visitor).catch(
       () => null
     );
     if (conversation) {
       this.state.hasConversation = true;
       this.state.emailPrompt = conversation.guestEmail ? "emailOnFile" : "form";
+    }
+
+    // Opened by the visitor or the host page while the conversation loaded.
+    if (this.state.isOpen) {
+      await this.loadOpenConversation();
+    } else if (config.autoOpen) {
+      await this.show(false);
+    } else if (conversation) {
       await this.refreshUnreadCount();
       this.startPolling();
     }
@@ -89,6 +102,7 @@ export class RefletWidget {
     this.container = document.createElement("div");
     this.container.id = "reflet-widget-root";
     this.shadowRoot = this.container.attachShadow({ mode: "closed" });
+    this.announcer = createAnnouncer(this.shadowRoot);
     document.body.appendChild(this.container);
   }
 
@@ -110,6 +124,10 @@ export class RefletWidget {
       return;
     }
 
+    // The markup is rebuilt on every change: keep the caret and scroll put.
+    const focus = captureFocus(this.shadowRoot);
+    const scrollTop =
+      this.shadowRoot.querySelector(".reflet-messages")?.scrollTop;
     this.shadowRoot.querySelector(".reflet-widget-container")?.remove();
 
     const wrapper = document.createElement("div");
@@ -117,6 +135,14 @@ export class RefletWidget {
     wrapper.innerHTML = renderWidgetHTML(this.state.config, this.state);
     this.shadowRoot.appendChild(wrapper);
     this.attachEventListeners();
+
+    const messages = this.shadowRoot.querySelector(".reflet-messages");
+    if (messages && scrollTop !== undefined) {
+      messages.scrollTop = scrollTop;
+    }
+    if (focus) {
+      restoreFocus(this.shadowRoot, focus);
+    }
   }
 
   private attachEventListeners(): void {
@@ -130,6 +156,14 @@ export class RefletWidget {
     this.shadowRoot
       .querySelector(".reflet-close-btn")
       ?.addEventListener("click", () => this.close());
+    this.shadowRoot
+      .querySelector(".reflet-window")
+      ?.addEventListener("keydown", (event) => {
+        if (event instanceof KeyboardEvent && event.key === "Escape") {
+          event.stopPropagation();
+          this.close();
+        }
+      });
 
     const emailForm = this.shadowRoot.querySelector(".reflet-email-form");
     const emailInput = this.shadowRoot.querySelector(".reflet-email-input");
@@ -151,38 +185,79 @@ export class RefletWidget {
 
     sendBtn.addEventListener("click", () => this.handleSend(input));
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         this.handleSend(input);
       }
     });
     input.addEventListener("input", () => {
       this.state.draft = input.value;
-      input.style.height = "auto";
-      input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+      fitToContent(input);
     });
+    fitToContent(input);
   }
 
-  private async open(): Promise<void> {
-    this.state.isOpen = true;
-    this.state.isLoading = this.state.hasConversation;
-    this.render();
+  /** Opens the chat window and moves focus into it. Safe to call from the host page. */
+  open(): Promise<void> {
+    if (this.state.isOpen) {
+      this.focusWindow();
+      return Promise.resolve();
+    }
+    return this.show(true);
+  }
 
+  /** Closes the chat window and puts focus back where it was before opening. */
+  close(): void {
+    if (!this.state.isOpen) {
+      return;
+    }
+    const focusWasInside = Boolean(this.shadowRoot?.activeElement);
+    this.state.isOpen = false;
+    this.render();
+    if (focusWasInside) {
+      const launcher = this.shadowRoot?.querySelector(".reflet-launcher");
+      const target =
+        launcher instanceof HTMLElement ? launcher : this.returnFocusTo;
+      target?.focus();
+    }
+    this.returnFocusTo = null;
+  }
+
+  private async show(moveFocus: boolean): Promise<void> {
+    if (moveFocus) {
+      const active = document.activeElement;
+      this.returnFocusTo = active instanceof HTMLElement ? active : null;
+    }
+    this.state.isOpen = true;
+    this.render();
+    if (moveFocus) {
+      this.focusWindow();
+    }
+    await this.loadOpenConversation();
+  }
+
+  /** Touch devices get the window focused, not the textarea, so the keyboard stays down. */
+  private focusWindow(): void {
+    const target = window.matchMedia("(pointer: coarse)").matches
+      ? this.shadowRoot?.querySelector(".reflet-window")
+      : this.shadowRoot?.querySelector(".reflet-input");
+    if (target instanceof HTMLElement) {
+      target.focus();
+    }
+  }
+
+  private async loadOpenConversation(): Promise<void> {
     if (!this.state.hasConversation) {
       return;
     }
-
+    this.state.isLoading = this.state.messages.length === 0;
+    this.render();
     await this.loadMessages();
     this.state.isLoading = false;
     this.render();
     this.scrollToBottom();
     this.startPolling();
     await this.markRead();
-  }
-
-  private close(): void {
-    this.state.isOpen = false;
-    this.render();
   }
 
   private async handleSend(input: HTMLTextAreaElement): Promise<void> {
@@ -305,6 +380,11 @@ export class RefletWidget {
     if (this.state.messages.length > previousCount) {
       this.render();
       this.scrollToBottom();
+      announceReply(
+        this.announcer,
+        this.state.messages.slice(previousCount),
+        this.state.config?.organizationName ?? "Support"
+      );
       await this.markRead();
     }
   }
@@ -314,5 +394,6 @@ export class RefletWidget {
     this.container?.remove();
     this.container = null;
     this.shadowRoot = null;
+    this.announcer = null;
   }
 }

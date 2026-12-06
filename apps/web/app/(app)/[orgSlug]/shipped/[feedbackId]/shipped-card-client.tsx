@@ -23,7 +23,6 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { use } from "react";
 import { useCopyFeedback } from "@/hooks/use-copy-feedback";
-import { toId } from "@/lib/convex-helpers";
 
 const COPY_LINK_LABEL = {
   copied: "Link copied",
@@ -47,7 +46,7 @@ export default function ShippedCardClient({
   const CopyLinkIcon = COPY_LINK_ICON[copyState];
 
   const meta = useQuery(api.feedback.queries.getShippedMeta, {
-    id: toId("feedback", feedbackId),
+    id: feedbackId,
   });
 
   const shareUrl =
@@ -63,14 +62,15 @@ export default function ShippedCardClient({
     );
   }
 
-  if (!meta) {
+  // Only this organization's shipped feedback renders under its branding.
+  if (!meta || meta.orgSlug !== orgSlug) {
     return (
       <div className="container mx-auto flex max-w-2xl justify-center px-4 py-16">
         <Card className="w-full">
           <CardHeader className="text-center">
             <CardTitle>Update not found</CardTitle>
             <CardDescription>
-              This feedback doesn’t exist or isn’t public.
+              This feedback doesn’t exist, isn’t public, or hasn’t shipped yet.
             </CardDescription>
           </CardHeader>
         </Card>

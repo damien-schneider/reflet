@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { internal } from "../../_generated/api";
+import { api, internal } from "../../_generated/api";
 import schema from "../../schema";
-import { modules } from "../../test.helpers";
+import { seedFeedback, seedOrganization } from "../../test.fixtures";
+import { modules, setupTest } from "../../test.helpers";
 
 describe("feedback_stale", () => {
   test("archiveStaleFeedback closes stale items", async () => {
@@ -186,4 +187,98 @@ describe("feedback_stale", () => {
     );
     expect(result.processed).toBe(0);
   });
+
+  test("the archive action moves stale feedback to the trash instead of closing it", async () => {
+    const t = convexTest(schema, modules);
+    const sixtyDaysAgo = Date.now() - 60 * 86_400_000;
+    const feedbackId = await t.run(async (ctx) => {
+      const organizationId = await seedOrganization(ctx, {
+        staleFeedbackSettings: {
+          action: "archive",
+          daysInactive: 30,
+          enabled: true,
+        },
+      });
+      return await seedFeedback(ctx, organizationId, {
+        createdAt: sixtyDaysAgo,
+        updatedAt: sixtyDaysAgo,
+      });
+    });
+
+    await t.mutation(internal.feedback.stale.archiveStaleFeedback, {});
+
+    const feedback = await t.run(async (ctx) => await ctx.db.get(feedbackId));
+    expect(feedback?.deletedAt).toBeDefined();
+    expect(feedback?.status).toBe("open");
+  });
+});
+
+test("only admins save stale settings, and the daily job applies what they saved", async () => {
+  const ADMIN = { _id: "user_admin", email: "admin@example.com" };
+  const MEMBER = { _id: "user_member", email: "member@example.com" };
+  const t = setupTest({ authUsers: [ADMIN, MEMBER] });
+  const sixtyDaysAgo = Date.now() - 60 * 86_400_000;
+  const { organizationId, plannedId } = await t.run(async (ctx) => {
+    const orgId = await seedOrganization(ctx);
+    for (const [userId, role] of [
+      [ADMIN._id, "admin"],
+      [MEMBER._id, "member"],
+    ] as const) {
+      await ctx.db.insert("organizationMembers", {
+        createdAt: Date.now(),
+        organizationId: orgId,
+        role,
+        userId,
+      });
+    }
+    await seedFeedback(ctx, orgId, { updatedAt: sixtyDaysAgo });
+    const planned = await seedFeedback(ctx, orgId, {
+      status: "planned",
+      updatedAt: sixtyDaysAgo,
+    });
+    return { organizationId: orgId, plannedId: planned };
+  });
+  const asAdmin = t.withIdentity({ sessionId: ADMIN._id, subject: ADMIN._id });
+  const asMember = t.withIdentity({
+    sessionId: MEMBER._id,
+    subject: MEMBER._id,
+  });
+  const settings = {
+    action: "archive" as const,
+    daysInactive: 30,
+    enabled: true,
+    excludeStatuses: ["planned" as const],
+  };
+
+  await expect(
+    asMember.mutation(api.feedback.stale.updateSettings, {
+      organizationId,
+      settings,
+    })
+  ).rejects.toThrow();
+  await expect(
+    asAdmin.mutation(api.feedback.stale.updateSettings, {
+      organizationId,
+      settings: { ...settings, daysInactive: 0 },
+    })
+  ).rejects.toThrow("Days inactive must be a whole number");
+  expect(
+    await asMember.query(api.feedback.stale.getSettings, { organizationId })
+  ).toEqual({ settings: undefined });
+
+  await asAdmin.mutation(api.feedback.stale.updateSettings, {
+    organizationId,
+    settings,
+  });
+  expect(
+    await asMember.query(api.feedback.stale.getSettings, { organizationId })
+  ).toEqual({ settings });
+
+  const result = await t.mutation(
+    internal.feedback.stale.archiveStaleFeedback,
+    {}
+  );
+  expect(result.processed).toBe(1);
+  const planned = await t.run((ctx) => ctx.db.get(plannedId));
+  expect(planned?.deletedAt).toBeUndefined();
 });

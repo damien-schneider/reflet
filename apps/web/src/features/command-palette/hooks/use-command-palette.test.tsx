@@ -106,14 +106,18 @@ describe("useCommandPalette", () => {
         { wrapper }
       );
 
-      const item = result.current.filteredItems.find((i) => i.id === "project");
+      const item = result.current.filteredItems.find(
+        (i) => i.id === "settings-billing"
+      );
       if (!item) {
-        throw new Error("No project command for an org member");
+        throw new Error("No billing command for an org member");
       }
 
       act(() => store.set(commandPaletteOpenAtom, true));
       act(() => result.current.handleSelect(item));
-      expect(mockPush).toHaveBeenCalledWith("/dashboard/my-org/project");
+      expect(mockPush).toHaveBeenCalledWith(
+        "/dashboard/my-org/project/billing"
+      );
       expect(result.current.isOpen).toBe(false);
     });
   });

@@ -151,16 +151,6 @@ function PlanActions({
     return null;
   }
 
-  if (isCurrentPlan && planId === "free") {
-    return (
-      <div className="mt-auto">
-        <Button className="w-full" disabled variant="surface">
-          Current plan
-        </Button>
-      </div>
-    );
-  }
-
   if (isUpgrade) {
     return (
       <div className="mt-auto">

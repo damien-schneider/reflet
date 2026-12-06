@@ -11,11 +11,11 @@ const setup = async (authUsers: AuthTestUser[] = []) => {
   const t = setupTest({ authUsers });
   const organizationId = await t.run((ctx) => seedOrganization(ctx));
   const notifiedEmails = async () => {
-    const subscribers = await t.query(
-      internal.changelog.subscriptions.getSubscribersByOrganization,
+    const recipients = await t.query(
+      internal.changelog.subscriptions.getRecipientsByOrganization,
       { organizationId }
     );
-    return subscribers.map((subscriber) => subscriber.email);
+    return recipients.map((recipient) => recipient.email);
   };
   const subscriberRow = (email: string) =>
     t.run((ctx) =>
@@ -176,5 +176,69 @@ describe("changelog email subscriptions", () => {
 
     expect(await notifiedEmails()).toEqual(["owner@example.com"]);
     expect(await confirmationEmailCount()).toBe(2);
+  });
+
+  test("someone subscribed both signed in and by email gets one release email, and its unsubscribe link stops both", async () => {
+    const reader = {
+      _id: "user_reader",
+      email: "reader@example.com",
+      emailVerified: true,
+    };
+    const { notifiedEmails, organizationId, t } = await setup([reader]);
+    const asReader = t.withIdentity({
+      sessionId: reader._id,
+      subject: reader._id,
+    });
+
+    await asReader.mutation(api.changelog.subscriptions.subscribe, {
+      organizationId,
+    });
+    await asReader.mutation(api.changelog.subscriptions.subscribeByEmail, {
+      email: reader.email,
+      organizationId,
+    });
+
+    const recipients = await t.query(
+      internal.changelog.subscriptions.getRecipientsByOrganization,
+      { organizationId }
+    );
+    expect(recipients.map((recipient) => recipient.email)).toEqual([
+      reader.email,
+    ]);
+
+    await t.mutation(api.changelog.subscriptions.unsubscribeByToken, {
+      token: recipients[0]?.unsubscribeToken ?? "",
+    });
+
+    expect(await notifiedEmails()).toEqual([]);
+    expect(
+      await asReader.query(api.changelog.subscriptions.isSubscribed, {
+        organizationId,
+      })
+    ).toBe(false);
+  });
+
+  test("a mail client's one-click unsubscribe removes the subscription", async () => {
+    const { notifiedEmails, organizationId, t } = await setup();
+    await t.run((ctx) =>
+      ctx.db.insert("changelogSubscribers", {
+        email: VICTIM,
+        organizationId,
+        subscribedAt: Date.now(),
+        unsubscribeToken: "one-click-token",
+      })
+    );
+
+    const unknown = await t.fetch("/changelog-unsubscribe?token=nope", {
+      method: "POST",
+    });
+    const response = await t.fetch(
+      "/changelog-unsubscribe?token=one-click-token",
+      { method: "POST" }
+    );
+
+    expect(unknown.status).toBe(404);
+    expect(response.status).toBe(200);
+    expect(await notifiedEmails()).toEqual([]);
   });
 });

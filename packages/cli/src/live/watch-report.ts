@@ -6,8 +6,8 @@ import {
 import { SYMBOL, style, terminalSafe } from "../render";
 import type { FollowedSession, WatchResult } from "./watch";
 
-const LIVE_NOT_RUNNING =
-  "Reflet Live is not running: start it with npx reflet-cli live.";
+export const LIVE_NOT_RUNNING =
+  "Reflet Live is not running: start it with npx reflet-cli live, then run reflet live watch again.";
 
 function screenshotsOf(entry: LiveHubEntry, saved: Map<string, string>) {
   return [...new Set(entry.screenshotIds)].map((id) => ({
@@ -101,11 +101,8 @@ function followedReport(
   ];
 }
 
-function idleReport(result: WatchResult): string[] {
-  return result.hubRunning
-    ? ["Reflet Live is not recording. Press Record in the Live window."]
-    : [LIVE_NOT_RUNNING];
-}
+const NOT_RECORDING =
+  "Reflet Live is not recording. Press Record in the Live window.";
 
 export function textReport(
   result: WatchResult,
@@ -113,7 +110,7 @@ export function textReport(
 ): string {
   const report = result.followed
     ? followedReport(result, result.followed, saved)
-    : idleReport(result);
+    : [NOT_RECORDING];
   const next = result.ended
     ? "The recording is over. Run reflet live watch again to follow the next one."
     : "Run reflet live watch again for what comes next.";

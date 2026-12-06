@@ -18,6 +18,13 @@ export const surveyStatusValidator = v.union(
   v.literal("closed")
 );
 
+export const surveyClosureValidator = v.union(
+  v.literal("not_accepting"),
+  v.literal("not_started"),
+  v.literal("ended"),
+  v.literal("full")
+);
+
 export const triggerTypeValidator = v.union(
   v.literal("manual"),
   v.literal("page_visit"),

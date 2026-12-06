@@ -87,6 +87,7 @@ describe("autoImportIssueToFeedback", () => {
       const organizationId = await seedOrganization(ctx);
       const connectionId = await seedGithubConnection(ctx, organizationId, {
         autoSyncIssues: true,
+        issuesSyncEnabled: true,
       });
       await ctx.db.insert("githubLabelMappings", {
         autoSync: true,
@@ -97,26 +98,16 @@ describe("autoImportIssueToFeedback", () => {
         updatedAt: 1,
       });
       const feedbackId = await seedFeedback(ctx, organizationId);
-      const issueId = await seedGithubIssue(ctx, organizationId, connectionId);
-      return { connectionId, feedbackId, issueId, organizationId };
+      const issueId = await seedGithubIssue(ctx, organizationId, connectionId, {
+        body: `Details\n\n[Open in Reflet](https://x) · \`reflet:${feedbackId}\``,
+        githubLabels: ["bug"],
+      });
+      return { feedbackId, issueId };
     });
 
     await t.mutation(
       internal.integrations.github.issue_actions.autoImportIssueToFeedback,
-      {
-        connectionId: ids.connectionId,
-        issue: {
-          body: `Details\n\n[Open in Reflet](https://x) · \`reflet:${ids.feedbackId}\``,
-          htmlUrl: "https://github.com/acme/app/issues/42",
-          id: "issue-1",
-          labels: ["bug"],
-          number: 42,
-          state: "open",
-          title: "Draft lost on save",
-        },
-        issueId: ids.issueId,
-        organizationId: ids.organizationId,
-      }
+      { issueId: ids.issueId }
     );
 
     const result = await t.run(async (ctx) => ({

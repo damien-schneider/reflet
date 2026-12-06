@@ -1,10 +1,13 @@
 "use client";
 
+import { Alert, AlertDescription, AlertTitle } from "@ctrl-ui/react/ui/alert";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useAction, useQuery } from "convex/react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PLANS } from "@/features/project/components/billing/billing-config";
 import { BillingToggle } from "@/features/project/components/billing/billing-toggle";
@@ -21,6 +24,8 @@ interface BillingSectionProps {
   organizationId: Id<"organizations">;
   orgSlug: string;
 }
+
+const CHECKOUT_PARAM = "checkout";
 
 const PRO_YEARLY_SAVINGS = PLANS.find((plan) => plan.id === "pro")?.prices.find(
   (price) => price.interval === "yearly"
@@ -39,6 +44,7 @@ export function BillingSection({
   const createPortalSession = useAction(
     api.billing.actions.createCustomerPortalSession
   );
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState<string | null>(null);
   const [billingInterval, setBillingInterval] =
     useState<BillingInterval>("yearly");
@@ -67,10 +73,10 @@ export function BillingSection({
     });
     return redirectTo(priceKey, () =>
       createCheckoutSession({
-        cancelUrl: `${window.location.origin}/dashboard/${orgSlug}/project?canceled=true`,
+        cancelUrl: `${window.location.origin}/dashboard/${orgSlug}/project/billing`,
         organizationId,
         priceKey,
-        successUrl: `${window.location.origin}/dashboard/${orgSlug}/project?success=true`,
+        successUrl: `${window.location.origin}/dashboard/${orgSlug}/project/billing?${CHECKOUT_PARAM}=success`,
       })
     );
   };
@@ -95,12 +101,25 @@ export function BillingSection({
   }
 
   const currentTier = subscriptionStatus.tier === "pro" ? "pro" : "free";
+  // Stripe redirects back before its webhook upgrades the organization.
+  const isActivatingPro =
+    currentTier === "free" && searchParams.get(CHECKOUT_PARAM) === "success";
 
   return (
     <SettingsPage
       description="Compare plans and manage your subscription."
       title="Billing"
     >
+      {isActivatingPro ? (
+        <Alert>
+          <Spinner aria-hidden />
+          <AlertTitle>Activating Pro…</AlertTitle>
+          <AlertDescription>
+            Payment received. This page updates as soon as Stripe confirms it,
+            usually within a minute.
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <SettingsSection
         actions={
           <BillingToggle

@@ -71,12 +71,18 @@ const endingStep = (ending: SurveyEnding): string => {
     </div>`;
 };
 
-const startFailedStep = (message: string): string => `
-  <p class="reflet-error" role="alert">${escapeHtml(message)}</p>
+/** A refused start (survey ended, quota reached) can't succeed on retry, so it only offers closing. */
+const startFailedStep = (snapshot: SurveySessionSnapshot): string => {
+  const alert = `<p class="reflet-error" role="alert">${escapeHtml(snapshot.error ?? "")}</p>`;
+  if (!snapshot.canRetryStart) {
+    return alert;
+  }
+  return `${alert}
   <div class="reflet-survey-actions">
     <span></span>
     <button type="button" class="reflet-survey-btn-primary" data-action="retry" data-primary data-autofocus>Try again</button>
   </div>`;
+};
 
 const STARTING_STEP =
   '<div class="reflet-loading" role="status" aria-label="Loading survey"><div class="reflet-spinner"></div></div>';
@@ -93,7 +99,7 @@ export const renderStep = (
   } else if (snapshot.phase === "ending" && snapshot.ending) {
     body = endingStep(snapshot.ending);
   } else if (snapshot.phase === "start_failed") {
-    body = startFailedStep(snapshot.error ?? "");
+    body = startFailedStep(snapshot);
   }
   const title = escapeHtml(session.survey.title);
   return `<div class="reflet-survey" role="dialog" aria-modal="${isModal}" aria-label="${title}" aria-busy="${snapshot.phase === "starting"}"><div class="reflet-survey-header"><span class="reflet-survey-title">${title}</span><button type="button" class="reflet-survey-close" data-action="dismiss" aria-label="Dismiss survey">&times;</button></div>${body}</div>`;

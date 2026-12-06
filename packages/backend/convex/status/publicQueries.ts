@@ -1,12 +1,18 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { type QueryCtx, query } from "../_generated/server";
-import { loadLatencyByHour, loadUptimeBarsByMonitor } from "./history";
+import { findOrganizationBySlug } from "../organizations/slug_history";
+import {
+  loadLatencyByHour,
+  loadUptimeBarsByMonitor,
+  uptimeBarsValidator,
+} from "./history";
 import { listActiveIncidents } from "./lib/activeIncidents";
 import {
   isMaintenanceActive,
   listUnfinishedMaintenances,
 } from "./lib/maintenanceWindows";
+import { sortInDisplayOrder } from "./lib/monitorOrder";
 import {
   affectedMonitorNames,
   canViewStatusPage,
@@ -22,10 +28,7 @@ const MAX_INCIDENT_HISTORY_DAYS = 90;
 const UPCOMING_MAINTENANCE_DAYS = 14;
 
 const findViewableOrganization = async (ctx: QueryCtx, slug: string) => {
-  const organization = await ctx.db
-    .query("organizations")
-    .withIndex("by_slug", (q) => q.eq("slug", slug))
-    .unique();
+  const organization = await findOrganizationBySlug(ctx, slug);
   if (organization && (await canViewStatusPage(ctx, organization))) {
     return organization;
   }
@@ -73,7 +76,7 @@ export const getPublicStatus = query({
       now
     );
     const shownMonitors = withMaintenanceStatus(
-      monitors.filter(isShownOnStatusPage),
+      sortInDisplayOrder(monitors.filter(isShownOnStatusPage)),
       unfinishedMaintenances.filter((m) => isMaintenanceActive(m, now))
     );
 
@@ -120,9 +123,7 @@ export const getPublicStatus = query({
         status: m.status,
       }))
     );
-    const groupNames = [
-      ...new Set(publicMonitorViews.map((m) => m.groupName)),
-    ].sort((a, b) => a.localeCompare(b));
+    const groupNames = [...new Set(publicMonitorViews.map((m) => m.groupName))];
     const monitorGroups = groupNames.map((name) => ({
       monitors: publicMonitorViews.filter((m) => m.groupName === name),
       name,
@@ -130,9 +131,10 @@ export const getPublicStatus = query({
 
     return {
       activeIncidents: activeWithUpdates,
+      canSubscribe: org.isPublic,
       maintenances,
       monitorGroups,
-      orgLogo: org.logo,
+      organizationId: org._id,
       orgName: org.name,
       overallStatus: overallStatusOf(shownMonitors),
     };
@@ -160,10 +162,8 @@ export const getPublicIncidentHistory = query({
       .collect();
 
     const monitors = await listMonitors(ctx, org._id);
-    const monitorNameMap = new Map(
-      monitors.filter((m) => m.isPublic).map((m) => [m._id, m.name])
-    );
-    const publicMonitorIds = new Set(monitorNameMap.keys());
+    const publicMonitors = monitors.filter((m) => m.isPublic);
+    const publicMonitorIds = new Set(publicMonitors.map((m) => m._id));
     const resolved = incidents.filter(
       (i) => i.status === "resolved" && isPublicNotice(i, publicMonitorIds)
     );
@@ -171,9 +171,7 @@ export const getPublicIncidentHistory = query({
     const withUpdates = await Promise.all(
       resolved.map(async (incident) => ({
         _id: incident._id,
-        affectedMonitors: incident.affectedMonitorIds
-          .map((id) => monitorNameMap.get(id))
-          .filter(Boolean),
+        affectedMonitors: affectedMonitorNames(incident, publicMonitors),
         resolvedAt: incident.resolvedAt,
         severity: incident.severity,
         startedAt: incident.startedAt,
@@ -200,4 +198,15 @@ export const getPublicUptimeBars = query({
       monitors.filter(isShownOnStatusPage)
     );
   },
+  returns: v.union(v.null(), uptimeBarsValidator),
+});
+
+/** Just the name, for the status page's server-rendered title. */
+export const getPublicStatusMeta = query({
+  args: { orgSlug: v.string() },
+  handler: async (ctx, args) => {
+    const org = await findViewableOrganization(ctx, args.orgSlug);
+    return org ? { orgName: org.name } : null;
+  },
+  returns: v.union(v.null(), v.object({ orgName: v.string() })),
 });

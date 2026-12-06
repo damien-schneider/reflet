@@ -16,7 +16,7 @@ function isInputFocused(): boolean {
   if (INPUT_TAGS.has(activeElement.tagName)) {
     return true;
   }
-  if ((activeElement as HTMLElement).isContentEditable) {
+  if (activeElement instanceof HTMLElement && activeElement.isContentEditable) {
     return true;
   }
   return false;

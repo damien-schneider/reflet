@@ -93,6 +93,32 @@ function handoverOf(
   );
 }
 
+function notRunning(state: WatchState | null): WatchResult {
+  return {
+    ended: false,
+    entries: [],
+    followed: null,
+    hubRunning: false,
+    screenshots: [],
+    state,
+  };
+}
+
+/** The result of a poll with nothing to hand over, or null to keep waiting. */
+function idleResult(
+  feed: LiveHubFeed | null,
+  state: WatchState | null,
+  poll: { hasSeenHub: boolean; isTimedOut: boolean }
+): WatchResult | null {
+  if (feed) {
+    return poll.isTimedOut
+      ? resultOf(feed, state, { ended: false, entries: [] })
+      : null;
+  }
+  // No hub on the first poll fails at once; a hub that drops mid-watch gets until the timeout to return.
+  return poll.isTimedOut || !poll.hasSeenHub ? notRunning(state) : null;
+}
+
 export async function watchLiveSession(
   ports: WatchPorts,
   input: { state: WatchState | null; timeoutMs: number }
@@ -128,18 +154,12 @@ export async function watchLiveSession(
         return handover;
       }
     }
-    if (isTimedOut && feed) {
-      return resultOf(feed, state, { ended: false, entries: [] });
-    }
-    if (isTimedOut) {
-      return {
-        ended: false,
-        entries: [],
-        followed: null,
-        hubRunning: false,
-        screenshots: [],
-        state,
-      };
+    const idle = idleResult(feed, state, {
+      hasSeenHub: lastSnapshot !== null,
+      isTimedOut,
+    });
+    if (idle) {
+      return idle;
     }
     await ports.sleep(POLL_INTERVAL_MS);
   }

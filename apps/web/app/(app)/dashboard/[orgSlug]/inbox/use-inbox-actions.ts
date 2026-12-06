@@ -72,6 +72,7 @@ export function useInboxActions(inbox: InboxState) {
     onAssignToMe: (id: Id<"supportConversations">) =>
       viewerId ? assign(id, viewerId) : undefined,
     onStatusChange: updateStatus,
+    viewerId,
   };
 
   const startEmailConversation = async (

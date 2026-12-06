@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@ctrl-ui/react/ui/badge";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Label } from "@ctrl-ui/react/ui/label";
 import {
@@ -13,8 +12,8 @@ import {
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowsClockwise } from "@phosphor-icons/react";
-import { format } from "date-fns";
 import { SettingSwitchRow } from "./setting-switch-row";
+import { type SyncStatus, SyncStatusLine } from "./sync-status-line";
 
 const PROMOTE_TRIGGERS = [
   { label: "Manually", value: "manual" },
@@ -49,8 +48,8 @@ interface IssuesSyncCardProps {
   isEnabled: boolean;
   isSyncing: boolean;
   lastSyncAt?: number;
-  lastSyncStatus?: string;
-  mappingsCount: number;
+  lastSyncError?: string;
+  lastSyncStatus?: SyncStatus;
   onPromoteTriggerChange: (
     trigger: PromoteTrigger,
     status: PromoteStatus | undefined
@@ -66,10 +65,10 @@ export function IssuesSyncSection({
   isEnabled,
   autoSync,
   lastSyncAt,
+  lastSyncError,
   lastSyncStatus,
   syncedIssuesCount,
   importedCount,
-  mappingsCount,
   isSyncing,
   isAdmin,
   onToggleSync,
@@ -107,68 +106,40 @@ export function IssuesSyncSection({
             onCheckedChange={(checked) => onToggleSync(isEnabled, checked)}
           />
 
-          <dl className="grid grid-cols-3 gap-4 rounded-lg border bg-muted/50 p-4 text-center">
+          <dl className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/50 p-4 text-center">
             <IssueSyncStat label="Issues synced" value={syncedIssuesCount} />
             <IssueSyncStat label="Imported to boards" value={importedCount} />
-            <IssueSyncStat label="Label mappings" value={mappingsCount} />
           </dl>
 
-          <SyncIssuesActions
-            isAdmin={isAdmin}
-            isSyncing={isSyncing}
-            lastSyncAt={lastSyncAt}
-            lastSyncStatus={lastSyncStatus}
-            onSyncNow={onSyncNow}
-          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {isAdmin ? (
+              <Button
+                disabled={isSyncing}
+                onClick={onSyncNow}
+                variant="surface"
+              >
+                {isSyncing ? (
+                  <Spinner data-icon="inline-start" size="xs" />
+                ) : (
+                  <ArrowsClockwise
+                    aria-hidden="true"
+                    className="size-4"
+                    data-icon="inline-start"
+                  />
+                )}
+                Sync issues now
+              </Button>
+            ) : null}
+            <SyncStatusLine
+              isSyncing={isSyncing}
+              lastSyncAt={lastSyncAt}
+              lastSyncError={lastSyncError}
+              lastSyncStatus={lastSyncStatus}
+              subject="issues"
+            />
+          </div>
         </>
       ) : null}
-    </div>
-  );
-}
-
-function SyncIssuesActions({
-  isAdmin,
-  isSyncing,
-  lastSyncAt,
-  lastSyncStatus,
-  onSyncNow,
-}: Pick<
-  IssuesSyncCardProps,
-  "isAdmin" | "isSyncing" | "lastSyncAt" | "lastSyncStatus" | "onSyncNow"
->) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      {isAdmin ? (
-        <Button disabled={isSyncing} onClick={onSyncNow} variant="surface">
-          {isSyncing ? (
-            <Spinner data-icon="inline-start" size="xs" />
-          ) : (
-            <ArrowsClockwise
-              aria-hidden="true"
-              className="size-4"
-              data-icon="inline-start"
-            />
-          )}
-          Sync issues now
-        </Button>
-      ) : null}
-      <div aria-live="polite" className="flex items-center gap-2">
-        {isSyncing ? (
-          <Text as="p" tone="muted">
-            Syncing issues…
-          </Text>
-        ) : null}
-        {!isSyncing && lastSyncAt ? (
-          <Text as="p" numeric tone="muted">
-            Last synced {format(lastSyncAt, "PPp")}
-          </Text>
-        ) : null}
-        {!isSyncing && lastSyncStatus === "error" ? (
-          <Badge color="red" size="sm">
-            Last sync failed
-          </Badge>
-        ) : null}
-      </div>
     </div>
   );
 }
