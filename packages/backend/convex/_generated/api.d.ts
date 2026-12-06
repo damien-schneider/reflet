@@ -154,7 +154,6 @@ import type * as feedback_triage_questions from "../feedback/triage_questions.js
 import type * as feedback_triage_runs from "../feedback/triage_runs.js";
 import type * as feedback_triage_scope from "../feedback/triage_scope.js";
 import type * as feedback_user_token from "../feedback/user_token.js";
-import type * as feedback_vote_count_repair from "../feedback/vote_count_repair.js";
 import type * as feedback_votes from "../feedback/votes.js";
 import type * as http from "../http.js";
 import type * as http_admin_agent from "../http/admin_agent.js";
@@ -574,7 +573,6 @@ declare const fullApi: ApiFromModules<{
   "feedback/triage_runs": typeof feedback_triage_runs;
   "feedback/triage_scope": typeof feedback_triage_scope;
   "feedback/user_token": typeof feedback_user_token;
-  "feedback/vote_count_repair": typeof feedback_vote_count_repair;
   "feedback/votes": typeof feedback_votes;
   http: typeof http;
   "http/admin_agent": typeof http_admin_agent;
