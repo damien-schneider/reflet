@@ -17,6 +17,7 @@ export default defineConfig({
     environment: "jsdom",
     exclude: ["node_modules", ".next", "e2e"],
     include: ["src/**/*.test.{ts,tsx}", "**/*.test.{ts,tsx}"],
+    maxWorkers: 4,
     setupFiles: ["./vitest.setup.ts"],
     testTimeout: 20_000,
   },

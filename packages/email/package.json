@@ -25,7 +25,7 @@
     "./templates/styles": "./src/templates/styles.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit --checkers 2",
     "dev": "email dev --dir src/templates --port 3333",
     "export": "email export --dir src/templates --outDir out",
     "test:unit": "vitest run",

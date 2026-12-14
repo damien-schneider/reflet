@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "bun run fonts && next build",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit --checkers 2",
     "dev": "bun run fonts && next dev -p 3003 -H 127.0.0.1",
     "fonts": "bun scripts/fetch-switzer.ts",
     "lint": "bun x ultracite check",

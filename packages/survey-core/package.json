@@ -10,7 +10,7 @@
     "./client": "./src/client.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit --checkers 2",
     "test:unit": "vitest run"
   },
   "devDependencies": {

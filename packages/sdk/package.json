@@ -87,7 +87,7 @@
   ],
   "scripts": {
     "build": "tsdown && tsdown -c tsdown.live-window.config.ts && tailwindcss -i src/live/window/live-window.css -o dist/live-window/live-window.css --minify",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit --checkers 2",
     "dev": "tsdown --watch",
     "lint": "cd ../.. && bun x ultracite check packages/sdk",
     "prepublishOnly": "npm run build",

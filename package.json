@@ -20,8 +20,8 @@
     }
   },
   "scripts": {
-    "build": "turbo build",
-    "check-types": "turbo check-types",
+    "build": "turbo build --concurrency=2",
+    "check-types": "turbo check-types --concurrency=1",
     "clean": "rm -rf node_modules .turbo .next && bun install --frozen-lockfile",
     "dev": "turbo dev",
     "dev:live": "turbo -F reflet-cli build --ui=stream --output-logs=errors-only && node packages/cli/dist/index.js live",
@@ -31,7 +31,7 @@
     "prepare": "husky",
     "start": "turbo -F web start",
     "test:e2e": "cd apps/web && bunx playwright test --reporter=list",
-    "test:unit": "turbo run test:unit"
+    "test:unit": "turbo run test:unit --concurrency=1"
   },
   "overrides": {
     "dompurify": "^3.4.16",

@@ -18,7 +18,7 @@
   },
   "scripts": {
     "build": "bun run scripts/build-registry.ts",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit --checkers 2"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

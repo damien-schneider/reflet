@@ -7,7 +7,7 @@
   "main": "dist/widget.js",
   "scripts": {
     "build": "vite build",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit --checkers 2",
     "dev": "vite build --watch",
     "preview": "vite preview",
     "test:unit": "vitest run"

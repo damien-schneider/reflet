@@ -6,7 +6,7 @@
   "license": "ISC",
   "author": "",
   "scripts": {
-    "check-types": "convex codegen && tsc --noEmit -p convex/tsconfig.json",
+    "check-types": "convex codegen && tsc --noEmit --checkers 2 -p convex/tsconfig.json",
     "predeploy": "bun run verify:stripe",
     "deploy": "convex deploy",
     "dev": "convex dev",
