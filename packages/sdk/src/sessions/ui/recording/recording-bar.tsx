@@ -62,7 +62,7 @@ function statusText(
     return `${minutesLeft(maxDurationMs - snapshot.activeMs)} min left`;
   }
   return snapshot.speakers === "unavailable"
-    ? "Speakers aren't being detected"
+    ? "Speakers aren’t being detected"
     : "";
 }
 

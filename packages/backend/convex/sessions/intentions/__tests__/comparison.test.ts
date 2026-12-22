@@ -185,7 +185,7 @@ describe("comparing a continuation with its intention", () => {
       revision: 2,
     });
     expect(failed.session.analysis.error).toBe(
-      "The AI couldn't read this session right now. Try again."
+      "The AI couldn’t read this session right now. Try again."
     );
 
     vi.mocked(generateStructured).mockResolvedValueOnce(

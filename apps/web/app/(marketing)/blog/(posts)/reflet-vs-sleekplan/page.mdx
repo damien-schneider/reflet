@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Sleekplan: two all-in-one tools",
-  description: "Both combine feedback, a roadmap, a changelog and surveys. The differences are in the surveys, the AI and who can host it.",
+  description: "Both combine feedback, a roadmap, a changelog and surveys, and both work with coding agents. The differences are in the plans, the integrations and the code.",
   date: "2026-02-13",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Sleekplan",
   tags: ["comparison", "Sleekplan", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["Sleekplan alternative", "Reflet vs Sleekplan", "Sleekplan pricing"],
 };
 
@@ -33,7 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-Sleekplan is the closest match to Reflet on this list. Both put feedback, a roadmap, a changelog and surveys behind one login, and both start for free.
+Sleekplan covers much of the same ground as Reflet. Both put feedback, a roadmap, a changelog and surveys behind one login, and both start for free.
+
+They also share two things that are easy to miss. Surveys in both can branch on an answer and be sent as a link. And both work with coding agents: Sleekplan has a desktop app, [Sleekcode](https://sleekplan.com/sleekcode), that hands work to Claude Code, Codex or OpenCode. Reflet has a [command line](/docs/cli) that lets your agent claim a request.
 
 ## Features side by side
 
@@ -46,11 +48,17 @@ Sleekplan is the closest match to Reflet on this list. Both put feedback, a road
     changelog: "yes",
     widget: "yes",
     surveys: "yes",
-    liveUpdates: "partial",
-    aiTriage: "no",
+    aiTriage: "yes",
     github: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    jira: "yes",
+    slack: "yes",
+    intercom: "yes",
+    api: "yes",
+    customDomain: "yes",
+    branding: "yes",
+    sso: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
 
@@ -59,26 +67,29 @@ Sleekplan is the closest match to Reflet on this list. Both put feedback, a road
 <PricingComparison
   competitorName="Sleekplan"
   competitorPricing={{
-    free: "A limited free plan",
-    paid: "$15 to $63 a month",
-    enterprise: "Not offered",
+    free: "Indie: a board and a changelog for one admin, with no limit on requests",
+    paid: "Starter $13 or Business $38 a month, billed yearly. As of December 2026",
+    enterprise: "Custom",
   }}
 />
 
+The roadmap, CSAT, NPS and the API start with Starter. Surveys with your own questions, a custom domain and removing Sleekplan’s name start with Business. The page has a switch for monthly prices, which are higher. Check [Sleekplan’s pricing page](https://sleekplan.com/pricing) before you decide.
+
 ## Where Reflet fits better
 
-- **Surveys that follow the answer.** An answer can lead to a different question or a different ending. You choose the page and the moment, and you can share the same survey as a link.
-- **A first sort by AI.** Suggested tags, and a flag when the same thing is asked twice. Merging keeps the votes and the followers of both.
-- **Coding agents.** A [command line](/docs/cli) lets your agent claim a request, and merging its pull request marks the request as shipped.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **One paid plan, everyone in it.** Reflet Pro has no limit on members. Sleekplan’s Starter comes with 3 seats and Business with 10.
+- **An API on the free plan.** The [REST API](/docs/api) and [webhooks](/docs/webhooks) work on every Reflet plan. Sleekplan’s start with Starter.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. We found nothing on Sleekplan’s site about hosting it yourself, so ask them if you need to.
 
 ## Where Sleekplan fits better
 
-- **You already run it.** If your scores and boards are there and people know them, moving has to be worth it.
-- **Several price points.** Sleekplan has more plans between free and full. Reflet has one.
+- **More connections.** Sleekplan works with GitHub, Jira, Linear, ClickUp, Slack, Intercom and others. Reflet connects to GitHub. For Reflet, Jira is [planned](/integrations), not built.
+- **AI that does more.** Its assistant, Sleekmate, drafts surveys and turns requests into work items. Reflet’s AI suggests tags and flags the same request asked twice. A person decides the rest.
+- **Single sign-on.** SAML is an add-on on Business and part of Enterprise. In Reflet your team signs in with an email, Google or GitHub.
+- **No limit on requests.** That is true on every Sleekplan plan. Reflet has a limit on each plan, and the [pricing page](/pricing) says how many.
 
 ## Which one to choose
 
-Choose **Reflet** if developers are part of the loop, or your surveys need more than a score.
+Choose **Reflet** if you want one price for the whole team, or you want to read the code and run it yourself.
 
-Choose **Sleekplan** if you want an all-in-one tool with several price points, and your team doesn’t need the code.
+Choose **Sleekplan** if you need Jira, Linear or Slack connected, single sign-on, or an AI that takes on more of the work.

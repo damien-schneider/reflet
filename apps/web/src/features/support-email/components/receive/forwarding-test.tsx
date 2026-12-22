@@ -28,7 +28,7 @@ export function ForwardingTest({
 }: ForwardingTestProps) {
   const sendTest = useMutation(api.support.email.settings.sendForwardingTest);
   const { error, isBusy, run } = useEmailTask(
-    "Couldn't send the test. Try again."
+    "Couldn’t send the test. Try again."
   );
   const [sentTo, setSentTo] = useState<string | null>(null);
 

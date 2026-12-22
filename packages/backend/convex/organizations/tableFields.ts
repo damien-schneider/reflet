@@ -208,7 +208,6 @@ export const organizationTables = {
         coverStorageId: v.optional(v.id("_storage")),
         font: v.optional(portalFont),
         headline: v.optional(v.string()),
-        showStats: v.optional(v.boolean()),
         spacing: v.optional(v.number()),
       })
     ),

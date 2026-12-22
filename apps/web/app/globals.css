@@ -4,7 +4,6 @@
 @import "tw-animate-css";
 @import "@ctrl-ui/react/styles/index.css";
 @import "../src/styles/reflet-skin.css";
-@plugin "@tailwindcss/typography";
 @source "../src/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./**/*.{js,ts,jsx,tsx,mdx}";
 @source "../node_modules/@ctrl-ui/react/dist";

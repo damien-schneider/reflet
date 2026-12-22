@@ -24,9 +24,7 @@ import { currentAddress, visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { useSession: () => ({ data: { user: { id: "user-me" } } }) },
-}));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 const MOVE = api.feedback.roadmap_moves.moveOnRoadmap;
 const PLANNED = stage("planned", "Planned");

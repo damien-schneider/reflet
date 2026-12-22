@@ -3,7 +3,7 @@ import { portalPerson } from "@/features/portal/lib/portal-person";
 import { personFirstName, personName } from "@/lib/person";
 
 /** The size of a first look at a discussion. */
-export const FIRST_COMMENTS = 5;
+const FIRST_COMMENTS = 5;
 
 /** Notes of the team stay in the dashboard. The latest word comes first. */
 export const publicComments = (replies: readonly Reply[]): Reply[] =>

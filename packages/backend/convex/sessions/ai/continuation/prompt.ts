@@ -57,7 +57,7 @@ const answersBlock = (target: ContinuedIntentionSource): string[] => {
     return [];
   }
   return [
-    `Your earlier question and the author's answers:\n${wrapUntrusted(
+    `Your earlier question and the author’s answers:\n${wrapUntrusted(
       "session_data",
       [
         `Question: ${singleLine(target.question)}`,

@@ -129,7 +129,7 @@ describe("buildSessionBrief", () => {
     expect(brief.markdown).toContain("Damien");
     expect(brief.markdown).toContain("Ostal");
     expect(brief.markdown).toContain("How to use this brief");
-    expect(brief.markdown).toContain("When you're done");
+    expect(brief.markdown).toContain("When you’re done");
     expect(brief.markdown).toContain("on /settings");
     expect(brief.markdown).not.toContain("http");
     expect(brief.markdown).not.toContain("token=secret");
@@ -221,7 +221,7 @@ describe("buildSessionBrief", () => {
     expect(brief.markdown).not.toContain('clicked button "Enregistrer"');
   });
 
-  test("says when the author marked a passage's context as unknown", async () => {
+  test("says when the author marked a passage’s context as unknown", async () => {
     const { brief } = await seedOstalHandoff({
       correction: "unknown",
       events: walkthroughEvents,

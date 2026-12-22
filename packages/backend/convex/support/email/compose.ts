@@ -106,7 +106,7 @@ const requireDeliverable = async (
   });
   if (delivery.kind !== "full") {
     throw new ConvexError(
-      `${to} bounced or unsubscribed, so it can't receive email from your team.`
+      `${to} bounced or unsubscribed, so it can’t receive email from your team.`
     );
   }
 };

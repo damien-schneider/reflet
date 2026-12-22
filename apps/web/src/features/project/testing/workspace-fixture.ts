@@ -26,7 +26,6 @@ export const aWorkspace = (
     coverUrl: null,
     font: "instrument_sans",
     headline: "What could we improve?",
-    showStats: false,
     spacing: 16,
   },
   primaryColor: undefined,

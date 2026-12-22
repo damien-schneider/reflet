@@ -77,7 +77,7 @@ describe("suggesting a reply", () => {
     expect(generateText).not.toHaveBeenCalled();
   });
 
-  test("shares the workspace's AI allowance", async () => {
+  test("shares the workspace’s AI allowance", async () => {
     const team = await setupSupportTeam();
     const conversationId = await team.openGuestConversation();
     for (let attempt = 0; attempt < 20; attempt++) {

@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe("connectInstallation", () => {
-  test("rejects an installation id the caller's GitHub account cannot access", async () => {
+  test("rejects an installation id the caller’s GitHub account cannot access", async () => {
     const { mallory, orgConnection, organizationId, userConnections } =
       await setupMalloryOrg();
     stubGithubUserApi([

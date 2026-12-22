@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Canny: one price, and code you can read",
-  description: "How Reflet and Canny differ on tracked-user pricing, self-hosting, coding agents and AI, and when Canny is the better choice.",
+  description: "How Reflet and Canny differ on tracked-user pricing, integrations, AI and coding agents, and when Canny is the better choice.",
   date: "2026-02-25",
   updated: "2026-12-22",
   author: "Damien Schneider",
@@ -33,9 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-Canny is one of the best-known feedback platforms. It is polished, it has been around for years, and its AI does more than ours. It is also priced by tracked user, so an engaged audience makes the bill grow, and you can’t host it yourself.
+Canny puts a feedback board, a roadmap and a changelog in one place, and its AI does more than ours. Its price follows the number of tracked users, so an engaged audience makes the bill grow.
 
-If one of those two things is why you are looking around, here is how Reflet compares.
+If that is why you are looking around, or you want to read the code and run it yourself, here is how Reflet compares. We checked Canny’s public pages in December 2026.
 
 ## Features side by side
 
@@ -46,34 +46,41 @@ If one of those two things is why you are looking around, here is how Reflet com
     voting: "yes",
     roadmap: "yes",
     changelog: "yes",
-    widget: "partial",
+    widget: "yes",
     aiTriage: "yes",
-    liveUpdates: "partial",
     github: "yes",
     jira: "yes",
     slack: "yes",
+    intercom: "yes",
+    salesforce: "yes",
+    revenue: "yes",
     api: "yes",
     customDomain: "yes",
     branding: "partial",
-    sso: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
     publicPrices: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+Some answers depend on the plan. GitHub, Jira and custom domains start with Pro. Salesforce, and removing Canny’s name, are listed for Business only.
+
+We left out what we could not check. We found nothing on Canny’s pages about its source code or about hosting it yourself, so ask them if you need either.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Canny"
   competitorPricing={{
-    free: "Up to 25 tracked users",
-    paid: "Core from $19 a month, Pro from $99 a month. The price grows with tracked users",
-    enterprise: "Custom, with single sign-on and no Canny branding",
+    free: "25 tracked users, 5 managers",
+    paid: "Pro from $79 a month, billed yearly. The price grows with tracked users. As of December 2026",
+    enterprise: "Business by quote, with single sign-on",
   }}
 />
 
-Canny counts **tracked users**: everyone who posts, votes or comments. A request that takes off can move you to a higher price the same month. As we knew it when we wrote this, Pro went from $99 a month to $379 at 700 users and $579 at 1,250.
+Canny counts **tracked users**: everyone who posts, votes or comments. People whose feedback Autopilot finds in a conversation count too. When you pass your limit, Canny moves you to the next tier and charges you for the rest of the billing period. You can set a spend limit instead. Canny then stops tracking feedback from new people once you reach it.
+
+Paying by the month costs more than the yearly price. Check [Canny’s pricing page](https://canny.io/pricing) before you decide.
 
 Reflet has one paid plan at one price for the whole workspace. Votes and followers never change what you pay. What Pro limits is the number of requests, and the [pricing page](/pricing) says how many.
 
@@ -89,9 +96,13 @@ That matters when a customer or a security team asks where feedback is stored. T
 
 Connect a GitHub repository and you can create an issue from a request, or import issues as requests. Name the request in a pull request, as `fixes reflet:` and its id, and merging it marks the request as shipped. Reflet can draft release notes from your commits and pull requests. You edit them and publish.
 
+Canny links posts to GitHub issues too, and closing the issue can change the status of the post.
+
 ### Your coding agent can take the next request
 
 `reflet` is also a command line tool. Claude Code, Codex or Cursor can claim a request, read the screenshot and the source line that came with it, and say where the fix landed. The [CLI docs](/docs/cli) show the whole loop.
+
+Canny connects to Claude, Cursor and Devin as well. If this matters to you, try both with the agent you use.
 
 ### It lives inside your app
 
@@ -101,16 +112,16 @@ The feedback form, the support chat, What’s New and surveys all run inside you
 npx reflet-cli init
 ```
 
-Without React, one script tag adds each widget. See [the widgets](/docs/widget).
+Without React, one script tag adds each widget. See [the widgets](/docs/widget). Canny has widgets for its feedback board and its changelog.
 
 ## Where Canny fits better
 
-- **AI that acts.** Canny’s Autopilot can reply to people and route posts to the right board. Reflet’s AI suggests tags and flags the same request asked twice. A person decides the rest.
-- **More connections.** Canny works with GitHub, Jira, Linear, Asana, Slack and others. Reflet connects to GitHub only. For anything else you use [webhooks](/docs/webhooks) or the [API](/docs/api).
-- **Enterprise buying.** If you need SAML single sign-on or a vendor with formal certifications, Canny has them and Reflet does not.
+- **AI that acts.** Canny’s Autopilot reads support and sales conversations, saves the feedback it finds, merges duplicates and sorts them by product area. It can also reply to posts and ask for details. Reflet’s AI suggests tags and flags the same request asked twice. A person decides the rest.
+- **More connections.** Canny works with GitHub, Jira, Linear, Asana, Slack, Intercom, Salesforce and others. Reflet connects to GitHub only. For anything else you use [webhooks](/docs/webhooks) or the [API](/docs/api).
+- **Enterprise buying.** Canny’s Business plan has single sign-on through Okta, OneLogin, Microsoft Entra ID or OpenID Connect, and Canny lists SOC 2. Reflet has neither. If you need SAML, ask Canny, because its pages don’t name it.
 
 ## Which one to choose
 
-Choose **Reflet** if you want one flat price, work with coding agents, or need to run the tool on your own servers.
+Choose **Reflet** if you want one flat price, want to read the code, or need to run the tool on your own servers.
 
 Choose **Canny** if feedback reaches you through many other tools, you want AI to handle most of it, or your purchasing team needs single sign-on.

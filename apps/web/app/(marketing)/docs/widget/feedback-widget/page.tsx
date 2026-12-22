@@ -51,7 +51,7 @@ function StartSection() {
       <CodeBlock code={SCRIPT_TAG} language="html" />
       <DocsText>
         The button shows once your workspace answered. It stays hidden while
-        your portal is private, or when the site is not on the key's list. The
+        your portal is private, or when the site is not on the key’s list. The
         browser console says which.
       </DocsText>
       <DocsText>To place the board inside a page of your own:</DocsText>

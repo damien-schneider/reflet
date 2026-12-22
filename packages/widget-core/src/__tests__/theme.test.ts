@@ -78,7 +78,7 @@ describe("a workspace color", () => {
 });
 
 describe("the theme", () => {
-  it("follows the visitor's system only when asked to", () => {
+  it("follows the visitor’s system only when asked to", () => {
     expect(themeCss({ theme: "auto" })).toContain("prefers-color-scheme:dark");
     expect(themeCss({ theme: "dark" })).not.toContain("@media");
     expect(themeCss({ theme: "dark" })).toContain("--rf-surface:#292a24");

@@ -5,7 +5,7 @@ const FAILURE_MESSAGES: Record<MicrophoneFailureKind, string> = {
   insecure_context:
     "The microphone only works on a secure page (https or localhost).",
   mic_blocked_by_site:
-    "This site's Permissions-Policy header turns the microphone off. Allow microphone=(self) in it to record sessions here.",
+    "This site’s Permissions-Policy header turns the microphone off. Allow microphone=(self) in it to record sessions here.",
   mic_denied:
     "The microphone is blocked for this site. Allow it from the address bar, then try again.",
   mic_unavailable:

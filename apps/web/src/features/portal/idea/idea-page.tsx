@@ -44,7 +44,7 @@ function IdeaMissing({ home }: { home: string }) {
         </ButtonLink>
       }
       className="flex-1"
-      description="It may be gone, or the team hasn't published it. Check the link, or look for it on the board."
+      description="It may be gone, or the team hasn’t published it. Check the link, or look for it on the board."
       headingLevel={1}
       title="Feedback not found"
     />

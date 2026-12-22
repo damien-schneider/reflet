@@ -66,7 +66,7 @@ const setup = async () => {
   };
 };
 
-test("linking another org's feedback to an owned milestone is rejected", async () => {
+test("linking another org’s feedback to an owned milestone is rejected", async () => {
   const { mallory, own, victim } = await setup();
 
   await expect(

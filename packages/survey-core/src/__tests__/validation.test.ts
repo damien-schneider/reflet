@@ -85,7 +85,7 @@ describe("flowIssues", () => {
     expect(hasBlockingIssues(issues)).toBe(true);
   });
 
-  it("rejects a choice rule whose value isn't an option, and operators the type can't use", () => {
+  it("rejects a choice rule whose value isn’t an option, and operators the type can’t use", () => {
     const flow = [
       question("pick", 0, {
         config: { choices: ["Docs", "Pricing"] },

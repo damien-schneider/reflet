@@ -61,14 +61,14 @@ const pushUrlAfterComment = async (options: { authorIsMember: boolean }) => {
   return { feedbackId, url: push?.args[0]?.url };
 };
 
-test("an end user's comment notification opens the public feedback page", async () => {
+test("an end user’s comment notification opens the public feedback page", async () => {
   const { feedbackId, url } = await pushUrlAfterComment({
     authorIsMember: false,
   });
   expect(url).toBe(`/acme/feedback/${feedbackId}`);
 });
 
-test("a team member's comment notification opens the feedback in the dashboard", async () => {
+test("a team member’s comment notification opens the feedback in the dashboard", async () => {
   const { feedbackId, url } = await pushUrlAfterComment({
     authorIsMember: true,
   });

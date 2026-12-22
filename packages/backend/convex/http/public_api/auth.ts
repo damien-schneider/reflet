@@ -1,5 +1,5 @@
 import { internal } from "../../_generated/api";
-import type { Id, TableNames } from "../../_generated/dataModel";
+import type { Id } from "../../_generated/dataModel";
 import type { httpAction } from "../../_generated/server";
 import {
   DEVTOOLS_TOKEN_API_PATHS,
@@ -38,15 +38,7 @@ export function parseEnumParam<T extends string>(
   value: string | null,
   validValues: readonly T[]
 ): T | undefined {
-  return (validValues as readonly string[]).includes(value ?? "")
-    ? (value as T)
-    : undefined;
-}
-
-export function parseOptionalId<T extends TableNames>(
-  value: string | null | undefined
-): Id<T> | undefined {
-  return value ? (value as Id<T>) : undefined;
+  return validValues.find((option) => option === value);
 }
 
 export function parseIntParam(value: string | null): number | undefined {

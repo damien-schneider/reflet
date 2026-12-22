@@ -26,7 +26,7 @@ export function RemoveDomain({ domain, organizationId }: RemoveDomainProps) {
       await removeDomain({ organizationId });
     } catch (error) {
       toast.error(
-        convexErrorMessage(error, "Couldn't remove the domain. Try again.")
+        convexErrorMessage(error, "Couldn’t remove the domain. Try again.")
       );
     }
   };

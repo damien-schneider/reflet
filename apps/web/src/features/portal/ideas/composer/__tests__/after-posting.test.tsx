@@ -1,50 +1,35 @@
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   HeldIdeas,
   PostedNote,
 } from "@/features/portal/ideas/composer/after-posting";
-import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
+import { toId } from "@/lib/convex-helpers";
+import { answerPart, resetConvex } from "@/testing/fake-convex";
+import { aPortal } from "@/testing/portal-fixture";
 
-const server = vi.hoisted(() => ({ answers: {} as Record<string, unknown> }));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-vi.mock("@reflet/backend/convex/_generated/api", () => ({
-  api: {
-    feedback: {
-      portal: { listMyHeldIdeas: "held" },
-      queries: { get: "idea" },
-    },
-  },
-}));
-vi.mock("convex/react", () => ({
-  useQuery: (name: string, args: unknown) =>
-    args === "skip" ? undefined : server.answers[name],
-}));
+const portal = aPortal();
+const maya: PortalViewer = {
+  isEmailVerified: true,
+  isTeam: false,
+  kind: "person",
+  person: { name: "Maya Chen" },
+};
 
-const portal = {
-  links: { idea: (id: string) => `/acme/feedback/${id}` },
-  org: { _id: "org_1", name: "Acme" },
-} as unknown as Portal;
-
-const note = () => (
-  <PostedNote portal={portal} postedId={"idea_1" as Id<"feedback">} />
-);
-
-beforeEach(() => {
-  server.answers = {};
-});
+beforeEach(resetConvex);
 
 it("says the idea is on the board once it is, and not before", () => {
-  const { rerender } = render(note());
+  render(<PostedNote portal={portal} postedId={toId("feedback", "idea_1")} />);
   expect(
     screen.getByText(/It goes on the board after a first check\.$/)
   ).toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 
-  server.answers.idea = { isApproved: true };
-  rerender(note());
+  answerPart(api.feedback.queries.get, { isApproved: true });
   expect(screen.getByText("Your idea is on the board.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Open it" })).toHaveAttribute(
     "href",
@@ -53,11 +38,10 @@ it("says the idea is on the board once it is, and not before", () => {
 });
 
 it("shows people with an account what still waits", () => {
-  server.answers.held = [
+  answerPart(api.feedback.portal.listMyHeldIdeas, [
     { _id: "idea_1", createdAt: Date.now(), excerpt: "", title: "Dark theme" },
-  ];
-  const viewer = { kind: "person" } as unknown as PortalViewer;
-  const { rerender } = render(<HeldIdeas portal={portal} viewer={viewer} />);
+  ]);
+  const { rerender } = render(<HeldIdeas portal={portal} viewer={maya} />);
   expect(
     screen.getByRole("region", { name: /^Not on the board yet\./ })
   ).toHaveTextContent("Dark theme");

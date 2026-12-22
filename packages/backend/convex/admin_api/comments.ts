@@ -23,7 +23,7 @@ export const createComment = internalMutation({
   handler: async (ctx, args) => {
     const body = args.body.trim();
     if (!body) {
-      throw new Error("Comment body can't be empty");
+      throw new Error("Comment body can’t be empty");
     }
     validateInputLength(body, MAX_COMMENT_LENGTH, "Comment body");
     validateInputLength(args.agentName, MAX_AGENT_NAME_LENGTH, "Agent name");

@@ -20,7 +20,7 @@ import {
 } from "./consent-parts";
 
 const NOT_MEMBER =
-  "You're not a member of the workspace this key belongs to. Ask an admin to invite you.";
+  "You’re not a member of the workspace this key belongs to. Ask an admin to invite you.";
 
 type ConsentPhase = "approving" | "cancelled" | "idle" | "redirecting";
 

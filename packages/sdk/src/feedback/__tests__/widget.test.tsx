@@ -94,7 +94,7 @@ describe("RefletFeedback", () => {
     expect(submit()).toHaveProperty("disabled", false);
   });
 
-  it("keeps keys typed in the message away from the host page's shortcuts", () => {
+  it("keeps keys typed in the message away from the host page’s shortcuts", () => {
     const hostShortcuts: string[] = [];
     const recordHostKey = (event: KeyboardEvent) => {
       hostShortcuts.push(event.type);
@@ -231,7 +231,7 @@ describe("RefletFeedback", () => {
     );
   });
 
-  it("keeps presses in the widget away from the host's outside-press dismissal", () => {
+  it("keeps presses in the widget away from the host’s outside-press dismissal", () => {
     const hostSaw: string[] = [];
     const recordHostEvent = (event: Event) => {
       hostSaw.push(event.type);

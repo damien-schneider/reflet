@@ -103,7 +103,7 @@ describe("processIssueWebhook", () => {
     expect(feedback?.status).toBe("open");
   });
 
-  test("edited keeps a promoted feedback's title and description", async () => {
+  test("edited keeps a promoted feedback’s title and description", async () => {
     const t = convexTest(schema, modules);
     const ids = await seedLinked(t, { status: "planned" });
     const feedback = await feedbackAfterIssueEvent(

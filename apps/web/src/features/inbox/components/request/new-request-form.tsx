@@ -35,7 +35,7 @@ export function NewRequestForm({
 
   return (
     <DialogForm
-      failure="Couldn't create the request. Try again."
+      failure="Couldn’t create the request. Try again."
       findProblem={() => (title.trim() ? null : "Add a title.")}
       onDone={() => {
         toast.success("Request created and linked. It waits in review.");
@@ -63,7 +63,7 @@ export function NewRequestForm({
           value={description}
         />
         <FieldDescription>
-          These are the customer's words. Take out anything private: once you
+          These are the customer’s words. Take out anything private: once you
           approve the request, others may read it.
         </FieldDescription>
       </Field>

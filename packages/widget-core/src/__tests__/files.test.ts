@@ -14,7 +14,7 @@ const file = (name: string, type = "image/png", size = 1): File => {
 };
 
 describe("addFiles", () => {
-  it("keeps what can be sent and names what can't", () => {
+  it("keeps what can be sent and names what can’t", () => {
     const { error, files } = addFiles(
       [],
       [file("a.png"), file("b.txt", "text/plain")],

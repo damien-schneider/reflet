@@ -186,7 +186,7 @@ export const remove = mutation({
 
     // Members can only remove themselves
     if (currentMembership.role === "member" && !isLeaving) {
-      throw new ConvexError("You don't have permission to remove members");
+      throw new ConvexError("You don’t have permission to remove members");
     }
 
     await releaseMemberAccess(ctx, memberToRemove);
@@ -215,7 +215,7 @@ export const updateRole = mutation({
 
     // Cannot change owner's role
     if (memberToUpdate.role === "owner") {
-      throw new ConvexError("Cannot change the owner's role");
+      throw new ConvexError("Cannot change the owner’s role");
     }
 
     // Check current user's permission

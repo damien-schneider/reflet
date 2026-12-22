@@ -107,7 +107,7 @@ export const cancel = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new ConvexError("You don't have permission to cancel invitations");
+      throw new ConvexError("You don’t have permission to cancel invitations");
     }
 
     await ctx.db.delete(args.invitationId);
@@ -140,7 +140,7 @@ export const resend = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new ConvexError("You don't have permission to resend invitations");
+      throw new ConvexError("You don’t have permission to resend invitations");
     }
 
     const lastSent = invitation.lastSentAt ?? invitation.createdAt;

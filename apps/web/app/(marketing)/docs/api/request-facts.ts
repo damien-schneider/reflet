@@ -52,7 +52,7 @@ export const ERROR_ROWS = [
   {
     cells: [
       "403",
-      "The site is not on the key's list, a public key read a private workspace or called an admin endpoint, or screenshots are turned off for the widget.",
+      "The site is not on the key’s list, a public key read a private workspace or called an admin endpoint, or screenshots are turned off for the widget.",
     ],
     key: "403",
   },

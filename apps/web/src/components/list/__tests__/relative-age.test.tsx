@@ -62,7 +62,7 @@ describe("RelativeAge", () => {
     expect(screen.getByText("8m")).toBeInTheDocument();
   });
 
-  it("renders a date on the server, where the reader's clock is unknown", () => {
+  it("renders a date on the server, where the reader’s clock is unknown", () => {
     const html = renderToString(<RelativeAge at={NOW - 2 * HOUR} />);
 
     expect(html).toContain("Dec 22, 2026");

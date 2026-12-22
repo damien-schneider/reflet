@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Productboard",
   tags: ["comparison", "Productboard", "product management", "alternatives"],
-  readingTime: "2 min read",
+  readingTime: "3 min read",
   seoKeywords: ["Productboard alternative", "Reflet vs Productboard", "product roadmap tool"],
 };
 
@@ -33,9 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-Productboard helps product managers decide. It gathers notes from sales calls, support and research, links them to features, and scores what matters.
+Productboard helps product managers decide. It gathers feedback from sales calls, support and research, links it to features, and helps you rank them.
 
-Reflet starts at the other end, with the people who use your product. They post, vote and follow, and they hear when it ships. The two overlap on roadmaps and requests, and that is where teams compare them.
+Reflet starts at the other end, with the people who use your product. They post, vote and follow, and they hear when it ships. Productboard has a customer portal too, and that is where teams compare them.
 
 ## Features side by side
 
@@ -43,49 +43,61 @@ Reflet starts at the other end, with the people who use your product. They post,
   competitorName="Productboard"
   competitor={{
     requests: "yes",
-    voting: "partial",
+    voting: "yes",
     roadmap: "yes",
     changelog: "partial",
-    liveUpdates: "partial",
     github: "yes",
     jira: "yes",
-    scoring: "yes",
+    slack: "yes",
+    intercom: "yes",
+    salesforce: "yes",
     revenue: "yes",
+    scoring: "yes",
     api: "yes",
     branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    sso: "yes",
+    publicPrices: "no",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+Productboard’s portal can show what you launched, which is close to a changelog. Salesforce, SAML single sign-on and a portal without Productboard’s name come with Enterprise.
+
+We left out what we could not check. We found nothing on Productboard’s pages about its source code or hosting it yourself, so ask them if you need either.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Productboard"
   competitorPricing={{
-    free: "50 notes",
-    paid: "$75 a month for each maker",
-    enterprise: "Custom",
+    free: "None on its pricing page",
+    paid: "Business: priced for each maker, 5 makers at least. The amount is not published, as of December 2026",
+    enterprise: "By quote",
   }}
 />
 
-Productboard charges for each maker, the people who edit. Five makers at $75 come to $375 a month. Reflet Pro has one price for the whole workspace, however many members it has. See [pricing](/pricing).
+Productboard charges for each maker, the people who build roadmaps and set priorities. Colleagues who send feedback and comment are contributors. They don’t count as makers, and Business includes 25 of them. To learn the price, you request a demo. See [Productboard’s pricing page](https://www.productboard.com/pricing/).
+
+Reflet Pro has one price for the whole workspace, however many members it has. See [pricing](/pricing).
 
 ## Where Reflet fits better
 
-- **People can answer you.** Your portal is public. People vote, comment and follow a request, and they see what others asked for.
+- **Users come first.** Your portal is public. People vote, comment and follow a request, and they see what others asked for. Productboard’s portal takes votes and ideas too, as one part of a larger planning tool.
 - **It is quick to learn.** Requests, stages, a roadmap and a changelog. There is no hierarchy to design before you start.
-- **Developers use it too.** Requests become GitHub issues, and a merged pull request marks them as shipped. A coding agent can claim one from the [command line](/docs/cli).
+- **The price is public.** There is a free plan and one paid plan, and you can start without a call.
+- **Developers use it too.** Requests become GitHub issues, and a merged pull request marks them as shipped. A coding agent can claim one from the [command line](/docs/cli). Productboard also sends features to GitHub as issues, and gives coding agents your specs.
 - **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
 
 ## Where Productboard fits better
 
-- **Scoring.** Productboard works out weighted scores and lets you compare options against your goals. Reflet has priority and effort fields, and you judge.
-- **Research.** Notes from calls and interviews, sorted by customer segment, are at the center of Productboard. Reflet doesn’t store research.
-- **Several product lines.** Portfolios, shared objectives and permissions across teams need a tool of that size.
+- **Scoring.** Productboard has prioritization formulas that you define. Reflet has priority and effort fields, and you judge.
+- **Research.** Productboard keeps notes from calls, support conversations and surveys, and sorts customers into segments. Reflet doesn’t store research.
+- **AI for product managers.** Spark, Productboard’s AI, comes with every plan. It analyzes feedback and drafts specs. Reflet’s AI suggests tags and flags the same request asked twice.
+- **Several product lines.** Enterprise adds a hierarchy of objectives, custom roles and private team spaces.
 
 ## Which one to choose
 
 Choose **Reflet** if you want to hear from users, show them what is next and close the loop, without a new process.
 
-Choose **Productboard** if product management is a department in your company and prioritization is its daily work. Some teams use both: a public board for users, and Productboard for the planning behind it.
+Choose **Productboard** if product management is a department in your company and prioritization is its daily work. You can also use both: a public board for users, and Productboard for the planning behind it.

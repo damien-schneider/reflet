@@ -74,7 +74,7 @@ export async function startConnect(
   const publicKey = await readPublicKey(request);
   if (!publicKey) {
     return errorResponse(
-      "Pass the widget's fb_pub_ public key to connect.",
+      "Pass the widget’s fb_pub_ public key to connect.",
       400
     );
   }

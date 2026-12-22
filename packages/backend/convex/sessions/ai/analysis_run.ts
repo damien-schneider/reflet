@@ -35,9 +35,9 @@ import { prepareContinuationPrompt } from "./continuation/prompt";
 import { locateCallouts } from "./locate/run";
 
 const ANALYSIS_FAILED =
-  "The AI couldn't read this session right now. Try again.";
+  "The AI couldn’t read this session right now. Try again.";
 const REFINEMENT_FAILED =
-  "The AI couldn't update this proposal right now. Try again.";
+  "The AI couldn’t update this proposal right now. Try again.";
 
 const preparedPromptFields = {
   evidenceIds: v.array(v.id("sessionEvidence")),

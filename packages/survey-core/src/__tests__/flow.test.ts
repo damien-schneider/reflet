@@ -65,7 +65,7 @@ describe("walkPath", () => {
     expect(path.questions.map((q) => q._id)).toEqual(["a", "b"]);
   });
 
-  it("never lets a statement's logic run", () => {
+  it("never lets a statement’s logic run", () => {
     const flow = [
       question("intro", 0, {
         logic: [

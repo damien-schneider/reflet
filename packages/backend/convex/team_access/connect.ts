@@ -77,7 +77,7 @@ export const storeCode = internalMutation({
   handler: async (ctx, args) => {
     const key = await findActivePublicApiKey(ctx, args.publicKey);
     if (!key) {
-      throw new ConvexError("This widget key isn't active on Reflet.");
+      throw new ConvexError("This widget key isn’t active on Reflet.");
     }
     const originProblem = teamOriginProblem(args.origin, key.allowedDomains);
     if (originProblem) {
@@ -90,7 +90,7 @@ export const storeCode = internalMutation({
     );
     if (!membership) {
       throw new ConvexError(
-        "You're not a member of the workspace that owns this app."
+        "You’re not a member of the workspace that owns this app."
       );
     }
     await ctx.db.insert("teamAccessCodes", {

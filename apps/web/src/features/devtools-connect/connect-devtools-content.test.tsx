@@ -30,12 +30,12 @@ it("rejects a remote redirect before asking the member to sign in or approve", (
   expect(target).not.toHaveBeenCalled();
 });
 
-it("shows the server's reason when approving the connection fails", async () => {
+it("shows the server’s reason when approving the connection fails", async () => {
   answer(getConnectTarget, { kind: "ready", organizationName: "Acme" });
   refuse(
     approve,
     new ConvexError(
-      "You're not a member of the workspace that owns this widget."
+      "You’re not a member of the workspace that owns this widget."
     )
   );
   render(
@@ -52,7 +52,7 @@ it("shows the server's reason when approving the connection fails", async () => 
 
   expect(
     await screen.findByText(
-      "You're not a member of the workspace that owns this widget."
+      "You’re not a member of the workspace that owns this widget."
     )
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();

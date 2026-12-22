@@ -18,7 +18,7 @@ interface EmailSubscribeFormProps {
 }
 
 export const CHECK_YOUR_INBOX = (email: string): string =>
-  `Open the email we sent to ${email} and confirm. Then you're on the list.`;
+  `Open the email we sent to ${email} and confirm. Then you’re on the list.`;
 
 /** One address, one button, and the truth about what comes next. */
 export function EmailSubscribeForm({
@@ -43,7 +43,7 @@ export function EmailSubscribeForm({
       setProblem(
         convexErrorMessage(
           error,
-          "That didn't go through. Check the address and try again."
+          "That didn’t go through. Check the address and try again."
         )
       );
     }

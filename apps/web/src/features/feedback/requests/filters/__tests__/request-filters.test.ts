@@ -88,7 +88,7 @@ describe("which requests stay", () => {
     expect(matches(secret, { audience: "private" })).toBe(true);
   });
 
-  it("finds mine, nobody's and those of a colleague", () => {
+  it("finds mine, nobody’s and those of a colleague", () => {
     expect(matches({ assigneeId: "user-me" }, { owner: OWNER_ME })).toBe(true);
     expect(matches({}, { owner: OWNER_ME })).toBe(false);
     expect(matches({}, { owner: OWNER_NONE })).toBe(true);

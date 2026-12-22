@@ -125,7 +125,7 @@ export const remove = mutation({
     const isAuthor = feedback.authorId === user._id;
 
     if (!(isAdmin || isAuthor)) {
-      throw new Error("You don't have permission to delete this feedback");
+      throw new Error("You don’t have permission to delete this feedback");
     }
 
     await archiveFeedback(ctx, args.id);

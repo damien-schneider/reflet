@@ -96,7 +96,7 @@ export const importGithubRelease = mutation({
       throw new ConvexError("This release has already been imported");
     }
     if (mirror.isDraft) {
-      throw new ConvexError("Draft GitHub releases can't be imported");
+      throw new ConvexError("Draft GitHub releases can’t be imported");
     }
 
     return await importMirroredRelease(ctx, mirror, {

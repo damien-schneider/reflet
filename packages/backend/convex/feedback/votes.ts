@@ -25,7 +25,7 @@ export const toggle = mutation({
     }
 
     if (!(await canViewFeedback(ctx, feedback))) {
-      throw new Error("You don't have access to vote on this feedback");
+      throw new Error("You don’t have access to vote on this feedback");
     }
     await rateLimiter.limit(ctx, "feedbackInteractionPerUser", {
       key: user._id,

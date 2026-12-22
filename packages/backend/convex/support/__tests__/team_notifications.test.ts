@@ -114,7 +114,7 @@ describe("team notifications for customer messages", () => {
 });
 
 describe("assigning conversations", () => {
-  test("a conversation can go to an admin but not to a member who can't open the inbox", async () => {
+  test("a conversation can go to an admin but not to a member who can’t open the inbox", async () => {
     const { as, openGuestConversation, t } = await setup();
     const conversationId = await openGuestConversation();
 

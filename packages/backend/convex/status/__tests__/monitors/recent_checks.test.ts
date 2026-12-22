@@ -101,7 +101,7 @@ describe("recent checks", () => {
     expect(await countFor(1000)).toBe(100);
   });
 
-  test("are for the monitor's team only", async () => {
+  test("are for the monitor’s team only", async () => {
     const { monitorId, outsider, t } = await setup();
 
     await expect(

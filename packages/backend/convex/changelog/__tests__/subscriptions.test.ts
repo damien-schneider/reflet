@@ -316,7 +316,7 @@ describe("changelog email subscriptions", () => {
     expect(await notifiedEmails()).toEqual([]);
   });
 
-  test("a mail client's one-click unsubscribe removes the subscription", async () => {
+  test("a mail client’s one-click unsubscribe removes the subscription", async () => {
     const { notifiedEmails, organizationId, t } = await setup();
     await t.run((ctx) =>
       ctx.db.insert("changelogSubscribers", {

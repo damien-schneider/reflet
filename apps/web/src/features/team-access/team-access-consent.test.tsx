@@ -74,7 +74,7 @@ it("explains how to enable team tools when the key has no allowed domains", () =
   renderConsent();
   expect(
     screen.getByText(
-      "Add this app's domain to its key in Reflet, under Developers and Keys, to turn on team tools."
+      "Add this app’s domain to its key in Reflet, under Developers and Keys, to turn on team tools."
     )
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
@@ -121,14 +121,14 @@ it("explains that the page must be opened from the app when there is no opener",
 });
 
 it("keeps the member on the consent with the reason when approval fails", async () => {
-  refuse(approve, new ConvexError("You're not a member"));
+  refuse(approve, new ConvexError("You’re not a member"));
   renderConsent();
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Allow" }));
   });
 
-  expect(screen.getByRole("alert")).toHaveTextContent("You're not a member");
+  expect(screen.getByRole("alert")).toHaveTextContent("You’re not a member");
   expect(screen.getByRole("button", { name: "Allow" })).toBeEnabled();
   expect(opener.postMessage).not.toHaveBeenCalled();
 });
@@ -153,7 +153,7 @@ it("takes the member back to the app page instead of a popup when the app asked 
   expect(window.close).not.toHaveBeenCalled();
 });
 
-it("carries the code or the cancellation back with the state, keeping the app's own parameters", () => {
+it("carries the code or the cancellation back with the state, keeping the app’s own parameters", () => {
   const target = {
     returnTo: `${APP_ORIGIN}/billing?tab=invoices&reflet-team=`,
     state: STATE,

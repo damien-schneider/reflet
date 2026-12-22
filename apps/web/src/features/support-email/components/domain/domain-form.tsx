@@ -27,7 +27,7 @@ export function DomainForm({
     api.support.email.domains.mutations.addSendingDomain
   );
   const { clearError, error, isBusy, run } = useEmailTask(
-    "Couldn't add the domain. Try again."
+    "Couldn’t add the domain. Try again."
   );
   const [domain, setDomain] = useState("");
   const [fromLocalPart, setFromLocalPart] = useState(DEFAULT_SENDER);

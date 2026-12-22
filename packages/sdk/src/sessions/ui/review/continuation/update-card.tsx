@@ -81,7 +81,7 @@ function DetachContribution({ scope }: { scope: ChangeScope }) {
           onClick={() => setIsConfirming(true)}
           type="button"
         >
-          Remove this session's contribution
+          Remove this session’s contribution
         </button>
       </div>
     );
@@ -170,7 +170,7 @@ export function UpdateCard({
         <ContributionBody intention={intention} scope={scope} />
       ) : (
         <p className="dt-meta">
-          This session's contribution was removed from the intention.
+          This session’s contribution was removed from the intention.
         </p>
       )}
     </article>

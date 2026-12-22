@@ -53,7 +53,7 @@ describe("push subscribe", () => {
     expect(subscriptions).toHaveLength(4);
   });
 
-  test("refuses to take over another user's endpoint", async () => {
+  test("refuses to take over another user’s endpoint", async () => {
     const { as, t } = setup();
     await as(ALICE).mutation(api.notifications.push_queries.subscribe, {
       ...keys,

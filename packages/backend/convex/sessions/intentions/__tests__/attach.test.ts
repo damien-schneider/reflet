@@ -89,7 +89,7 @@ describe("adding a later need to an earlier intention", () => {
     expect(after.proposals[0]?.attachment).toBeNull();
   });
 
-  test("keeps the AI's suggestion from coming back once declined", async () => {
+  test("keeps the AI’s suggestion from coming back once declined", async () => {
     const world = await setupIntentionWorld();
     const later = await seedLaterProposal(world);
 

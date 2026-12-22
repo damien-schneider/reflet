@@ -24,7 +24,7 @@ export function ForwardingForm({
     api.support.email.settings.setForwardingAddress
   );
   const { clearError, error, isBusy, run } = useEmailTask(
-    "Couldn't save the address. Try again."
+    "Couldn’t save the address. Try again."
   );
   // Null until somebody types, so the field follows the saved address.
   const [edit, setEdit] = useState<string | null>(null);

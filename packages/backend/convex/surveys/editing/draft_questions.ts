@@ -32,7 +32,7 @@ const resolveDraftTarget = (
       return target;
     }
     if (scope.fallbackEndingId === undefined) {
-      throw new ConvexError(`${label} jumps to an ending that doesn't exist.`);
+      throw new ConvexError(`${label} jumps to an ending that doesn’t exist.`);
     }
     return { endingId: scope.fallbackEndingId, kind: "ending" };
   }
@@ -40,7 +40,7 @@ const resolveDraftTarget = (
     ? scope.questionIds[target.questionIndex]
     : undefined;
   if (!questionId) {
-    throw new ConvexError(`${label} jumps to a question that doesn't exist.`);
+    throw new ConvexError(`${label} jumps to a question that doesn’t exist.`);
   }
   if (target.questionIndex <= fromIndex) {
     throw new ConvexError(`${label} can only jump to a later question.`);

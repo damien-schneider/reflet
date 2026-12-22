@@ -171,7 +171,7 @@ a.dt-open { color: inherit; text-decoration: none; }
 @media (hover: none) { .dt-hover-actions { opacity: 1; } }
 .dt-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
-  border-radius: var(--rf-round); background: var(--rf-pill); color: var(--rf-ink);
+  border-radius: var(--dt-radius-field); background: var(--rf-pill); color: var(--rf-ink);
   font-size: 12px; font-weight: 500; text-decoration: none;
 }
 .dt-btn:hover { background: var(--rf-selected); }

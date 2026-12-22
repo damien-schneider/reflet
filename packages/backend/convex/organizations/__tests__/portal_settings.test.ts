@@ -15,7 +15,6 @@ const DEFAULT_LOOK = {
   coverUrl: null,
   font: "instrument_sans",
   headline: "What could we improve?",
-  showStats: false,
   spacing: 16,
 };
 
@@ -69,7 +68,6 @@ describe("portal appearance", () => {
       font: "serif",
       headline: "  Tell us what you need  ",
       organizationId,
-      showStats: true,
       spacing: 24,
     });
     expect(await look()).toEqual({
@@ -78,7 +76,6 @@ describe("portal appearance", () => {
       coverUrl: null,
       font: "serif",
       headline: "Tell us what you need",
-      showStats: true,
       spacing: 24,
     });
   });
@@ -121,7 +118,7 @@ describe("portal appearance", () => {
     expect(await look()).toEqual(DEFAULT_LOOK);
   });
 
-  test("members, outsiders and visitors can't change it", async () => {
+  test("members, outsiders and visitors can’t change it", async () => {
     const { as, look, organizationId, t } = await setup();
     for (const client of [as(MEMBER), as(OUTSIDER), t]) {
       await expect(

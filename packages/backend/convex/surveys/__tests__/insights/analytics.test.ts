@@ -171,7 +171,7 @@ describe("survey analytics", () => {
     });
   });
 
-  it("attributes each drop-off to the screen after the respondent's last answer on their branch", async () => {
+  it("attributes each drop-off to the screen after the respondent’s last answer on their branch", async () => {
     const { contact, fix, intro, loved, member, score, surveyId } =
       await seedBranchingSurvey();
 

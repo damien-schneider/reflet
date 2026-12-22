@@ -66,7 +66,7 @@ describe("analytics of a period", () => {
     expect((await analytics("90d")).responsesByDay).toHaveLength(90);
   });
 
-  it("covers all time by default, with the survey's stored totals", async () => {
+  it("covers all time by default, with the survey’s stored totals", async () => {
     const { analytics, respond, score } = await setup();
     await respond([[score, 2]], { startedAt: NOW - 200 * DAY_MS });
 
@@ -117,7 +117,7 @@ describe("analytics of a period", () => {
     });
   });
 
-  it("exports only the period's responses", async () => {
+  it("exports only the period’s responses", async () => {
     const { member, respond, score, surveyId } = await setup();
     await respond([[score, 2]], { startedAt: FIRST_OF_7_DAYS - 1 });
     const recentId = await respond([[score, 9]]);
@@ -136,7 +136,7 @@ describe("analytics of a period", () => {
 });
 
 describe("the survey list", () => {
-  it("counts each survey's responses of the last 7 days", async () => {
+  it("counts each survey’s responses of the last 7 days", async () => {
     const { member, organizationId, respond } = await setup();
     const week = async () => {
       const surveys = await member.query(api.surveys.queries.list, {

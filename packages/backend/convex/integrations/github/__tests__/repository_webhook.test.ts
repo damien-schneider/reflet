@@ -45,7 +45,7 @@ async function setup() {
   return { admin, connection, connectionId, organizationId, t };
 }
 
-describe("Reflet's webhook on the GitHub repository", () => {
+describe("Reflet’s webhook on the GitHub repository", () => {
   beforeEach(() => {
     const { privateKey } = generateKeyPairSync("rsa", {
       modulusLength: 2048,

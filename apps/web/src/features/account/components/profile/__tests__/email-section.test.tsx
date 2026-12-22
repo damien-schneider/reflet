@@ -1,16 +1,21 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const auth = vi.hoisted(() => ({ changeEmail: vi.fn() }));
-vi.mock("@/lib/auth-client", () => ({ authClient: auth }));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 vi.mock("@ctrl-ui/react/ui/toast", () => ({ toast: { error: vi.fn() } }));
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { EmailSection } from "@/features/account/components/profile/email-section";
+import {
+  authClient,
+  refused,
+  resetAuthClient,
+} from "@/testing/fake-auth-client";
 
-afterEach(() => {
+beforeEach(() => {
   vi.clearAllMocks();
+  resetAuthClient();
 });
 
 const askFor = async (email: string) => {
@@ -35,11 +40,10 @@ describe("EmailSection", () => {
   });
 
   it("asks for the change and says where to confirm it", async () => {
-    auth.changeEmail.mockResolvedValue({ data: {}, error: null });
     render(<EmailSection email="current@test.com" />);
     await askFor("new@example.com");
 
-    expect(auth.changeEmail).toHaveBeenCalledWith({
+    expect(authClient.changeEmail).toHaveBeenCalledWith({
       callbackURL: `${window.location.origin}/dashboard/account`,
       newEmail: "new@example.com",
     });
@@ -50,10 +54,9 @@ describe("EmailSection", () => {
   });
 
   it("shows why it was refused instead of a place to confirm", async () => {
-    auth.changeEmail.mockResolvedValue({
-      data: null,
-      error: { message: "Email already in use" },
-    });
+    authClient.changeEmail.mockResolvedValue(
+      refused({ message: "Email already in use" })
+    );
     render(<EmailSection email="current@test.com" />);
     await askFor("taken@example.com");
 
@@ -68,6 +71,6 @@ describe("EmailSection", () => {
     expect(
       await screen.findByText("Enter a valid email address")
     ).toBeVisible();
-    expect(auth.changeEmail).not.toHaveBeenCalled();
+    expect(authClient.changeEmail).not.toHaveBeenCalled();
   });
 });

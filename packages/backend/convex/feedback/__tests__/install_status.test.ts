@@ -90,7 +90,7 @@ describe("install status", () => {
     expect((await hosts()).map((row) => row.lastSeenAt)).toEqual([Date.now()]);
   });
 
-  test("a made-up origin can't grow the list without end", async () => {
+  test("a made-up origin can’t grow the list without end", async () => {
     const { callFrom, hosts, status } = await setup();
     for (let i = 0; i < 60; i++) {
       vi.advanceTimersByTime(1000);

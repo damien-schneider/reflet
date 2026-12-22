@@ -80,7 +80,7 @@ export function rejectUntrustedCaller(
       : TRUSTED_FETCH_SITES.includes(fetchSite);
   if (!isTrustedSite) {
     return errorResponse(
-      "Reflet devtools only answers requests from the app's own origin.",
+      "Reflet devtools only answers requests from the app’s own origin.",
       403
     );
   }

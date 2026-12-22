@@ -292,7 +292,7 @@ describe("session analysis", () => {
     expect(logs()).toContain(runId);
     expect(logs()).not.toContain(WISH);
     expect((await loadSession(t, ids.sessionId)).analysis).toMatchObject({
-      error: "The AI couldn't read this session right now. Try again.",
+      error: "The AI couldn’t read this session right now. Try again.",
       state: "failed",
     });
   });

@@ -11,7 +11,7 @@ import { CUSTOMER_REF, setupPeople } from "./profile.fixtures";
 
 stubSupportResendKeyForFile();
 
-describe("a user of the customer's own app", () => {
+describe("a user of the customer’s own app", () => {
   test("signed: verified, with their fields but no secrets", async () => {
     const people = await setupPeople();
     const externalUserId = await people.seedAppUser({

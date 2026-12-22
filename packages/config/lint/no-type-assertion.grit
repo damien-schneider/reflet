@@ -1,0 +1,12 @@
+language js(typescript, jsx)
+
+// `as` hides a mistake from the compiler: narrow, validate with Zod, or fix the source type.
+or {
+  TsAsExpression(ty=$type) as $assertion where {
+    $assertion <: not r"(?s).*\sas const",
+    register_diagnostic(span=$assertion, message="Type assertion: narrow the value, validate it, or fix the type it comes from. Only `as const` is allowed.", severity="error")
+  },
+  TsTypeAssertionExpression() as $assertion where {
+    register_diagnostic(span=$assertion, message="Type assertion: narrow the value, validate it, or fix the type it comes from.", severity="error")
+  }
+}

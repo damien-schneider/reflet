@@ -47,7 +47,7 @@ export const create = mutation({
     }
     const author = await getOrgMembership(ctx, organizationId, user._id);
     if (!(author || organization.isPublic)) {
-      throw new Error("You don't have access to submit feedback");
+      throw new Error("You don’t have access to submit feedback");
     }
     const choices = {
       assigneeId: args.assigneeId,
@@ -172,7 +172,7 @@ export const update = mutation({
     } else if (feedback.authorId === user._id) {
       await applyAuthorEdit(ctx, feedback, edit);
     } else {
-      throw new Error("You don't have permission to update this feedback");
+      throw new Error("You don’t have permission to update this feedback");
     }
     return id;
   },

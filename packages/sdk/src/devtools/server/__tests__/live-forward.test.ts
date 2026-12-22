@@ -132,7 +132,7 @@ describe("live forwarder with a running hub", () => {
     await once(hub, "close");
   });
 
-  it("forwards presence with the hub secret and this app's identity", async () => {
+  it("forwards presence with the hub secret and this app’s identity", async () => {
     const response = await handler(liveRequest("/live/presence", presence));
 
     expect(await response.json()).toEqual(IDLE);

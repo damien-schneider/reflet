@@ -79,7 +79,7 @@ afterEach(() => {
 });
 
 describe("pull requests that fix a request", () => {
-  test("an open one is linked, and never to another organization's request", async () => {
+  test("an open one is linked, and never to another organization’s request", async () => {
     const { feedbackId, foreignFeedbackId, read, send } = await setup();
 
     await send({

@@ -171,7 +171,7 @@ describe("guest support conversations", () => {
         conversationId,
         credential: { guestId: "guest_intruder", kind: "guest" },
       })
-    ).rejects.toThrow("don't have access");
+    ).rejects.toThrow("don’t have access");
   });
 
   test("reopens a resolved conversation when the guest replies", async () => {
@@ -276,7 +276,7 @@ describe("guest support conversations", () => {
     expect(messages[1]?.isOwnMessage).toBe(false);
   });
 
-  test("shows the guest a staff reply without the staff member's email or id", async () => {
+  test("shows the guest a staff reply without the staff member’s email or id", async () => {
     const STAFF = { _id: "user_staff", email: "alice@acme.dev", name: "Alice" };
     const withStaff = setupTest({ authUsers: [STAFF] });
     const organizationId = await seedOrg(withStaff, true);

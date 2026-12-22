@@ -4,8 +4,8 @@ import { PricingComparison } from "@/features/blog/components/pricing-comparison
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Upvoty: same price, different scope",
-  description: "Upvoty is a steady, affordable board with a roadmap and a changelog. Reflet adds a free plan, GitHub, surveys and support.",
+  title: "Reflet vs Upvoty: similar price, different scope",
+  description: "Upvoty has boards, a roadmap and a changelog in more than 20 languages. Reflet has a free plan, GitHub, surveys and support in one workspace.",
   date: "2026-02-14",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Upvoty",
   tags: ["comparison", "Upvoty", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["Upvoty alternative", "Reflet vs Upvoty", "Upvoty pricing"],
 };
 
@@ -33,7 +33,7 @@ export default function Layout({ children }) {
   );
 }
 
-Upvoty does the basics at a fair price: a board, a roadmap and a changelog. Its first plan costs about the same as Reflet Pro, so compare what you get.
+Upvoty has feedback boards, a public roadmap and a changelog, and its AI merges duplicate requests. Its first plan costs about the same as Reflet Pro, so compare what you get.
 
 ## Features side by side
 
@@ -45,42 +45,53 @@ Upvoty does the basics at a fair price: a board, a roadmap and a changelog. Its 
     roadmap: "yes",
     changelog: "yes",
     widget: "yes",
-    liveUpdates: "no",
-    aiTriage: "no",
+    aiTriage: "yes",
     github: "no",
-    sso: "yes",
+    jira: "yes",
+    slack: "yes",
+    intercom: "yes",
+    api: "yes",
+    customDomain: "yes",
     branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    languages: "yes",
+    sso: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+GitHub isn’t on Upvoty’s [list of integrations](https://upvoty.com/features/integrations) as of December 2026.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Upvoty"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$15 to $75 a month",
-    enterprise: "Not offered",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Power $15, Super $25 or Hyper $49 a month. As of December 2026",
+    enterprise: "On request, by email",
   }}
 />
 
+Yearly billing takes 10% off. Upvoty’s pricing page lists the changelog and all integrations from Super, and SAML single sign-on from Hyper. Check [Upvoty’s pricing page](https://upvoty.com/pricing) before you decide.
+
 ## Where Reflet fits better
 
-- **A free plan.** Upvoty has none. Reflet’s has no time limit.
+- **A free plan.** Upvoty has a trial instead. Reflet’s free plan has no time limit.
 - **GitHub.** Turn requests into issues, and let a merged pull request mark them as shipped.
-- **More of the conversation.** Support chat, surveys and a status page are part of the same workspace.
-- **Live screens.** A vote or a comment appears for everyone at once.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **More of the conversation.** Support chat, surveys and a status page are part of the same workspace. Upvoty’s [features page](https://upvoty.com/features) lists none of the three.
+- **Live screens.** A vote or a comment appears for everyone at once. We found nothing on Upvoty’s site about its boards doing the same. Open one in two windows during the trial to see.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. We found nothing on Upvoty’s site about hosting it yourself, so ask them if you need to.
 
 ## Where Upvoty fits better
 
-- **Single sign-on.** Upvoty offers it on its higher plans. In Reflet your team signs in with an email, Google or GitHub.
-- **It is settled.** A tool that rarely changes is a good thing when you only need the basics.
+- **Languages.** Its portal and emails come in more than 20. Reflet’s portal and widgets are in English.
+- **Single sign-on.** Every plan lists custom SSO, and Hyper adds SAML. In Reflet your team signs in with an email, Google or GitHub.
+- **More connections.** Upvoty works with Slack, Microsoft Teams, Intercom, HubSpot, Jira, Linear and others. For Reflet, Jira is [planned](/integrations), not built.
+- **Duplicates merge themselves.** Reflet flags the same request asked twice, and a person merges it.
 
 ## Which one to choose
 
-Choose **Reflet** if you want feedback connected to your code and your releases.
+Choose **Reflet** if you want feedback connected to your code on GitHub, or surveys and support in the same place.
 
-Choose **Upvoty** if a board, a roadmap and a changelog cover it.
+Choose **Upvoty** if your users speak many languages, your team needs single sign-on, or your work happens in Jira or Linear.

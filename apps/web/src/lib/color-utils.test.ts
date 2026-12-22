@@ -53,7 +53,7 @@ describe("tenantAccent", () => {
     }
   });
 
-  it("does not touch the customer's color on a light page", () => {
+  it("does not touch the customer’s color on a light page", () => {
     expect(tenantAccent("#3B82F6").light?.background).toBe("#3b82f6");
     expect(tenantAccent("fe5").light?.background).toBe("#ffee55");
   });

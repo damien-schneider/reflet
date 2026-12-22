@@ -74,7 +74,7 @@ it("says the recording is kept on the device while offline", () => {
 
 it("says when speakers stop being detected, after sync problems", () => {
   renderLayer(fakeRecorder({ ...RECORDING_SNAPSHOT, speakers: "unavailable" }));
-  expect(screen.getByText("Speakers aren't being detected")).toBeTruthy();
+  expect(screen.getByText("Speakers aren’t being detected")).toBeTruthy();
   cleanup();
 
   syncStatus.isOnline = false;

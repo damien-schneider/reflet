@@ -1,14 +1,85 @@
 {
   "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
   "root": false,
+  "files": {
+    "includes": ["!.agents", "!**/.agents", "!**/*.md"]
+  },
   "extends": [
     "ultracite/biome/core",
     "ultracite/biome/react",
-    "../../biome.jsonc",
     "ultracite/biome/next",
-    "@ctrl-ui/react/biome"
+    "@ctrl-ui/react/biome",
+    "../../packages/config/lint/rules.jsonc"
   ],
-  "files": {
-    "includes": ["!.agents", "!**/.agents", "!**/*.md"]
-  }
+  "plugins": [
+    {
+      "path": "../../packages/config/lint/no-type-assertion.grit",
+      "includes": [
+        "**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!**/e2e/**"
+      ]
+    },
+    {
+      "path": "../../packages/config/lint/no-manual-memo.grit",
+      "includes": ["**"]
+    },
+    "../../packages/config/lint/no-hardcoded-color.grit",
+    {
+      "path": "./node_modules/@ctrl-ui/react/lint/no-raw-type-classes.grit",
+      "includes": ["src/**", "app/**", "!**/*.test.tsx"]
+    }
+  ],
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "lucide-react": "One icon family: use @phosphor-icons/react, or components/brand for product icons.",
+              "clsx": "Use cn from @ctrl-ui/react/lib/cn.",
+              "tailwind-merge": "Use cn from @ctrl-ui/react/lib/cn.",
+              "sonner": "Use @ctrl-ui/react/ui/toast.",
+              "zustand": "Shared client state lives in jotai atoms under src/store."
+            },
+            "patterns": [
+              {
+                "group": ["@radix-ui/*", "@headlessui/*", "@ariakit/*"],
+                "message": "Primitives come from @ctrl-ui/react/ui."
+              },
+              {
+                "group": ["../../**"],
+                "message": "Import by its absolute path."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/e2e/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["mdx-components.tsx"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off"
+          }
+        }
+      }
+    }
+  ]
 }

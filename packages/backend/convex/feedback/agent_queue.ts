@@ -214,7 +214,7 @@ export const claimFeedback = internalMutation({
         "conflict",
         feedback.isMerged
           ? "Feedback was merged into another post"
-          : "Feedback from a session proposal isn't available to agents"
+          : "Feedback from a session proposal isn’t available to agents"
       );
     }
     const claimedByOther =

@@ -22,7 +22,7 @@ async function setup(linkEnabled = true) {
 }
 
 describe("hosted link surveys", () => {
-  it("serves only link-enabled, open surveys with the organization's branding", async () => {
+  it("serves only link-enabled, open surveys with the organization’s branding", async () => {
     const { surveyId, t } = await setup();
 
     const page = await t.query(api.surveys.link.get, {

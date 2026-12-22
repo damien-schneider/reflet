@@ -23,13 +23,18 @@ export type PortalSection =
 
 const SECTIONS = ["changelog", "roadmap", "status", "support"] as const;
 
+/** On the server a page of a customer's domain still has our own address. */
+const REWRITTEN = /^\/custom-domain(?=\/|$)/;
+
 /** Ideas are the front door, so everything else belongs to them. */
 export const portalSectionOf = (
   pathname: string,
   basePath: string
 ): PortalSection => {
   const isInside = pathname === basePath || pathname.startsWith(`${basePath}/`);
-  const path = isInside ? pathname.slice(basePath.length) : pathname;
+  const path = isInside
+    ? pathname.slice(basePath.length).replace(REWRITTEN, "")
+    : pathname;
   const [, first] = path.split("/");
   return SECTIONS.find((section) => section === first) ?? "feedback";
 };

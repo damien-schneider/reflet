@@ -57,7 +57,7 @@ export function AuthenticationSection() {
       </DocsText>
       <DocsSubsection id="user-token" title="Act for a person">
         <DocsText>
-          Sign the person's id on your server with `signUser` and the secret
+          Sign the person’s id on your server with `signUser` and the secret
           key, and send the token along. [Sign users on your
           server](/docs/sdk/installation#user-signing) has the code.
         </DocsText>

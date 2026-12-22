@@ -95,7 +95,7 @@ describe("closing a conversation", () => {
     const { actions, navigation } = setup();
     await act(() => actions.close(FIRST));
     expect(toastError).toHaveBeenCalledWith(
-      "Couldn't close the conversation. Try again."
+      "Couldn’t close the conversation. Try again."
     );
     expect(navigation.replace).toHaveBeenLastCalledWith({
       conversationId: FIRST._id,

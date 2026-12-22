@@ -57,7 +57,7 @@ describe("proposal refinement", () => {
     vi.mocked(generateStructured).mockReset();
   });
 
-  test("rewrites the proposal from the author's precision", async () => {
+  test("rewrites the proposal from the author’s precision", async () => {
     const t = setupTest();
     const { proposal, runId } = await startRefinement(t);
     expect(proposal.clarifications).toHaveLength(1);

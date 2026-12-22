@@ -34,7 +34,7 @@ export type WorkspaceState =
   | { kind: "ready"; workspace: SessionWorkspace };
 
 export const UNAUTHORIZED_MESSAGE =
-  "Reflet no longer accepts this connection, so recording stopped and this device's unsent session data was removed.";
+  "Reflet no longer accepts this connection, so recording stopped and this device’s unsent session data was removed.";
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof SessionApiError && error.status === 401;
@@ -99,7 +99,7 @@ function loadWorkspace(options: {
     opened?.recorder.dispose();
     if (account) {
       purgeAccount(account.key).catch((error: unknown) =>
-        reportFailure("This device's session data was not removed", error)
+        reportFailure("This device’s session data was not removed", error)
       );
     }
     showFailure(UNAUTHORIZED_MESSAGE);

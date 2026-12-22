@@ -139,7 +139,7 @@ describe("who can post", () => {
     expect(await feedbackCount()).toBe(0);
   });
 
-  test("signed in users only: accepts a signed user and the team's own key", async () => {
+  test("signed in users only: accepts a signed user and the team’s own key", async () => {
     const { feedbackCount, post } = await setup({
       feedbackWidgetSettings: { whoCanPost: "signed" },
     });
@@ -166,7 +166,7 @@ describe("screenshots", () => {
     expect((await post(path, { key: SECRET_KEY })).status).toBe(200);
   });
 
-  test("can't be saved either once turned off", async () => {
+  test("can’t be saved either once turned off", async () => {
     const { t } = await setup({
       feedbackWidgetSettings: { allowScreenshots: false },
     });

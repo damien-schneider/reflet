@@ -89,7 +89,7 @@ it("explains that the secret key cannot record sessions", () => {
 
   expect(
     screen.getByText(
-      "Sessions are recorded under your Reflet account. REFLET_SECRET_KEY can't stand for you: remove it from the dev server environment, then connect to Reflet."
+      "Sessions are recorded under your Reflet account. REFLET_SECRET_KEY can’t stand for you: remove it from the dev server environment, then connect to Reflet."
     )
   ).toBeTruthy();
 });

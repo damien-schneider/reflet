@@ -29,7 +29,6 @@ const organization: OpenLink["organization"] = {
     coverUrl: null,
     font: "instrument_sans",
     headline: "What could we improve?",
-    showStats: false,
     spacing: 12,
   },
   primaryColor: undefined,

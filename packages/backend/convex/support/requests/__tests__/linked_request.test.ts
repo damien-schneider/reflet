@@ -131,7 +131,7 @@ describe("linked request", () => {
     expect(await requestSeenBy(team, ADMIN, conversationId)).toBeUndefined();
   });
 
-  test("refuses another workspace's request and anyone but an admin", async () => {
+  test("refuses another workspace’s request and anyone but an admin", async () => {
     const team = await setupSupportTeam();
     const conversationId = await team.openCustomerConversation();
     const feedbackId = await seedRequest(team);

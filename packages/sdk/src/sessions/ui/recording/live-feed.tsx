@@ -31,7 +31,7 @@ function PassageText({ segment }: { segment: SessionSegment }) {
     return <span className="dt-meta">Transcribing…</span>;
   }
   if (state === "failed" || state === "expired") {
-    return <span className="dt-error">Couldn't transcribe</span>;
+    return <span className="dt-error">Couldn’t transcribe</span>;
   }
   return <span>{attributedText(segment)}</span>;
 }
@@ -153,7 +153,7 @@ function LoadedFeed({
   if (state.kind === "failed" || state.kind === "missing") {
     return (
       <div className="dt-actions">
-        <p className="dt-error">The live transcript didn't load.</p>
+        <p className="dt-error">The live transcript didn’t load.</p>
         <button className="dt-btn" onClick={reload} type="button">
           Retry
         </button>

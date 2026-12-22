@@ -91,7 +91,7 @@ describe("KeepAliveConvexClient", () => {
     FakeConvexServerSocket.latest = undefined;
   });
 
-  it("keeps a page's query live on the server after the page unmounts, until the keep-alive window passes", () => {
+  it("keeps a page’s query live on the server after the page unmounts, until the keep-alive window passes", () => {
     const client = connectedClient();
     const unmount = mountQuery(client, "acme");
     expect(serverQueries()).toEqual(["organizations/queries:getBySlug"]);

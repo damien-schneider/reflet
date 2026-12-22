@@ -123,7 +123,6 @@ export const detail = (change: Partial<RequestDetail> = {}): RequestDetail => ({
       coverUrl: null,
       font: "instrument_sans",
       headline: "",
-      showStats: true,
       spacing: 1,
     },
     slug: "acme",

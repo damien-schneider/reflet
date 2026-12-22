@@ -165,7 +165,7 @@ describe("median first reply time", () => {
     );
   });
 
-  test("starts at the customer's first message and ignores conversations the team started", async () => {
+  test("starts at the customer’s first message and ignores conversations the team started", async () => {
     const team = await setupSupportTeam();
     const answered = await team.openGuestConversation();
     await team.reply(answered);

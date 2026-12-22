@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs ProductLift: languages, Stripe or GitHub?",
-  description: "ProductLift speaks 22 languages and reads Stripe. Reflet works with GitHub, sorts with AI and has a free plan.",
+  description: "ProductLift speaks 28 languages, reads Stripe and has a knowledge base. Reflet works with GitHub, has surveys and support, and starts with a free plan.",
   date: "2026-02-11",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "ProductLift",
   tags: ["comparison", "ProductLift", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["ProductLift alternative", "Reflet vs ProductLift", "ProductLift pricing"],
 };
 
@@ -33,7 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-Both are priced for small teams, so money won’t decide this one. What your users speak, and where your work happens, might.
+ProductLift takes a request from the board to the roadmap, the changelog and a knowledge base. Reflet takes it from your app to a pull request and a release.
+
+What your users speak, and where your work happens, may decide this one before the price does.
 
 ## Features side by side
 
@@ -44,44 +46,56 @@ Both are priced for small teams, so money won’t decide this one. What your use
     voting: "yes",
     roadmap: "yes",
     changelog: "yes",
-    liveUpdates: "no",
-    aiTriage: "no",
-    github: "partial",
+    widget: "yes",
+    knowledgeBase: "yes",
+    aiTriage: "partial",
+    github: "no",
+    jira: "yes",
+    slack: "yes",
     stripe: "yes",
-    languages: "yes",
+    scoring: "yes",
+    api: "yes",
+    customDomain: "yes",
     branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    languages: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+ProductLift finds requests that mean the same thing, and your team decides which to merge. We found nothing about suggested tags, so AI triage says partly. GitHub isn’t on its [list of integrations](https://www.productlift.dev/integrations) as of December 2026.
 
 ## Pricing
 
 <PricingComparison
   competitorName="ProductLift"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$14 to $49 a month",
-    enterprise: "Not offered",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Starter $29, Pro $79 or Business $199 a month. As of December 2026",
+    enterprise: "None listed. You can ask for a custom plan",
   }}
 />
+
+Billed yearly, Starter comes to $19 a month, Pro to $49 and Business to $129. Stripe, Jira, scoring and the API start with Pro on [ProductLift’s pricing page](https://www.productlift.dev/pricing). Its integrations page says the API is on all plans, so ask if you need it on Starter.
 
 ## Where Reflet fits better
 
 - **GitHub.** Requests become issues, and a merged pull request marks them as shipped.
-- **A first sort by AI.** Suggested tags, and a flag when the same thing is asked twice.
-- **Live screens.** A vote or a comment appears for everyone at once, without a refresh.
 - **A free plan**, with the [API](/docs/api) included.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **More of the conversation.** Support conversations, surveys and a [status page](/docs/using-reflet#status) come with it. ProductLift’s plans list none of them.
+- **Live screens.** A vote or a comment appears for everyone at once, without a refresh. We found nothing on ProductLift’s site about its boards doing the same. Open one in two windows during the trial to see.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. We found nothing on ProductLift’s site about hosting it yourself, so ask them if you need to.
 
 ## Where ProductLift fits better
 
-- **22 languages.** Reflet’s portal and widgets are in English.
+- **28 languages.** Reflet’s portal and widgets are in English.
 - **Stripe.** ProductLift can show what a customer pays next to what they ask for.
-- **Agencies.** If you run boards for many clients under their own brands, ProductLift is made for that.
+- **A knowledge base.** It is on every plan. Reflet has none for your customers.
+- **Scoring.** From Pro, it works out RICE, ICE and MoSCoW for you. Reflet has fields for priority and effort.
+- **Your name on it, on every plan.** ProductLift removes its own branding even on Starter. Reflet does so on Pro.
 
 ## Which one to choose
 
-Choose **Reflet** if developers will use it every day.
+Choose **Reflet** if developers will use it every day and your code is on GitHub.
 
 Choose **ProductLift** if your users don’t read English, or revenue decides what you build.

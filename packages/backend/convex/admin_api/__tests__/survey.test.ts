@@ -20,7 +20,7 @@ async function setup() {
 }
 
 describe("admin survey API org scoping", () => {
-  test("another organization's key cannot read the survey or its results", async () => {
+  test("another organization’s key cannot read the survey or its results", async () => {
     const { attackerOrgId, surveyId, t } = await setup();
     const asAttacker = { organizationId: attackerOrgId, surveyId };
 
@@ -35,7 +35,7 @@ describe("admin survey API org scoping", () => {
     ).rejects.toThrow("Survey not found");
   });
 
-  test("another organization's key cannot change, copy or delete the survey", async () => {
+  test("another organization’s key cannot change, copy or delete the survey", async () => {
     const { attackerOrgId, surveyId, t, victimOrgId } = await setup();
     const asAttacker = { organizationId: attackerOrgId, surveyId };
 

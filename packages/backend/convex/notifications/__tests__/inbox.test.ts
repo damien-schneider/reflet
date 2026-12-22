@@ -112,7 +112,7 @@ test("authors who move their own feedback are not notified about it", async () =
   expect(await pushTypes()).toEqual([]);
 });
 
-test("nobody can mark someone else's notification as read", async () => {
+test("nobody can mark someone else’s notification as read", async () => {
   const { as, insertNotification, t } = await setup();
   const notificationId = await insertNotification(AUTHOR._id);
 

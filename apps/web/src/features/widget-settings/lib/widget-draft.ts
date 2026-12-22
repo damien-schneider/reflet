@@ -11,6 +11,13 @@ export type ChatConfig = NonNullable<
 /** `react` is the component `reflet-cli init` adds, `script` the tag. */
 export type WidgetInstall = "react" | "script";
 
+/** Whose widget it is. The panel shows the logo, or the initial without one. */
+export interface DraftWorkspace {
+  logo?: string;
+  name: string;
+  slug: string;
+}
+
 /** What the preview of the Widgets page and of the What’s new page shows. */
 export type WidgetDraft =
   | {
@@ -20,6 +27,7 @@ export type WidgetDraft =
       install: WidgetInstall;
       kind: "feedback";
       primaryColor?: string;
+      workspace: DraftWorkspace;
     }
   | {
       answers: Record<string, string>;

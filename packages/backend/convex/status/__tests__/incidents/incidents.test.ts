@@ -117,7 +117,7 @@ describe("status incidents", () => {
     ).rejects.toThrow("Message is required");
   });
 
-  test("accepts the organization's own monitors", async () => {
+  test("accepts the organization’s own monitors", async () => {
     const { mallory, malloryMonitorId, malloryOrgId } = await setup();
 
     const incidentId = await mallory.mutation(

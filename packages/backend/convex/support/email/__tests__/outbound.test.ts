@@ -414,7 +414,7 @@ describe("thread notifications", () => {
     ).toEqual({ email: GUEST.email, enabled: true });
   });
 
-  test("the switch stays hidden while replies can't be emailed for another reason", async () => {
+  test("the switch stays hidden while replies can’t be emailed for another reason", async () => {
     const { confirmGuest, openGuestConversation, t } = await setup();
     const conversationId = await openGuestConversation();
     const token = await t.run((ctx) => ensureThreadToken(ctx, conversationId));

@@ -60,7 +60,7 @@ const seed = async (
 
 const PRIVATE_KEYS = ["aiDraftReply", "assigneeId", "authorId", "context"];
 
-test("an anonymous caller gets nothing from a private org's roadmap", async () => {
+test("an anonymous caller gets nothing from a private org’s roadmap", async () => {
   const t = setupTest({ authUsers: [MEMBER] });
   const { organizationId } = await seed(t, false);
 
@@ -251,13 +251,13 @@ test("non-members cannot comment on or vote for unapproved feedback", async () =
       body: "hi",
       feedbackId,
     })
-  ).rejects.toThrow("You don't have access to comment on this feedback");
+  ).rejects.toThrow("You don’t have access to comment on this feedback");
   await expect(
     outsider.mutation(api.feedback.votes.toggle, {
       feedbackId,
       voteType: "upvote",
     })
-  ).rejects.toThrow("You don't have access to vote on this feedback");
+  ).rejects.toThrow("You don’t have access to vote on this feedback");
 
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
   await member.mutation(api.feedback.comments.create, {

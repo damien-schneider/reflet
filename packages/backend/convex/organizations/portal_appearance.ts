@@ -11,7 +11,6 @@ export const portalAppearanceValidator = v.object({
   coverUrl: v.union(v.string(), v.null()),
   font: portalFont,
   headline: v.string(),
-  showStats: v.boolean(),
   spacing: v.number(),
 });
 
@@ -23,7 +22,6 @@ const DEFAULT_APPEARANCE: PortalAppearance = {
   coverUrl: null,
   font: "instrument_sans",
   headline: "What could we improve?",
-  showStats: false,
   spacing: 16,
 };
 

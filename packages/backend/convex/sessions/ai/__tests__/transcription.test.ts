@@ -159,7 +159,7 @@ describe("segment transcription", () => {
     ]);
   });
 
-  test("keeps the author's correction typed while the audio was being transcribed", async () => {
+  test("keeps the author’s correction typed while the audio was being transcribed", async () => {
     const t = setupTest();
     const ids = await seedVoiceSegment(t);
     stubTranscriptionService(async () => {

@@ -17,7 +17,7 @@ import type {
 
 const FIRST_RETRY_DELAY_MS = 1000;
 const MAX_RETRY_DELAY_MS = 60_000;
-const BUFFER_FULL = "This device's upload buffer is full.";
+const BUFFER_FULL = "This device’s upload buffer is full.";
 
 export type OutboxIssue =
   | { kind: "auth" }

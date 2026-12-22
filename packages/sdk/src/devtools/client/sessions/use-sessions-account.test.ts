@@ -31,7 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("leaves sessions to the app's own Connect when it can connect", () => {
+it("leaves sessions to the app’s own Connect when it can connect", () => {
   const { result } = renderHook(() =>
     useSessionsAccount(
       readyRoute({ canConnect: true, kind: "disconnected" }),
@@ -43,7 +43,7 @@ it("leaves sessions to the app's own Connect when it can connect", () => {
   expect(result.current.transport).toBeNull();
 });
 
-it("records under the app's own connection once it has one", () => {
+it("records under the app’s own connection once it has one", () => {
   const { result } = renderHook(() =>
     useSessionsAccount(
       readyRoute({ kind: "connected", organizationName: "Acme" }),
@@ -63,7 +63,7 @@ it("records as the account chosen among other apps', across reloads", async () =
   const first = renderHook(() => useSessionsAccount(route, false));
   const { account } = first.result.current;
   if (account.kind !== "machine") {
-    throw new Error(`Expected another app's account, got ${account.kind}`);
+    throw new Error(`Expected another app’s account, got ${account.kind}`);
   }
   expect(account.chosen).toEqual(ONE_REC);
   act(() => account.choose(CONTROL_UI.id));

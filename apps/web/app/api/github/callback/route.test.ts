@@ -74,7 +74,7 @@ describe("GET /api/github/callback", () => {
     expect(clearConnectContext).toHaveBeenCalled();
   });
 
-  it("never trusts a code or an installation with somebody else's state", async () => {
+  it("never trusts a code or an installation with somebody else’s state", async () => {
     expect(
       await comeBack({ code: "code", installation_id: "42", state: "other" })
     ).toBe("https://github.com/authorize");

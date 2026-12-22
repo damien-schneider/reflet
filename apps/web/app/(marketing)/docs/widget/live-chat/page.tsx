@@ -23,7 +23,7 @@ chat.destroy();`;
 
 const OPTIONS = [
   ["Greeting", "The first line people see. A line under it is optional."],
-  ["Color", "The header and the buttons."],
+  ["Color", "The launcher, the buttons and the focus rings."],
   ["Position", "Bottom right or bottom left."],
   [
     "Show the chat bubble",
@@ -49,7 +49,7 @@ export default function LiveChatPage() {
         <DocsText>
           People write without an account. Their message lands in the Inbox, and
           your answer shows in the same window. After the first message they can
-          leave an email to get answers there too.
+          leave an email. Once they confirm it, answers go there too.
         </DocsText>
       </DocsSection>
       <DocsSection id="settings" page={PAGE}>
@@ -64,17 +64,18 @@ export default function LiveChatPage() {
           }))}
         />
         <DocsText>
-          The tag never changes. A site picks up new settings on the next page
-          load. If you delete a chat, its tag stops working and the
-          conversations stay in the Inbox.
+          A site picks up new settings on the next page load, with the same tag.
+          The chat is light. Add `data-theme="dark"` to the tag, or
+          `data-theme="auto"` to follow the visitor’s system. If you delete a
+          chat, its tag stops working and the conversations stay in the Inbox.
         </DocsText>
       </DocsSection>
       <DocsSection id="identity" page={PAGE}>
         <DocsList
           items={[
-            "A random id in the browser's storage, `reflet_visitor_id`, keeps the conversation together. On another device, or after clearing storage, people start a new one.",
+            "A random id in the browser’s storage, `reflet_visitor_id`, keeps the conversation together. On another device, or after clearing storage, people start a new one.",
             "It is not a sign-in. Two people who share a browser share the conversation, and an email someone types is not checked against your accounts.",
-            "Each message comes with the address of the page, the page before it and the browser. Keep secrets out of your addresses.",
+            "Each message comes with the address of the page, the page before it, the browser, its language and its time zone. Keep secrets out of your addresses.",
           ]}
         />
       </DocsSection>
@@ -82,7 +83,7 @@ export default function LiveChatPage() {
         <CodeBlock code={METHODS} language="ts" />
         <DocsList
           items={[
-            "A message holds 10,000 characters of text. Visitors cannot attach files, and they can see the ones your team sends.",
+            "A message holds 10,000 characters and up to 10 files: PNG, JPEG, WebP, GIF or PDF, 10 MB each. Your team and the visitor see the same files.",
             "If a message cannot be sent, it goes back into the field with the reason.",
             "New answers arrive within about five seconds.",
             "No bubble? Check that support is on, that the id in the tag is right, and that your page may load scripts from `www.reflet.app` and store data in the browser.",

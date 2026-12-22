@@ -41,7 +41,7 @@ function PayloadSection() {
       />
       <DocsList
         items={[
-          "Request events carry `data.feedback`, the same shape a secret key reads from `GET /feedback/item`: private context, GitHub fields and the author's email when there is one.",
+          "Request events carry `data.feedback`, the same shape a secret key reads from `GET /feedback/item`: private context, GitHub fields and the author’s email when there is one.",
           "`survey.response.completed` carries `data.survey` and `data.response`, with one entry in `answers` per answered question.",
           "Optional fields may be missing. Your logs of these calls hold private data.",
         ]}

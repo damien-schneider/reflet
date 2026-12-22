@@ -73,7 +73,7 @@ async function validate(t: TestConvex) {
 }
 
 describe("devtools connect codes", () => {
-  test("redeem a code once into a token for the member's organization", async () => {
+  test("redeem a code once into a token for the member’s organization", async () => {
     const { organizationId, t } = await setup();
     await storeCode(t, "code-1");
 

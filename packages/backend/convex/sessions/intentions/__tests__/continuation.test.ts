@@ -168,7 +168,7 @@ describe("continuing an intention in a later session", () => {
     ]);
   });
 
-  test("says who spoke in the later session's quotes when it detected speakers", async () => {
+  test("says who spoke in the later session’s quotes when it detected speakers", async () => {
     const world = await continueWithProposedChanges();
     await world.t.run(async (ctx) => {
       const session = await ctx.db.get(world.contributionSessionId);
@@ -269,7 +269,7 @@ describe("continuing an intention in a later session", () => {
     expect(detail.continuation?.contribution.stale).toBe(true);
   });
 
-  test("asks before a private session's words flow into a team intention", async () => {
+  test("asks before a private session’s words flow into a team intention", async () => {
     const world = await continueWithProposedChanges({ visibility: "team" });
     const body = {
       changes: [{ changeId: precision.id }],
@@ -292,7 +292,7 @@ describe("continuing an intention in a later session", () => {
     });
   });
 
-  test("another member can't decide the changes of someone else's session", async () => {
+  test("another member can’t decide the changes of someone else’s session", async () => {
     const world = await continueWithProposedChanges({ visibility: "team" });
 
     const response = await world.b.post(ACCEPT, {
@@ -339,7 +339,7 @@ describe("starting a continuation", () => {
     expect(detail.continuation).toBeNull();
   });
 
-  test("refuses to continue another organization's intention", async () => {
+  test("refuses to continue another organization’s intention", async () => {
     const world = await setupIntentionWorld();
 
     const sessionB = await startContinuation(world.outsider, {

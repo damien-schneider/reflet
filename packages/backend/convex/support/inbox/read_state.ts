@@ -67,7 +67,7 @@ export const markUnread = mutation({
       .order("desc")
       .first();
     if (!lastFromCustomer) {
-      throw new ConvexError("The customer hasn't written yet.");
+      throw new ConvexError("The customer hasn’t written yet.");
     }
     await ctx.db.patch(lastFromCustomer._id, { isRead: false });
     await ctx.db.patch(conversation._id, { adminUnreadCount: 1 });

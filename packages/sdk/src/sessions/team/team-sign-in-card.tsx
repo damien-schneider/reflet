@@ -80,7 +80,7 @@ export function TeamSignInCard({
         Sign in with your Reflet account to record a session on this app.
       </p>
       <p className="dt-meta">
-        Only members of the app's Reflet organization can sign in.
+        Only members of the app’s Reflet organization can sign in.
       </p>
       {isFinishing && (
         <p className="dt-meta" role="status">

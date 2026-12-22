@@ -59,7 +59,7 @@ describe("play", () => {
     expect(listening("Dark mode for the whole dashboard")).toBe(1);
   });
 
-  it("plays the visitor's own question to the end, once", () => {
+  it("plays the visitor’s own question to the end, once", () => {
     const asked = after(
       { type: "recruit" },
       { draft: "  Dark mode? ", type: "write" },
@@ -94,7 +94,7 @@ describe("play", () => {
     expect(play(state, { type: "togglePause" }).pace).toBe("auto");
   });
 
-  it("counts the visitor's rating in the average", () => {
+  it("counts the visitor’s rating in the average", () => {
     expect(surveyOf(FIRST_STATE)).toEqual({ answers: 31, average: 4.6 });
     const rated = surveyOf(after({ rating: 1, type: "rate" }));
     expect(rated.answers).toBe(32);

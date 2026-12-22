@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe("deliveries of one endpoint", () => {
-  test("a noisy endpoint doesn't hide the others", async () => {
+  test("a noisy endpoint doesn’t hide the others", async () => {
     const { addDelivery, as, noisy, organizationId, quiet } = await setup();
     const quietDelivery = await addDelivery(quiet);
     for (let i = 0; i < 55; i++) {
@@ -189,7 +189,7 @@ describe("sending a delivery again", () => {
   });
 });
 
-test("deleting a webhook clears its whole history and nobody else's", async () => {
+test("deleting a webhook clears its whole history and nobody else’s", async () => {
   const { addDelivery, as, noisy, quiet, t } = await setup();
   const kept = await addDelivery(quiet);
   for (let i = 0; i < 205; i++) {

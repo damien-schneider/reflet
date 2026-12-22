@@ -56,7 +56,7 @@ describe("editing", () => {
     ).rejects.toThrow("You can only edit your own comments");
     await expect(
       member.mutation(api.feedback.comments.remove, { id })
-    ).rejects.toThrow("You don't have permission to delete this comment");
+    ).rejects.toThrow("You don’t have permission to delete this comment");
 
     const rights = async (viewer: Pick<typeof admin, "query">) => {
       const [comment] = await viewer.query(api.feedback.comments.list, {

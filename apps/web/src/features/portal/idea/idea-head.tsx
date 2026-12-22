@@ -57,7 +57,7 @@ function VoteAgainst({ idea }: { idea: IdeaDetail }) {
     try {
       await toggle({ feedbackId: idea._id, voteType: "downvote" });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn't take your vote back."));
+      toast.error(convexErrorMessage(error, "Couldn’t take your vote back."));
     }
   };
   return (

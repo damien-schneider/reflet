@@ -46,7 +46,7 @@ const currentId = (session: SurveySession) =>
   session.getSnapshot().question?._id;
 
 describe("SurveySession", () => {
-  it("follows the branch the answer picks and ends on that branch's ending", async () => {
+  it("follows the branch the answer picks and ends on that branch’s ending", async () => {
     const { calls, transport } = recordingTransport();
     const { onComplete, session } = await startedSession(transport);
 
@@ -90,7 +90,7 @@ describe("SurveySession", () => {
     expect(session.getSnapshot().canGoBack).toBe(false);
   });
 
-  it("blocks a required question without an answer and doesn't call the server", async () => {
+  it("blocks a required question without an answer and doesn’t call the server", async () => {
     const { calls, transport } = recordingTransport();
     const { session } = await startedSession(transport);
 
@@ -141,7 +141,7 @@ describe("SurveySession", () => {
     expect(currentId(session)).toBe("nps");
   });
 
-  it("shows the server's reason when it refuses the answer", async () => {
+  it("shows the server’s reason when it refuses the answer", async () => {
     const { transport } = recordingTransport();
     transport.answer = vi.fn(() =>
       Promise.reject(new SurveyRejectedError("This survey has ended."))

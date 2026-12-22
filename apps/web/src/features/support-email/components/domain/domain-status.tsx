@@ -26,7 +26,7 @@ function CheckAgain({ domain, organizationId }: DomainStatusProps) {
     api.support.email.domains.mutations.checkSendingDomain
   );
   const { error, isBusy, run } = useEmailTask(
-    "Couldn't check the domain. Try again."
+    "Couldn’t check the domain. Try again."
   );
   return (
     <>

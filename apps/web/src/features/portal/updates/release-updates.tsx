@@ -24,7 +24,7 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type Org = Portal["org"];
 
-const NOT_SAVED = "That didn't go through. Try it again.";
+const NOT_SAVED = "That didn’t go through. Try it again.";
 
 function FeedAddress({ slug }: { slug: string }) {
   const address = releaseFeedUrl(slug);
@@ -42,7 +42,7 @@ function FeedAddress({ slug }: { slug: string }) {
         Open the feed
       </ButtonLink>
       <CopyButton
-        label="Copy the feed's address"
+        label="Copy the feed’s address"
         size="lg"
         text="Copy"
         value={address}

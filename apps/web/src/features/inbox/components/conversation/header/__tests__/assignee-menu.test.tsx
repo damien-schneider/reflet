@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AssigneeMenu } from "@/features/inbox/components/conversation/header/assignee-menu";
@@ -56,6 +56,7 @@ describe("AssigneeMenu", () => {
       await screen.findByRole("menuitemradio", { name: /Bob Jones/ })
     );
     expect(onAssign).toHaveBeenLastCalledWith("m2");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await userEvent.keyboard("a");
     await userEvent.click(
       await screen.findByRole("menuitemradio", { name: "Nobody yet" })

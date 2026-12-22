@@ -115,7 +115,7 @@ test("a token from another issuer without a session is not a platform admin", as
   ).rejects.toThrow("Not authorized");
 });
 
-test("a platform admin token never resolves to a user, even with that user's id and a live session", async () => {
+test("a platform admin token never resolves to a user, even with that user’s id and a live session", async () => {
   const t = await setup();
   const forged = t.withIdentity({
     issuer: PLATFORM_ADMIN_ISSUER,

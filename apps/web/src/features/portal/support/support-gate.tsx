@@ -37,7 +37,7 @@ export function SupportGate({
         </ButtonLink>
       }
       className="flex-1"
-      description={`${portal.org.name} doesn't answer messages here. You can still share an idea.`}
+      description={`${portal.org.name} doesn’t answer messages here. You can still share an idea.`}
       headingLevel={1}
       title="Support unavailable"
     />

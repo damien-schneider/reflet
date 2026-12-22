@@ -3,111 +3,29 @@
   "files": {
     "includes": ["!.agents", "!**/.agents", "!**/*.md"]
   },
-  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
-  "linter": {
-    "rules": {
-      "complexity": {
-        "noRedundantDefaultExport": "off"
-      },
-      "performance": {
-        "noAwaitInLoops": "off",
-        "noJsxPropsBind": "off"
-      },
-      "style": {
-        "noExcessiveClassesPerFile": "off",
-        "noIncrementDecrement": "off",
-        "useDestructuring": "off",
-        "useDomQuerySelector": "off",
-        "useErrorCause": "off",
-        "useNamedCaptureGroup": "off",
-        "useThisInClassMethods": "off",
-        "useUnicodeRegex": "off",
-        "useVarsOnTop": "off"
-      },
-      "suspicious": {
-        "noEmptySource": "off",
-        "noLeakedRender": "off",
-        "noShadow": "off",
-        "noUnnecessaryConditions": "off",
-        "useBaseline": "off"
-      }
-    }
-  },
-  "overrides": [
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "./packages/config/lint/rules.jsonc"
+  ],
+  "plugins": [
     {
+      "path": "./packages/config/lint/no-type-assertion.grit",
       "includes": [
-        "packages/backend/convex/_generated/**/*",
-        "**/playwright-report/**/*",
-        "**/test-results/**/*",
-        "**/public/r/**/*",
-        "**/node_modules/**",
-        "**/*.gen.ts"
-      ],
-      "linter": {
-        "enabled": false
-      },
-      "formatter": {
-        "enabled": false
-      }
+        "**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!**/e2e/**",
+        // One place each, where an answer of our own API gets its type.
+        "!packages/sdk/src/client.ts",
+        "!packages/cli/src/api/transport.ts"
+      ]
     },
     {
-      "includes": ["**/*.svg"],
-      "linter": {
-        "rules": {
-          "a11y": {
-            "noSvgWithoutTitle": "off"
-          }
-        }
-      }
+      "path": "./packages/config/lint/no-manual-memo.grit",
+      "includes": ["**", "!packages/sdk/**", "!packages/ui/**"]
     },
-    {
-      "includes": [
-        "**/*.test.ts",
-        "**/*.test.tsx",
-        "**/*.spec.ts",
-        "**/*.spec.tsx"
-      ],
-      "linter": {
-        "rules": {
-          "a11y": {
-            "noNoninteractiveElementInteractions": "off",
-            "useKeyWithClickEvents": "off",
-            "noStaticElementInteractions": "off",
-            "useFocusableInteractive": "off",
-            "useAriaPropsForRole": "off"
-          },
-          "performance": {
-            "useTopLevelRegex": "off",
-            "noImgElement": "off"
-          },
-          "suspicious": {
-            "useAwait": "off",
-            "noEmptyBlockStatements": "off",
-            "noExplicitAny": "off",
-            "noNonNullAssertedOptionalChain": "off"
-          },
-          "correctness": {
-            "noComponentHookFactories": "off",
-            "noUnusedFunctionParameters": "off",
-            "useImageSize": "off",
-            "noUnusedVariables": "warn"
-          },
-          "style": {
-            "noNonNullAssertion": "off",
-            "useImportsFirst": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/backend/convex/**/*.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useFilenamingConvention": "off"
-          }
-        }
-      }
-    }
+    "./packages/config/lint/no-hardcoded-color.grit"
   ]
 }

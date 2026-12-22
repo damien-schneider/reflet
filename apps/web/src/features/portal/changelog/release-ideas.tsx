@@ -3,7 +3,7 @@ import { ArrowUpRightIcon, LinkSimpleIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { LiftMark } from "@/components/request/vote/lift-mark";
 
-export interface ReleasedIdea {
+interface ReleasedIdea {
   id: string;
   title: string;
   voteCount: number;

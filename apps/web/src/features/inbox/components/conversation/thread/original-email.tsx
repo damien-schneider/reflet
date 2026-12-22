@@ -49,7 +49,7 @@ function OriginalEmail({ messageId }: { messageId: MessageId }) {
       <DialogHeader>
         <DialogTitle>Original email unavailable</DialogTitle>
         <DialogDescription>
-          The full text of this email wasn't kept.
+          The full text of this email wasn’t kept.
         </DialogDescription>
       </DialogHeader>
     );

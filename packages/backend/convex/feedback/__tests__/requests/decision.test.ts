@@ -77,6 +77,6 @@ test("nobody outside the team can write it", async () => {
   for (const viewer of [customer, outsider]) {
     await expect(
       viewer.mutation(api.feedback.decision.save, { decision: "x", feedbackId })
-    ).rejects.toThrow("You don't have access to this workspace");
+    ).rejects.toThrow("You don’t have access to this workspace");
   }
 });

@@ -2,13 +2,8 @@ import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
 import type { ApiEndpoint } from "../endpoint";
 import { registerEndpoints } from "../endpoint";
-import { errorResponse, jsonResponse, parseId } from "../helpers";
-import {
-  checkOrganizationAccess,
-  parseEnumParam,
-  parseIntParam,
-  parseOptionalId,
-} from "./auth";
+import { errorResponse, jsonResponse, optionalId, parseId } from "../helpers";
+import { checkOrganizationAccess, parseEnumParam, parseIntParam } from "./auth";
 import type { PublicHandler } from "./route";
 import { publicApiRoute } from "./route";
 import {
@@ -68,10 +63,10 @@ const FEEDBACK_READ_ENDPOINTS: ApiEndpoint[] = [
             url.searchParams.get("status"),
             FEEDBACK_STATUSES
           ),
-          statusId: parseOptionalId<"organizationStatuses">(
+          statusId: optionalId<"organizationStatuses">(
             url.searchParams.get("statusId")
           ),
-          tagId: parseOptionalId<"tags">(url.searchParams.get("tagId")),
+          tagId: optionalId<"tags">(url.searchParams.get("tagId")),
         }
       );
 

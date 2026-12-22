@@ -20,7 +20,7 @@ export function ConversationGone({ onLeave }: { onLeave: () => void }) {
       }
       className="flex-1"
       description="It was deleted, or the link belongs to another workspace."
-      title="This conversation isn't here"
+      title="This conversation isn’t here"
     />
   );
 }

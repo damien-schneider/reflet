@@ -40,7 +40,7 @@ export function useReactions(options: ReactionsOptions) {
       await (isMine ? remove({ messageId }) : add({ emoji, messageId }));
     } catch (error) {
       toast.error(
-        convexErrorMessage(error, "Couldn't change the reaction. Try again.")
+        convexErrorMessage(error, "Couldn’t change the reaction. Try again.")
       );
     }
   };

@@ -122,7 +122,7 @@ export const inAppEligibilityIssue = async (
   }
   const sampleKey = respondent.externalUserId ?? respondent.respondentId;
   if (!isSampledIn(survey.triggerConfig?.sampleRate, survey._id, sampleKey)) {
-    return "This respondent is outside the survey's sample.";
+    return "This respondent is outside the survey’s sample.";
   }
   return null;
 };

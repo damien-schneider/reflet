@@ -84,7 +84,7 @@ describe("prepareAnalysisPrompt", () => {
     expect(prepared.prompt).not.toContain("localhost");
   });
 
-  test("uses the author's context correction instead of guessing", () => {
+  test("uses the author’s context correction instead of guessing", () => {
     const source = ostalSource();
     source.segments = [
       {
@@ -220,7 +220,7 @@ describe("prepareAnalysisPrompt", () => {
 });
 
 describe("prepareRefinementPrompt", () => {
-  test("shows the current proposal with its aliases and the author's precision", () => {
+  test("shows the current proposal with its aliases and the author’s precision", () => {
     const prepared = prepareRefinementPrompt(ostalSource(), {
       certainty: "uncertain",
       clarification: "Un simple message « Enregistré » suffit.",

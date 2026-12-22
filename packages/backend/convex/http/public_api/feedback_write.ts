@@ -7,12 +7,13 @@ import { registerEndpoints } from "../endpoint";
 import {
   errorResponse,
   jsonResponse,
+  optionalId,
   optionalStorageId,
   parseId,
   parseStorageId,
 } from "../helpers";
 import type { ApiAuthContext } from "./auth";
-import { checkWriteQuota, parseOptionalId } from "./auth";
+import { checkWriteQuota } from "./auth";
 import { publicApiRoute, readJsonBody } from "./route";
 import {
   commentBodySchema,
@@ -123,7 +124,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
           isInternal,
           organizationId: auth.organizationId,
           source: isSentByWidget(auth, body.data) ? "widget" : "api",
-          tagId: parseOptionalId<"tags">(tagId),
+          tagId: optionalId<"tags">(tagId),
           title,
         }
       );
@@ -200,7 +201,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
           feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
           hasPrivateAccess: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
-          parentId: parseOptionalId<"comments">(body.data.parentId),
+          parentId: optionalId<"comments">(body.data.parentId),
         }
       );
 

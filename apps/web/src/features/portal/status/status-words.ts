@@ -74,7 +74,7 @@ export const serviceWords = (
   return service.isSlow ? "Slow" : undefined;
 };
 
-export const servicesOf = ({ monitorGroups }: PublicStatus): Service[] =>
+const servicesOf = ({ monitorGroups }: PublicStatus): Service[] =>
   monitorGroups.flatMap((group) => group.monitors);
 
 const troubleOf = (services: Service[]): StatusHeadline | null => {

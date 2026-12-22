@@ -251,7 +251,7 @@ test("members and outsiders cannot change the stages of a workspace", async () =
     await expect(attempt).rejects.toThrow("Only admins can");
   }
   for (const attempt of attempts(OUTSIDER._id)) {
-    await expect(attempt).rejects.toThrow("You don't have access");
+    await expect(attempt).rejects.toThrow("You don’t have access");
   }
   await expect(
     as(ADMIN._id).mutation(api.organizations.status_mutations.remove, {

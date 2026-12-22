@@ -147,7 +147,7 @@ describe("readSourceFile", () => {
     expect(outcome).toMatchObject({ ok: false, status: 404 });
   });
 
-  it("maps a Server Component frame through the chunk's map on disk", async () => {
+  it("maps a Server Component frame through the chunk’s map on disk", async () => {
     const chunk = join(roots.root, ".next/dev/server/chunks/ssr/page.js");
     const outcome = await readSourceFile(
       {

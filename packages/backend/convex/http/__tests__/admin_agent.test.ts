@@ -111,7 +111,7 @@ describe("admin agent routes reject bad input as client errors", () => {
   );
 });
 
-describe("admin agent routes answer 409 when the feedback can't be taken", () => {
+describe("admin agent routes answer 409 when the feedback can’t be taken", () => {
   test("claiming merged feedback or feedback another agent holds", async () => {
     const { call, feedback } = await setup();
     const claim = (feedbackId: string) =>

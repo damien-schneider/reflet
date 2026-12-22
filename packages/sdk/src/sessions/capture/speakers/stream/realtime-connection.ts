@@ -90,7 +90,7 @@ class MistralConnection implements RealtimeConnection {
     this.socket.addEventListener("message", (event) => this.read(event.data));
     this.socket.addEventListener("error", () =>
       this.lose(
-        "The speaker stream failed, or the page's security policy blocked it."
+        "The speaker stream failed, or the page’s security policy blocked it."
       )
     );
     this.socket.addEventListener("close", (event) =>

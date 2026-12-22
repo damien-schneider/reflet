@@ -33,7 +33,7 @@ async function setup() {
 }
 
 describe("admin duplicates API org scoping", () => {
-  test("another organization's key cannot resolve the pair", async () => {
+  test("another organization’s key cannot resolve the pair", async () => {
     const { attackerOrgId, pairId, t } = await setup();
 
     await expect(
@@ -49,7 +49,7 @@ describe("admin duplicates API org scoping", () => {
     expect(pair?.status).toBe("pending");
   });
 
-  test("another organization's key cannot merge the feedback", async () => {
+  test("another organization’s key cannot merge the feedback", async () => {
     const { attackerOrgId, sourceFeedbackId, t, targetFeedbackId } =
       await setup();
 

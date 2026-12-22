@@ -22,7 +22,7 @@ export function useRequestLink({
     link: async (request: { id: Id<"feedback">; title: string }) => {
       const isLinked = await orToast(
         () => linkTo({ conversationId, feedbackId: request.id }),
-        "Couldn't link the request. Try again."
+        "Couldn’t link the request. Try again."
       );
       if (isLinked) {
         showUndoToast({
@@ -34,7 +34,7 @@ export function useRequestLink({
     unlink: async () => {
       const isUnlinked = await orToast(
         () => unlinkFrom({ conversationId }),
-        "Couldn't unlink the request. Try again."
+        "Couldn’t unlink the request. Try again."
       );
       if (isUnlinked) {
         showUndoToast({ message: "Request unlinked", onUndo: restore });

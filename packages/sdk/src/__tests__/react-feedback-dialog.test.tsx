@@ -44,7 +44,7 @@ test("dismissing waits for the exit animation before closing", () => {
   expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
-test("shows the Reflet badge once the organization's plan keeps it", async () => {
+test("shows the Reflet badge once the organization’s plan keeps it", async () => {
   render(<FeedbackDialog onOpenChange={vi.fn()} open={true} publicKey="pk" />);
 
   expect(

@@ -16,13 +16,10 @@ const nextConfig: NextConfig = {
     },
     optimizePackageImports: [
       "@phosphor-icons/react",
-      "@tabler/icons-react",
       "motion",
       "motion/react",
       "@dnd-kit/core",
       "@dnd-kit/sortable",
-      "embla-carousel-react",
-      "@daypicker/react",
       "cmdk",
     ],
     staleTimes: {

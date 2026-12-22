@@ -132,7 +132,7 @@ describe("team token validation", () => {
     expect(await validate(t)).toBeNull();
   });
 
-  test("stops working once the app's domain is removed from its API key", async () => {
+  test("stops working once the app’s domain is removed from its API key", async () => {
     const { binding, t } = await setup();
     await insertToken(t, { binding, token: TOKEN, userId: MEMBER._id });
 

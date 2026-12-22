@@ -103,7 +103,7 @@ async function resolveEffectiveBranch(
     defaultBranch = data.default_branch;
   } catch (repoError) {
     throw new Error(
-      `GitHub App cannot access ${repoFullName}. Check that the repository is included in the App's repository access settings. Error: ${getErrorMessage(repoError)}`
+      `GitHub App cannot access ${repoFullName}. Check that the repository is included in the App’s repository access settings. Error: ${getErrorMessage(repoError)}`
     );
   }
 

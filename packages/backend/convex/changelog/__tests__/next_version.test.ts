@@ -45,7 +45,7 @@ test("members read the latest version and its suggestions", async () => {
   expect(suggestions.patch).toBe("v2.4.2");
 });
 
-test("an unpublished draft's version is never suggested again, but is not shown as the latest release", async () => {
+test("an unpublished draft’s version is never suggested again, but is not shown as the latest release", async () => {
   const { as, organizationId, t } = await seedPrivateOrgWithRelease();
   const draftId = await t.run((ctx) =>
     ctx.db.insert("releases", {
@@ -105,7 +105,7 @@ test("the latest version also counts published GitHub tags and skips non-semver 
   expect(suggestions.minor).toBe("v2.11.0");
 });
 
-test("non-members and anonymous callers never see a private org's versions", async () => {
+test("non-members and anonymous callers never see a private org’s versions", async () => {
   const { as, organizationId, t } = await seedPrivateOrgWithRelease();
 
   for (const caller of [as(outsider._id), t]) {

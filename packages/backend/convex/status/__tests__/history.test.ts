@@ -87,7 +87,7 @@ describe("status history", () => {
     });
   });
 
-  test("the public page keeps loading past Convex's read limit of raw checks in one day", async () => {
+  test("the public page keeps loading past Convex’s read limit of raw checks in one day", async () => {
     const { monitorId, organizationId, t } = await setup({
       enforceTransactionLimits: true,
     });

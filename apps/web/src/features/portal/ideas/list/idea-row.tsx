@@ -8,7 +8,7 @@ import { StageIcon } from "@/components/request/stage/stage-icon";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
 
 /** Somebody without an account wrote it, and we keep their address to us. */
-export const authorName = ({ author }: Pick<PortalIdea, "author">): string =>
+const authorName = ({ author }: Pick<PortalIdea, "author">): string =>
   author.name ?? "Someone";
 
 export function CommentCount({ count }: { count: number }) {
@@ -82,7 +82,7 @@ export function IdeaRow({ href, idea }: { href: string; idea: PortalIdea }) {
           </span>
           <RelativeAge
             at={idea.createdAt}
-            className="w-8 text-end max-sm:hidden"
+            className="w-11 text-end whitespace-nowrap max-sm:hidden"
           />
         </div>
       </div>

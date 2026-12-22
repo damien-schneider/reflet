@@ -70,7 +70,7 @@ describe("public board reads", () => {
     ]);
   });
 
-  test("hidden requests don't crowd out the similar public ones", async () => {
+  test("hidden requests don’t crowd out the similar public ones", async () => {
     const { get, organizationId, t } = await setup();
     await t.run(async (ctx) => {
       for (let i = 0; i < 5; i++) {

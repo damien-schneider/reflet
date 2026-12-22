@@ -186,7 +186,7 @@ export const intentionSection = (input: IntentionSectionInput): string[] => {
   const cited = input.named.filter(({ doc }) => citedIds.includes(doc._id));
   const certainty =
     proposal.certainty === "uncertain"
-      ? " · the author's intent is uncertain"
+      ? " · the author’s intent is uncertain"
       : "";
   return [
     `## Intention ${index + 1}: ${singleLine(proposal.need)}`,
@@ -205,7 +205,7 @@ export const intentionSection = (input: IntentionSectionInput): string[] => {
       ? [`Considered response: ${singleLine(proposal.response)}`, ""]
       : []),
     ...bulletList("Set aside — do not build", proposal.setAside),
-    ...bulletList("Unknowns — confirm, don't guess", [
+    ...bulletList("Unknowns — confirm, don’t guess", [
       ...proposal.unknowns,
       ...(proposal.question ? [proposal.question] : []),
     ]),

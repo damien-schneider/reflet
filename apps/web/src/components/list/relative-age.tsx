@@ -6,6 +6,7 @@ import {
   formatFullDate,
   formatRelativeAge,
   formatServerDate,
+  formatShortServerDate,
 } from "@/components/list/relative-age-format";
 import { useMinute } from "@/hooks/use-minute";
 
@@ -32,22 +33,17 @@ export function RelativeAge({
   tone = "muted",
 }: RelativeAgeProps) {
   const minute = useMinute();
-
-  if (minute === null) {
-    return (
-      <Text className={className} size={size} tone={tone}>
-        <time dateTime={new Date(at).toISOString()}>
-          {formatServerDate(at)}
-        </time>
-      </Text>
-    );
-  }
-
-  const age = formatRelativeAge(at, minute);
+  const age =
+    minute === null
+      ? { long: formatServerDate(at), short: formatShortServerDate(at) }
+      : formatRelativeAge(at, minute);
 
   return (
     <Text className={className} size={size} tone={tone}>
-      <time dateTime={new Date(at).toISOString()} title={formatFullDate(at)}>
+      <time
+        dateTime={new Date(at).toISOString()}
+        title={minute === null ? undefined : formatFullDate(at)}
+      >
         {inSentence ? (
           age.long
         ) : (

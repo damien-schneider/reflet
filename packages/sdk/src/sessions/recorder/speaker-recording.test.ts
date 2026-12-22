@@ -210,7 +210,7 @@ describe("a session where several people talk", () => {
     reloaded.recorder.dispose();
   });
 
-  it("keeps a voice's label after the page reloads once it was heard long enough", async () => {
+  it("keeps a voice’s label after the page reloads once it was heard long enough", async () => {
     const first = setup();
     await first.recorder.start({ detectSpeakers: true });
     await vi.advanceTimersByTimeAsync(0);

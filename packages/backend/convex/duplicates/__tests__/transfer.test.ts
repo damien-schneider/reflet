@@ -290,7 +290,7 @@ describe("undoing a merge", () => {
     ).rejects.toThrow("Only admins can undo a merge");
     await expect(
       outsider.mutation(api.duplicates.merge.undoMerge, { mergeId })
-    ).rejects.toThrow("You don't have access to this workspace");
+    ).rejects.toThrow("You don’t have access to this workspace");
     const [entry] = await member.query(api.duplicates.merge.getMergeHistory, {
       organizationId,
     });

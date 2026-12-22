@@ -120,7 +120,7 @@ export function SessionsTab({
   if (board.kind === "secretKey") {
     return (
       <p className="dt-empty">
-        {SESSIONS_NEED_ACCOUNT} REFLET_SECRET_KEY can't stand for you: remove it
+        {SESSIONS_NEED_ACCOUNT} REFLET_SECRET_KEY can’t stand for you: remove it
         from the dev server environment, then connect to Reflet.
       </p>
     );

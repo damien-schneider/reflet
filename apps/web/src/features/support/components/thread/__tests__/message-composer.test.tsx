@@ -57,7 +57,7 @@ it("keeps the draft and explains the failure when sending fails", async () => {
 
   await waitFor(() =>
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Couldn't send. Your text is still here"
+      "Couldn’t send. Your text is still here"
     )
   );
   expect(reply).toHaveValue("Are you there?");

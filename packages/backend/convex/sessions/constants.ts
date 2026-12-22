@@ -131,4 +131,4 @@ export const SHARE_CONSENT_REQUIRED =
 export const CONTRIBUTION_REMOVED =
   "These changes were removed from the intention.";
 export const INTENTION_UNAVAILABLE =
-  "This intention can't be continued: it was set aside, merged or added to another one.";
+  "This intention can’t be continued: it was set aside, merged or added to another one.";

@@ -89,7 +89,7 @@ describe("admin_api_organization", () => {
         name: "   ",
         organizationId: orgId,
       })
-    ).rejects.toThrow("Name can't be empty");
+    ).rejects.toThrow("Name can’t be empty");
   });
 
   test("updateOrganization leaves fields it was not given", async () => {

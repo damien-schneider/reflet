@@ -189,7 +189,7 @@ describe("claim expiry", () => {
     expect(item.claimedBy).toBeUndefined();
   });
 
-  test("a move that isn't in the activity log yet is kept too", async () => {
+  test("a move that isn’t in the activity log yet is kept too", async () => {
     const { claim, feedback, feedbackId, passTime, t } = await setup();
     await claim();
     await t.run((ctx) => ctx.db.patch(feedbackId, { status: "completed" }));

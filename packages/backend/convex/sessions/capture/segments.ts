@@ -24,7 +24,7 @@ import { claimFreshUpload, discardOrphanUpload } from "./uploads";
 
 const BAD_REQUEST_STATUS = 400;
 const SEGMENT_DURATION_TOLERANCE_MS = 2000;
-const NOT_RETRYABLE = "This passage can't be transcribed again.";
+const NOT_RETRYABLE = "This passage can’t be transcribed again.";
 
 function requireRecordable(
   session: Doc<"sessions">,

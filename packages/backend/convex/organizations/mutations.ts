@@ -153,7 +153,7 @@ export const parseOrganizationName = (
   }
   const trimmed = name.trim();
   if (!trimmed) {
-    throw new ConvexError("Name can't be empty");
+    throw new ConvexError("Name can’t be empty");
   }
   validateInputLength(trimmed, MAX_TITLE_LENGTH, "Name");
   return trimmed;

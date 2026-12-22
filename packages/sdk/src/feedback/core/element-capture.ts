@@ -1,8 +1,9 @@
+import { LIGHT_PALETTE } from "@reflet/widget-core/theme/palette";
 import type { ElementSelection } from "../../types";
 import type { Annotation, CapturedImage } from "../types";
 import { capturedViewportSize } from "./capture";
 
-const SELECTION_COLOR = "#4f46e5";
+const SELECTION_COLOR = LIGHT_PALETTE.ochre;
 const SELECTION_ANNOTATION_PREFIX = "selection-";
 
 export function isSelectionAnnotation({ id }: Annotation): boolean {

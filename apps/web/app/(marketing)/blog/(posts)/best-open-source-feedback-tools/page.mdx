@@ -4,7 +4,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Best open source feedback tools in 2026, and ours",
-  description: "Reflet, Fider, Astuto, Formbricks, LogChimp, ClearFlask and Plane, with honest notes on licenses, hosting and tradeoffs.",
+  description: "Fider, Formbricks, LogChimp, ClearFlask, Plane and Reflet, plus Astuto, which is no longer maintained. Licenses, prices and tradeoffs.",
   date: "2026-02-25",
   updated: "2026-12-22",
   author: "Damien Schneider",
@@ -12,7 +12,7 @@ export const meta = {
   category: "guide",
   featured: true,
   tags: ["open source feedback tool", "best feedback tools 2026", "self-hosted feedback", "product feedback", "feature voting"],
-  readingTime: "6 min read",
+  readingTime: "9 min read",
   seoKeywords: ["open source feedback tool", "best feedback tools 2026", "source-available feedback tool", "self-hosted feedback tool", "open source canny alternative", "open source uservoice alternative", "free feedback tool"],
 };
 
@@ -29,7 +29,7 @@ export default function Layout({ children }) {
 
 When you can read the code of a feedback tool and run it yourself, a new price or a retired plan is no longer your problem. The price of that freedom is that somebody has to look after a server.
 
-This guide compares seven tools with public source code. Reflet is one of them, and we make it, so read that part with this in mind.
+This guide compares seven tools with public source code. Reflet is one of them, and we make it, so read that part with this in mind. Another one, Astuto, is no longer maintained: its repository was archived in February 2026.
 
 <Callout type="info" title="Open source is not the same as source-available">
   An open source license lets anyone use, change and sell the software. A source-available one lets you read and change the code, with limits on what you do with it. Reflet is source-available: SSPL v1 with a commercial restriction. You can run it for your team, but you can’t sell it as a service. Always read the license before you build on a tool.
@@ -44,7 +44,7 @@ This guide compares seven tools with public source code. Reflet is one of them, 
 - **The license.** What you may do with it at work, and whether you must publish your changes.
 - **Signs of life.** Look at the date of the last release before anything else.
 
-What follows was written in February 2026. Projects change, so check the repository of the one you like.
+We checked what follows against the official pages and repositories in December 2026. Prices and projects change, so look at the official page of the one you like. Where we say that a page doesn’t mention something, the tool may still have it: ask the project.
 
 ## 1. Reflet
 
@@ -69,7 +69,7 @@ npx reflet-cli init --public-key fb_pub_your_key
 
 ### Where it falls short
 
-- It is younger than most tools here, and its community is small.
+- It is young, and its community is small.
 - The only integration is GitHub. Slack, Jira and the rest go through webhooks.
 - The interface is in English only.
 - The license isn’t an open source one.
@@ -81,140 +81,150 @@ SSPL v1 with a commercial restriction. The free plan has 3 members and 100 reque
 
 ## 2. Fider
 
-**For teams that want the simplest board they can host themselves.**
+**For teams that want a board with few parts to run.**
 
-[Fider](https://fider.io) does one thing, and has done it for years: people post ideas, and other people vote.
+[Fider](https://fider.io) stays close to one job: people post ideas, and other people vote and comment. A public roadmap view came with version 0.36 in June 2026.
 
 ### What it does well
 
-- **Little to configure.** You can explain it to anyone in a minute.
-- **Easy to host.** One container and a PostgreSQL database.
+- **Votes and a roadmap.** People see what others asked for, and what is planned.
+- **Few parts.** One application, a PostgreSQL database and an email service.
 - **Many languages.** The community translates it.
+- **Active.** Version 0.42 came out on December 2, 2026.
 
 ### Where it falls short
 
-It has no changelog and no in-app widget, and the roadmap is not its focus. If you want to announce what shipped, you need something next to it.
+The pages we read don’t mention a changelog or an in-app widget. If you want to announce what shipped, ask about it, or plan for something next to it. On the hosted version, the roadmap is part of the Pro plan.
 
 ### License and price
 
-AGPL-3.0: if you change it and let other people use it over a network, you publish your changes. Free to host yourself, and there is a hosted version.
+AGPL-3.0: if you change it and let other people use it over a network, you publish your changes. Free to host yourself. The hosted version is free up to 250 feedback items, and Pro is US$25 a month without that limit, as of December 2026.
+
+We compare the two in more detail in [Reflet vs Fider](/blog/reflet-vs-fider).
 
 ## 3. Astuto
 
-**For teams that want a board and a roadmap without much around them.**
+**No longer maintained. For teams that already run it, and for nobody new.**
 
-[Astuto](https://astuto.io) covers a bit more ground than Fider.
+The [repository of Astuto](https://github.com/astuto/astuto) says that the project is not maintained anymore. It was archived on February 8, 2026, and has been read-only since then. The last release, 1.1.2, is from March 2025.
 
 ### What it does well
 
-- **Roadmap included.** You name the columns.
+- **Roadmap included.** You show people what you are working on.
 - **Webhooks and an API.** Enough to connect it to the rest of your tools.
-- **Moderation.** Anonymous posts, approval and private boards.
+- **Moderation.** Anonymous feedback, and approval before a post appears.
 
 ### Where it falls short
 
-There is no widget for your app and no help with sorting. Before you commit, look at how recent the last release is.
+An archived repository gets no fixes, for bugs or for security. If you run Astuto, plan a move, and look at its API to take your posts with you. If you are choosing a tool today, choose another one.
 
 ### License and price
 
-AGPL-3.0. Free to host yourself, and there is a hosted version.
+AGPL-3.0, so the code stays free to use and to fork. Its former site, astuto.io, now leads to another address, and we could not confirm that a hosted version still exists.
 
 ## 4. Formbricks
 
 **For teams that want surveys more than a board.**
 
-[Formbricks](https://formbricks.com) is a survey platform. It is often listed next to feedback boards, and it answers another question: you ask, and people reply.
+[Formbricks](https://formbricks.com) is a survey platform. It is often listed next to feedback boards, and it answers another question: you ask, and people reply. Its paid edition is now called the Experience Suite.
 
 ### What it does well
 
-- **Targeting.** Show a survey to the right people, by attribute and by behavior.
-- **Many formats.** In the app, on a website, by link and by email.
-- **Very active.** Regular releases and a large community.
+- **Many channels.** In the app, on a website, by link and by email.
+- **Targeting.** Show a survey to a segment of people, by attribute or by the surveys they have seen. Its documentation lists this under the Pro license.
+- **Integrations.** Slack, Notion, Zapier and n8n, with an API and webhooks in the free edition.
+- **Active.** Version 6.3.1 came out on December 18, 2026.
 
 ### Where it falls short
 
-People can’t post an idea or vote, and there is no roadmap or changelog.
+The pages we read don’t describe a public board where people post ideas and vote, a roadmap or a changelog.
 
 ### License and price
 
-The core is AGPL-3.0, and some enterprise features have their own license. Free to host yourself, with cloud plans.
+The core is AGPL-3.0, and some enterprise features have their own license. The Community Edition is free to host yourself. The Experience Suite is an annual license, quoted on request. As of December 2026, the pricing page lists a managed version as coming soon, while the repository mentions a cloud with a free plan. Ask which one you can get.
 
 ## 5. LogChimp
 
-**For developers who want a small board to build on.**
+**For teams that want a small board on their own server.**
 
-[LogChimp](https://github.com/logchimp/logchimp) collects ideas and votes, with boards and a roadmap.
+[LogChimp](https://logchimp.app) collects ideas and votes, with boards and a roadmap.
 
 ### What it does well
 
-- **Small.** The code is easy to read and to change.
-- **Yours to shape.** A good start if you want something specific.
+- **A free edition.** Posts and customers without a limit, your own domain and your own branding.
+- **Active.** Version 0.9.5 came out on December 14, 2026.
 
 ### Where it falls short
 
-It moves slower than the others, and it has fewer integrations. Expect to write code.
+It has not reached version 1.0. The pricing page lists boards, roadmaps and comments under the paid Pro plan, so ask what the free edition includes before you install it. The site doesn’t mention integrations, a changelog or an in-app widget.
 
 ### License and price
 
-See the repository for the license. Free to host yourself.
+The core is AGPL-3.0, and the enterprise folders have their own license. You host every plan yourself. As of December 2026, the free one costs nothing, Pro is US$24 a month and Business US$200 a month, both billed yearly.
 
 ## 6. ClearFlask
 
-**For teams that want many features and don’t mind a bigger setup.**
+**For teams that want a board, a roadmap and announcements, and don’t mind a bigger setup.**
 
-[ClearFlask](https://clearflask.com) has a board, a roadmap and announcements.
+[ClearFlask](https://clearflask.com) covers feedback, a public roadmap and announcements that people can subscribe to.
 
 ### What it does well
 
-- **Broad.** It covers much of what commercial tools do.
-- **Flexible.** Different kinds of content, each with its own steps.
+- **Broad.** You can put it on your website, and ask its AI about the feedback you have.
+- **Integrations.** The release notes mention Jira and GitLab.
+- **Active.** Version 2.7.6 came out on December 15, 2026.
 
 ### Where it falls short
 
-The setup is heavier, and there is more to learn before the first post. Check how recent the last release is.
+There is more to run. A Docker Compose file gets you started, and [the repository](https://github.com/clearflask/clearflask) lists what a full setup uses: a DynamoDB-compatible database, S3-compatible storage, MySQL or ElasticSearch, and an email service. The free self-hosted plan stops at 100 posts.
 
 ### License and price
 
-See the repository for the license. Free to host yourself, and there is a hosted version.
+Apache-2.0. As of December 2026, the pricing page lists a free self-hosted plan with 100 posts, a self-host license without limits at $9 a month, and a cloud version at $29 a month with a 14-day trial.
 
 ## 7. Plane
 
-**For teams that want to manage the work, not collect the feedback.**
+**For teams that want to manage the work, with feedback coming in on the side.**
 
 [Plane](https://plane.so) is a project management tool, closer to Linear or Jira than to a feedback board.
 
 ### What it does well
 
-- **The work itself.** Issues, cycles, modules and pages.
-- **Very active.** One of the largest projects in this list.
+- **The work itself.** Work items, cycles, modules and pages.
+- **Feedback comes in.** Intake collects requests in the app on every plan, and by form and email on Business.
+- **Votes on a public page.** You can [publish a project](https://docs.plane.so/core-concepts/deploy) and let visitors vote, react and comment.
+- **Active.** Version 1.5.3 came out on December 21, 2026, and the project has more than 64,000 stars on GitHub.
 
 ### Where it falls short
 
-It is made for your team. Customers don’t vote on a public board the way they do in Fider or Reflet.
+It is made for your team first. Visitors vote on your work items, so what they see is your project and not a board made for ideas. The pricing page lists published views from Pro on, and the documentation doesn’t say which plans can publish a project. Ask before you count on it.
 
 ### License and price
 
-AGPL-3.0 for the community edition, with paid editions. Free to host yourself.
+AGPL-3.0 for the community edition, free to host yourself. The cloud is free for up to 12 people. As of December 2026, Pro is $8 per person a month and Business $15, or $6 and $13 when you pay by the year.
 
 ## The short version
+
+“Not mentioned” means that we found nothing about it on the official pages we read.
 
 | Tool | Board with votes | Roadmap | Changelog | In-app widget | License |
 |---|---|---|---|---|---|
 | Reflet | Yes | Yes | Yes | Yes | Source-available, SSPL v1 with a commercial restriction |
-| Fider | Yes | No | No | No | AGPL-3.0 |
-| Astuto | Yes | Yes | Basic | No | AGPL-3.0 |
-| Formbricks | No | No | No | Surveys | AGPL-3.0 core |
-| LogChimp | Yes | Basic | No | No | See the repository |
-| ClearFlask | Yes | Yes | Yes | Check its docs | See the repository |
-| Plane | No | Internal | No | No | AGPL-3.0 |
+| Fider | Yes | Yes | Not mentioned | Not mentioned | AGPL-3.0 |
+| Astuto (archived) | A board, votes not mentioned | Yes | Not mentioned | Not mentioned | AGPL-3.0 |
+| Formbricks | Not mentioned | Not mentioned | Not mentioned | Surveys | AGPL-3.0 core |
+| LogChimp | Yes | Yes, listed under Pro | Not mentioned | Not mentioned | AGPL-3.0 core |
+| ClearFlask | A board, votes not mentioned | Yes | Announcements | Website integration | Apache-2.0 |
+| Plane | On a published project | Ask them | Ask them | Ask them | AGPL-3.0 |
 
 ## How to choose
 
-- **You want it running today, with little to look after:** Fider.
-- **You need a license approved as open source:** any of the others, but not Reflet.
+- **You want a board with little to look after:** Fider.
+- **You need a license approved as open source:** Fider, ClearFlask or Plane, or the core of Formbricks and LogChimp. Not Reflet.
 - **You want to ask questions:** Formbricks. Reflet has surveys too, but targets by page and moment, not by customer attribute.
 - **You want requests, a roadmap, releases and an answer to the person who asked, in one place:** Reflet.
-- **You want to manage the team’s work:** Plane, with a board next to it.
+- **You want to manage the team’s work:** Plane. Try its Intake first, and add a board if your customers need one.
+- **You run Astuto:** plan a move to one of the others.
 
 If you start with a hosted version, choose a tool you could host yourself. You may never do it, and it is good to know that you can.
 

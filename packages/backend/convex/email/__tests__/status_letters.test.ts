@@ -66,7 +66,7 @@ describe("status emails", () => {
     expect(letter?.text).not.toContain("Sent with Reflet");
   });
 
-  test("stop with the mail client's own button", async () => {
+  test("stop with the mail client’s own button", async () => {
     const { letter, t } = await sendIncident();
     const url = letter?.headers?.["List-Unsubscribe"]?.slice(1, -1) ?? "";
     expect(url).toBe(

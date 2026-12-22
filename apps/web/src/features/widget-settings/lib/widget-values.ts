@@ -54,7 +54,10 @@ export const toWidgetValues = (
 /** The chat as visitors would get it once saved. */
 export const toChatConfig = (
   values: ChatValues,
-  about: { hideBranding: boolean; organizationName: string; widgetId: string }
+  about: Pick<
+    ChatConfig,
+    "hideBranding" | "organizationLogo" | "organizationName" | "widgetId"
+  >
 ): ChatConfig => {
   const { isActive: _isActive, greetingMessage, ...look } = values;
   return {

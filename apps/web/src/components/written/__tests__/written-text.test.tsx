@@ -12,7 +12,7 @@ describe("WrittenText", () => {
     expect(html).toContain("One");
   });
 
-  it("starts its headings under the page's own", () => {
+  it("starts its headings under the page’s own", () => {
     render(<WrittenText headingLevel={3} text={"# New\n\n## Search"} />);
     expect(
       screen.getByRole("heading", { level: 3, name: "New" })

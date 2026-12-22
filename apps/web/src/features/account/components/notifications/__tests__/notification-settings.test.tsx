@@ -59,7 +59,7 @@ describe("push", () => {
       { permissionState: "denied" },
       /Notifications are blocked in this browser/,
     ],
-  ])("says why this browser can't be added", (state, text) => {
+  ])("says why this browser can’t be added", (state, text) => {
     Object.assign(push, state);
     render(<NotificationSettings />);
     expect(screen.getByText(text)).toBeVisible();
@@ -97,7 +97,7 @@ describe("push", () => {
     expect(push.unsubscribe).not.toHaveBeenCalled();
   });
 
-  it("is on for the account although this browser isn't added", () => {
+  it("is on for the account although this browser isn’t added", () => {
     answerPart(getPreferences, { pushEnabled: true });
     answerPart(getUserSubscriptions, [phone]);
     render(<NotificationSettings />);

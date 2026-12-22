@@ -65,7 +65,7 @@ test("customers are the orgs that reached Stripe, with their owner and live stat
   });
 });
 
-test("a customer's latest cancellation travels with its Stripe reason", async () => {
+test("a customer’s latest cancellation travels with its Stripe reason", async () => {
   const { payingOrgId, platformAdmin, t } = await setup();
   await t.run(async (ctx) => {
     await ctx.db.insert("subscriptionCancellations", {

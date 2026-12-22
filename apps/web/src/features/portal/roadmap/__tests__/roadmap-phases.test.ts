@@ -27,7 +27,7 @@ const laneOf = (data: Roadmap, phase: string) =>
   toPhases(data).find((lane) => lane.phase === phase);
 
 describe("toPhases", () => {
-  it("keeps the team's own word for its only stage in a phase", () => {
+  it("keeps the team’s own word for its only stage in a phase", () => {
     const data = roadmap({ name: "Next up", semanticStatus: "planned" });
     expect(laneOf(data, "planned")?.label).toBe("Next up");
   });

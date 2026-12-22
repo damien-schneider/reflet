@@ -58,7 +58,7 @@ function ComparisonNote({ meta }: { meta: BlogPostMeta }) {
   }
   return (
     <Text as="p" className="mt-10 text-pretty" size="label" tone="muted">
-      {`The prices and features of ${meta.competitor} are as we knew them on ${formatPostDate(meta.date)}. They change, so check its site before you decide.`}
+      {`The prices and features of ${meta.competitor} are as we knew them on ${formatPostDate(meta.updated ?? meta.date)}. They change, so check its site before you decide.`}
     </Text>
   );
 }

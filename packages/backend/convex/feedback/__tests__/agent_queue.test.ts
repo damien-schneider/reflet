@@ -167,7 +167,7 @@ describe("agent queue", () => {
     expect(next.map((item) => item.title)).toEqual(["eligible"]);
 
     const rejections = [
-      [ids.fromSession, "isn't available to agents"],
+      [ids.fromSession, "isn’t available to agents"],
       [ids.deleted, "Feedback not found"],
       [ids.merged, "merged into another post"],
     ] as const;

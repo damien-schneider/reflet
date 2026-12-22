@@ -9,8 +9,8 @@ export const composerPlaceholder = (
   recipientName?: string | null
 ): string =>
   mode === "note"
-    ? `Note for your team. ${customer(recipientName)} won't see it.`
+    ? `Note for your team. ${customer(recipientName)} won’t see it.`
     : `Reply to ${recipientName ?? "the visitor"}…`;
 
 export const noteAudience = (recipientName?: string | null): string =>
-  `Only your team sees this. ${customer(recipientName)} won't.`;
+  `Only your team sees this. ${customer(recipientName)} won’t.`;

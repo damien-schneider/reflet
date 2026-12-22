@@ -38,7 +38,7 @@ async function mountSettled(props: RefletFeedbackProps = {}) {
 
 const root = () => shadow().querySelector(".root");
 
-it("asks for the team's settings once, with the version it runs", async () => {
+it("asks for the team’s settings once, with the version it runs", async () => {
   const asked = answerConfig({});
   const view = await mountSettled({ baseUrl: "https://api.test/" });
   view.rerender(

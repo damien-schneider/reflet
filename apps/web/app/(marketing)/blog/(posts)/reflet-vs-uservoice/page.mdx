@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs UserVoice: feedback without a sales call",
-  description: "UserVoice is built for large companies and sold by quote. See what you give up, and what you gain, with Reflet.",
+  description: "UserVoice puts revenue next to every request, and starts with a demo. See what you give up, and what you gain, with Reflet.",
   date: "2026-02-25",
   updated: "2026-12-22",
   author: "Damien Schneider",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "UserVoice",
   tags: ["comparison", "UserVoice", "alternatives", "pricing"],
-  readingTime: "2 min read",
+  readingTime: "3 min read",
   seoKeywords: ["UserVoice alternative", "UserVoice pricing", "Reflet vs UserVoice", "self-hosted UserVoice alternative"],
 };
 
@@ -33,9 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-UserVoice has collected product feedback since 2008. Today it sells to large companies: there is no free plan, no price list, and you start with a demo.
+UserVoice has helped companies run feedback programs since 2008. It publishes its starting prices: $1,000 a month, billed yearly, as of December 2026. There is no free plan, and the 14-day trial comes after a demo.
 
-For a product team inside an enterprise, that can be the right deal. For everyone else, it is a long way to a feedback board.
+For a company that listens to many accounts, that can be the right deal. For a small team, it is a long way to a feedback board.
 
 ## Features side by side
 
@@ -45,36 +45,38 @@ For a product team inside an enterprise, that can be the right deal. For everyon
     requests: "yes",
     voting: "yes",
     roadmap: "yes",
-    changelog: "partial",
+    changelog: "yes",
     widget: "yes",
-    surveys: "yes",
-    aiTriage: "no",
-    liveUpdates: "partial",
+    aiTriage: "yes",
     github: "no",
+    jira: "yes",
+    slack: "yes",
     salesforce: "yes",
     revenue: "yes",
-    api: "partial",
+    api: "yes",
     customDomain: "yes",
     branding: "yes",
     sso: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
-    publicPrices: "no",
+    publicPrices: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+We left out what we could not check. We found nothing on UserVoice’s pages about surveys, its source code or hosting it yourself, so ask them if you need one of these.
 
 ## Pricing
 
 <PricingComparison
   competitorName="UserVoice"
   competitorPricing={{
-    free: "No free plan",
-    paid: "By quote. The figures we have seen start near $699 a month",
+    free: "No free plan. A 14-day trial after a demo",
+    paid: "Launch from $1,000 or Business from $1,833 a month, billed yearly ($12,000 or $22,000 a year). As of December 2026",
     enterprise: "By quote",
   }}
 />
 
-UserVoice doesn’t publish its prices, so treat the figures above as a rough idea and ask for a quote.
+These are starting prices in US dollars. Launch includes 20 admins and Business 50, and each further admin costs $40 a month. Feedback, portal users and admins who only read are unlimited. Paying by the month costs more. Add-ons and extra instances change the total, so check [UserVoice’s pricing page](https://uservoice.com/pricing) and ask for a quote.
 
 Reflet publishes [what each plan costs and allows](/pricing). You create a workspace, and you can take your first request a few minutes later. No card, no call.
 
@@ -88,6 +90,8 @@ Sign up, name your workspace, and you have a public portal with a board, a roadm
 
 Create a GitHub issue from a request, or import issues as requests. Merge the pull request that mentions a request, and the request is marked as shipped. Then publish the release, and it shows in What’s New inside your app.
 
+UserVoice connects ideas to Jira and Azure DevOps. GitHub isn’t on its [list of integrations](https://uservoice.com/integrations).
+
 ### Surveys next to requests
 
 Reflet runs NPS, CSAT and your own questions inside your app. An answer can lead to a different next question. You choose the page, the moment and how often one person sees a survey, and you can share the same survey as a link. The results show the score, how many people finished and where they stopped.
@@ -98,12 +102,13 @@ Reflet is source-available under the SSPL v1 with a commercial restriction. You 
 
 ## Where UserVoice fits better
 
-- **Revenue next to requests.** UserVoice can weigh a request by what the customers behind it pay. Reflet shows who asked and how many voted. It knows nothing about contracts.
-- **Salesforce.** Account managers can log feedback from the CRM they already live in. Reflet has no CRM integration.
-- **Enterprise requirements.** Single sign-on, certifications and support contracts are part of what UserVoice sells.
+- **Revenue next to requests.** UserVoice links each vote to the account behind it, and can weigh a request by what those accounts pay. Reflet shows who asked and how many voted. It knows nothing about contracts.
+- **Your CRM.** UserVoice connects to Salesforce and HubSpot, and sales can log feedback next to a deal in Salesforce. Reflet has no CRM integration.
+- **An agent for product managers.** UserVoice’s agent groups ideas into themes, and labels and merges them once you confirm. Claude, ChatGPT and Codex can reach the same data. Reflet’s AI suggests tags and flags the same request asked twice.
+- **Enterprise requirements.** UserVoice has SAML single sign-on, user provisioning and a SOC 2 Type II certification, and Enterprise comes with a custom contract. Reflet has no SAML single sign-on.
 
 ## Which one to choose
 
-Choose **Reflet** if you want to collect feedback this week, at a price you can read, with a tool your developers will also use.
+Choose **Reflet** if you want to collect feedback this week, without a demo, with a tool your developers will also use.
 
 Choose **UserVoice** if several product teams share one backlog, revenue decides what gets built, and you have a purchasing process either way.

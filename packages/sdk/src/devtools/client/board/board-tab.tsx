@@ -17,7 +17,7 @@ export function BoardTab({
 }) {
   if (route.kind === "missing") {
     return (
-      <MissingRouteHint purpose="see your board's feedback for this page" />
+      <MissingRouteHint purpose="see your board’s feedback for this page" />
     );
   }
   if (route.kind === "checking") {
@@ -27,7 +27,7 @@ export function BoardTab({
     return (
       <p className="dt-empty">
         {canConnect
-          ? "Connect to Reflet below to see this page's feedback and add notes to your board."
+          ? "Connect to Reflet below to see this page’s feedback and add notes to your board."
           : MISSING_SECRET_KEY_HINT}
       </p>
     );

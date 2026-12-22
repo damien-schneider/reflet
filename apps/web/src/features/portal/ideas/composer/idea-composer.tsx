@@ -92,7 +92,7 @@ function TitleRow(props: TitleRowProps) {
 
 const whatHappensNext = (viewer: PortalViewer, name: string): string =>
   viewer.kind === "person" && viewer.isTeam
-    ? "You're on the team, so this goes on the board right away."
+    ? "You’re on the team, so this goes on the board right away."
     : `New ideas get a first check before they go on the ${name} board.`;
 
 function ComposerFoot({

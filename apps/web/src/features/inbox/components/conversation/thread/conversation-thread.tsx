@@ -47,7 +47,7 @@ function EarlierMessages({
       </Button>
       {state === "failed" ? (
         <Text role="alert" size="label" tone="danger">
-          Couldn't load them. Try again.
+          Couldn’t load them. Try again.
         </Text>
       ) : null}
     </div>

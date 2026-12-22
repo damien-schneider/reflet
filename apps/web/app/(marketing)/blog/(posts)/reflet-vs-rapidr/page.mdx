@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Rapidr: where does your feedback come from?",
-  description: "Rapidr pulls feedback from Intercom and Jira. Reflet collects it inside your app and carries it to GitHub.",
+  description: "Rapidr takes in feedback from Intercom, Slack and HubSpot, and syncs with Jira. Reflet collects it inside your app and carries it to GitHub.",
   date: "2026-02-10",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Rapidr",
   tags: ["comparison", "Rapidr", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["Rapidr alternative", "Reflet vs Rapidr", "Rapidr pricing"],
 };
 
@@ -33,7 +33,7 @@ export default function Layout({ children }) {
   );
 }
 
-Rapidr sits between your support tool and your roadmap. Its Intercom and Jira integrations are the reason to choose it.
+Rapidr sits between your support tool and your roadmap. Its Intercom and Jira integrations are a good reason to choose it.
 
 Reflet collects feedback where people use your product, in your app, and sends it to where you build, on GitHub.
 
@@ -46,39 +46,48 @@ Reflet collects feedback where people use your product, in your app, and sends i
     voting: "yes",
     roadmap: "yes",
     changelog: "yes",
-    liveUpdates: "partial",
-    aiTriage: "no",
-    github: "partial",
+    widget: "yes",
+    github: "no",
     jira: "yes",
+    slack: "yes",
     intercom: "yes",
+    customDomain: "yes",
     branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    languages: "yes",
+    sso: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+Rapidr’s [list of integrations](https://rapidr.io/integrations/) shows GitHub as coming soon, as of December 2026.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Rapidr"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$49 to $249 a month",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Startup $49 or Business $199 a month. As of December 2026",
     enterprise: "Custom",
   }}
 />
 
+Startup is for 5 teammates and Business for 50. Startup comes with basic integrations and Business with advanced ones, so ask which of the two has yours. Check [Rapidr’s pricing page](https://rapidr.io/pricing) before you decide.
+
 ## Where Reflet fits better
 
-- **Price.** There is a free plan, and Pro costs much less than Rapidr’s first plan.
-- **Reports with context.** A report from the widget brings the page, the browser and a screenshot with it.
+- **Price.** There is a free plan, and Pro costs less than Rapidr’s first plan.
+- **Reports with context.** A report from the widget brings the page, the browser and a screenshot with it. Rapidr has in-app widgets too, so compare what a report from each one tells you.
 - **GitHub.** Create issues from requests, and let a merged pull request mark them as shipped.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. We found nothing on Rapidr’s site about hosting it yourself, so ask them if you need to.
 
 ## Where Rapidr fits better
 
-- **Intercom.** Your support team can file feedback without leaving a conversation. Reflet has its own support inbox and no Intercom integration.
-- **Jira.** Rapidr connects to it. For Reflet, Jira is [planned](/integrations), not built.
+- **Intercom.** Your support team can track feedback and votes from the Intercom inbox. Reflet has its own support inbox and no Intercom integration.
+- **Jira.** Rapidr syncs feedback and status with it. For Reflet, Jira is [planned](/integrations), not built.
+- **Single sign-on.** Business includes SAML. In Reflet your team signs in with an email, Google or GitHub.
+- **Languages.** What your users see also comes in Spanish, German and French. Reflet’s portal and widgets are in English.
 
 ## Which one to choose
 

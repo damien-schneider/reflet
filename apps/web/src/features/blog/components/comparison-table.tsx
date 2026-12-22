@@ -19,7 +19,7 @@ const MARKS = {
   no: { icon: X, ink: "text-muted-foreground", label: "No" },
   partial: { icon: Minus, ink: "text-warning-text", label: "Partly" },
   yes: { icon: Check, ink: "text-success-text", label: "Yes" },
-} as const satisfies Record<FeatureAnswer, object>;
+} as const satisfies Record<Exclude<FeatureAnswer, "unstated">, object>;
 
 function AnswerCell({
   answer,
@@ -28,6 +28,15 @@ function AnswerCell({
   answer: FeatureAnswer;
   note?: string;
 }) {
+  if (answer === "unstated") {
+    return (
+      <TableCell className="align-top whitespace-normal">
+        <Text className="flex min-h-5 items-center" size="caption" tone="muted">
+          Not on its site
+        </Text>
+      </TableCell>
+    );
+  }
   const { icon: Icon, ink, label } = MARKS[answer];
   return (
     <TableCell className="align-top whitespace-normal">

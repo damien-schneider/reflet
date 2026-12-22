@@ -8,7 +8,7 @@ const whyItFailed = (error: unknown): string => {
   if (isRateLimitedError(error)) {
     return "That was a lot of messages in a short time. Your text is still here. Wait a few minutes, then try again.";
   }
-  const reason = convexErrorMessage(error, "Couldn't send.");
+  const reason = convexErrorMessage(error, "Couldn’t send.");
   return `${reason} Your text is still here, so you can try again.`;
 };
 

@@ -49,7 +49,7 @@ export function ReadSection() {
           "Pinned requests come first. Then `sortBy`: `votes` (default), `newest`, `oldest` or `comments`.",
           "`status` is one of `open`, `under_review`, `planned`, `in_progress`, `completed` and `closed`. `statusId` picks a stage of your own.",
           "`search` looks in titles and descriptions. Filters add up, and a value we do not know is ignored.",
-          "A public key never sees requests that wait for triage, are internal, deleted or merged. A secret key also gets waiting and internal ones, with private context, GitHub links and the author's email.",
+          "A public key never sees requests that wait for triage, are internal, deleted or merged. A secret key also gets waiting and internal ones, with private context, GitHub links and the author’s email.",
         ]}
       />
       <DocsText>

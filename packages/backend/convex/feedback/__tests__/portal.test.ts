@@ -136,7 +136,7 @@ describe("portal.listIdeas", () => {
     expect(await read(t)).toMatchObject({ hasVoted: false, voteType: null });
   });
 
-  test("sorts by votes, by date and by what's moving, pinned first", async () => {
+  test("sorts by votes, by date and by what’s moving, pinned first", async () => {
     const { add, organizationId, t } = await setupPortal();
     const now = Date.now();
     await add("old favorite", {
@@ -238,7 +238,7 @@ describe("portal.listIdeas", () => {
     ]);
   });
 
-  test("another organization's ids find nothing", async () => {
+  test("another organization’s ids find nothing", async () => {
     const { add, addStage, t } = await setupPortal();
     const stageId = await addStage("Planned", "planned");
     await add("Ours", { organizationStatusId: stageId });

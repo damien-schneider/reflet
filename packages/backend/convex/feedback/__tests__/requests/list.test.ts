@@ -235,7 +235,7 @@ describe("what a row says about the request", () => {
 });
 
 describe("votes on a row", () => {
-  test("come from the counters, with the viewer's own vote", async () => {
+  test("come from the counters, with the viewer’s own vote", async () => {
     const workspace = await setup();
     const { admin, customer, member, organizationId, t } = workspace;
     const feedbackId = await customer.mutation(api.feedback.mutations.create, {

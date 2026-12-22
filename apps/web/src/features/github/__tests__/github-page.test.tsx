@@ -11,6 +11,7 @@ import {
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { toId } from "@/lib/convex-helpers";
+import { signInAs } from "@/testing/fake-auth-client";
 import {
   allSent,
   answer,
@@ -22,10 +23,7 @@ import { visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
-
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { useSession: () => ({ data: { user: { id: "maya" } } }) },
-}));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 const { client_actions, issue_mappings, issues, mutations, queries } =
   api.integrations.github;
@@ -69,6 +67,7 @@ const ISSUES: IssueSyncState = {
 
 beforeEach(() => {
   resetConvex();
+  signInAs({ id: "maya" });
   visit("/dashboard/acme/project/github");
   answer(queries.getConnectionStatus, CONNECTED);
   answer(queries.listGithubReleases, []);

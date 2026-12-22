@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Fider: two feedback tools you can host",
-  description: "Fider is open source and runs from one container. Reflet does more and asks more of whoever runs it. An honest look at both.",
+  description: "Fider is an open source board with votes and a roadmap. Reflet covers more and asks more of whoever runs it. An honest look at both.",
   date: "2026-02-05",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Fider",
   tags: ["comparison", "Fider", "self-hosting"],
-  readingTime: "2 min read",
+  readingTime: "3 min read",
   seoKeywords: ["Fider alternative", "Reflet vs Fider", "self-hosted feedback tool"],
 };
 
@@ -33,9 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-You can read the code of both, and you can host both. After that they differ on almost everything.
+You can read the code of both, and you can host both. After that they differ in scope, in license and in what it takes to run them.
 
-Fider does one thing: people post ideas and vote. Reflet covers what comes before and after, from the widget in your app to the release note that says it shipped.
+Fider stays close to one job: people post ideas, vote and discuss, and since June 2026 a roadmap view shows what is planned. Reflet covers more of what comes before and after, from the widget in your app to the release note that says it shipped.
 
 ## Features side by side
 
@@ -44,18 +44,19 @@ Fider does one thing: people post ideas and vote. Reflet covers what comes befor
   competitor={{
     requests: "yes",
     voting: "yes",
-    roadmap: "no",
-    changelog: "no",
-    widget: "no",
-    surveys: "no",
-    aiTriage: "no",
-    liveUpdates: "partial",
-    github: "no",
-    branding: "partial",
+    roadmap: "yes",
+    api: "yes",
+    customDomain: "yes",
+    languages: "yes",
     sourceCode: "yes",
     selfHosting: "yes",
+    publicPrices: "yes",
   }}
 />
+
+We read Fider’s site, documentation and release notes in December 2026, and the table holds only what we could confirm there. Those pages don’t describe a changelog, an in-app widget, surveys or help with sorting. That is not proof that they are missing, so ask the project about the ones you need.
+
+On the hosted version of Fider, the roadmap is part of the Pro plan.
 
 ## The licenses are not the same
 
@@ -65,28 +66,28 @@ Reflet is not open source. It is source-available under the SSPL v1 with a comme
 
 ## Hosting
 
-Fider is a single container and a PostgreSQL database:
+Fider is one application and a PostgreSQL database. [Its guide](https://docs.fider.io/hosting-instance) runs both with Docker Compose. Have these ready before you start:
 
-```bash
-docker run -d -p 3000:3000 \
-  -e DATABASE_URL=postgres://user:pass@host/fider \
-  getfider/fider
-```
+- **An address.** The public URL of your board.
+- **A secret.** Fider signs the sessions of your users with it.
+- **An email service.** SMTP, Mailgun or Amazon SES. People sign in through an email, and Fider doesn’t start without one.
 
-Reflet is a Next.js app, a Convex backend and the widget files. You can use managed Convex, or run Convex yourself, which we have not tested from end to end. The [self-hosting guide](/blog/self-hosting-guide) lists what you need. Expect an afternoon, not five minutes.
+Reflet is a Next.js app, a Convex backend and the widget files. You can use managed Convex, or run Convex yourself, which we have not tested from end to end. The [self-hosting guide](/blog/self-hosting-guide) lists what you need. Expect an afternoon.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Fider"
   competitorPricing={{
-    free: "Free to host yourself",
-    paid: "A hosted version on fider.io",
-    enterprise: "Not offered",
+    free: "Free to host yourself. Hosted: free up to 250 feedback items",
+    paid: "Hosted Pro: US$25 a month, with no limit on feedback items",
+    enterprise: "None listed on its pricing page",
   }}
 />
 
-If you would rather not host anything, Reflet has a [free plan](/pricing) on reflet.app.
+Fider’s prices are as of December 2026. Check [its pricing page](https://fider.io/pricing) before you decide.
+
+If you would rather not host anything, Reflet has a [free plan](/pricing) on reflet.app too.
 
 ## Where Reflet fits better
 
@@ -96,16 +97,16 @@ If you would rather not host anything, Reflet has a [free plan](/pricing) on ref
 
 ## Where Fider fits better
 
-- **Simplicity.** Little to configure, little to maintain, and few resources needed.
-- **Languages.** The community has translated Fider. Reflet’s interface is in English.
-- **A real open source license**, and a project with a long track record.
+- **Fewer parts to run.** One application, one database and an email service.
+- **Languages.** The community translates Fider. Reflet’s interface is in English.
+- **A real open source license**, and a project that keeps moving: ten releases between June and December 2026.
 
 ## Moving from Fider
 
-There is no importer. Fider keeps its data in PostgreSQL, so you can read your posts with a query and create the requests through [Reflet’s API](/docs/api). Do a handful first, and check the stages before you run the rest.
+There is no importer. Fider keeps its data in PostgreSQL and has [an API](https://docs.fider.io/api/overview), so you can read your posts either way and create the requests through [Reflet’s API](/docs/api). Do a handful first, and check the stages before you run the rest.
 
 ## Which one to choose
 
-Choose **Fider** if a voting board is all you need and you want to own it completely.
+Choose **Fider** if a board with votes and a roadmap is all you need, and you want to own it completely.
 
-Choose **Reflet** if you also want to plan, ship and tell people, in one place.
+Choose **Reflet** if you also want to collect inside your app, ship and tell people, in one place.

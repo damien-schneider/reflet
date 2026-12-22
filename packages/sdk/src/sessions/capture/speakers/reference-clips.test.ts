@@ -20,7 +20,7 @@ function decodedWavSamples(base64: string): number {
 }
 
 describe("referencePiece", () => {
-  it("takes the turn's audio up to just before its last words", () => {
+  it("takes the turn’s audio up to just before its last words", () => {
     const chunk = chunkOf(10_000, 8000);
     const piece = referencePiece(chunk, {
       endMs: 12_750,

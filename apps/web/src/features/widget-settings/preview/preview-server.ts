@@ -10,7 +10,11 @@ const readAnswer = (draft: WidgetDraft, path: string): string | undefined =>
 const answerConfig = (draft: WidgetDraft): Response =>
   Response.json(
     draft.kind === "feedback"
-      ? { primaryColor: draft.primaryColor, widget: draft.config }
+      ? {
+          primaryColor: draft.primaryColor,
+          widget: draft.config,
+          workspace: draft.workspace,
+        }
       : {}
   );
 

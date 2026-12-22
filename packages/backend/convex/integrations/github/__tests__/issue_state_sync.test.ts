@@ -119,11 +119,11 @@ describe("status of imported issues", () => {
     });
   }
 
-  test("a mapping without its own status uses the organization's default", async () => {
+  test("a mapping without its own status uses the organization’s default", async () => {
     expect(await importWith(undefined)).toBe("under_review");
   });
 
-  test("a mapping's status wins for open issues", async () => {
+  test("a mapping’s status wins for open issues", async () => {
     expect(await importWith("planned")).toBe("planned");
   });
 

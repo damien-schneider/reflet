@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Featurebase: feedback first, or support first?",
-  description: "Both collect feedback and answer customers. Featurebase adds a help center and an AI agent. Reflet adds a command line, coding agents and self-hosting.",
+  description: "Both collect feedback, run surveys and answer customers. Featurebase adds a help center and an AI agent. Reflet has a command line and source you can read.",
   date: "2026-02-05",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -33,7 +33,7 @@ export default function Layout({ children }) {
   );
 }
 
-Reflet and Featurebase look alike at first: a feedback board, a roadmap, a changelog and a support inbox. They grow in different directions.
+Reflet and Featurebase look alike at first: a feedback board, a roadmap, a changelog, surveys and a support inbox. Both can email people when their request ships. They grow in different directions.
 
 Featurebase grows toward customer support, with a help center and an AI agent that answers people. Reflet grows toward the people who build: a command line, code you can read, and coding agents that pick up requests.
 
@@ -46,15 +46,17 @@ Featurebase grows toward customer support, with a help center and an AI agent th
     voting: "yes",
     roadmap: "yes",
     changelog: "yes",
+    widget: "yes",
+    surveys: "yes",
     support: "yes",
     supportAgent: "yes",
     knowledgeBase: "yes",
-    liveUpdates: "yes",
     github: "yes",
+    jira: "yes",
     api: "yes",
     branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
 
@@ -63,26 +65,28 @@ Featurebase grows toward customer support, with a help center and an AI agent th
 <PricingComparison
   competitorName="Featurebase"
   competitorPricing={{
-    free: "A limited free plan",
-    paid: "See its pricing page",
-    enterprise: "By quote",
+    free: "1 seat, 1 board and up to 50 help articles, with no limit on conversations",
+    paid: "Growth $29 or Professional $59 per seat a month, billed yearly. $37 or $75 billed monthly. As of December 2026",
+    enterprise: "$99 per seat a month billed yearly, $129 billed monthly. As of December 2026",
   }}
 />
+
+Featurebase charges for each seat, so count your teammates before you compare. Removing its name is an add-on at $69 a month, on Professional and Enterprise. Check [Featurebase’s pricing page](https://www.featurebase.app/pricing) before you decide.
 
 Reflet has a free plan and one paid plan, and the [pricing page](/pricing) lists every limit.
 
 ## Where Reflet fits better
 
-- **From request to code.** Create a GitHub issue from a request, merge the pull request that mentions it, and the request is marked as shipped. A coding agent can claim the next one and report back.
-- **People hear about it.** Publish a release and it shows in What’s New inside your app. On Pro, the people who posted, voted or followed also get an email.
-- **Surveys and status pages.** NPS and your own questions run inside your app, and uptime monitors keep an outage from turning into fifty reports.
-- **Self-hosting.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **From request to code.** Create a GitHub issue from a request, merge the pull request that mentions it, and the request is marked as shipped. A coding agent can claim the next one and report back. Featurebase connects to GitHub too, and to AI tools through MCP, so compare the steps you use.
+- **A status page.** Uptime monitors keep an outage from turning into fifty reports. Featurebase’s pricing page doesn’t mention one.
+- **Self-hosting.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. Featurebase’s pricing page only describes hosted plans. Ask them if you need to run it yourself.
 
 ## Where Featurebase fits better
 
 - **A help center.** Reflet has no knowledge base for your customers.
 - **An AI agent that answers.** In Reflet a teammate answers support messages, or your own automation through the [API](/docs/api).
-- **Support volume.** If you answer hundreds of conversations a day, choose the tool that was built around that inbox.
+- **Support volume.** Its inbox also takes in email, WhatsApp, Slack and other channels, depending on the plan, and no plan limits conversations. If you answer hundreds of conversations a day, look there first.
+- **Jira and Linear.** Featurebase syncs issues with both. For Reflet, Jira is [planned](/integrations), not built.
 
 ## Which one to choose
 

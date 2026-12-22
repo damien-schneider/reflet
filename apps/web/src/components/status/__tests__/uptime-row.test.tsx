@@ -118,4 +118,29 @@ describe("UptimeRow", () => {
     render(<Empty />);
     expect(screen.getByText("No checks yet")).toBeVisible();
   });
+
+  it("says whether its name has unfolded something under the row", async () => {
+    const onOpen = vi.fn();
+    function Service({ isOpen }: { isOpen: boolean }) {
+      const scrub = useUptimeScrub(30);
+      return (
+        <UptimeRow
+          buckets={buckets}
+          createdAt={OLD}
+          isOpen={isOpen}
+          name="Public API"
+          now="none"
+          onOpen={onOpen}
+          scrub={scrub}
+        />
+      );
+    }
+    const { rerender } = render(<Service isOpen={false} />);
+    const name = screen.getByRole("button", { name: "Public API" });
+    expect(name).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(name);
+    expect(onOpen).toHaveBeenCalledOnce();
+    rerender(<Service isOpen />);
+    expect(name).toHaveAttribute("aria-expanded", "true");
+  });
 });

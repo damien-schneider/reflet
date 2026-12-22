@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +31,12 @@ export function AuthDialog() {
           <DialogTitle>Sign in to Reflet</DialogTitle>
           <DialogDescription>Sign in or create an account</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-5 p-6 sm:p-8">
+        <div
+          className={cn(
+            "flex flex-col gap-5 p-6 sm:p-8",
+            message && "max-sm:pt-13"
+          )}
+        >
           {message ? <Notice>{message}</Notice> : null}
           <UnifiedAuthForm
             headingLevel={2}

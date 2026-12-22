@@ -34,7 +34,7 @@ const shippedReach = async (
   return (await people.profileFor(CUSTOMER_REF))?.reach;
 };
 
-test("release emails follow the plan and the person's own choice", async () => {
+test("release emails follow the plan and the person’s own choice", async () => {
   expect(await shippedReach({ pro: false })).toEqual({
     releases: { byEmail: false, reason: "not_on_plan" },
     replies: null,

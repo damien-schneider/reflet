@@ -64,7 +64,7 @@ export const requireConversationAccess = async (
 ): Promise<ConversationAccess> => {
   const access = await resolveConversationAccess(ctx, conversation, credential);
   if (!access) {
-    throw new Error("You don't have access to this conversation");
+    throw new Error("You don’t have access to this conversation");
   }
   return access;
 };

@@ -70,7 +70,7 @@ describe("chat messages", () => {
     expect(email?.authorName).toBeUndefined();
   });
 
-  test("store a visitor's language and time zone, cut to a sane length", async () => {
+  test("store a visitor’s language and time zone, cut to a sane length", async () => {
     const { as, organizationId, t } = await setup();
     await t.mutation(api.widget.public.sendMessage, {
       ...VISITOR,

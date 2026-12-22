@@ -87,8 +87,8 @@ describe("a release email", () => {
   });
 
   test.each([
-    ["the mail client's own button", VOTER.email],
-    ["the mail client's own button, as a subscriber", READER],
+    ["the mail client’s own button", VOTER.email],
+    ["the mail client’s own button, as a subscriber", READER],
   ])("can be stopped with %s, without an account", async (_how, address) => {
     const org = await publishTo();
     const headers = lettersTo(address)[0]?.headers;

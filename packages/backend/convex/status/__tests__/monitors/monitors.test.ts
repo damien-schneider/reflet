@@ -60,7 +60,7 @@ describe("status monitors", () => {
     ).rejects.toThrow(/public/);
   });
 
-  test("caps free organizations at the plan's monitor limit", async () => {
+  test("caps free organizations at the plan’s monitor limit", async () => {
     const { admin, organizationId } = await setup();
     for (let i = 0; i < PLAN_LIMITS.free.maxMonitors; i++) {
       await admin.mutation(api.status.monitors.createMonitor, {
@@ -244,7 +244,7 @@ describe("status monitors", () => {
     expect(cleared?.expectedStatusCodes).toBeUndefined();
   });
 
-  test("a private organization's status stays hidden from the public", async () => {
+  test("a private organization’s status stays hidden from the public", async () => {
     const { admin, organizationId, t } = await setup();
     await admin.mutation(api.status.monitors.createMonitor, {
       name: "API",

@@ -53,14 +53,14 @@ describe("reachableInsertAnchor", () => {
     questions: branchingFlow,
   };
 
-  it("splits the last step's jump to an ending when nothing is selected", () => {
+  it("splits the last step’s jump to an ending when nothing is selected", () => {
     expect(reachableInsertAnchor(branching, null)).toEqual({
       after: "why-low",
       splits: { questionId: "why-low" },
     });
   });
 
-  it("splits the selected step's explicit default path", () => {
+  it("splits the selected step’s explicit default path", () => {
     expect(
       reachableInsertAnchor(branching, {
         kind: "question",

@@ -35,7 +35,7 @@ function RemoveNote({
   const removeNote = async () => {
     const isRemoved = await orToast(
       () => remove({ noteId: note._id }),
-      "Couldn't remove the note. Try again."
+      "Couldn’t remove the note. Try again."
     );
     if (isRemoved) {
       showUndoToast({

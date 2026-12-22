@@ -44,7 +44,7 @@ function useRunAction() {
     if (!isFollowing) {
       await follow({ feedbackId });
     }
-    toast.success("You're following this idea");
+    toast.success("You’re following this idea");
   };
 
   return async (action: PortalAction) => {
@@ -80,7 +80,7 @@ export function useFinishAction(isSignedIn: boolean) {
         toast.error(
           convexErrorMessage(
             error,
-            "You're signed in, but that last step didn't go through. Try it again."
+            "You’re signed in, but that last step didn’t go through. Try it again."
           )
         );
       })

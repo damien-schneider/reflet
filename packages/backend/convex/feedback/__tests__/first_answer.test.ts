@@ -44,7 +44,7 @@ const setup = async (overrides: Partial<Doc<"feedback">> = {}) => {
 };
 
 describe("what answers a request", () => {
-  test("a customer's comment does not, a member's public reply does", async () => {
+  test("a customer’s comment does not, a member’s public reply does", async () => {
     const { customer, feedbackId, member, t } = await setup();
     await customer.mutation(api.feedback.comments.create, {
       body: "Any news?",

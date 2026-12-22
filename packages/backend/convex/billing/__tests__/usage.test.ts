@@ -58,5 +58,7 @@ test("a full trash does not slow the count down", async () => {
   await fill(9);
   await enforce();
   await fill(1);
-  await expect(enforce()).rejects.toThrow("allows 100 feedback items");
+  await expect(enforce()).rejects.toThrow(
+    "has reached its limit of 100 requests"
+  );
 });

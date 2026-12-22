@@ -87,7 +87,7 @@ describe("authErrorMessage", () => {
     );
   });
 
-  it("keeps the server's own words for codes it does not know", () => {
+  it("keeps the server’s own words for codes it does not know", () => {
     expect(
       authErrorMessage({ code: "NEW", message: "Sign-ups are closed" }, "No")
     ).toBe("Sign-ups are closed");

@@ -49,7 +49,7 @@ const SUGGESTION = {
   sessionTitle: "Pricing review",
 };
 
-it("keeps another author's extracts private in the history", async () => {
+it("keeps another author’s extracts private in the history", async () => {
   const { links } = await renderReview(
     aDetail({
       history: [
@@ -61,7 +61,7 @@ it("keeps another author's extracts private in the history", async () => {
             canOpen: false,
             id: "session_3",
             startedAt: 1_700_000_600_000,
-            title: "Grace's check",
+            title: "Grace’s check",
           },
         }),
         aHistoryEntry(),
@@ -70,7 +70,7 @@ it("keeps another author's extracts private in the history", async () => {
   );
 
   fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-  expect(screen.getByText(/Continued in “Grace's check”/)).toBeTruthy();
+  expect(screen.getByText(/Continued in “Grace’s check”/)).toBeTruthy();
   expect(screen.getByText("Extracts are private to the author")).toBeTruthy();
   expect(screen.getByText(/Only on my phone it hides/)).toBeTruthy();
   expect(

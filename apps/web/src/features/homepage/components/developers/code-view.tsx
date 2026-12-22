@@ -1,28 +1,25 @@
-import { cn } from "@ctrl-ui/react/lib/cn";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { CodeLines } from "@/components/code/code-lines";
+import type { CodeLanguage } from "@/components/code/code-tokens";
 import { CopyButton } from "@/components/copy-button";
-import type { CodeInk } from "@/features/homepage/components/developers/highlight-code";
-import { highlightCode } from "@/features/homepage/components/developers/highlight-code";
 
-const INK_CLASS: Record<CodeInk, string> = {
-  comment: "text-muted-foreground",
-  keyword: "text-warning-text",
-  plain: "",
-  string: "text-brand-text",
-};
+/** A line is known by its place and its text: a changed line is a new one, and fades in. */
+const linesOf = (code: string) =>
+  code.split("\n").map((text, index) => ({ id: `${index} ${text}`, text }));
 
 interface CodeViewProps {
   code: string;
   copyLabel: string;
+  language: CodeLanguage;
 }
 
 /** Long lines scroll inside the block, so the page never does. */
-export function CodeView({ code, copyLabel }: CodeViewProps) {
+export function CodeView({ code, copyLabel, language }: CodeViewProps) {
   return (
     <div className="bg-well flex items-start rounded-xl">
       <pre className="min-w-0 flex-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] py-5 pr-6 pl-5">
         <code className="flex flex-col gap-1">
-          {highlightCode(code).map(({ id, spans }) => (
+          {linesOf(code).map(({ id, text }) => (
             <Text
               as="span"
               className="fade-in-0 animate-in min-h-[1.55em] whitespace-pre duration-(--duration-slow) motion-reduce:animate-none"
@@ -30,11 +27,7 @@ export function CodeView({ code, copyLabel }: CodeViewProps) {
               mono
               size="body"
             >
-              {spans.map(({ at, ink, text }) => (
-                <span className={cn(INK_CLASS[ink])} key={at}>
-                  {text}
-                </span>
-              ))}
+              <CodeLines code={text} language={language} />
             </Text>
           ))}
         </code>

@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs FeatureOS: free plan or knowledge base?",
-  description: "FeatureOS, formerly Hellonext, pairs feedback with a knowledge base. Reflet pairs it with support, surveys and a free plan.",
+  description: "FeatureOS, formerly Hellonext, pairs feedback with a knowledge base. Reflet pairs it with support conversations and a free plan.",
   date: "2026-02-12",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "FeatureOS",
   tags: ["comparison", "FeatureOS", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["FeatureOS alternative", "Reflet vs FeatureOS", "FeatureOS pricing"],
 };
 
@@ -33,7 +33,7 @@ export default function Layout({ children }) {
   );
 }
 
-FeatureOS used to be called Hellonext. It covers the same ground as Reflet: a board, votes, a roadmap and a changelog. The difference is in what sits around them.
+FeatureOS used to be called Hellonext. It covers the same ground as Reflet: a board, votes, a roadmap, a changelog and surveys. Both use AI to sort what comes in. The difference is in what sits around them.
 
 ## Features side by side
 
@@ -44,42 +44,48 @@ FeatureOS used to be called Hellonext. It covers the same ground as Reflet: a bo
     voting: "yes",
     roadmap: "yes",
     changelog: "yes",
+    surveys: "yes",
     knowledgeBase: "yes",
+    aiTriage: "yes",
     liveUpdates: "partial",
-    aiTriage: "no",
     github: "yes",
-    branding: "yes",
+    jira: "yes",
     api: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    branding: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+Comments on FeatureOS appear without a refresh. Its pages don’t say whether votes do, so that row says partly.
 
 ## Pricing
 
 <PricingComparison
   competitorName="FeatureOS"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$29 to $99 a month",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Starter $60, Growth $120 or Business $250 a month. As of December 2026",
     enterprise: "Custom",
   }}
 />
 
+Billed yearly, Starter comes to $50 a month, Growth to $100 and Business to about $208. Some features start on a higher plan: the REST API on Growth, webhooks on Business. Check [FeatureOS’s pricing page](https://featureos.com/pricing) before you decide.
+
 ## Where Reflet fits better
 
 - **You can stay on the free plan.** A small product may never outgrow it. The [limits](/pricing) are on the pricing page.
-- **AI does the first sort.** New requests get suggested tags, and the same request asked twice is flagged. You confirm.
-- **It asks questions too.** Surveys run inside your app, next to the feedback form.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **Support in the same place.** Support conversations and a [status page](/docs/using-reflet#status) come with it. FeatureOS’s pricing page mentions neither. It lists integrations with Zendesk and Intercom.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. FeatureOS’s pages don’t say whether you can host it. Ask them if you need to.
 
 ## Where FeatureOS fits better
 
 - **A knowledge base.** Help articles live next to feedback. Reflet has none.
-- **Board options.** FeatureOS gives you more ways to arrange boards and workflows. Reflet has one board, with stages you name.
+- **More boards.** Starter comes with 5 boards, Growth with 10, and Business has no limit. Reflet has one board, with stages you name.
+- **Jira.** FeatureOS syncs with it both ways. For Reflet, Jira is [planned](/integrations), not built.
 
 ## Which one to choose
 
-Choose **Reflet** if you want to start for free, ask people questions, or read the code.
+Choose **Reflet** if you want to start for free, answer support messages in the same place, or read the code.
 
 Choose **FeatureOS** if you also need a place for help articles and don’t want a second tool for it.

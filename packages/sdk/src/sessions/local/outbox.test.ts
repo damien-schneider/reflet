@@ -75,7 +75,7 @@ afterEach(() => {
 });
 
 describe("createOutbox", () => {
-  it("sends a session's operations in order once its start resolved the server id", async () => {
+  it("sends a session’s operations in order once its start resolved the server id", async () => {
     const { outbox, server, store } = await setup();
     await outbox.enqueue("a", startPayload("a"));
     await outbox.enqueue("a", eventsPayload("e1"));

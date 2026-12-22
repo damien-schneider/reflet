@@ -32,7 +32,7 @@ export const toggle = mutation({
       return { subscribed: false };
     }
     if (!(await canViewFeedback(ctx, feedback))) {
-      throw new Error("You don't have access to subscribe to this feedback");
+      throw new Error("You don’t have access to subscribe to this feedback");
     }
     await follow(ctx, args.feedbackId, person);
     return { subscribed: true };

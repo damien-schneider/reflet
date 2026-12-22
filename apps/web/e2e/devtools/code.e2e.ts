@@ -16,7 +16,7 @@ test.describe("Reflet devtools: picking an element", () => {
     await expect(page.locator(".dt-code-path")).toContainText(DEMO_SOURCE);
     await expect(
       page.locator('.dt-line[data-marked="true"]').first()
-    ).toContainText("<h1");
+    ).toContainText("<Heading");
     await expect(
       page.getByRole("link", { name: "Open in editor" })
     ).toHaveAttribute("href", new RegExp(`${DEMO_SOURCE}:\\d+:\\d+$`));
@@ -34,7 +34,7 @@ test.describe("Reflet devtools: picking an element", () => {
     await expect(page.locator(".dt-count")).toHaveCount(0);
   });
 
-  test("the picker stays above the page's own fixed layers", async ({
+  test("the picker stays above the page’s own fixed layers", async ({
     page,
   }) => {
     await page.goto("/sdk-demo");

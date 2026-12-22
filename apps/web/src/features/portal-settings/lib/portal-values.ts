@@ -61,7 +61,6 @@ export const toPortalDraft = (
     coverUrl: values.cover === "image" ? values.coverUrl : null,
     font: values.font,
     headline: values.headline,
-    showStats: false,
     spacing: values.spacing,
   },
   primaryColor: isPro ? values.buttonColor : undefined,

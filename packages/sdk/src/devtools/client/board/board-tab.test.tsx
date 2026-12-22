@@ -29,7 +29,7 @@ it("points to the connect footer while the board is disconnected", () => {
 
   expect(
     screen.getByText(
-      "Connect to Reflet below to see this page's feedback and add notes to your board."
+      "Connect to Reflet below to see this page’s feedback and add notes to your board."
     )
   ).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();

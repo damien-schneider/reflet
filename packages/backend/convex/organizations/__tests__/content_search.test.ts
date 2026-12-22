@@ -148,7 +148,7 @@ test("finds each kind of thing by its own words, titles first", async () => {
   ]);
 });
 
-test("finds a conversation by the guest's address", async () => {
+test("finds a conversation by the guest’s address", async () => {
   const team = await setupSupportTeam();
   const conversationId = await team.openGuestConversation();
   const results = await searchAs(team, ADMIN, { query: "guest" });

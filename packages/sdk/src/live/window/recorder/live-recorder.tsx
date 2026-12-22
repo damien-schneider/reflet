@@ -14,7 +14,7 @@ import { LiveControls } from "./live-controls";
 import { useWindowStateReport } from "./use-window-state-report";
 
 const REVOKED_MESSAGE =
-  "This connection was revoked. Reconnect from that app's devtools panel.";
+  "This connection was revoked. Reconnect from that app’s devtools panel.";
 
 export function IdleStateReport({ epoch }: { epoch: number }) {
   useWindowStateReport(

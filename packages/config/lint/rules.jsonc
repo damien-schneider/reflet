@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../node_modules/@biomejs/biome/configuration_schema.json",
+  "linter": {
+    "rules": {
+      "complexity": {
+        "noRedundantDefaultExport": "off",
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 50,
+            "skipBlankLines": true
+          }
+        },
+        "useMaxParams": {
+          "level": "error",
+          "options": {
+            "max": 3
+          }
+        }
+      },
+      "performance": {
+        "noAwaitInLoops": "off",
+        "noJsxPropsBind": "off",
+        "noBarrelFile": "error",
+        "noReExportAll": "error"
+      },
+      "style": {
+        "noExcessiveClassesPerFile": "off",
+        "noIncrementDecrement": "off",
+        "useDestructuring": "off",
+        "useDomQuerySelector": "off",
+        "useErrorCause": "off",
+        "useNamedCaptureGroup": "off",
+        "useThisInClassMethods": "off",
+        "useUnicodeRegex": "off",
+        "useVarsOnTop": "off",
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": {
+            "maxLines": 400,
+            "skipBlankLines": true
+          }
+        },
+        "noProcessEnv": "error"
+      },
+      "suspicious": {
+        "noEmptySource": "off",
+        "noLeakedRender": "off",
+        "noShadow": "off",
+        "noUnnecessaryConditions": "off",
+        "useBaseline": "off",
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn"]
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "packages/backend/convex/_generated/**/*",
+        "**/playwright-report/**/*",
+        "**/test-results/**/*",
+        "**/public/r/**/*",
+        "**/node_modules/**",
+        "**/*.gen.ts"
+      ],
+      "linter": {
+        "enabled": false
+      },
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": ["**/*.svg"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noSvgWithoutTitle": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.spec.ts",
+        "**/*.spec.tsx",
+        "**/e2e/**",
+        "**/__tests__/**"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noNoninteractiveElementInteractions": "off",
+            "useKeyWithClickEvents": "off",
+            "noStaticElementInteractions": "off",
+            "useFocusableInteractive": "off",
+            "useAriaPropsForRole": "off"
+          },
+          "performance": {
+            "useTopLevelRegex": "off",
+            "noImgElement": "off"
+          },
+          "suspicious": {
+            "useAwait": "off",
+            "noEmptyBlockStatements": "off",
+            "noExplicitAny": "off",
+            "noNonNullAssertedOptionalChain": "off"
+          },
+          "correctness": {
+            "noComponentHookFactories": "off",
+            "noUnusedFunctionParameters": "off",
+            "useImageSize": "off",
+            "noUnusedVariables": "warn"
+          },
+          "style": {
+            "noNonNullAssertion": "off",
+            "useImportsFirst": "off",
+            "noProcessEnv": "off"
+          },
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off",
+            "useMaxParams": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/backend/convex/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/backend/**",
+        "packages/env/**",
+        "packages/cli/**",
+        "**/scripts/**",
+        "**/*.config.ts",
+        "**/*.config.mts",
+        "packages/sdk/src/devtools/**",
+        "packages/sdk/src/live/hub/**",
+        "packages/sdk/src/feedback/widget.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/cli/**",
+        "**/scripts/**",
+        "**/vite.config.ts",
+        "packages/sdk/src/feedback/core/console-recorder.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/*/src/index.ts",
+        "packages/survey-core/src/client.ts",
+        "packages/sdk/src/react.ts",
+        "packages/sdk/src/feedback/entry.ts",
+        "packages/sdk/src/surveys/entry.ts",
+        "packages/sdk/src/live/hub/index.ts"
+      ],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off",
+            "noReExportAll": "off"
+          }
+        }
+      }
+    }
+  ]
+}

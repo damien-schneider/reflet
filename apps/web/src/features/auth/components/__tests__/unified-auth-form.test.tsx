@@ -6,29 +6,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
   env: { NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION: "false" },
-  signIn: vi.fn(),
-  signUp: vi.fn(),
-  social: vi.fn(),
 }));
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@reflet/env/web", () => ({ env: mocks.env }));
 vi.mock("@/lib/analytics", () => ({ capture: mocks.capture }));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: {
-    signIn: { email: mocks.signIn, social: mocks.social },
-    signUp: { email: mocks.signUp },
-  },
-}));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
+import {
+  authClient,
+  refused,
+  resetAuthClient,
+} from "@/testing/fake-auth-client";
 import { answer, refuse, resetConvex } from "@/testing/fake-convex";
 import { currentAddress, router, visit } from "@/testing/fake-navigation";
 
 const { checkEmailExists } = api.auth.helpers;
-
-const accepted = { data: {}, error: null };
 
 /** Types an address and goes on to the step that follows from it. */
 const continueAs = async (email: string, exists: boolean) => {
@@ -41,12 +36,10 @@ const continueAs = async (email: string, exists: boolean) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetAuthClient();
   resetConvex();
   visit("/auth/sign-in");
   mocks.env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION = "false";
-  mocks.signIn.mockResolvedValue(accepted);
-  mocks.signUp.mockResolvedValue(accepted);
-  mocks.social.mockResolvedValue(accepted);
 });
 
 describe("email step", () => {
@@ -104,7 +97,7 @@ describe("someone with an account", () => {
 
     await user.type(screen.getByLabelText("Password"), "short{Enter}");
     await waitFor(() => expect(currentAddress()).toBe("/pending-invitations"));
-    expect(mocks.signIn).toHaveBeenCalledWith({
+    expect(authClient.signIn.email).toHaveBeenCalledWith({
       email: "ada@acme.com",
       password: "short",
     });
@@ -130,10 +123,9 @@ describe("someone with an account", () => {
   });
 
   it("says what to do about a wrong password", async () => {
-    mocks.signIn.mockResolvedValue({
-      data: null,
-      error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 },
-    });
+    authClient.signIn.email.mockResolvedValue(
+      refused({ code: "INVALID_EMAIL_OR_PASSWORD", status: 401 })
+    );
     render(<UnifiedAuthForm />);
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "wrong{Enter}");
@@ -145,10 +137,9 @@ describe("someone with an account", () => {
   });
 
   it("sends an unverified address to its inbox", async () => {
-    mocks.signIn.mockResolvedValue({
-      data: null,
-      error: { code: "EMAIL_NOT_VERIFIED", status: 403 },
-    });
+    authClient.signIn.email.mockResolvedValue(
+      refused({ code: "EMAIL_NOT_VERIFIED", status: 403 })
+    );
     render(<UnifiedAuthForm />);
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
@@ -185,7 +176,7 @@ describe("someone new", () => {
     await waitFor(() =>
       expect(currentAddress()).toBe("/auth/check-email?email=new%40acme.com")
     );
-    expect(mocks.signUp).toHaveBeenCalledWith({
+    expect(authClient.signUp.email).toHaveBeenCalledWith({
       callbackURL: "/invite/abc",
       email: "new@acme.com",
       name: "new",
@@ -230,7 +221,7 @@ describe("social sign-in", () => {
     await user.click(
       screen.getByRole("button", { name: "Continue with Google" })
     );
-    expect(mocks.social).toHaveBeenCalledWith({
+    expect(authClient.signIn.social).toHaveBeenCalledWith({
       callbackURL: "/auth/devtools?state=x",
       provider: "google",
     });
@@ -242,7 +233,7 @@ describe("social sign-in", () => {
     await user.click(
       screen.getByRole("button", { name: "Continue with GitHub" })
     );
-    expect(mocks.social).toHaveBeenCalledWith({
+    expect(authClient.signIn.social).toHaveBeenCalledWith({
       callbackURL: "/dashboard",
       provider: "github",
     });
@@ -253,10 +244,9 @@ describe("social sign-in", () => {
   });
 
   it("says why it failed and lets the person retry", async () => {
-    mocks.social.mockResolvedValue({
-      data: null,
-      error: { code: "PROVIDER_NOT_FOUND", status: 404 },
-    });
+    authClient.signIn.social.mockResolvedValue(
+      refused({ code: "PROVIDER_NOT_FOUND", status: 404 })
+    );
     const user = userEvent.setup();
     render(<UnifiedAuthForm />);
     await user.click(

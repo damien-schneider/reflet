@@ -116,7 +116,7 @@ Non-negotiable. Every file, every commit.
 - No `style.cssText` strings — Tailwind/`cn()` only
 - No patch files (`patches/`) — wrap, fork, or find another approach
 - No new deps without justification — use existing packages or native APIs first
-- No config file changes (`package.json`, `tsconfig*`, `turbo.json`, `biome.json`, etc.) on feature branches
+- No config file changes (`package.json`, `tsconfig*`, `turbo.json`, `biome.jsonc`, etc.) on feature branches
 
 **React (React 19 + React Compiler):**
 - No `forwardRef` — ref is a prop in React 19
@@ -128,6 +128,8 @@ Non-negotiable. Every file, every commit.
 
 **Testing:**
 - Always run Playwright/E2E tests in headless mode — never use `--headed` flag
+- Fake the backend and the router of `apps/web` with `src/testing/` (`fake-convex.ts`, `fake-auth-client.ts`, `fake-navigation.ts`, `fake-layout.ts`), never with a mock written by hand. Its answers are checked against the types of the server
+- `apps/web/e2e/` has a folder per area (`account`, `marketing`, `shell`, `requests`, `product`, `sdk`, `devtools`) and shared steps in `helpers/`
 
 ## Design System
 
@@ -150,7 +152,7 @@ Import primitives from `@ctrl-ui/react/ui/*`. No raw HTML form elements:
 
 ## Enforced by lint
 
-Biome checks these on every commit. The rules are in one place, `packages/config/lint/`, and both `biome.json` files extend it. Tighten a rule there; never add an exception in a feature.
+Biome checks these on every commit. The rules are in one place, `packages/config/lint/`, and both `biome.jsonc` files extend it. Tighten a rule there; never add an exception in a feature.
 
 - Function and file length, parameter count, complexity
 - No type assertion, no `useMemo`/`useCallback`/`memo`, no hardcoded colour (Grit rules `no-*.grit`)

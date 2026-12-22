@@ -22,7 +22,7 @@ export function InboundAddress({
     api.support.email.settings.createInboundAlias
   );
   const { error, isBusy, run } = useEmailTask(
-    "Couldn't create the address. Try again."
+    "Couldn’t create the address. Try again."
   );
   if (address) {
     return <CommandRow command={address} copyLabel="Copy the address" />;

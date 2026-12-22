@@ -55,7 +55,7 @@ export const OPTIONS = [
   [
     "theme, data-theme",
     '"light" | "dark" | "auto"',
-    "Defaults to `light`. `auto` follows the visitor's system.",
+    "Defaults to `light`. `auto` follows the visitor’s system.",
   ],
   ["primaryColor, data-color", "CSS color", "Buttons and badge."],
   [

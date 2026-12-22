@@ -21,12 +21,12 @@ export function StatusUpdates({ portal }: { portal: Portal }) {
 
   const nextStep = (email: string): string =>
     isConfirmed && email.toLowerCase() === own?.toLowerCase()
-      ? `You're on the list. Status emails go to ${email}.`
+      ? `You’re on the list. Status emails go to ${email}.`
       : CHECK_YOUR_INBOX(email);
 
   return (
     <UpdatesPopover
-      description="An email when something breaks, when it's fixed, and when maintenance is planned."
+      description="An email when something breaks, when it’s fixed, and when maintenance is planned."
       icon={<BellIcon aria-hidden="true" />}
       label="Subscribe"
       title="Status by email"

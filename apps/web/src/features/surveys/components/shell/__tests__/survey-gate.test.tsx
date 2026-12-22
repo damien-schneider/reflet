@@ -33,7 +33,7 @@ describe("SurveyGate", () => {
     ).toBeVisible();
   });
 
-  it("does not show a survey under another workspace's address", () => {
+  it("does not show a survey under another workspace’s address", () => {
     answerPart(getBySlug, { _id: "acme" });
     answer(api.surveys.queries.get, survey);
     renderGate();

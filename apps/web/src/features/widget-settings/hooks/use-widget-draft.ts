@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Surface } from "@/features/widget-settings/components/options/surface-options";
 import type {
+  DraftWorkspace,
   WidgetDraft,
   WidgetInstall,
 } from "@/features/widget-settings/lib/widget-draft";
@@ -21,7 +22,7 @@ export interface PreviewFacts {
   /** What the workspace's sites run, or the script tag until one is seen. */
   install: WidgetInstall;
   primaryColor?: string;
-  workspaceName: string;
+  workspace: DraftWorkspace;
 }
 
 interface WidgetDraftOptions {
@@ -42,7 +43,8 @@ const chatDraft = ({
     ? {
         chat: toChatConfig(chatValues, {
           hideBranding: facts.hideBranding,
-          organizationName: facts.workspaceName,
+          organizationLogo: facts.workspace.logo,
+          organizationName: facts.workspace.name,
           widgetId: chat.widgetId,
         }),
         kind: "chat",
@@ -63,6 +65,7 @@ export function useWidgetDraft(options: WidgetDraftOptions) {
     install: isTab ? "script" : install,
     kind: "feedback",
     primaryColor: facts.primaryColor,
+    workspace: facts.workspace,
   };
   return { draft, setInstall: isTab ? undefined : setInstall };
 }

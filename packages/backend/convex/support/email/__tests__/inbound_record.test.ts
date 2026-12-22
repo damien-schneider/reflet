@@ -313,7 +313,7 @@ describe("recordInbound", () => {
     expect(settings?.gmailConfirmation).toBeUndefined();
   });
 
-  test("spoofed senders do not use up the real sender's conversation budget", async () => {
+  test("spoofed senders do not use up the real sender’s conversation budget", async () => {
     const { receive } = await setup();
     const spoofed = { from: "victim@example.com", recipients: [ALIAS_ADDRESS] };
 

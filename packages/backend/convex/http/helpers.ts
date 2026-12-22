@@ -6,6 +6,7 @@ import type { TagColor } from "../feedback/tag_colors";
 import { isTagColor } from "../feedback/tag_colors";
 import { readApiError } from "../shared/api_errors";
 import { MAX_USER_AGENT_LENGTH } from "../shared/constants";
+import { isRecord } from "../shared/json_record";
 import type { ApiCredential } from "./public_api/auth";
 
 // ============================================
@@ -102,14 +103,19 @@ export function strArr(value: unknown): string[] | undefined {
     : undefined;
 }
 
+/** Convex checks that it belongs to the table when it is used. */
+const isId = <T extends TableNames | "_storage">(
+  value: unknown
+): value is Id<T> => typeof value === "string" && value !== "";
+
 export function parseId<T extends TableNames>(
   value: string | null | undefined,
   fieldName: string
 ): Id<T> {
-  if (!value) {
+  if (!isId<T>(value)) {
     throw new ConvexError(`Missing required field: ${fieldName}`);
   }
-  return value as Id<T>;
+  return value;
 }
 
 export function requireStr(value: unknown, fieldName: string): string {
@@ -160,7 +166,7 @@ export function requireTagColor(value: unknown): TagColor {
 export function optionalId<T extends TableNames>(
   value: unknown
 ): Id<T> | undefined {
-  return typeof value === "string" && value ? (value as Id<T>) : undefined;
+  return isId<T>(value) ? value : undefined;
 }
 
 // `_storage` is a system table, so it is outside TableNames.
@@ -168,16 +174,16 @@ export function parseStorageId(
   value: string | null | undefined,
   fieldName: string
 ): Id<"_storage"> {
-  if (!value) {
+  if (!isId<"_storage">(value)) {
     throw new Error(`Missing required field: ${fieldName}`);
   }
-  return value as Id<"_storage">;
+  return value;
 }
 
 export function optionalStorageId(
   value: string | null | undefined
 ): Id<"_storage"> | undefined {
-  return value ? (value as Id<"_storage">) : undefined;
+  return isId<"_storage">(value) ? value : undefined;
 }
 
 // ============================================
@@ -192,13 +198,13 @@ export async function parseJsonBody(
 > {
   try {
     const raw: unknown = await request.json();
-    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    if (!isRecord(raw)) {
       return {
         response: errorResponse("Invalid JSON body", 400),
         success: false,
       };
     }
-    return { body: raw as Record<string, unknown>, success: true };
+    return { body: raw, success: true };
   } catch {
     return {
       response: errorResponse("Invalid JSON body", 400),

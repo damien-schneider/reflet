@@ -40,7 +40,7 @@ describe("segmentSpeech", () => {
     ]);
   });
 
-  test("gives the words after a turn's last words to the turn that follows, since a turn starts where its first words end", () => {
+  test("gives the words after a turn’s last words to the turn that follows, since a turn starts where its first words end", () => {
     const speech = segmentSpeech(
       voiceSegment([
         { endMs: 2000, textOffset: 0 },

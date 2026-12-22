@@ -24,7 +24,7 @@ export const changeGuestEmail = mutation({
       throw new Error("Conversation not found");
     }
     const { organizationId } = conversation;
-    await requireOrgAdmin(ctx, organizationId, "change a customer's email");
+    await requireOrgAdmin(ctx, organizationId, "change a customer’s email");
     if (!conversation.guestId) {
       throw new ConvexError(
         "This customer has an account, so only they can change their email."

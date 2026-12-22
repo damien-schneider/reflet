@@ -16,7 +16,7 @@ const ADD_TO_BOARD_PATH: ProxiedApiPath = "/api/v1/sessions/proposals/feedback";
 const MISSING_BOARD_ACCESS_ERROR =
   "Connect to Reflet from the devtools panel footer, or set REFLET_SECRET_KEY in the dev server environment.";
 const MACHINE_ACCOUNT_SESSIONS_ONLY =
-  "An account connected in another app only records sessions here. Adding to a board needs this app's own Reflet connection.";
+  "An account connected in another app only records sessions here. Adding to a board needs this app’s own Reflet connection.";
 const MACHINE_ACCOUNT_GONE =
   "That Reflet account is no longer connected on this machine.";
 const BODYLESS_STATUSES = [204, 205, 304];

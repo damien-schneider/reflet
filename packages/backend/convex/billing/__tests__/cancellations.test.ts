@@ -29,7 +29,7 @@ const TOO_EXPENSIVE = {
   reason: "cancellation_requested",
 } as const;
 
-test("a portal cancellation keeps the customer's reason and the date it takes effect", () => {
+test("a portal cancellation keeps the customer’s reason and the date it takes effect", () => {
   expect(
     cancellationFromStripeSubscription({
       ...PAYING,

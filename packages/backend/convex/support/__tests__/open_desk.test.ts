@@ -38,7 +38,7 @@ const setup = async (desk: { isActive: boolean; supportEnabled: boolean }) => {
 };
 
 describe("support desk reached by public key", () => {
-  test("a signed-in customer's message lands in the vendor inbox", async () => {
+  test("a signed-in customer’s message lands in the vendor inbox", async () => {
     const { as, organizationId } = await setup({
       isActive: true,
       supportEnabled: true,

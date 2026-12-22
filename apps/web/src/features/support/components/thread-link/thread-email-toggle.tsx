@@ -34,7 +34,7 @@ export function ThreadEmailToggle({ token }: { token: string }) {
       toast.error(
         convexErrorMessage(
           error,
-          "Couldn't change the email notifications. Try again."
+          "Couldn’t change the email notifications. Try again."
         )
       );
     }
@@ -54,7 +54,7 @@ export function ThreadEmailToggle({ token }: { token: string }) {
         >
           {notifications.enabled
             ? `We email ${notifications.email} when the team replies.`
-            : `Replies aren't emailed to ${notifications.email}.`}
+            : `Replies aren’t emailed to ${notifications.email}.`}
         </Text>
       </div>
       <Switch

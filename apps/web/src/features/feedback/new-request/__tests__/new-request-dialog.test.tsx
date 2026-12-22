@@ -27,9 +27,7 @@ import { pretendLayout } from "@/testing/fake-layout";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { useSession: () => ({ data: { user: { id: "user-me" } } }) },
-}));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 const CREATE = api.feedback.mutations.create;
 const ADD_FOR_CUSTOMER = api.feedback.votes.addForCustomer;

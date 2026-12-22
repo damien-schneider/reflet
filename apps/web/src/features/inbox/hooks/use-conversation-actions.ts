@@ -45,7 +45,7 @@ function useClosing({ groups, navigation, openId }: ActionOptions) {
     }
     const isClosed = await orToast(
       () => updateStatus({ id: target._id, status: "closed" }),
-      "Couldn't close the conversation. Try again."
+      "Couldn’t close the conversation. Try again."
     );
     if (!isClosed) {
       if (isOpen) {
@@ -70,7 +70,7 @@ function useClosing({ groups, navigation, openId }: ActionOptions) {
   const reopen = async (target: ActionTarget) => {
     const isReopened = await orToast(
       () => updateStatus({ id: target._id, status: "open" }),
-      "Couldn't reopen the conversation. Try again."
+      "Couldn’t reopen the conversation. Try again."
     );
     if (isReopened) {
       navigation.go({ conversationId: target._id, view: "active" });
@@ -92,7 +92,7 @@ export function useConversationActions(options: ActionOptions) {
     assign: (id: ConversationId, assignedTo: string | undefined) =>
       orToast(
         () => assignTo({ assignedTo, id }),
-        "Couldn't change who answers. Try again."
+        "Couldn’t change who answers. Try again."
       ),
     copyLink: async (id: ConversationId) => {
       const { origin, pathname } = window.location;
@@ -107,7 +107,7 @@ export function useConversationActions(options: ActionOptions) {
       if (
         await orToast(
           () => navigator.clipboard.writeText(`${origin}${pathname}${query}`),
-          "Couldn't copy the link. Copy it from the address bar."
+          "Couldn’t copy the link. Copy it from the address bar."
         )
       ) {
         toast.success("Link copied");
@@ -117,7 +117,7 @@ export function useConversationActions(options: ActionOptions) {
       holdUnread(id);
       const isMarked = await orToast(
         () => markUnread({ conversationId: id }),
-        "Couldn't mark it as unread. Try again."
+        "Couldn’t mark it as unread. Try again."
       );
       if (isMarked && id === openId && !showsBothPanes()) {
         navigation.replace({ conversationId: null });

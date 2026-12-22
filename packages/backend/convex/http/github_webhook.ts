@@ -7,6 +7,7 @@ import {
   toGithubReleaseSnapshot,
 } from "../integrations/github/github_release_payload";
 import { hmacSha256Hex, signaturesMatch } from "../shared/hmac";
+import { isRecord } from "../shared/json_record";
 
 type Router = ReturnType<typeof httpRouter>;
 
@@ -69,10 +70,6 @@ type WebhookCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 type RepositoryEvent = z.infer<typeof repositoryEventSchema>;
 type PullRequestEvent = z.infer<typeof pullRequestPayloadSchema>;
 type SignatureSource = "app" | "repository";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function webhookJson(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {

@@ -23,7 +23,7 @@ function AccessSection() {
       <DocsList
         items={[
           "**While you develop**, notes and sources work without signing in. For the board and recordings, choose Connect in the panel and approve your workspace. The credential stays on your disk, in `~/.reflet/devtools/`, and never reaches the page.",
-          "**On a deployed site**, open a page with `?reflet-team` and sign in. That gives you recordings, not sources. The site has to be on the key's list of domains.",
+          "**On a deployed site**, open a page with `?reflet-team` and sign in. That gives you recordings, not sources. The site has to be on the key’s list of domains.",
           "**In a desktop app**, use the [desktop bridge](/docs/sdk/desktop-live#desktop).",
         ]}
       />

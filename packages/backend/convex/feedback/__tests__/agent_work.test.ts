@@ -186,7 +186,7 @@ describe("agent_work.list", () => {
     expect(await list(OUTSIDER)).toEqual({ claimed: [], next: [], recent: [] });
   });
 
-  test("never shows another organization's work", async () => {
+  test("never shows another organization’s work", async () => {
     const { list, otherOrganizationId, t } = await setup();
     await t.run((ctx) =>
       seedFeedback(ctx, otherOrganizationId, {
@@ -229,7 +229,7 @@ describe("agent_work.releaseClaim", () => {
     expect((await list()).recent).toEqual([]);
   });
 
-  test("members and outsiders can't", async () => {
+  test("members and outsiders can’t", async () => {
     const { add, as, claim, list } = await setup();
     const feedbackId = await add();
     await claim(feedbackId);

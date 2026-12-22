@@ -8,14 +8,14 @@ import { generatePageMetadata } from "@/lib/seo-config";
  * Our address, or the customer's own when that is where the page was opened:
  * each one is the original of what it serves.
  */
-export const portalUrlPath = (request: PortalRequest, path = ""): string =>
+const portalUrlPath = (request: PortalRequest, path = ""): string =>
   `${basePathOf(request.source)}${path}`;
 
 /**
  * The name visitors know the workspace by. A private one keeps its address as
  * its name, so nothing leaks into a title.
  */
-export const portalName = ({ org, source }: PortalRequest): string =>
+const portalName = ({ org, source }: PortalRequest): string =>
   org?.name ?? ("slug" in source ? source.slug : source.domain);
 
 interface PortalPageMetadata {

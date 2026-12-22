@@ -24,7 +24,7 @@ async function setup() {
 }
 
 describe("numeric survey settings", () => {
-  it("rejects targeting numbers clients can't honour, keeping the stored ones", async () => {
+  it("rejects targeting numbers clients can’t honour, keeping the stored ones", async () => {
     const { admin, surveyId, t } = await setup();
     const update = (settings: {
       display?: { frequency: "recurring"; recontactDays: number };
@@ -50,7 +50,7 @@ describe("numeric survey settings", () => {
     expect(survey?.triggerConfig).toEqual({ delayMs: 0, sampleRate: 25 });
   });
 
-  it("rejects a character limit or scale that respondents couldn't answer", async () => {
+  it("rejects a character limit or scale that respondents couldn’t answer", async () => {
     const { admin, fix, surveyId, t } = await setup();
 
     await expect(

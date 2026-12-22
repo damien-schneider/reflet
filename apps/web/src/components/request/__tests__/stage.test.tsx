@@ -19,7 +19,7 @@ const STAGES = [
   stage("Planned", 1, "planned"),
   stage("Building", 2, "in_progress"),
   stage("Shipped", 3, "completed"),
-  stage("Won't do", 4, "closed"),
+  stage("Won’t do", 4, "closed"),
 ];
 
 beforeAll(pretendLayout);
@@ -31,7 +31,7 @@ describe("StageGlyph", () => {
     expect(screen.getByText("In progress")).toBeInTheDocument();
   });
 
-  it("keeps the workspace's own name when only the mark shows", () => {
+  it("keeps the workspace’s own name when only the mark shows", () => {
     render(
       <StageGlyph label="In the oven" showLabel={false} status="planned" />
     );
@@ -73,7 +73,7 @@ describe("StageTrack", () => {
 
   it("offers to reopen a closed request", () => {
     render(
-      <StageTrack currentId="Won't do" onMove={vi.fn()} stages={STAGES} />
+      <StageTrack currentId="Won’t do" onMove={vi.fn()} stages={STAGES} />
     );
     expect(screen.getByRole("button", { name: "Reopen" })).toBeEnabled();
     expect(screen.queryByText(/ of /)).toBeNull();

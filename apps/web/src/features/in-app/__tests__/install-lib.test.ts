@@ -42,7 +42,7 @@ describe("where the install stands", () => {
   });
 });
 
-it("puts the workspace's own key in both snippets", () => {
+it("puts the workspace’s own key in both snippets", () => {
   expect(installCommand("fb_pub_1")).toBe(
     "npx reflet-cli init --public-key fb_pub_1 --yes"
   );

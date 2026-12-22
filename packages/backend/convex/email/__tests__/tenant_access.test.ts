@@ -80,16 +80,16 @@ test("an org owner cannot read or edit the platform-wide suppression list", asyn
   expect(await t.run((ctx) => ctx.db.get(suppressionId))).toBeNull();
 });
 
-test("a signed-in outsider cannot read another org's email analytics", async () => {
+test("a signed-in outsider cannot read another org’s email analytics", async () => {
   const { as, organizationId } = await setup();
   const outsider = as(OUTSIDER._id);
 
   await expect(
     outsider.query(api.email.analytics.getRecentEmails, { organizationId })
-  ).rejects.toThrow("You don't have access to this workspace");
+  ).rejects.toThrow("You don’t have access to this workspace");
   await expect(
     outsider.query(api.email.analytics.getEmailStats, { organizationId })
-  ).rejects.toThrow("You don't have access to this workspace");
+  ).rejects.toThrow("You don’t have access to this workspace");
 
   const owner = as(TENANT_ADMIN._id);
   const recent = await owner.query(api.email.analytics.getRecentEmails, {

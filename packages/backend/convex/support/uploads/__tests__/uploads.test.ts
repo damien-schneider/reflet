@@ -150,7 +150,7 @@ describe("files on messages", () => {
     await expect(send([old])).rejects.toThrow("no longer available");
   });
 
-  test("a file whose bytes don't match its type is removed", async () => {
+  test("a file whose bytes don’t match its type is removed", async () => {
     const team = await setupSupportTeam();
     const conversationId = await team.openGuestConversation();
     const honest = await upload(team);
@@ -198,7 +198,7 @@ describe("upload permission", () => {
     for (const user of [MEMBER, OUTSIDER]) {
       await expect(
         team.as(user).mutation(request, { conversationId, organizationId })
-      ).rejects.toThrow("don't have access");
+      ).rejects.toThrow("don’t have access");
     }
     expect(
       await team.t.mutation(request, {
@@ -207,14 +207,14 @@ describe("upload permission", () => {
       })
     ).toEqual(expect.any(String));
     await expect(team.t.mutation(request, { organizationId })).rejects.toThrow(
-      "can't attach files"
+      "can’t attach files"
     );
     await expect(
       team.t.mutation(request, {
         credential: { guestId: "not-a-uuid", kind: "guest" },
         organizationId,
       })
-    ).rejects.toThrow("can't attach files");
+    ).rejects.toThrow("can’t attach files");
   });
 
   test("is refused to newcomers while support is off", async () => {

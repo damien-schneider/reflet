@@ -104,7 +104,7 @@ test("statement and ending buttons with a URL open that URL", async () => {
     survey({
       endings: [
         {
-          buttonLabel: "See what's new",
+          buttonLabel: "See what’s new",
           buttonUrl: "https://example.com/changelog",
           id: "thanks",
           title: "Thanks!",
@@ -129,7 +129,7 @@ test("statement and ending buttons with a URL open that URL", async () => {
 
   fireEvent.click(guide);
 
-  const changelog = await screen.findByRole("link", { name: "See what's new" });
+  const changelog = await screen.findByRole("link", { name: "See what’s new" });
   expect(changelog.getAttribute("href")).toBe("https://example.com/changelog");
 });
 
@@ -155,7 +155,7 @@ test("a javascript: button URL renders a plain button, not a link", async () => 
   expect(screen.queryByRole("link")).toBeNull();
 });
 
-test("a survey that closed shows why, without a retry that can't succeed", async () => {
+test("a survey that closed shows why, without a retry that can’t succeed", async () => {
   const transport = recordingTransport();
   transport.start.mockRejectedValue(
     new SurveyRejectedError("This survey has ended.")

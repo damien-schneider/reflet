@@ -25,7 +25,7 @@ describe("answerByKey", () => {
     expect(answerByKey("7", nps, 1)).toBe(7);
   });
 
-  it("stays inside a rating's own range", () => {
+  it("stays inside a rating’s own range", () => {
     const rating = question("rating", { maxValue: 5, minValue: 1 });
     expect(answerByKey("5", rating, undefined)).toBe(5);
     expect(answerByKey("6", rating, undefined)).toBeNull();
@@ -58,7 +58,7 @@ describe("answerByKey", () => {
 });
 
 describe("toggledChoice", () => {
-  it("keeps the team's order and a typed answer at the end", () => {
+  it("keeps the team’s order and a typed answer at the end", () => {
     expect(toggledChoice(["A", "B"], ["B", "My own"], "A")).toEqual([
       "A",
       "B",

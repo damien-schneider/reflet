@@ -91,7 +91,7 @@ export const create = mutation({
       throw new Error("Feedback not found");
     }
     if (!(await canViewFeedback(ctx, feedback))) {
-      throw new Error("You don't have access to comment on this feedback");
+      throw new Error("You don’t have access to comment on this feedback");
     }
     const membership = await getOrgMembership(
       ctx,
@@ -184,7 +184,7 @@ export const remove = mutation({
       args.id
     );
     if (!(isAdmin || isAuthor)) {
-      throw new Error("You don't have permission to delete this comment");
+      throw new Error("You don’t have permission to delete this comment");
     }
     await removeComment(ctx, feedback, comment);
     return true;

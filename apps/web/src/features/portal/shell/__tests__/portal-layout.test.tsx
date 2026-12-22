@@ -1,48 +1,21 @@
+import { api } from "@reflet/backend/convex/_generated/api";
+import type { PublicOrganization } from "@reflet/backend/convex/organizations/queries";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PortalSource } from "@/features/portal/lib/portal-request";
 import { PortalLayout } from "@/features/portal/shell/portal-layout";
+import { aWorkspace } from "@/features/project/testing/workspace-fixture";
+import { authDialogOpenAtom } from "@/store/auth";
+import { answer, resetConvex, setAuth } from "@/testing/fake-convex";
 
-const world = vi.hoisted(() => ({
-  isAuthenticated: false,
-  org: undefined as unknown,
-  replace: vi.fn(),
-  signIn: vi.fn(),
-}));
-
-vi.mock("@reflet/backend/convex/_generated/api", () => ({
-  api: {
-    domains: { queries: { getByCustomDomain: "org" } },
-    organizations: { queries: { getBySlug: "org" } },
-    status: { monitors: { getAggregateStatus: "status" } },
-  },
-}));
-
-vi.mock("convex/react", () => ({
-  useConvexAuth: () => ({
-    isAuthenticated: world.isAuthenticated,
-    isLoading: false,
-  }),
-  useQuery: (name: string, args: unknown) =>
-    name === "org" && args !== "skip" ? world.org : undefined,
-}));
-
-vi.mock("jotai", async (original) => ({
-  ...(await original<object>()),
-  useSetAtom: () => world.signIn,
-}));
-
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@/features/portal-settings/hooks/use-previewed-org", () => ({
   usePreviewedOrg: (org: unknown) => org,
 }));
-vi.mock("@/features/portal/hooks/use-finish-action", () => ({
-  useFinishAction: () => undefined,
-}));
 vi.mock("@/features/portal/hooks/use-portal-pages", () => ({
   useTrackPages: () => undefined,
-}));
-vi.mock("@/features/portal/shell/nav/use-portal-viewer", () => ({
-  usePortalViewer: () => ({ kind: "visitor" }),
 }));
 vi.mock("@/features/portal/shell/portal-header", () => ({
   PortalHeader: () => <nav>Header</nav>,
@@ -51,30 +24,27 @@ vi.mock("@/features/portal/shell/nav/team-return", () => ({
   TeamReturn: () => null,
 }));
 
-const org = {
-  _id: "org_1",
-  hideBranding: false,
-  isPublic: true,
-  name: "Acme",
-  portal: { corners: 14, cover: "none", font: "instrument_sans", spacing: 12 },
-  slug: "acme",
-};
+const { getBySlug } = api.organizations.queries;
+const org = aWorkspace();
 
 const renderLayout = (
-  seed: unknown = null,
-  source: { domain: string } | { slug: string } = { slug: "acme" }
-) =>
-  render(
-    <PortalLayout hasStatusPage={false} request={{ org: seed as null, source }}>
-      <p>Ideas</p>
-    </PortalLayout>
+  seed: PublicOrganization | null,
+  source: PortalSource = { slug: "acme" }
+) => {
+  const store = createStore();
+  const view = render(
+    <Provider store={store}>
+      <PortalLayout hasStatusPage={false} request={{ org: seed, source }}>
+        <p>Ideas</p>
+      </PortalLayout>
+    </Provider>
   );
+  return { ...view, store };
+};
 
 beforeEach(() => {
-  world.isAuthenticated = false;
-  world.org = undefined;
-  world.replace.mockReset();
-  world.signIn.mockReset();
+  resetConvex();
+  setAuth({ isAuthenticated: false, isLoading: false });
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -88,7 +58,7 @@ describe("the layout of a portal", () => {
     ).toHaveAttribute("href", "#content");
   });
 
-  it("does not say not found before a member's own answer is in", () => {
+  it("does not say not found before a member’s own answer is in", () => {
     renderLayout(null);
     expect(
       screen.queryByRole("heading", { name: "Workspace not found" })
@@ -97,19 +67,20 @@ describe("the layout of a portal", () => {
   });
 
   it("lets a signed-out member of a private portal sign in, and leaks no name", async () => {
-    world.org = null;
-    renderLayout(null);
+    answer(getBySlug, null);
+    const { store } = renderLayout(null);
     expect(
       screen.getByRole("heading", { level: 1, name: "Workspace not found" })
     ).toBeInTheDocument();
     expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+    expect(store.get(authDialogOpenAtom)).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(world.signIn).toHaveBeenCalledTimes(1);
+    expect(store.get(authDialogOpenAtom)).toBe(true);
   });
 
   it("offers no sign-in to someone already signed in", () => {
-    world.org = null;
-    world.isAuthenticated = true;
+    answer(getBySlug, null);
+    setAuth({ isAuthenticated: true, isLoading: false });
     renderLayout(null);
     expect(
       screen.getByRole("heading", { name: "Workspace not found" })
@@ -120,7 +91,7 @@ describe("the layout of a portal", () => {
   });
 
   it("says so when a domain belongs to no workspace", () => {
-    world.org = null;
+    answer(api.domains.queries.getByCustomDomain, null);
     renderLayout(null, { domain: "feedback.acme.example" });
     expect(
       screen.getByRole("heading", { name: "Site not found" })
@@ -128,17 +99,18 @@ describe("the layout of a portal", () => {
   });
 
   it("sends a link made before a rename to the same page under the new slug", () => {
+    const replace = vi.fn();
     vi.stubGlobal("location", {
       hash: "",
       hostname: "localhost",
       pathname: "/acme/roadmap",
       port: "3003",
-      replace: world.replace,
+      replace,
       search: "?sort=top",
     });
-    world.org = { ...org, slug: "acme-labs" };
+    answer(getBySlug, aWorkspace({ slug: "acme-labs" }));
     renderLayout(null);
-    expect(world.replace).toHaveBeenCalledWith("/acme-labs/roadmap?sort=top");
+    expect(replace).toHaveBeenCalledWith("/acme-labs/roadmap?sort=top");
     expect(
       screen.queryByRole("heading", { name: "Workspace not found" })
     ).not.toBeInTheDocument();
@@ -148,7 +120,7 @@ describe("the layout of a portal", () => {
     const { unmount } = renderLayout(org);
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     unmount();
-    renderLayout({ ...org, hideBranding: true });
+    renderLayout(aWorkspace({ hideBranding: true }));
     expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
   });
 });

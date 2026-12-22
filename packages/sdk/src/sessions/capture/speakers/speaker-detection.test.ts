@@ -106,7 +106,7 @@ describe("SpeakerDetection", () => {
     detection.closeRun();
   });
 
-  it("turns Mistral's speaker events into labelled turns on the session clock", async () => {
+  it("turns Mistral’s speaker events into labelled turns on the session clock", async () => {
     const { detection, latestSocket, savedLabelCounts } = setup();
     detection.startRun(10_000);
     const socket = await openStream(latestSocket);
@@ -195,7 +195,7 @@ describe("SpeakerDetection", () => {
     detection.closeRun();
   });
 
-  it("waits until Mistral has heard past a passage before taking its voices, so a turn's last words count", async () => {
+  it("waits until Mistral has heard past a passage before taking its voices, so a turn’s last words count", async () => {
     const { detection, latestSocket, savedReferences } = setup();
     detection.startRun(0);
     const socket = await openStream(latestSocket);
@@ -242,7 +242,7 @@ describe("SpeakerDetection", () => {
     detection.closeRun();
   });
 
-  it("stops waiting for Mistral's last words after a few seconds", async () => {
+  it("stops waiting for Mistral’s last words after a few seconds", async () => {
     const { detection, latestSocket } = setup();
     detection.startRun(0);
     const socket = await openStream(latestSocket);

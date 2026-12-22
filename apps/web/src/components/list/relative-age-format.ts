@@ -30,6 +30,13 @@ const SERVER_DATE_FORMAT = new Intl.DateTimeFormat("en", {
   year: "numeric",
 });
 
+/** As wide as an age, so a column of them stays still when the age arrives. */
+const SHORT_SERVER_DATE_FORMAT = new Intl.DateTimeFormat("en", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
 export interface RelativeAgeText {
   long: string;
   short: string;
@@ -54,4 +61,8 @@ export function formatFullDate(at: number): string {
 
 export function formatServerDate(at: number): string {
   return SERVER_DATE_FORMAT.format(at);
+}
+
+export function formatShortServerDate(at: number): string {
+  return SHORT_SERVER_DATE_FORMAT.format(at);
 }

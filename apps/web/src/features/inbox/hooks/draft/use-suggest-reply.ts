@@ -30,7 +30,7 @@ export function useSuggestReply(
       toast.error(
         isRateLimitedError(error)
           ? "That was a lot of suggestions in a short time. Try again in a few minutes."
-          : convexErrorMessage(error, "Couldn't suggest a reply. Try again.")
+          : convexErrorMessage(error, "Couldn’t suggest a reply. Try again.")
       );
     }
   };

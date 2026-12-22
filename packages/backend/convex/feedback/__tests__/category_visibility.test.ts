@@ -153,7 +153,7 @@ test("a visitor cannot infer private category associations by filtering with its
   expect(privateWidget.items.map((item) => item.id)).toEqual([feedbackId]);
 });
 
-test("JEV still receives the team's full category catalog", async () => {
+test("JEV still receives the team’s full category catalog", async () => {
   const { t, feedbackId } = await seedCategories();
   await applyRecordedTriage(t, { feedbackId });
   const run = await t.run((ctx) => ctx.db.query("feedbackTriageRuns").first());

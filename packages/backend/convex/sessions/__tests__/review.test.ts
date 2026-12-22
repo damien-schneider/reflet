@@ -244,6 +244,6 @@ describe("session review", () => {
         feedbackId,
         organizationId,
       })
-    ).rejects.toThrow("isn't available to agents");
+    ).rejects.toThrow("isn’t available to agents");
   });
 });

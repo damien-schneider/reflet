@@ -1,7 +1,10 @@
 import { getSessionCookie } from "better-auth/cookies";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { CUSTOM_DOMAIN_HEADER } from "@/features/portal/lib/custom-domain";
+import {
+  CUSTOM_DOMAIN_HEADER,
+  subdomainPath,
+} from "@/features/portal/lib/custom-domain";
 import { ROOT_DOMAIN } from "@/features/project/lib/root-domain";
 import { agentOverviewResponse } from "@/lib/agents/overview-response";
 
@@ -31,7 +34,7 @@ export function proxy(request: NextRequest) {
 
     if (!slug.includes(".")) {
       const url = request.nextUrl.clone();
-      url.pathname = `/${slug}${pathname}`;
+      url.pathname = subdomainPath(slug, pathname);
       return NextResponse.rewrite(url);
     }
   }

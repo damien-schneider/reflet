@@ -45,7 +45,7 @@ describe("read state", () => {
     expect(message?.isRead).toBe(true);
   });
 
-  test("the customer reading a reply leaves the team's count alone", async () => {
+  test("the customer reading a reply leaves the team’s count alone", async () => {
     const team = await setupSupportTeam();
     const id = await team.openGuestConversation();
     await team.reply(id);
@@ -97,7 +97,7 @@ describe("read state", () => {
   });
 });
 
-describe("fixing a guest's address", () => {
+describe("fixing a guest’s address", () => {
   const changeAs = (
     team: Awaited<ReturnType<typeof setupSupportTeam>>,
     user: { _id: string },

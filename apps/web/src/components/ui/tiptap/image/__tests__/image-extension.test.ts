@@ -26,7 +26,7 @@ const savedImageAttributes = (html: string) => {
 };
 
 describe("ImageExtension", () => {
-  it("keeps an image's width, height and alignment through save and reload", () => {
+  it("keeps an image’s width, height and alignment through save and reload", () => {
     expect(
       savedImageAttributes(
         '<img src="https://cdn.example.com/a.png" width="300" height="200" data-align="left">'

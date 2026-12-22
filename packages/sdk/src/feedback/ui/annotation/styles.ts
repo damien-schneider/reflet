@@ -67,8 +67,10 @@ export const ANNOTATOR_STYLES = `
 @media (max-width: 600px) {
   .editor-head { padding: 12px 12px 0; }
   .editor { padding: 12px; }
+  .toolbar { flex-direction: column; }
   .toolbar .group { justify-content: center; }
   .toolbar .group + .group { margin-left: 0; padding-left: 0; border-left: 0; }
+  .color-popover { bottom: calc(100% + 48px); }
 }
 @media (max-width: 359px) { .editor-head .button svg { display: none; } }
 @media (pointer: coarse) {
@@ -79,9 +81,11 @@ export const ANNOTATOR_STYLES = `
   .toolbar .undo { margin-left: 0; }
   .swatch { width: 40px; height: 44px; }
   .swatch svg { width: 18px; height: 18px; }
+  .done-btn { width: 44px; height: 44px; }
   .color-popover { --rf-color-width: 232px; padding-left: 16px; }
   .color-slider-control, .color-spectrum { height: 44px; }
   .color-spectrum { width: 44px; }
   .color-slider-thumb, .color-spectrum::before { width: 18px; height: 18px; }
 }
+@media (max-width: 600px) and (pointer: coarse) { .color-popover { bottom: calc(100% + 60px); } }
 `;

@@ -45,7 +45,11 @@ export function useWidgetSettings(): WidgetSettings | null {
       hideBranding: workspace.hideBranding === true,
       install: sdkVersion ? "react" : "script",
       primaryColor: workspace.primaryColor,
-      workspaceName: workspace.name,
+      workspace: {
+        logo: workspace.logo,
+        name: workspace.name,
+        slug: workspace.slug,
+      },
     },
     isSupportOn: workspace.supportEnabled === true,
     saved: toWidgetValues(config, chats),

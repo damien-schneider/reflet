@@ -112,7 +112,7 @@ describe("weekly team digest", () => {
     expect(await scheduledArgs(t, ORG_DIGEST)).toHaveLength(201);
   });
 
-  test("emails every member this week's activity of their organization only", async () => {
+  test("emails every member this week’s activity of their organization only", async () => {
     vi.stubEnv("SITE_URL", SITE_URL);
     const t = setupTest({ authUsers: [OWNER, MEMBER] });
     const { fresh, organizationId, popular } = await seedActiveOrganization(t);

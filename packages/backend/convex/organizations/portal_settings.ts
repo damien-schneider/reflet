@@ -107,7 +107,6 @@ export const update = mutation({
     font: v.optional(portalFont),
     headline: v.optional(v.string()),
     organizationId: v.id("organizations"),
-    showStats: v.optional(v.boolean()),
     spacing: v.optional(v.number()),
   },
   handler: async (ctx, args) => {

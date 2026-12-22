@@ -20,7 +20,7 @@ beforeEach(resetConvex);
 describe("useCreateGithubIssue", () => {
   it("tells the admin why GitHub refused, in plain words", async () => {
     const message =
-      "No GitHub repository connected. Connect one in the project's GitHub settings.";
+      "No GitHub repository connected. Connect one in the project’s GitHub settings.";
     answerPart(queries.getConnectionStatus, { hasRepository: true });
     refuse(
       client_actions.createIssueFromFeedback,

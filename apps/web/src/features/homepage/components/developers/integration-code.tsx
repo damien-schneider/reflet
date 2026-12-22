@@ -103,11 +103,16 @@ export function IntegrationCode() {
           <CodeView
             code={appSample(stack, identity)}
             copyLabel="Copy the code for your app"
+            language={stack === "react" ? "tsx" : "html"}
           />
         </CodeStep>
         <CodeStep note={SERVER_NOTES[identity]} title="On your server">
           {server ? (
-            <CodeView code={server} copyLabel="Copy the code for your server" />
+            <CodeView
+              code={server}
+              copyLabel="Copy the code for your server"
+              language="ts"
+            />
           ) : (
             <span className="border-line text-muted-foreground flex min-h-24 items-center rounded-xl border border-dashed px-5">
               <Text>No server code</Text>

@@ -36,7 +36,7 @@ export function IdeaVote({
       capture("feedback_voted", { action: isVoted ? "add" : "remove" });
     } catch (error) {
       toast.error(
-        convexErrorMessage(error, "Your vote didn't go through. Try it again.")
+        convexErrorMessage(error, "Your vote didn’t go through. Try it again.")
       );
     }
     setIsPending(false);

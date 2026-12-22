@@ -108,7 +108,7 @@ describe("creating surveys from drafts", () => {
         title: "Dangling",
         triggerType: "manual",
       })
-    ).rejects.toThrow("ending that doesn't exist");
+    ).rejects.toThrow("ending that doesn’t exist");
   });
 });
 
@@ -132,7 +132,7 @@ describe("editing the flow", () => {
     });
   });
 
-  it("drops rules the new question type can't evaluate", async () => {
+  it("drops rules the new question type can’t evaluate", async () => {
     const { admin, questionsOf, score, surveyId } = await setup();
 
     await admin.mutation(api.surveys.mutations.updateQuestion, {

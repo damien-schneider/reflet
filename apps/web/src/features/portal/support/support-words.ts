@@ -12,7 +12,7 @@ type OverallStatus = FunctionReturnType<
 
 /** Known trouble saves somebody a message, so it is said before they write. */
 const TROUBLE: Partial<Record<OverallStatus, string>> = {
-  degraded: "Something isn't working as it should",
+  degraded: "Something isn’t working as it should",
   maintenance: "Maintenance is going on right now",
   major_outage: "Something is down right now",
 };

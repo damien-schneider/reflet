@@ -176,7 +176,7 @@ describe("survey flow in the widget", () => {
     ]);
   });
 
-  it("renders a statement's link button and the ending's own button", async () => {
+  it("renders a statement’s link button and the ending’s own button", async () => {
     const { api, root } = await showSurvey(
       buildSurvey({
         _id: "survey_statement",
@@ -185,7 +185,7 @@ describe("survey flow in the widget", () => {
             buttonLabel: "See the changelog",
             buttonUrl: "https://reflet.app/changelog",
             id: "end_changelog",
-            title: "You're all set",
+            title: "You’re all set",
           },
         ],
         questions: [
@@ -214,7 +214,7 @@ describe("survey flow in the widget", () => {
 
     await vi.waitFor(() =>
       expect(root.querySelector(".rfs-ending .rfs-title")?.textContent).toBe(
-        "You're all set"
+        "You’re all set"
       )
     );
     const endingLink = root.querySelector<HTMLAnchorElement>("a[data-primary]");

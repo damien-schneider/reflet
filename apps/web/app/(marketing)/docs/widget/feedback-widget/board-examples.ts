@@ -38,7 +38,7 @@ export const OPTIONS = [
   [
     "theme",
     '"light" | "dark" | "auto"',
-    "Defaults to `light`. `auto` follows the visitor's system.",
+    "Defaults to `light`. `auto` follows the visitor’s system.",
   ],
   [
     "primaryColor",

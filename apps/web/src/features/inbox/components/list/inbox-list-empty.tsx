@@ -41,7 +41,7 @@ export function InboxListEmpty({
       ) : null}
       {!search && isFiltered ? (
         <Button onClick={onShowEveryone} variant="link">
-          Show everyone's
+          Show everyone’s
         </Button>
       ) : null}
     </div>

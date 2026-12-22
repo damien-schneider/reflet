@@ -83,7 +83,7 @@ it("retries a failed transcription while its audio is kept", async () => {
   });
   await openTranscript(aDetail({ segments: [failed] }), api);
 
-  expect(screen.getByText("Couldn't transcribe")).toBeTruthy();
+  expect(screen.getByText("Couldn’t transcribe")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() =>
     expect(api.retrySegment).toHaveBeenCalledWith("segment_1")
@@ -152,7 +152,7 @@ it("lets me type what a failed passage said", async () => {
   );
 });
 
-it("lands on the same moment from an intention's quote and from the transcript", async () => {
+it("lands on the same moment from an intention’s quote and from the transcript", async () => {
   const api = fakeApi();
   api.detail = vi.fn().mockResolvedValue(aDetail());
   renderInWorkspace(

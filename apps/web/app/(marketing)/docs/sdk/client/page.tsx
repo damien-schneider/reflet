@@ -99,7 +99,7 @@ export default function SdkClientPage() {
           items={[
             "Every failure is a `RefletError` with `status` and `message`. The message is written for people.",
             "400 is a `RefletValidationError`, 401 a `RefletAuthError` and 404 a `RefletNotFoundError`. A network failure has status 0.",
-            "403 mostly means that your site is not on the key's list, and 429 that the key used up its writes for this minute. [Every status](/docs/api#errors).",
+            "403 mostly means that your site is not on the key’s list, and 429 that the key used up its writes for this minute. [Every status](/docs/api#errors).",
             "Nothing is retried or cached. After a network failure, look before you create or comment again.",
           ]}
         />

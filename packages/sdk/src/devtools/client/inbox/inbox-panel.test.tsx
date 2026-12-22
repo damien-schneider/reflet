@@ -28,7 +28,7 @@ const boardItem = {
   organizationStatus: null,
   status: "open",
   tags: [],
-  title: "Filed from another tenant's dashboard",
+  title: "Filed from another tenant’s dashboard",
   updatedAt: 0,
   voteCount: 0,
 };

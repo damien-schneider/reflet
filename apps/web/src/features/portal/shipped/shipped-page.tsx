@@ -20,7 +20,7 @@ import type {
 import { BackBar } from "@/features/portal/shell/frame/back-bar";
 import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
 
-export type ShippedIdea = NonNullable<
+type ShippedIdea = NonNullable<
   FunctionReturnType<typeof api.feedback.queries.getShippedMeta>
 >;
 

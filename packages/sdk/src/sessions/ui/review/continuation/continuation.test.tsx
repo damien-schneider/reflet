@@ -281,7 +281,7 @@ it("asks to reload when the intention changed before accepting", async () => {
   ).toBeTruthy();
 });
 
-it("records the author's check on the intention and shows it after reload", async () => {
+it("records the author’s check on the intention and shows it after reload", async () => {
   const verdict = {
     reason: "The author saw the button on a phone.",
     segmentIds: [],

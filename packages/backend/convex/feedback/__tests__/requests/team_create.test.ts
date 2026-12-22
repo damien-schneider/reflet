@@ -268,6 +268,6 @@ describe("who may decide what", () => {
         ...draft,
         organizationId: otherOrganizationId,
       })
-    ).rejects.toThrow("You don't have access to submit feedback");
+    ).rejects.toThrow("You don’t have access to submit feedback");
   });
 });

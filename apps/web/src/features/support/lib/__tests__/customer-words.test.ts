@@ -33,7 +33,7 @@ describe("topicOf", () => {
   });
 });
 
-describe("a conversation in the customer's words", () => {
+describe("a conversation in the customer’s words", () => {
   it("has a title, whatever is known about it", () => {
     expect(conversationTitle({ subject: "Invoice" })).toBe("Invoice");
     expect(conversationTitle({}, "Where is it? I looked.")).toBe(

@@ -57,7 +57,7 @@ it("arrow keys move between the choices only, past the header and the note", () 
         label: name,
         onSelect: () => choose(name),
       }))}
-      note="Adding to a board needs this app's own connection."
+      note="Adding to a board needs this app’s own connection."
       trigger={{ className: "dt-account", content: "Ada", label: "Account" }}
     />
   );

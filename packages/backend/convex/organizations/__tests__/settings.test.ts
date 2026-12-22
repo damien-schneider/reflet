@@ -64,7 +64,7 @@ describe("organization settings update", () => {
 
     await expect(
       owner.mutation(api.organizations.mutations.update, { id, name: "   " })
-    ).rejects.toThrow("Name can't be empty");
+    ).rejects.toThrow("Name can’t be empty");
 
     await owner.mutation(api.organizations.mutations.update, {
       id,
@@ -95,7 +95,7 @@ describe("branding after the plan changes", () => {
     return context;
   };
 
-  test("a lapsed organization's public pages fall back to the default color", async () => {
+  test("a lapsed organization’s public pages fall back to the default color", async () => {
     const { owner, t } = await publishWithColor(null);
 
     const visitorView = await t.query(api.organizations.queries.getBySlug, {
@@ -112,7 +112,7 @@ describe("branding after the plan changes", () => {
     ).toBe("#ff0000");
   });
 
-  test("a Pro organization's public pages use its color", async () => {
+  test("a Pro organization’s public pages use its color", async () => {
     const { t } = await publishWithColor("active");
 
     const visitorView = await t.query(api.organizations.queries.getBySlug, {

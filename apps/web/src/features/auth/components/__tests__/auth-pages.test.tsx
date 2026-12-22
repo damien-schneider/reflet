@@ -2,45 +2,30 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-  requestPasswordReset: vi.fn(),
-  resetPassword: vi.fn(),
-  sendVerificationEmail: vi.fn(),
-  verifyEmail: vi.fn(),
-}));
-
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: {
-    requestPasswordReset: mocks.requestPasswordReset,
-    resetPassword: mocks.resetPassword,
-    sendVerificationEmail: mocks.sendVerificationEmail,
-    useSession: () => ({ data: null }),
-    verifyEmail: mocks.verifyEmail,
-  },
-}));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 import { CheckEmail } from "@/features/auth/components/pages/check-email";
 import { ForgotPassword } from "@/features/auth/components/pages/forgot-password";
 import { ResetPassword } from "@/features/auth/components/pages/reset-password";
 import { VerifyEmail } from "@/features/auth/components/pages/verify-email";
+import {
+  authClient,
+  refused,
+  resetAuthClient,
+  signInAs,
+} from "@/testing/fake-auth-client";
 import { visit } from "@/testing/fake-navigation";
 
-const accepted = { data: {}, error: null };
-const refused = (error: { code?: string; status: number }) => ({
-  data: null,
-  error,
-});
-
 beforeEach(() => {
-  vi.clearAllMocks();
+  resetAuthClient();
+  signInAs(null);
   visit("/auth");
 });
 
 describe("CheckEmail", () => {
   it("opens the inbox it knows and waits before it sends again", async () => {
     visit("/auth/check-email?email=sam@gmail.com");
-    mocks.sendVerificationEmail.mockResolvedValue(accepted);
     const user = userEvent.setup();
     render(<CheckEmail />);
     expect(screen.getByRole("link", { name: "Open Gmail" })).toHaveAttribute(
@@ -58,7 +43,9 @@ describe("CheckEmail", () => {
 
   it("says why a resend was refused instead of claiming it was sent", async () => {
     visit("/auth/check-email?email=sam@acme.test");
-    mocks.sendVerificationEmail.mockResolvedValue(refused({ status: 429 }));
+    authClient.sendVerificationEmail.mockResolvedValue(
+      refused({ status: 429 })
+    );
     const user = userEvent.setup();
     render(<CheckEmail />);
     await user.click(
@@ -72,7 +59,6 @@ describe("CheckEmail", () => {
 describe("VerifyEmail", () => {
   it("offers a new link when the old one is dead, without a session", async () => {
     visit("/auth/verify-email?error=TOKEN_EXPIRED");
-    mocks.sendVerificationEmail.mockResolvedValue(accepted);
     const user = userEvent.setup();
     render(<VerifyEmail />);
     expect(
@@ -80,7 +66,7 @@ describe("VerifyEmail", () => {
     ).toBeVisible();
     await user.type(screen.getByLabelText("Email"), "sam@acme.test{Enter}");
     expect(await screen.findByText("Sent to sam@acme.test.")).toBeVisible();
-    expect(mocks.sendVerificationEmail).toHaveBeenCalledWith({
+    expect(authClient.sendVerificationEmail).toHaveBeenCalledWith({
       callbackURL: "/auth/verify-email",
       email: "sam@acme.test",
     });
@@ -88,7 +74,6 @@ describe("VerifyEmail", () => {
 
   it("checks a token that is still in the address", async () => {
     visit("/auth/verify-email?token=abc");
-    mocks.verifyEmail.mockResolvedValue(accepted);
     await act(async () => {
       render(<VerifyEmail />);
     });
@@ -99,7 +84,7 @@ describe("VerifyEmail", () => {
 
   it("does not claim success for a token the server refuses", async () => {
     visit("/auth/verify-email?token=abc");
-    mocks.verifyEmail.mockResolvedValue(refused({ status: 401 }));
+    authClient.verifyEmail.mockResolvedValue(refused({ status: 401 }));
     render(<VerifyEmail />);
     expect(
       await screen.findByRole("heading", { name: "This link no longer works" })
@@ -110,7 +95,6 @@ describe("VerifyEmail", () => {
 describe("ForgotPassword", () => {
   it("does not say whether the account exists", async () => {
     visit("/auth/forgot-password?email=sam@acme.test");
-    mocks.requestPasswordReset.mockResolvedValue(accepted);
     const user = userEvent.setup();
     render(<ForgotPassword />);
     expect(screen.getByLabelText("Email")).toHaveValue("sam@acme.test");
@@ -142,11 +126,10 @@ describe("ResetPassword", () => {
 
   it("changes the password", async () => {
     visit("/auth/reset-password?token=abc");
-    mocks.resetPassword.mockResolvedValue(accepted);
     render(<ResetPassword />);
     await chooseTwice("password123");
     await waitFor(() =>
-      expect(mocks.resetPassword).toHaveBeenCalledWith({
+      expect(authClient.resetPassword).toHaveBeenCalledWith({
         newPassword: "password123",
         token: "abc",
       })
@@ -158,7 +141,7 @@ describe("ResetPassword", () => {
 
   it("turns into the dead link page when the token ran out meanwhile", async () => {
     visit("/auth/reset-password?token=abc");
-    mocks.resetPassword.mockResolvedValue(
+    authClient.resetPassword.mockResolvedValue(
       refused({ code: "INVALID_TOKEN", status: 400 })
     );
     render(<ResetPassword />);

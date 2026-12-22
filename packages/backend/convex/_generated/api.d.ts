@@ -411,6 +411,7 @@ import type * as shared_capped_count from "../shared/capped_count.js";
 import type * as shared_constants from "../shared/constants.js";
 import type * as shared_fresh_upload from "../shared/fresh_upload.js";
 import type * as shared_hmac from "../shared/hmac.js";
+import type * as shared_json_record from "../shared/json_record.js";
 import type * as shared_membership from "../shared/membership.js";
 import type * as shared_outbound_ip_ranges from "../shared/outbound/ip_ranges.js";
 import type * as shared_outbound_public_fetch from "../shared/outbound/public_fetch.js";
@@ -977,6 +978,7 @@ declare const fullApi: ApiFromModules<{
   "shared/constants": typeof shared_constants;
   "shared/fresh_upload": typeof shared_fresh_upload;
   "shared/hmac": typeof shared_hmac;
+  "shared/json_record": typeof shared_json_record;
   "shared/membership": typeof shared_membership;
   "shared/outbound/ip_ranges": typeof shared_outbound_ip_ranges;
   "shared/outbound/public_fetch": typeof shared_outbound_public_fetch;

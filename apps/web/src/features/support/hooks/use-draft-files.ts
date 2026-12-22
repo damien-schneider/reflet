@@ -112,7 +112,7 @@ export function useDraftFiles(scope: DraftFilesOptions) {
       try {
         return await uploadAll(files, upload);
       } catch {
-        throw new ConvexError("A file didn't upload. Remove it or try again.");
+        throw new ConvexError("A file didn’t upload. Remove it or try again.");
       }
     },
     remove: (localUrl: string) => {

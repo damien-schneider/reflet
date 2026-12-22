@@ -32,7 +32,7 @@ export const PROPS: readonly PropDefinition[] = [
   },
   {
     default: '"auto"',
-    description: "Light, dark, or like the visitor's system.",
+    description: "Light, dark, or like the visitor’s system.",
     name: "theme",
     type: '"auto" | "light" | "dark"',
   },

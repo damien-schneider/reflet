@@ -6,3 +6,12 @@ export const domainOf = (headers: Pick<Headers, "get">): string => {
   const host = headers.get(CUSTOM_DOMAIN_HEADER) ?? headers.get("host") ?? "";
   return host.split(":")[0]?.toLowerCase() ?? "";
 };
+
+/**
+ * `acme.reflet.app/roadmap` is the page `/acme/roadmap`. The links on it start
+ * with the workspace already, so it is not put in front a second time.
+ */
+export const subdomainPath = (slug: string, pathname: string): string =>
+  pathname === `/${slug}` || pathname.startsWith(`/${slug}/`)
+    ? pathname
+    : `/${slug}${pathname}`;

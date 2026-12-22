@@ -53,7 +53,7 @@ async function setupBranching(overrides = {}) {
 }
 
 describe("survey response counters", () => {
-  it("continues a pre-existing survey's counts without recounting responses", async () => {
+  it("continues a pre-existing survey’s counts without recounting responses", async () => {
     const t = setupTest();
     const { organizationId, surveyId } = await t.run(async (ctx) => {
       const organizationId = await seedOrganization(ctx);
@@ -116,7 +116,7 @@ describe("survey response counters", () => {
 });
 
 describe("answering", () => {
-  it("rejects values the question can't take with a readable message", async () => {
+  it("rejects values the question can’t take with a readable message", async () => {
     const { answer, score, start } = await setupBranching();
     const responseId = await start();
 
@@ -170,7 +170,7 @@ describe("answering", () => {
 });
 
 describe("completing on a branching flow", () => {
-  it("requires the questions on the respondent's own path", async () => {
+  it("requires the questions on the respondent’s own path", async () => {
     const { answer, complete, fix, score, start } = await setupBranching();
     const responseId = await start();
     await answer(responseId, score, 9);

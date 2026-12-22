@@ -1,25 +1,25 @@
 import { render, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const auth = vi.hoisted(() => ({
-  changePassword: vi.fn(),
-  listAccounts: vi.fn(),
-  requestPasswordReset: vi.fn(),
-}));
-vi.mock("@/lib/auth-client", () => ({ authClient: auth }));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 vi.mock("@ctrl-ui/react/ui/toast", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { PasswordSection } from "@/features/account/components/profile/password-section";
+import {
+  authClient,
+  refused,
+  resetAuthClient,
+} from "@/testing/fake-auth-client";
 
 const EMAIL = "sam@acme.test";
 
 const signInWith = (...providerIds: string[]) =>
-  auth.listAccounts.mockResolvedValue({
+  authClient.listAccounts.mockResolvedValue({
     data: providerIds.map((providerId) => ({ providerId })),
     error: null,
   });
@@ -37,8 +37,9 @@ const fillForm = async (user: UserEvent) => {
   await user.click(screen.getByRole("button", { name: "Update password" }));
 };
 
-afterEach(() => {
+beforeEach(() => {
   vi.clearAllMocks();
+  resetAuthClient();
 });
 
 describe("an account with a password", () => {
@@ -65,11 +66,10 @@ describe("an account with a password", () => {
   it("sends both passwords, confirms and closes", async () => {
     const user = userEvent.setup();
     signInWith("credential");
-    auth.changePassword.mockResolvedValue({ data: {}, error: null });
     render(<PasswordSection email={EMAIL} isOpenAtFirst />);
     await fillForm(user);
 
-    expect(auth.changePassword).toHaveBeenCalledWith({
+    expect(authClient.changePassword).toHaveBeenCalledWith({
       currentPassword: "oldpassword1",
       newPassword: "newpassword1",
     });
@@ -80,10 +80,9 @@ describe("an account with a password", () => {
   it("says why the change was refused and keeps what was typed", async () => {
     const user = userEvent.setup();
     signInWith("credential");
-    auth.changePassword.mockResolvedValue({
-      data: null,
-      error: { message: "Invalid password" },
-    });
+    authClient.changePassword.mockResolvedValue(
+      refused({ message: "Invalid password" })
+    );
     render(<PasswordSection email={EMAIL} isOpenAtFirst />);
     await fillForm(user);
 
@@ -105,13 +104,15 @@ describe("an account with a password", () => {
     await user.click(screen.getByRole("button", { name: "Update password" }));
 
     expect(await screen.findByText("Passwords don’t match")).toBeVisible();
-    expect(auth.changePassword).not.toHaveBeenCalled();
+    expect(authClient.changePassword).not.toHaveBeenCalled();
   });
 
   it("falls back to a plain sentence when the request fails", async () => {
     const user = userEvent.setup();
     signInWith("credential");
-    auth.changePassword.mockRejectedValue(new TypeError("Failed to fetch"));
+    authClient.changePassword.mockRejectedValue(
+      new TypeError("Failed to fetch")
+    );
     render(<PasswordSection email={EMAIL} isOpenAtFirst />);
     await fillForm(user);
 
@@ -145,7 +146,6 @@ describe("an account with a password", () => {
 it("offers a social-only account a link instead of asking for a password it never had", async () => {
   const user = userEvent.setup();
   signInWith("google");
-  auth.requestPasswordReset.mockResolvedValue({ data: {}, error: null });
   render(<PasswordSection email={EMAIL} isOpenAtFirst />);
 
   await user.click(
@@ -155,7 +155,7 @@ it("offers a social-only account a link instead of asking for a password it neve
   );
 
   expect(screen.queryByLabelText("Current password")).toBeNull();
-  expect(auth.requestPasswordReset).toHaveBeenCalledWith({
+  expect(authClient.requestPasswordReset).toHaveBeenCalledWith({
     email: EMAIL,
     redirectTo: "/auth/reset-password",
   });

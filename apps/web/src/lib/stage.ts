@@ -38,12 +38,12 @@ const STAGE_MEANINGS: Record<StageStatus, StageMeaning> = {
   open: {
     label: "Backlog",
     phase: 0,
-    publicWording: "Received. The team hasn't decided yet.",
+    publicWording: "Received. The team hasn’t decided yet.",
   },
   planned: {
     label: "Planned",
     phase: 2,
-    publicWording: "The team wants to do this and hasn't started yet.",
+    publicWording: "The team wants to do this and hasn’t started yet.",
   },
   under_review: {
     label: "In review",

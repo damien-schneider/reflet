@@ -76,7 +76,7 @@ describe("private notes", () => {
     ).rejects.toThrow("Not authenticated");
   });
 
-  test("never reach the customer's thread, thread link, previews or unread counts", async () => {
+  test("never reach the customer’s thread, thread link, previews or unread counts", async () => {
     const team = await setupSupportTeam();
     const conversationId = await team.openGuestConversation();
     const before = await team.readConversation(conversationId);

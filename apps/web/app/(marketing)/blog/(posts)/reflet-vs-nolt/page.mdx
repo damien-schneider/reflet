@@ -4,8 +4,8 @@ import { PricingComparison } from "@/features/blog/components/pricing-comparison
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Nolt: a voting board, or the whole loop?",
-  description: "Nolt is a good-looking voting board at one price. Reflet adds a changelog, a widget, GitHub and a free plan.",
+  title: "Reflet vs Nolt: two boards, each with a changelog",
+  description: "Both collect votes, show a roadmap and announce releases. Nolt connects to more tools. Reflet has a free plan and source you can read.",
   date: "2026-02-16",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,8 +13,8 @@ export const meta = {
   category: "comparison",
   competitor: "Nolt",
   tags: ["comparison", "Nolt", "alternatives"],
-  readingTime: "1 min read",
-  seoKeywords: ["Nolt alternative", "Reflet vs Nolt", "Nolt pricing"],
+  readingTime: "2 min read",
+  seoKeywords: ["Nolt alternative", "Reflet vs Nolt", "Nolt changelog"],
 };
 
 export const metadata = generatePageMetadata({
@@ -33,9 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-Nolt makes a voting board that people enjoy using. It stops there on purpose.
+Nolt and Reflet cover much of the same ground: a voting board, a public roadmap and a changelog. The first version of this post said that Nolt has no changelog. It has one.
 
-Reflet keeps going after the vote: a stage, a pull request, a release, and a note to the people who asked.
+Nolt’s site didn’t open for us when we checked it in December 2026. The answers below come from search results for its pages. We left out what we couldn’t find there, so check [nolt.io](https://nolt.io) before you decide.
 
 ## Features side by side
 
@@ -45,15 +45,16 @@ Reflet keeps going after the vote: a stage, a pull request, a release, and a not
     requests: "yes",
     voting: "yes",
     roadmap: "yes",
-    changelog: "no",
+    changelog: "yes",
     widget: "yes",
-    liveUpdates: "partial",
-    aiTriage: "no",
-    github: "partial",
+    github: "yes",
+    jira: "yes",
+    slack: "yes",
     api: "yes",
-    branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    languages: "yes",
+    sso: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
 
@@ -62,26 +63,27 @@ Reflet keeps going after the vote: a stage, a pull request, a release, and a not
 <PricingComparison
   competitorName="Nolt"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$29 a month",
-    enterprise: "Not offered",
+    free: "See its pricing page",
+    paid: "See its pricing page",
   }}
 />
 
+We couldn’t read the prices on [Nolt’s pricing page](https://nolt.io/pricing), so we don’t quote any.
+
 ## Where Reflet fits better
 
-- **A changelog.** Nolt has none, so you would write your release notes in another tool. In Reflet, a release lists the requests it answers.
 - **A free plan.** Try it with real users first. The [pricing page](/pricing) lists its limits.
-- **GitHub, both ways.** Import issues as requests, create issues from requests, and publish releases to GitHub.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **GitHub, both ways.** Import issues as requests, create issues from requests, and publish releases to GitHub. Nolt connects to GitHub too, so compare the steps you use.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. We found nothing about self-hosting on Nolt’s pages. Ask them if you need it.
 
 ## Where Nolt fits better
 
-- **Focus.** One board, little to set up, and nothing to explain to your users.
-- **Looks.** Nolt’s boards are pretty from the first minute.
+- **More connections.** Nolt’s integrations page names Jira, Slack and Linear, among others. For Reflet, Jira is [planned](/integrations), not built.
+- **Languages.** Nolt’s help pages list more than 20 languages for a board. Reflet is in English only.
+- **Single sign-on.** Nolt’s help pages explain how to sign in through Okta or Auth0. Reflet has no SAML single sign-on.
 
 ## Which one to choose
 
-Choose **Reflet** if people should hear back after they vote.
+Choose **Reflet** if you want to start on a free plan, or read the code and run it yourself.
 
-Choose **Nolt** if you want a voting board and already announce releases elsewhere.
+Choose **Nolt** if your work happens in Jira or Linear, or your users need a board in their own language.

@@ -24,7 +24,7 @@ const copyLink = async () => {
     await navigator.clipboard.writeText(window.location.href);
     toast.success("Link copied");
   } catch {
-    toast.error("Couldn't copy it. Copy the address from your browser.");
+    toast.error("Couldn’t copy it. Copy the address from your browser.");
   }
 };
 

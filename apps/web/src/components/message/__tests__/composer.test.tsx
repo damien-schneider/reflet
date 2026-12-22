@@ -94,7 +94,7 @@ describe("Composer", () => {
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Only your team sees this. Sofia won't."
+      "Only your team sees this. Sofia won’t."
     );
     await userEvent.type(
       screen.getByRole("textbox", { name: "Team note" }),

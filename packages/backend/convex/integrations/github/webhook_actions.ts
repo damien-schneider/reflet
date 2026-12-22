@@ -16,7 +16,7 @@ interface RepositoryWebhook {
 }
 
 function cleanupErrorMessage(repositoryFullName: string, reason: string) {
-  return `Reflet couldn't remove its webhook from ${repositoryFullName} (${reason}). Delete it in that repository's Settings → Webhooks.`;
+  return `Reflet couldn’t remove its webhook from ${repositoryFullName} (${reason}). Delete it in that repository’s Settings → Webhooks.`;
 }
 
 /**

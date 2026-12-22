@@ -4,11 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const remember = vi.hoisted(() => vi.fn());
-const auth = vi.hoisted(() => ({ signOut: vi.fn(), useSession: vi.fn() }));
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
-vi.mock("@/lib/auth-client", () => ({ authClient: auth }));
+vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 vi.mock("@/features/organizations/hooks/use-active-organization", () => ({
   useRememberOrganization: () => remember,
 }));
@@ -20,6 +19,11 @@ vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
 
 import { InvitationPage } from "@/features/organizations/components/invitation/invitation-page";
 import { toId } from "@/lib/convex-helpers";
+import {
+  authClient,
+  resetAuthClient,
+  signInAs,
+} from "@/testing/fake-auth-client";
 import {
   allSent,
   answer,
@@ -41,18 +45,14 @@ const pending = {
   role: "member",
   status: "pending",
 } as const;
-const signedInAs = (email: string | null) =>
-  auth.useSession.mockReturnValue({
-    data: email ? { user: { email } } : null,
-    isPending: false,
-  });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetAuthClient();
   resetConvex();
   visit("/invite/token1");
   answer(accept, toId("organizations", "org1"));
-  signedInAs("Theo@Example.com");
+  signInAs({ email: "Theo@Example.com" });
   answerPart(getByToken, pending);
 });
 
@@ -94,7 +94,7 @@ describe("a link that works", () => {
   });
 
   it("asks a visitor to sign in and brings them back here", () => {
-    signedInAs(null);
+    signInAs(null);
     render(<InvitationPage token={TOKEN} />);
     expect(screen.getByRole("form", { name: "Sign in" })).toHaveAttribute(
       "data-redirect-to",
@@ -106,9 +106,9 @@ describe("a link that works", () => {
   });
 
   it("never accepts by itself after signing in", () => {
-    signedInAs(null);
+    signInAs(null);
     const { rerender } = render(<InvitationPage token={TOKEN} />);
-    signedInAs("theo@example.com");
+    signInAs({ email: "theo@example.com" });
     rerender(<InvitationPage token={TOKEN} />);
     expect(acceptButton()).toBeVisible();
     expect(allSent()).toEqual([]);
@@ -116,12 +116,11 @@ describe("a link that works", () => {
 
   it("offers to switch when somebody else is signed in", async () => {
     const user = userEvent.setup();
-    auth.signOut.mockResolvedValue({ error: null });
-    signedInAs("maya@example.com");
+    signInAs({ email: "maya@example.com" });
     render(<InvitationPage token={TOKEN} />);
     expect(screen.getByText("maya@example.com")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Switch account" }));
-    expect(auth.signOut).toHaveBeenCalledOnce();
+    expect(authClient.signOut).toHaveBeenCalledOnce();
     expect(allSent()).toEqual([]);
   });
 });

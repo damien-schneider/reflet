@@ -76,7 +76,7 @@ describe("getApiKeys", () => {
     });
   });
 
-  test("the key the widget asked for is marked as the widget's", async () => {
+  test("the key the widget asked for is marked as the widget’s", async () => {
     const { as, keys, organizationId } = await setup();
     const publicKey = await as(ADMIN).mutation(
       api.feedback.api_admin.ensurePublicKey,
@@ -204,7 +204,7 @@ describe("access", () => {
     () => client.mutation(api.feedback.api_admin.deleteApiKey, ids),
   ];
 
-  test("members and outsiders can't manage keys", async () => {
+  test("members and outsiders can’t manage keys", async () => {
     const { as, keys, organizationId, seedKey } = await setup();
     const apiKeyId = await seedKey();
     for (const user of [MEMBER, OUTSIDER]) {
@@ -215,7 +215,7 @@ describe("access", () => {
     expect(await keys()).toMatchObject([{ isActive: true }]);
   });
 
-  test("an admin can't reach another organization's key through their own", async () => {
+  test("an admin can’t reach another organization’s key through their own", async () => {
     const { as, keys, otherOrganizationId, seedKey } = await setup();
     const apiKeyId = await seedKey();
     const ids = { apiKeyId, organizationId: otherOrganizationId };

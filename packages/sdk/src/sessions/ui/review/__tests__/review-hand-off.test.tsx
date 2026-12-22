@@ -75,7 +75,7 @@ it("adds the confirmed intentions that are not on the board yet", async () => {
   );
 });
 
-it("keeps a session recorded under another app's account off the board", async () => {
+it("keeps a session recorded under another app’s account off the board", async () => {
   const detail = aDetail({ proposals: [aProposal({ decision: "kept" })] });
   renderInWorkspace(
     <SessionReview

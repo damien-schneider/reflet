@@ -48,6 +48,6 @@ describe("admin_api_comments", () => {
         feedbackId,
         organizationId: orgId,
       })
-    ).rejects.toThrow("Comment body can't be empty");
+    ).rejects.toThrow("Comment body can’t be empty");
   });
 });

@@ -26,7 +26,7 @@ const REJECTED_FIRST =
   "This change was rejected. Bring it back before accepting it.";
 const ACCEPTED_STAYS =
   "An accepted change stays in the intention. Edit the intention or remove these changes instead.";
-const EMPTY_VALUE = "A change can't be empty.";
+const EMPTY_VALUE = "A change can’t be empty.";
 
 type Change = Doc<"sessionContributions">["changes"][number];
 

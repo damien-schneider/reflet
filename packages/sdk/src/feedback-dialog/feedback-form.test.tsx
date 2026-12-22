@@ -53,8 +53,8 @@ const submit = () =>
     }
   });
 
-describe("the feedback dialog's form", () => {
-  it("sends the title, the details and an anonymous visitor's email", async () => {
+describe("the feedback dialog’s form", () => {
+  it("sends the title, the details and an anonymous visitor’s email", async () => {
     const onSubmit = vi.fn();
     openDialog({ onSubmit });
     type("Feedback title", " Export is empty ");

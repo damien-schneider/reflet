@@ -89,7 +89,7 @@ function NoRoadmap({ home, name }: { home: string; name: string }) {
           Share an idea
         </ButtonLink>
       }
-      description={`${name} hasn't put anything on the roadmap yet. Tell them what should be first.`}
+      description={`${name} hasn’t put anything on the roadmap yet. Tell them what should be first.`}
       title="Nothing planned yet"
     />
   );

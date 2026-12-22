@@ -27,7 +27,7 @@ it("says who spoke last when it was one of us", () => {
   ).toBe("Maya");
 });
 
-it("reads a customer's words out plainly, stronger while unread", () => {
+it("reads a customer’s words out plainly, stronger while unread", () => {
   const row = inboxRow("c", { adminUnreadCount: 2, lastMessagePreview: "Hi" });
   expect(rowLine(row, "")).toEqual({ text: "Hi", tone: "prose" });
 });

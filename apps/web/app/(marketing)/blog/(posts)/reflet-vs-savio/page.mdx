@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Savio: ask your users, or your sales team?",
-  description: "Savio gathers requests from your CRM and support tools and ties them to revenue. Reflet gives users a public place to ask.",
+  description: "Savio gathers requests from your CRM and support tools and ties them to revenue. Reflet starts with a public board and in-app widgets.",
   date: "2026-02-09",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Savio",
   tags: ["comparison", "Savio", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["Savio alternative", "Reflet vs Savio", "Savio pricing"],
 };
 
@@ -33,7 +33,9 @@ export default function Layout({ children }) {
   );
 }
 
-These two answer different questions. Savio asks your sales, support and success teams what customers told them. Reflet asks the customers.
+These two start in different places. Savio starts with your sales, support and success teams, and what customers told them. Reflet starts with the customers.
+
+They meet at the voting board. Savio has one too, and you decide whether it is public, private or internal.
 
 ## Features side by side
 
@@ -41,44 +43,46 @@ These two answer different questions. Savio asks your sales, support and success
   competitorName="Savio"
   competitor={{
     requests: "yes",
-    voting: "partial",
+    voting: "yes",
     roadmap: "yes",
-    changelog: "partial",
-    liveUpdates: "partial",
-    aiTriage: "no",
-    github: "partial",
+    jira: "yes",
     slack: "yes",
     intercom: "yes",
     salesforce: "yes",
     revenue: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    publicPrices: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+We left out what we could not check. On Savio’s pages we found nothing about AI triage, a GitHub integration, its source code or hosting it yourself, so ask them if you need one of these.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Savio"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$79 to $299 a month",
-    enterprise: "Custom",
+    free: "No free plan. A 14-day trial, no card needed",
+    paid: "Essential $39, Professional $79 or Business $249 a month, billed yearly, with 1 paid user. As of December 2026",
+    enterprise: "By quote",
   }}
 />
+
+Each further paid user costs $23, $39 or $49 a month, depending on the plan. Colleagues who only log feedback or read it are free. The plan also decides what you can connect: Slack and Intercom come with Essential, Jira and Zendesk with Professional, HubSpot and Salesforce with Business. See [Savio’s pricing page](https://www.savio.io/pricing).
 
 ## Where Reflet fits better
 
 - **People ask for themselves.** They post on your portal or in your app, vote on what others asked for, and follow it.
-- **They hear back.** Publish a release and it shows in What’s New. On Pro, the people who asked also get an email.
+- **They hear back.** Publish a release and it shows in What’s New. On Pro, the people who asked also get an email. Savio has emails for this too.
 - **It suits any size.** You can start alone on the [free plan](/pricing).
 - **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
 
 ## Where Savio fits better
 
-- **It gathers from other tools.** Slack, HubSpot, Intercom, Zendesk and Salesforce all feed into one list.
-- **Revenue.** Each request shows what the customers behind it are worth.
-- **Closed doors.** If your customers would never post on a public board, their account managers can do it for them.
+- **It gathers from other tools.** Slack, HubSpot, Intercom, Zendesk and Salesforce all feed into one list. From Professional up there is an API as well.
+- **Revenue.** Savio saves what a customer pays with their feedback, and you can sort requests by it.
+- **Closed doors.** If your customers would never post on a public board, their account managers can vote for them.
 
 ## Which one to choose
 

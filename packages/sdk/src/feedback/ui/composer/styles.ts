@@ -52,7 +52,10 @@ export const COMPOSER_STYLES = `
   .add-actions { gap: 0; }
   .composer-options summary { width: 40px; height: 44px; }
   .annotate-action { position: relative; }
-  .annotate-action::after { content: ""; position: absolute; inset: -14px -12px; }
+  .annotate-action::after { content: ""; position: absolute; inset: -14px -12px -12px; }
 }
-@media (max-width: 389px) { .add-action svg { display: none; } }
+@media (min-width: 342px) and (max-width: 389px) {
+  .add-action { padding: 0 4px; }
+  .add-action svg { display: none; }
+}
 `;

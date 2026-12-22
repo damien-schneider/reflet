@@ -313,7 +313,7 @@ describe("moving a request on the roadmap", () => {
           feedbackId,
           organizationStatusId: done,
         })
-      ).rejects.toThrow("You don't have access to this workspace");
+      ).rejects.toThrow("You don’t have access to this workspace");
     }
     await expect(
       t.mutation(api.feedback.roadmap_moves.moveOnRoadmap, {

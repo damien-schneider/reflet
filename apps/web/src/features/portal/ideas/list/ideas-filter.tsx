@@ -35,7 +35,7 @@ interface IdeasFilterProps {
 }
 
 /** The filter in words, so nobody has to open it to know what is hidden. */
-export const filterLabel = ({
+const filterLabel = ({
   stages,
   tags,
   view,

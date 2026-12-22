@@ -43,7 +43,7 @@ function ContactForm({
   const [email, setEmail] = useState(guestEmail ?? "");
   return (
     <DialogForm
-      failure="Couldn't save the address. Try again."
+      failure="Couldn’t save the address. Try again."
       findProblem={() => (email.trim() ? null : "Type an email address.")}
       onDone={onClose}
       onSubmit={async () => {

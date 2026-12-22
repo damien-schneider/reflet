@@ -125,7 +125,7 @@ describe("trouble recorded per day", () => {
     expect((await uptime())?.days).toMatchObject([{ downMs: 10 * MINUTE }]);
   });
 
-  test("the plan's slower pace, not the saved interval, bounds what a check covers", async () => {
+  test("the plan’s slower pace, not the saved interval, bounds what a check covers", async () => {
     const { checkAt, uptime } = await setup({ checkIntervalMinutes: 1 });
     await checkAt(at("09:05"), { ...FAST, checkIntervalMinutes: 5 });
     await checkAt(at("09:10"), { ...DOWN, checkIntervalMinutes: 5 });

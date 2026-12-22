@@ -34,7 +34,7 @@ describe("openMicrophone", () => {
     expect(audio.contexts).toHaveLength(0);
   });
 
-  it("blames the site's Permissions-Policy when it disallows the microphone", async () => {
+  it("blames the site’s Permissions-Policy when it disallows the microphone", async () => {
     installFakeAudio({ denyWith: "NotAllowedError" });
     Object.defineProperty(document, "featurePolicy", {
       configurable: true,

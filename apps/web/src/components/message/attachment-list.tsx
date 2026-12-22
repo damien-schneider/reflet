@@ -8,9 +8,9 @@ import { FileTextIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 
 const PROBLEM_LABELS = {
-  download_failed: "Couldn't load",
+  download_failed: "Couldn’t load",
   too_large: "Too large to keep",
-  unsupported_type: "This kind of file isn't supported",
+  unsupported_type: "This kind of file isn’t supported",
   upload_failed: "Upload failed",
 } as const;
 

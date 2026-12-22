@@ -118,7 +118,7 @@ it("signs in through the system browser back to a loopback callback", async () =
   });
 });
 
-it("ignores callbacks that do not carry this sign-in's state", async () => {
+it("ignores callbacks that do not carry this sign-in’s state", async () => {
   const { host, openExternal } = createHost();
   let settled = false;
   host.signIn().finally(() => {

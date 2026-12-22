@@ -30,7 +30,7 @@ export function SessionsSection() {
       </DocsText>
       <DocsList
         items={[
-          "The site has to be on the key's list of domains, in Developers, Keys. A key without a list cannot open team tools.",
+          "The site has to be on the key’s list of domains, in Developers, Keys. A key without a list cannot open team tools.",
           "The address alone gives nothing away. Reflet checks that you belong to the workspace.",
           "Set `teamTools={false}` to leave them out. `enabled={false}` only hides the button for your users.",
         ]}

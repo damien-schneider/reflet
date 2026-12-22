@@ -63,9 +63,9 @@ export const waitingPortalActionAtom = atom(
 );
 
 const SIGN_IN_REASON: Record<PortalAction["kind"], string> = {
-  comment: "Sign in to post your comment. It goes out as soon as you're in.",
+  comment: "Sign in to post your comment. It goes out as soon as you’re in.",
   follow: "Sign in to follow this idea.",
-  vote: "Sign in to vote. Your vote counts as soon as you're in.",
+  vote: "Sign in to vote. Your vote counts as soon as you’re in.",
 };
 
 /** Asks for a sign-in and remembers what for. Without an action, just asks. */

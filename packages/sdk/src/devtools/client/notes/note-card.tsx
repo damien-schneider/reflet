@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { labelForPeople } from "../../../feedback/core/element-selector";
 import { PencilIcon, TrashIcon } from "../../../feedback/ui/icons";
 import { isSubmitEnter } from "../../../feedback/ui/keyboard";
 import type { CodeTarget } from "../code/use-code-lookup";
@@ -126,7 +127,8 @@ function NoteTitle({
 }) {
   const { selection } = note;
   const owner = selection.componentStack[0];
-  const title = owner ? `<${owner}> ${selection.label}` : selection.label;
+  const label = labelForPeople(selection.label);
+  const title = owner ? `<${owner}> ${label}` : label;
 
   if (onShowOnPage) {
     return (

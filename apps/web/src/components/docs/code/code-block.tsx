@@ -1,6 +1,6 @@
+import { CodeLines } from "@/components/code/code-lines";
+import type { CodeLanguage } from "@/components/code/code-tokens";
 import { CodeSnippet } from "@/components/developer/code-snippet";
-import { CodeLines } from "@/components/docs/code/code-lines";
-import type { CodeLanguage } from "@/components/docs/code/code-tokens";
 
 interface CodeBlockProps {
   code: string;

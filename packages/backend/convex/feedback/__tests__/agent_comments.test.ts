@@ -70,7 +70,7 @@ describe("comments written by agents", () => {
     expect(await authors(member)).toEqual([{ name: AGENT }]);
   });
 
-  test("visitors see the organization, never the agent's machine", async () => {
+  test("visitors see the organization, never the agent’s machine", async () => {
     const { authors, comment, feedbackId, organizationId, t } = await setup();
     await t.mutation(internal.feedback.agent_queue.claimFeedback, {
       claimedBy: AGENT,

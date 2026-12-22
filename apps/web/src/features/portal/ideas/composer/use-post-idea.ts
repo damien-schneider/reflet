@@ -28,10 +28,10 @@ export const draftProblem = ({ email, title }: IdeaDraft): string | null => {
 
 const sendProblem = (error: unknown): string =>
   isRateLimitedError(error)
-    ? "You've sent a lot in a short time. Wait a minute, then try again."
+    ? "You’ve sent a lot in a short time. Wait a minute, then try again."
     : convexErrorMessage(
         error,
-        "Couldn't send your idea. Your text is safe. Check your connection and try again."
+        "Couldn’t send your idea. Your text is safe. Check your connection and try again."
       );
 
 interface PostIdeaOptions {

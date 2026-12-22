@@ -115,7 +115,7 @@ test("human rejection archives the feedback with the existing restorable deletio
     await t.query(api.feedback.list.listByOrganization, { organizationId })
   ).toEqual([]);
 });
-test("a non-suspect result follows the organization's existing automatic approval policy", async () => {
+test("a non-suspect result follows the organization’s existing automatic approval policy", async () => {
   const { t, feedbackId, organizationId } = await submission();
   const runId = await startRun(t, feedbackId);
   await completeRun(t, runId, 0.01);
@@ -155,7 +155,7 @@ const readItem = (
       organizationId: submitted.organizationId,
     }
   );
-test("a failed triage falls back to the organization's approval policy", async () => {
+test("a failed triage falls back to the organization’s approval policy", async () => {
   const open = await submission();
   await open.t.mutation(internal.feedback.triage_runs.fail, {
     error: "OPENROUTER_API_KEY is not set",

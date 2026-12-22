@@ -178,7 +178,7 @@ function useTeamWorkspace(team: SignedInTeam) {
   const signOut = async () => {
     if (workspace) {
       await purgeAccount(workspace.account.key).catch((error: unknown) =>
-        reportFailure("This device's session data was not removed", error)
+        reportFailure("This device’s session data was not removed", error)
       );
     }
     onSignOut(null);

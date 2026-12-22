@@ -91,7 +91,7 @@ describe("inbox rows", () => {
     });
   });
 
-  test("describe the visitor's page and device for chat conversations only", async () => {
+  test("describe the visitor’s page and device for chat conversations only", async () => {
     const team = await setupSupportTeam();
     await team.openCustomerConversation();
     await team.t.run((ctx) =>
@@ -154,7 +154,7 @@ describe("inbox rows", () => {
     expect(await idsFor(null)).toEqual([nobody]);
   });
 
-  test("stay with the workspace's admins", async () => {
+  test("stay with the workspace’s admins", async () => {
     const team = await setupSupportTeam();
     await team.openGuestConversation();
 

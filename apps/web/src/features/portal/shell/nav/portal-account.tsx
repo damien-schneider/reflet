@@ -35,7 +35,7 @@ const signOut = async () => {
   capture("sign_out");
   const { error } = await authClient.signOut();
   if (error) {
-    toast.error("Couldn't sign you out. Check your connection and try again.");
+    toast.error("Couldn’t sign you out. Check your connection and try again.");
     return;
   }
   window.location.reload();

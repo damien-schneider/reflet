@@ -35,6 +35,33 @@ const setup = async () => {
   return { admin, organizationId, t };
 };
 
+describe("what the chat shows about the workspace", () => {
+  test("carries its name and its logo", async () => {
+    const { organizationId, t } = await setup();
+    const logo = "https://files.example.com/acme.png";
+    await t.run(async (ctx) => {
+      await ctx.db.patch(organizationId, { logo });
+      const widget = await ctx.db.query("widgets").first();
+      if (!widget) {
+        throw new Error("The chat is missing");
+      }
+      await ctx.db.insert("widgetSettings", {
+        autoOpen: false,
+        position: "bottom-right",
+        primaryColor: "#59724b",
+        showLauncher: true,
+        welcomeMessage: "Hi there",
+        widgetId: widget._id,
+        zIndex: 9999,
+      });
+    });
+
+    expect(
+      await t.query(api.widget.public.getConfig, { widgetId: VISITOR.widgetId })
+    ).toMatchObject({ organizationLogo: logo, organizationName: "Acme" });
+  });
+});
+
 describe("widget conversations", () => {
   test("opening the widget creates nothing until the first message", async () => {
     const { t } = await setup();

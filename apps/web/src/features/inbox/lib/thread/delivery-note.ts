@@ -65,7 +65,7 @@ const NOT_EMAILED: Record<SkipReason, string> = {
   paused: "sending is paused",
   rate_limited: "too many emails were sent",
   suppressed: "the address bounced or was unsubscribed",
-  unverified_contact: "the address isn't confirmed",
+  unverified_contact: "the address isn’t confirmed",
 };
 
 export type DeliveryProblem =

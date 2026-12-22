@@ -117,7 +117,7 @@ describe("published", () => {
     expect(mirrors[0]?.refletReleaseId).toBe(releaseId);
   });
 
-  test("links an unpublished Reflet draft without publishing it and proposes CI's notes", async () => {
+  test("links an unpublished Reflet draft without publishing it and proposes CI’s notes", async () => {
     const { connectionId, organizationId, t } = await setup({
       autoSyncReleases: true,
     });

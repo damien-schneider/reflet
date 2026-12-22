@@ -19,7 +19,7 @@ export function SenderForm({ domain, organizationId }: SenderFormProps) {
     api.support.email.domains.mutations.updateFromLocalPart
   );
   const { clearError, error, isBusy, run } = useEmailTask(
-    "Couldn't save the sender. Try again."
+    "Couldn’t save the sender. Try again."
   );
   // Null until somebody types, so the field follows the saved sender.
   const [edit, setEdit] = useState<string | null>(null);

@@ -142,7 +142,7 @@ export function IdeaDetails(props: IdeaDetailsProps) {
           />
         ) : (
           <Text as="p" size="label" tone="muted">
-            That's {MAX_IMAGES} images, the most an idea can carry.
+            That’s {MAX_IMAGES} images, the most an idea can carry.
           </Text>
         )}
         {asksForEmail ? <ReplyAddress {...props} /> : null}

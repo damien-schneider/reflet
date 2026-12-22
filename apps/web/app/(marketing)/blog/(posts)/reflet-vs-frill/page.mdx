@@ -5,7 +5,7 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Reflet vs Frill: start for free, or stay with Jira?",
-  description: "Two tidy feedback tools for small teams. Frill connects to Jira. Reflet has a free plan, surveys and a loop that ends in a pull request.",
+  description: "Two tidy feedback tools. Frill connects to Jira and has a 14-day trial. Reflet has a free plan and a loop that ends in a pull request.",
   date: "2026-02-15",
   updated: "2026-12-22",
   author: "Reflet Team",
@@ -13,7 +13,7 @@ export const meta = {
   category: "comparison",
   competitor: "Frill",
   tags: ["comparison", "Frill", "alternatives"],
-  readingTime: "1 min read",
+  readingTime: "2 min read",
   seoKeywords: ["Frill alternative", "Reflet vs Frill", "Frill pricing"],
 };
 
@@ -33,7 +33,7 @@ export default function Layout({ children }) {
   );
 }
 
-Frill and Reflet want the same thing: ideas, a roadmap and announcements without a heavy tool. Most small teams would be fine with either. These are the points that decide it.
+Frill and Reflet want the same thing: ideas, a roadmap and announcements without a heavy tool. Both have surveys too. Most small teams would be fine with either. These are the points that decide it.
 
 ## Features side by side
 
@@ -45,41 +45,47 @@ Frill and Reflet want the same thing: ideas, a roadmap and announcements without
     roadmap: "yes",
     changelog: "yes",
     widget: "yes",
-    liveUpdates: "partial",
-    aiTriage: "no",
-    github: "yes",
+    surveys: "yes",
+    aiTriage: "partial",
+    github: "no",
     jira: "yes",
+    api: "yes",
     branding: "yes",
-    sourceCode: "no",
-    selfHosting: "no",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
   }}
 />
+
+Frill can spot duplicate ideas. We found nothing about suggested tags, so AI triage says partly. GitHub isn’t on its [list of integrations](https://frill.co/integrations) as of December 2026.
 
 ## Pricing
 
 <PricingComparison
   competitorName="Frill"
   competitorPricing={{
-    free: "No free plan",
-    paid: "$25 to $149 a month",
-    enterprise: "Not offered",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Startup $25, Business $49 or Growth $149 a month. As of December 2026",
+    enterprise: "$349 a month. As of December 2026",
   }}
 />
+
+White labeling, privacy and unlimited surveys are add-ons. Check [Frill’s pricing page](https://frill.co/pricing) before you decide.
 
 ## Where Reflet fits better
 
 - **The free plan has no time limit.** You can collect real feedback before you decide.
-- **More than a board.** Support conversations, surveys and a [status page](/docs/using-reflet#status) come with it.
+- **Support in the same place.** Support conversations and a [status page](/docs/using-reflet#status) come with it. Frill’s pricing page mentions neither.
 - **Merging is enough.** Mention a request in a pull request, and it is marked as shipped when you merge.
-- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. Frill lists dedicated hosting on its Enterprise plan. Ask them if you need to run it on your own servers.
 
 ## Where Frill fits better
 
-- **Jira.** Frill connects to it. For Reflet, Jira is [planned](/integrations), not built.
-- **Track record.** Frill has been around longer, and more teams have used it for years.
+- **Jira.** Frill turns an idea into a Jira issue in one click. For Reflet, Jira is [planned](/integrations), not built.
+- **More connections.** Its list also has Linear, Slack, Trello, Zendesk and Intercom.
+- **Requests from other tools.** Frill’s AI Inbox finds feature requests in Slack, Jira, Linear, Trello and Zendesk. You approve, edit or dismiss each one.
 
 ## Which one to choose
 
-Choose **Reflet** if you want to start for free, or you want surveys and support in the same place.
+Choose **Reflet** if you want to start for free, or you want support conversations in the same place.
 
-Choose **Frill** if your work happens in Jira.
+Choose **Frill** if your work happens in Jira, or your requests are spread over other tools.

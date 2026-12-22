@@ -14,7 +14,7 @@ function noticeFor(connections: ConnectionsState) {
     return (
       <DialNotice
         actions={[CLOSE_ACTION]}
-        description="Connect Reflet from any app's devtools panel (footer → Connect), then come back here."
+        description="Connect Reflet from any app’s devtools panel (footer → Connect), then come back here."
         title="No organization yet"
       />
     );
@@ -25,7 +25,7 @@ function noticeFor(connections: ConnectionsState) {
         actions={[CLOSE_ACTION]}
         description={connections.message}
         isFailure
-        title="Organizations didn't load"
+        title="Organizations didn’t load"
       />
     );
   }

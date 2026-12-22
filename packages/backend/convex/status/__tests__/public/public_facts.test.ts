@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe("what visitors can read", () => {
-  test("the page's age is its latest public check, never a private or paused monitor's", async () => {
+  test("the page’s age is its latest public check, never a private or paused monitor’s", async () => {
     const { addMonitor, publicStatus } = await setup();
     await addMonitor({ createdAt: NOW - MINUTE_MS, name: "New" });
     expect((await publicStatus())?.lastCheckedAt).toBeNull();

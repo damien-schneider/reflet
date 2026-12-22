@@ -58,6 +58,7 @@ describe("what is saved", () => {
 describe("the server behind the preview", () => {
   const chat: ChatConfig = toChatConfig(CHAT, {
     hideBranding: false,
+    organizationLogo: undefined,
     organizationName: "Acme",
     widgetId: "widget",
   });
@@ -67,13 +68,17 @@ describe("the server behind the preview", () => {
     install: "script",
     kind: "feedback",
     primaryColor: "#59724b",
+    workspace: { name: "Acme", slug: "acme" },
   };
   const get = (url: string) => ({ body: "", method: "GET", url });
 
   it("answers a widget with the settings that are not saved yet", async () => {
     const answer = createPreviewServer();
     const config = answer(feedback, get("https://x.test/api/v1/widget/config"));
-    expect(await config?.json()).toMatchObject({ widget: { label: null } });
+    expect(await config?.json()).toMatchObject({
+      widget: { label: null },
+      workspace: { name: "Acme" },
+    });
     const list = answer(feedback, get("/api/v1/feedback/list?limit=20"));
     expect(await list?.json()).toEqual([{ title: "Dark mode" }]);
   });

@@ -92,7 +92,7 @@ function SegmentBody({
       <div className="dt-actions">
         <p className="dt-error">
           {state === "failed"
-            ? "Couldn't transcribe"
+            ? "Couldn’t transcribe"
             : "Audio expired — type what you said"}
         </p>
         {onType && state === "failed" && segment.hasAudio && (

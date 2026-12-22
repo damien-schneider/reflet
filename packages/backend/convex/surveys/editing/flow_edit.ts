@@ -28,14 +28,14 @@ export const assertTargetValid = (
 ): void => {
   if (target.kind === "ending") {
     if (!endingIds.includes(target.endingId)) {
-      throw new ConvexError("This path leads to an ending that doesn't exist.");
+      throw new ConvexError("This path leads to an ending that doesn’t exist.");
     }
     return;
   }
   const destination = siblings.find((q) => q._id === target.questionId);
   if (!destination) {
     throw new ConvexError(
-      "This path leads to a question that doesn't exist in this survey."
+      "This path leads to a question that doesn’t exist in this survey."
     );
   }
   if (destination.order <= fromOrder) {

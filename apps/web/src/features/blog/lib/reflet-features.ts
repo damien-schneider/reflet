@@ -1,6 +1,5 @@
-export const FEATURE_ANSWERS = ["yes", "partial", "no"] as const;
-
-export type FeatureAnswer = (typeof FEATURE_ANSWERS)[number];
+/** "unstated" is only for other products: we read their pages, and they do not say. */
+export type FeatureAnswer = "no" | "partial" | "unstated" | "yes";
 
 interface RefletFeature {
   description: string;
@@ -8,7 +7,7 @@ interface RefletFeature {
   name: string;
   /** Where yes needs a word more. */
   note?: string;
-  reflet: FeatureAnswer;
+  reflet: Exclude<FeatureAnswer, "unstated">;
 }
 
 /**
@@ -187,7 +186,7 @@ export const REFLET_FEATURES = [
   },
 ] as const satisfies readonly RefletFeature[];
 
-export type RefletFeatureId = (typeof REFLET_FEATURES)[number]["id"];
+type RefletFeatureId = (typeof REFLET_FEATURES)[number]["id"];
 
 /** How another product answers, by the id of the feature. */
 export type CompetitorAnswers = Partial<Record<RefletFeatureId, FeatureAnswer>>;

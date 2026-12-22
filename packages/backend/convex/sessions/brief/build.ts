@@ -46,13 +46,13 @@ const HOW_TO_USE = [
   '- "Continued in session" blocks quote later sessions where the author refined or checked the same intention. They belong to that intention; they are not new requests.',
   '- "Changed since the brief of" lists what differs from an earlier brief you may already have worked from.',
   "- Observed situations are what the author said or showed. They are not verified: check them before relying on them.",
-  "- Unknowns are open questions. Confirm them in the code or with the author; don't guess.",
+  "- Unknowns are open questions. Confirm them in the code or with the author; don’t guess.",
   "- Set-aside ideas were considered and dropped. Do not build them.",
   "- Screenshots listed as files are in the evidence folder next to this brief when it was exported.",
 ];
 
 const WHEN_DONE = [
-  "## When you're done",
+  "## When you’re done",
   "",
   "Tell the author, for each intention id above, what changed and where, and how to verify it in the running app. If an unknown blocked you, say which one and what you need to know.",
 ];

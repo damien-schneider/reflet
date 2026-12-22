@@ -124,7 +124,7 @@ describe("roadmap summary", () => {
     });
   });
 
-  test("points at the workspace's own domain once it is active", async () => {
+  test("points at the workspace’s own domain once it is active", async () => {
     const { summaryFor } = await setup({
       customDomain: "ideas.acme.com",
       customDomainStatus: "active",
@@ -139,7 +139,7 @@ describe("roadmap summary", () => {
     const { organizationId, summaryFor, t } = await setup();
 
     await expect(summaryFor(OUTSIDER._id)).rejects.toThrow(
-      "You don't have access to this workspace"
+      "You don’t have access to this workspace"
     );
     await expect(
       t.query(api.roadmap.summary.get, { organizationId })

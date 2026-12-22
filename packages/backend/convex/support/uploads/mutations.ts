@@ -37,7 +37,7 @@ const newConversationSender = async (
   ) {
     return `guest:${credential.guestId}`;
   }
-  throw new ConvexError("You can't attach files here.");
+  throw new ConvexError("You can’t attach files here.");
 };
 
 const uploadSender = async (

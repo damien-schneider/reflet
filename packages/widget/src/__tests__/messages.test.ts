@@ -147,7 +147,7 @@ describe("sending", () => {
     expect(chat.find("[role=alert]")).toBeNull();
   });
 
-  it("refuses a file it can't send and says what works", async () => {
+  it("refuses a file it can’t send and says what works", async () => {
     const chat = await mountChat();
     chat.widget.open();
     const paste = new Event("paste", { bubbles: true });

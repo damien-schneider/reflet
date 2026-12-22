@@ -258,7 +258,7 @@ async function preparePromotion(
   if (!connection?.repositoryFullName) {
     throw apiError(
       "conflict",
-      "No GitHub repository connected. Connect one in the project's GitHub settings."
+      "No GitHub repository connected. Connect one in the project’s GitHub settings."
     );
   }
   const { repositoryFullName } = connection;

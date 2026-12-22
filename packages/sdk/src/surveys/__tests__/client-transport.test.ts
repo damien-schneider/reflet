@@ -15,7 +15,7 @@ const respondWith = (status: number, error: string) =>
     )
   );
 
-test("passes the API's refusal on as a reason the respondent can read", async () => {
+test("passes the API’s refusal on as a reason the respondent can read", async () => {
   respondWith(400, "This survey has ended.");
   const transport = createRefletSurveyTransport(
     new Reflet({ publicKey: "fb_pub_test" })

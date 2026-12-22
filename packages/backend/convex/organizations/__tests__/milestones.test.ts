@@ -144,7 +144,7 @@ test("only admins of the workspace change milestones and what they hold", async 
 
   for (const [userId, refusal] of [
     [MEMBER._id, "Only admins can"],
-    [OUTSIDER._id, "You don't have access"],
+    [OUTSIDER._id, "You don’t have access"],
   ] as const) {
     const actor = as(userId);
     await expect(
