@@ -3,7 +3,7 @@ import { headingSlug } from "@/lib/heading-slug";
 
 export interface LegalSection {
   body: ReactNode;
-  /** Numbered, the way people quote it: "9. Licence of the source code". */
+  /** Numbered, the way people quote it: "9. License of the source code". */
   title: string;
 }
 

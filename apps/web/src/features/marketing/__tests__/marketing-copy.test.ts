@@ -41,7 +41,7 @@ const sources = COPY_FOLDERS.flatMap((folder) =>
 }));
 
 const FALSE_CLAIMS = [
-  // The licence is SSPL v1 with a commercial restriction.
+  // The license is SSPL v1 with a commercial restriction.
   /open[\s-]source/i,
   /most\s+popular/i,
   // The API, the CLI and the webhooks are on every plan.

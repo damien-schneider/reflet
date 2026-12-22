@@ -40,7 +40,7 @@ function CrumbContent({ crumb, isLast }: { crumb: Crumb; isLast: boolean }) {
   }
   if (crumb.href) {
     return (
-      <BreadcrumbLink render={<Link href={crumb.href} />}>
+      <BreadcrumbLink className="min-w-0" render={<Link href={crumb.href} />}>
         <span className="block truncate">{crumb.label}</span>
       </BreadcrumbLink>
     );
@@ -55,6 +55,11 @@ function CrumbContent({ crumb, isLast }: { crumb: Crumb; isLast: boolean }) {
  */
 export function TopBar({ actions, back, crumbs }: TopBarProps) {
   const lastIndex = crumbs.length - 1;
+  const lastYieldsOnPhone = lastIndex > 0 && !crumbs[lastIndex]?.menu;
+  // The section keeps its whole name, unless a phone leaves it alone on the bar.
+  const sectionClass = lastYieldsOnPhone
+    ? "max-sm:min-w-0 sm:shrink-0"
+    : "shrink-0";
 
   return (
     <div className="flex h-14 w-full min-w-0 items-center gap-2 ps-3 pe-4">
@@ -73,8 +78,8 @@ export function TopBar({ actions, back, crumbs }: TopBarProps) {
         <BreadcrumbList className="flex-nowrap">
           {crumbs.map((crumb, index) => {
             const isLast = index === lastIndex;
-            const yieldsOnPhone = isLast && index > 0 && !crumb.menu;
-            const phoneClass = yieldsOnPhone ? "max-sm:hidden" : undefined;
+            const phoneClass =
+              isLast && lastYieldsOnPhone ? "max-sm:hidden" : undefined;
 
             return (
               <Fragment key={`${crumb.href ?? ""}${crumb.label}`}>
@@ -85,7 +90,9 @@ export function TopBar({ actions, back, crumbs }: TopBarProps) {
                 ) : null}
                 <BreadcrumbItem
                   className={
-                    isLast ? `min-w-0 ${phoneClass ?? ""}` : "shrink-0"
+                    index === 0 && !isLast
+                      ? sectionClass
+                      : `min-w-0 ${phoneClass ?? ""}`
                   }
                 >
                   <CrumbContent crumb={crumb} isLast={isLast} />

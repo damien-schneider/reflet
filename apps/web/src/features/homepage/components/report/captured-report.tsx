@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { DrawnCircle } from "@/features/homepage/components/report/drawn-circle";
 import { ReportFact } from "@/features/homepage/components/report/report-fact";
+import type { ReportTarget } from "@/features/homepage/components/report/report-targets";
 import {
   REPORT_TARGETS,
   SCREENSHOT,
@@ -14,8 +15,7 @@ import {
 
 /** The visitor plays the user: point at something, see what Reflet sends. */
 export function CapturedReport() {
-  const [picked, setPicked] = useState(0);
-  const target = REPORT_TARGETS[picked];
+  const [target, setTarget] = useState<ReportTarget>(REPORT_TARGETS[0]);
 
   return (
     <figure className="mx-auto flex w-full max-w-[68.75rem] flex-col gap-6 lg:gap-8">
@@ -35,7 +35,7 @@ export function CapturedReport() {
             </span>
           </ReportFact>
         </div>
-        <div className="border-line shadow-floating flex justify-end overflow-hidden rounded-xl border bg-white">
+        <div className="bg-card border-line shadow-floating flex justify-end overflow-hidden rounded-xl border">
           <div className="relative aspect-[1100/510] w-full max-md:w-[46rem] max-md:shrink-0">
             <Image
               alt={SCREENSHOT.alt}
@@ -50,19 +50,19 @@ export function CapturedReport() {
               <legend className="sr-only">
                 Point at something on the page
               </legend>
-              {REPORT_TARGETS.map(({ area, name }, index) => (
+              {REPORT_TARGETS.map((entry) => (
                 <span
                   className={cn(
                     "absolute flex [&>*]:size-full [&>*]:[--cui-button-height:100%]",
-                    area
+                    entry.area
                   )}
-                  key={name}
+                  key={entry.name}
                 >
                   <Button
-                    aria-label={name}
-                    aria-pressed={index === picked}
+                    aria-label={entry.name}
+                    aria-pressed={entry.name === target.name}
                     className="cursor-crosshair"
-                    onClick={() => setPicked(index)}
+                    onClick={() => setTarget(entry)}
                     variant="ghost"
                   />
                 </span>

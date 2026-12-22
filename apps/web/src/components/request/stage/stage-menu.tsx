@@ -114,16 +114,26 @@ interface StageMenuProps<Stage extends WorkspaceStage>
   children: ReactElement;
   /** Opens on S. Turn it on for one menu per page, never in a list. */
   hasShortcut?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+  /** Opens it from outside, for a row whose stage changes with a key. */
+  open?: boolean;
 }
 
 export function StageMenu<Stage extends WorkspaceStage>({
   align = "start",
   children,
   hasShortcut = false,
+  onOpenChange,
   onSelect,
+  open,
   ...list
 }: StageMenuProps<Stage>) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpenHere, setIsOpenHere] = useState(false);
+  const isOpen = open ?? isOpenHere;
+  const setIsOpen = (next: boolean) => {
+    setIsOpenHere(next);
+    onOpenChange?.(next);
+  };
   useHotkeys("s", () => setIsOpen(true), {
     enabled: hasShortcut,
     preventDefault: true,

@@ -135,7 +135,7 @@ describe("useTiptapMarkdownEditor", () => {
     );
 
     rerender({ disabled: true });
-    expect(mockSetEditable).toHaveBeenCalledWith(false);
+    expect(mockSetEditable).toHaveBeenCalledWith(false, false);
   });
 
   it("updates editable state when editable prop changes", () => {
@@ -146,7 +146,7 @@ describe("useTiptapMarkdownEditor", () => {
     );
 
     rerender({ editable: false });
-    expect(mockSetEditable).toHaveBeenCalledWith(false);
+    expect(mockSetEditable).toHaveBeenCalledWith(false, false);
   });
 
   it("handleImageUpload triggers file input click", () => {

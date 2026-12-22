@@ -1,210 +1,108 @@
 "use client";
 
-import { MotionConfig, useReducedMotion } from "motion/react";
+import type { HeadingLevel } from "@ctrl-ui/react/ui/typography";
+import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
+import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { AuthEmailField, AuthPasswordField } from "./auth-fields";
-import {
-  AuthConfirmPassword,
-  AuthForgotPasswordLink,
-} from "./auth-forgot-password";
-import { AuthHelperText, AuthSubmitButton } from "./auth-sign-in";
-import { AuthHeader } from "./auth-sign-up";
-import { AuthDivider, AuthSocialProviders } from "./auth-social-providers";
-import type { AuthMode } from "./hooks/use-auth-form";
-import { useAuthForm } from "./hooks/use-auth-form";
-import type { SignUpFormData } from "./lib/auth-validation";
-import { revealTransition, safeRedirectPath } from "./lib/auth-validation";
+import { AuthCard, AuthCardHead } from "@/features/auth/components/auth-card";
+import { CreateStep } from "@/features/auth/components/unified-auth/steps/create-step";
+import { EmailStep } from "@/features/auth/components/unified-auth/steps/email-step";
+import { PasswordStep } from "@/features/auth/components/unified-auth/steps/password-step";
+import type { AuthStep } from "@/features/auth/hooks/use-auth-steps";
+import { useAuthSteps } from "@/features/auth/hooks/use-auth-steps";
+import { safeRedirectPath } from "@/features/auth/lib/safe-redirect-path";
+
+const HEAD: Record<AuthStep, { text: string; title: string }> = {
+  create: {
+    text: "Choose a password to finish creating your account.",
+    title: "Create your account",
+  },
+  email: {
+    text: "Enter your email to continue.",
+    title: "Sign in or create an account",
+  },
+  password: {
+    text: "Enter your password to sign in.",
+    title: "Welcome back",
+  },
+};
+
+const SLIDE_PX = 12;
+const SLIDE = { duration: 0.22, ease: [0.32, 0.72, 0, 1] } as const;
+
+function LegalNote() {
+  return (
+    <Text
+      as="p"
+      className="text-center text-pretty"
+      size="caption"
+      tone="muted"
+    >
+      By continuing you accept the{" "}
+      <TextLink render={<Link href="/terms" target="_blank" />}>Terms</TextLink>{" "}
+      and the{" "}
+      <TextLink render={<Link href="/privacy" target="_blank" />}>
+        Privacy policy
+      </TextLink>
+      .
+    </Text>
+  );
+}
 
 interface UnifiedAuthFormProps {
+  /** Filled in, e.g. the address an invitation was sent to. */
+  defaultEmail?: string;
+  /** 2 where the page already has its own title. */
+  headingLevel?: HeadingLevel;
+  /** False inside a dialog, which is a card already. */
+  isFramed?: boolean;
   onSuccess?: () => void;
-  /** Same-site path to land on after sign-in; anything else falls back to the default. */
+  /** Path on this site to land on. Anything else falls back to the default. */
   redirectTo?: string;
 }
 
-function isFormValid(
-  mode: AuthMode,
-  errors: Record<string, unknown>,
-  watchedPassword: string,
-  watchedConfirmPassword: string
-): boolean {
-  const hasErrors = Object.keys(errors).length > 0;
-  if (hasErrors) {
-    return false;
-  }
-
-  if (mode === "signUp") {
-    // New accounts require 8+ character passwords
-    return (
-      watchedPassword.length >= 8 &&
-      watchedConfirmPassword.length >= 8 &&
-      watchedPassword === watchedConfirmPassword
-    );
-  }
-
-  // For sign-in, allow any password length (existing users may have shorter passwords)
-  // Server will validate the actual credentials
-  return watchedPassword.length > 0;
-}
-
-function getConfirmPasswordErrors(
-  passwordMismatchError: string | null,
-  confirmPasswordError: { message?: string } | undefined,
-  confirmIsSettled: boolean
-): Array<{ message?: string }> | undefined {
-  if (passwordMismatchError) {
-    return [{ message: passwordMismatchError }];
-  }
-  if (confirmPasswordError && confirmIsSettled) {
-    return [confirmPasswordError];
-  }
-}
-
+/** One form to sign in and to create an account: email first, the rest follows. */
 export default function UnifiedAuthForm({
+  defaultEmail,
+  headingLevel,
+  isFramed,
   onSuccess,
   redirectTo: requestedRedirect,
 }: UnifiedAuthFormProps) {
   const redirectTo = safeRedirectPath(requestedRedirect);
-  const {
-    mode,
-    email,
-    apiError,
-    setApiError,
-    passwordMismatchError,
-    register,
-    handleSubmit,
-    errors,
-    isSubmitting,
-    watchedPassword,
-    watchedConfirmPassword,
-    setValue,
-    trigger,
-    onSubmit,
-    handleEmailChange,
-    isCheckingEmail,
-    resetMode,
-  } = useAuthForm(onSuccess, redirectTo);
-  const shouldReduceMotion = useReducedMotion();
-
-  const handlePasswordChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    setFormValue: (name: keyof SignUpFormData, value: string) => void,
-    triggerValidation: (name: keyof SignUpFormData) => Promise<boolean>
-  ) => {
-    setApiError(null);
-    setFormValue("password", e.target.value);
-    // Re-validate only to clear an error already shown; the length hint guides first attempts.
-    if (errors.password) {
-      triggerValidation("password");
-    }
-  };
-
-  const handleConfirmPasswordChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    setFormValue: (name: keyof SignUpFormData, value: string) => void,
-    triggerValidation: (name: keyof SignUpFormData) => Promise<boolean>
-  ) => {
-    setApiError(null);
-    setFormValue("confirmPassword", e.target.value);
-    triggerValidation("confirmPassword");
-  };
-
-  const confirmPasswordErrors = getConfirmPasswordErrors(
-    passwordMismatchError,
-    errors.confirmPassword,
-    watchedConfirmPassword.length === 0 ||
-      !watchedPassword.startsWith(watchedConfirmPassword)
-  );
-
-  const formIsValid = isFormValid(
-    mode,
-    errors,
-    watchedPassword,
-    watchedConfirmPassword
-  );
+  const { direction, email, goOn, startOver, step } =
+    useAuthSteps(defaultEmail);
+  const isStill = useReducedMotion() || direction === 0;
+  const credentials = { email, onStartOver: startOver, onSuccess, redirectTo };
 
   return (
-    <MotionConfig
-      transition={shouldReduceMotion ? { duration: 0 } : revealTransition}
-    >
-      <div className="mx-auto w-full max-w-md p-6">
-        <AuthHeader mode={mode} />
-
-        <AuthSocialProviders redirectTo={redirectTo} />
-        <AuthDivider />
-
-        <form
-          className="space-y-2"
-          noValidate
-          onSubmit={handleSubmit(onSubmit)}
-        >
-          <AuthEmailField
-            errors={errors}
-            isCheckingEmail={isCheckingEmail}
-            isSubmitting={isSubmitting}
-            onEmailChange={handleEmailChange}
-            register={register}
-          />
-
-          <AuthPasswordField
-            errors={errors}
-            isSignUp={mode === "signUp"}
-            isSubmitting={isSubmitting}
-            onPasswordChange={handlePasswordChange}
-            passwordLength={watchedPassword.length}
-            register={register}
-            setValue={setValue}
-            trigger={trigger}
-          />
-
-          <AuthForgotPasswordLink email={email} mode={mode} />
-
-          <AuthConfirmPassword
-            confirmPasswordErrors={confirmPasswordErrors}
-            isSubmitting={isSubmitting}
-            mode={mode}
-            onConfirmPasswordChange={handleConfirmPasswordChange}
-            register={register}
-            setValue={setValue}
-            trigger={trigger}
-          />
-
-          <AuthSubmitButton
-            apiError={apiError}
-            isCheckingEmail={isCheckingEmail}
-            isFormValid={formIsValid}
-            isSubmitting={isSubmitting}
-            mode={mode}
-          />
-
-          {mode === "signUp" && (
-            <p className="text-muted-foreground pt-2 text-center text-xs">
-              By creating an account, you agree to our{" "}
-              <Link
-                className="hover:text-foreground underline"
-                href="/terms"
-                rel="noopener"
-                target="_blank"
-              >
-                Terms of Service
-              </Link>{" "}
-              and{" "}
-              <Link
-                className="hover:text-foreground underline"
-                href="/privacy"
-                rel="noopener"
-                target="_blank"
-              >
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          )}
-
-          <div className="pt-4">
-            <AuthHelperText mode={mode} onResetMode={resetMode} />
-          </div>
-        </form>
-      </div>
-    </MotionConfig>
+    <div className="flex flex-col gap-5">
+      <AuthCard isFramed={isFramed}>
+        <AuthCardHead level={headingLevel} title={HEAD[step].title}>
+          {HEAD[step].text}
+        </AuthCardHead>
+        <LazyMotion features={domAnimation}>
+          <m.div
+            animate={{ opacity: 1, x: 0 }}
+            className="flex flex-col gap-5"
+            initial={isStill ? false : { opacity: 0, x: direction * SLIDE_PX }}
+            key={step}
+            transition={SLIDE}
+          >
+            {step === "email" ? (
+              <EmailStep
+                defaultEmail={email}
+                goOn={goOn}
+                hasFocus={direction !== 0}
+                redirectTo={redirectTo}
+              />
+            ) : null}
+            {step === "password" ? <PasswordStep {...credentials} /> : null}
+            {step === "create" ? <CreateStep {...credentials} /> : null}
+          </m.div>
+        </LazyMotion>
+      </AuthCard>
+      <LegalNote />
+    </div>
   );
 }

@@ -53,7 +53,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
       `${COUNT.format(PLAN_LIMITS.pro.maxFeedback)} requests`,
       "Emails to the people who asked when it ships",
       "Your own domain",
-      "Your colours and styling",
+      "Your colors and styling",
       "No Reflet branding",
       "Support replies from your own domain",
       "Priority support",

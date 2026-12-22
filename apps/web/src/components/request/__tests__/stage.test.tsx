@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { StageGlyph } from "@/components/request/stage/stage-glyph";
 import { StageIcon } from "@/components/request/stage/stage-icon";
+import { StageMenu } from "@/components/request/stage/stage-menu";
 import { StageTrack } from "@/components/request/stage/stage-track";
 import type { StageStatus, WorkspaceStage } from "@/lib/stage";
 
@@ -153,5 +154,24 @@ describe("StageMenu", () => {
       await screen.findByRole("option", { name: /Planned/ })
     );
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("can be opened from outside, for a row that changes with a key", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <StageMenu
+        currentId="Planned"
+        onOpenChange={onOpenChange}
+        onSelect={vi.fn()}
+        open
+        stages={STAGES}
+      >
+        <button type="button">Stage</button>
+      </StageMenu>
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Building/ })
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

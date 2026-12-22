@@ -1,5 +1,4 @@
 import DashboardLayoutClient from "@app/(app)/dashboard/layout-client";
-import { SidebarTrigger } from "@ctrl-ui/react/ui/sidebar";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -13,22 +12,18 @@ vi.mock("convex/react", () => ({
 vi.mock("next/navigation", () => ({
   useParams: () => ({ orgSlug: "acme" }),
   usePathname: () => "/dashboard/acme",
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
   default: () => <p>Sign in</p>,
 }));
-vi.mock("./dashboard-content", () => ({
-  DashboardContent: ({ children }: { children: ReactNode }) => {
+vi.mock("@/features/dashboard/components/frame/dashboard-frame", () => ({
+  DashboardFrame: ({ children }: { children: ReactNode }) => {
     if (dashboard.fails) {
       throw new Error("Dashboard query failed");
     }
-    return (
-      <>
-        <SidebarTrigger />
-        {children}
-      </>
-    );
+    return children;
   },
 }));
 
@@ -87,7 +82,7 @@ it("keeps the same shell while authentication resolves without exposing private 
   expect(screen.queryByText("Private feedback")).not.toBeInTheDocument();
 });
 
-it("keeps usable sidebar navigation when the dashboard layout fails", () => {
+it("keeps a way to every page when the frame fails", () => {
   auth.isAuthenticated = true;
   auth.isLoading = false;
   dashboard.fails = true;
@@ -107,7 +102,7 @@ it("keeps usable sidebar navigation when the dashboard layout fails", () => {
     "href",
     "/dashboard/acme"
   );
-  expect(screen.getByRole("button", { name: "Open navigation" })).toBeVisible();
+  expect(alert).toHaveTextContent("Something went wrong");
   expect(screen.queryByText("Private inbox")).not.toBeInTheDocument();
 
   dashboard.fails = false;

@@ -28,7 +28,7 @@ const COPY_AIR_LIMIT = 195;
 /** How far down towards the asker the clearing of the headline reaches. */
 const COPY_REACH = 0.4;
 
-export interface CrowdMeasure {
+interface CrowdMeasure {
   asker: Point;
   card: Box | null;
   copy: Box;

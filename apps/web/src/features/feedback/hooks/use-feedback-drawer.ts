@@ -91,14 +91,16 @@ export function useFeedbackDrawer(
   const hasNext = currentIndex >= 0 && currentIndex < feedbackIds.length - 1;
 
   const goToPrevious = useCallback(() => {
-    if (hasPrevious && feedbackIds[currentIndex - 1]) {
-      navigateToFeedback(feedbackIds[currentIndex - 1]);
+    const previousId = feedbackIds[currentIndex - 1];
+    if (hasPrevious && previousId) {
+      navigateToFeedback(previousId);
     }
   }, [hasPrevious, feedbackIds, currentIndex, navigateToFeedback]);
 
   const goToNext = useCallback(() => {
-    if (hasNext && feedbackIds[currentIndex + 1]) {
-      navigateToFeedback(feedbackIds[currentIndex + 1]);
+    const nextId = feedbackIds[currentIndex + 1];
+    if (hasNext && nextId) {
+      navigateToFeedback(nextId);
     }
   }, [hasNext, feedbackIds, currentIndex, navigateToFeedback]);
 

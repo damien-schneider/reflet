@@ -5,68 +5,78 @@ import type {
   TriggerType,
 } from "@/store/surveys";
 
-export const STATUS_COLORS = {
-  active: "green",
-  closed: "red",
-  draft: "gray",
-  paused: "yellow",
-} as const satisfies Record<SurveyStatus, string>;
-
 export const STATUS_LABELS = {
-  active: "Active",
+  active: "Live",
   closed: "Closed",
   draft: "Draft",
   paused: "Paused",
 } as const satisfies Record<SurveyStatus, string>;
 
 export const TRIGGER_LABELS = {
-  event: "Custom event",
-  exit_intent: "Exit intent",
+  event: "When something happens",
+  exit_intent: "When someone is about to leave",
   feedback_submitted: "After feedback",
-  manual: "Manual",
-  page_visit: "Page visit",
-  time_delay: "Time delay",
+  manual: "From your code",
+  page_visit: "On a page",
+  time_delay: "After a while on a page",
 } as const satisfies Record<TriggerType, string>;
 
-export const TRIGGER_DESCRIPTIONS: Record<
-  TriggerType,
-  { description: string; hint: string }
-> = {
-  event: {
-    description: "Appears when your app tracks a named event",
-    hint: "Ask right after a key moment, like finishing checkout.",
+/** The moments a survey can wait for, from the least work to the most. */
+export const TRIGGER_OPTIONS = [
+  {
+    hint: "As soon as the page opens",
+    label: "On a page",
+    type: "page_visit",
   },
-  exit_intent: {
-    description: "Appears when a user is about to leave the page",
-    hint: "Useful for exit surveys and understanding churn.",
+  {
+    hint: "Once people have had time to look around",
+    label: "After a while on a page",
+    type: "time_delay",
   },
-  feedback_submitted: {
-    description: "Appears right after a user submits feedback",
-    hint: "Follow up with deeper questions after their first feedback.",
+  {
+    hint: "Their pointer moves out of the page, so not on phones",
+    label: "When someone is about to leave",
+    type: "exit_intent",
   },
-  manual: {
-    description: "Show it yourself with an API or widget SDK call",
-    hint: "For in-app moments you control from your own code.",
+  {
+    hint: "While the topic is still on their mind",
+    label: "After they send feedback",
+    type: "feedback_submitted",
   },
-  page_visit: {
-    description: "Appears when a user visits a specific page",
-    hint: "Ask about a specific page, like pricing or checkout.",
+  {
+    hint: "Your app sends an event, such as a finished checkout",
+    label: "When something happens",
+    type: "event",
   },
-  time_delay: {
-    description: "Appears after a user has been on the page for a while",
-    hint: "Reaches engaged users who have spent time exploring.",
+  {
+    hint: "You open it yourself, at any moment you like",
+    label: "From your code",
+    type: "manual",
   },
-};
+] as const satisfies readonly {
+  hint: string;
+  label: string;
+  type: TriggerType;
+}[];
 
-export const QUESTION_TYPE_LABELS = {
-  boolean: "Yes / no",
-  multiple_choice: "Multiple choice",
-  nps: "NPS (0–10)",
-  rating: "Rating scale",
-  single_choice: "Single choice",
-  statement: "Statement",
-  text: "Free text",
-} as const satisfies Record<QuestionType, string>;
+/** In the order they are offered: what teams reach for first comes first. */
+export const QUESTION_KINDS = [
+  { hint: "How likely to recommend, 0 to 10", label: "NPS", type: "nps" },
+  { hint: "Stars, numbers or faces", label: "Rating", type: "rating" },
+  { hint: "Pick one", label: "Single choice", type: "single_choice" },
+  {
+    hint: "Pick all that fit",
+    label: "Multiple choice",
+    type: "multiple_choice",
+  },
+  { hint: "In their own words", label: "Free text", type: "text" },
+  { hint: "One tap", label: "Yes / no", type: "boolean" },
+  { hint: "Something to read first", label: "Statement", type: "statement" },
+] as const satisfies readonly {
+  hint: string;
+  label: string;
+  type: QuestionType;
+}[];
 
 export function getDefaultConfig(
   type: QuestionType,

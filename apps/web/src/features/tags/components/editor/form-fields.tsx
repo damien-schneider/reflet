@@ -3,6 +3,7 @@
 import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Radio, RadioGroup } from "@ctrl-ui/react/ui/radio-group";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import { useId } from "react";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import type { TagFormState } from "@/features/tags/components/editor/form-state";
@@ -39,9 +40,9 @@ export function CategoryAudienceField({ form }: { form: TagFormState }) {
   const audienceId = useId();
   return (
     <div className="space-y-2">
-      <span className="text-label font-medium" id={audienceId}>
+      <Text as="span" id={audienceId} size="label" weight="medium">
         Audience
-      </span>
+      </Text>
       <RadioGroup<string>
         aria-labelledby={audienceId}
         className="flex gap-4"

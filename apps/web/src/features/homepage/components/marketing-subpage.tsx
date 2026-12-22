@@ -1,5 +1,4 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { MarketingPage } from "@/components/marketing/marketing-page";
 import "@/features/homepage/components/experience/marketing.css";
@@ -48,89 +47,5 @@ export function MarketingPageIntro({
         </div>
       ) : null}
     </header>
-  );
-}
-
-interface TopicLinkData {
-  external?: boolean;
-  href: string;
-  label: string;
-}
-
-export interface MarketingTopic {
-  description: string;
-  id: string;
-  link?: TopicLinkData;
-  status?: string;
-  title: string;
-}
-
-export function MarketingTopicGroup({
-  children,
-  title,
-  topics,
-}: {
-  children?: ReactNode;
-  title: string;
-  topics: readonly MarketingTopic[];
-}) {
-  return (
-    <section className="grid gap-8 border-t border-(--marketing-hairline) py-12 md:grid-cols-[1fr_1.6fr] md:gap-16 md:py-16">
-      <div>
-        <h2 className="text-heading-2 md:text-heading-1 tracking-[-0.03em] text-balance">
-          {title}
-        </h2>
-        {children ? (
-          <p className="text-body-lg text-muted-foreground mt-4 max-w-xs leading-relaxed text-pretty">
-            {children}
-          </p>
-        ) : null}
-      </div>
-      <dl className="divide-y divide-(--marketing-hairline)">
-        {topics.map((topic) => (
-          <div className="py-5 first:pt-0 last:pb-0" key={topic.id}>
-            <dt className="text-heading-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-              {topic.title}
-              {topic.status ? (
-                <span className="marketing-status">{topic.status}</span>
-              ) : null}
-            </dt>
-            <dd className="text-body-lg text-muted-foreground mt-2 max-w-[60ch] leading-relaxed text-pretty">
-              {topic.description}
-              {topic.link ? <TopicLink link={topic.link} /> : null}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
-const topicLinkClassName = "marketing-text-link mt-3 flex text-foreground";
-
-function TopicLink({ link }: { link: TopicLinkData }) {
-  if (link.external) {
-    return (
-      <a
-        className={topicLinkClassName}
-        href={link.href}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {link.label}
-      </a>
-    );
-  }
-  if (!link.href.startsWith("/")) {
-    return (
-      <a className={topicLinkClassName} href={link.href}>
-        {link.label}
-      </a>
-    );
-  }
-  return (
-    <Link className={topicLinkClassName} href={link.href}>
-      {link.label}
-    </Link>
   );
 }

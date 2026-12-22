@@ -1,149 +1,110 @@
 "use client";
 
-import {
-  ChatLayout,
-  ChatThread,
-  ChatThreadScrollButton,
-} from "@ctrl-ui/react/chat-layout";
-import { TranscriptDivider } from "@ctrl-ui/react/transcript-divider";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@ctrl-ui/react/ui/empty";
-import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { toast } from "@ctrl-ui/react/ui/toast";
-import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { SupportCredential } from "@reflet/backend/convex/support/access";
-import { useMutation, useQuery } from "convex/react";
 import type { ReactNode } from "react";
-import type { SupportMessageData } from "@/features/support/components/thread/support-message";
-import { SupportMessage } from "@/features/support/components/thread/support-message";
-import {
-  dayLabel,
-  groupMessagesByDay,
-  startsBurst,
-} from "@/features/support/lib/message-grouping";
+import { useState } from "react";
+import { ListSkeleton } from "@/components/list/list-skeleton";
+import { MessageList } from "@/components/message/message-list";
+import { ScrollPane } from "@/components/page/pane/scroll-pane";
+import { EmptyState } from "@/components/state/empty-state";
+import { JumpToEnd } from "@/features/support/components/thread/jump-to-end";
+import { CustomerMessage } from "@/features/support/components/thread/message/customer-message";
+import type { SupportMessage } from "@/features/support/components/thread/message/message-content";
+import { useReactions } from "@/features/support/components/thread/message/reactions";
+import { useFollowBottom } from "@/features/support/hooks/use-follow-bottom";
 import { authClient } from "@/lib/auth-client";
+
+const ARRIVES =
+  "animate-in fade-in slide-in-from-bottom-1 duration-200 motion-reduce:animate-none";
 
 interface ThreadConversation {
   credential?: SupportCredential;
   id: Id<"supportConversations">;
 }
 
+function ThreadMessages({
+  conversation,
+  messages,
+}: {
+  conversation: ThreadConversation;
+  messages: readonly SupportMessage[];
+}) {
+  const { data: session } = authClient.useSession();
+  const { reactionsOf, toggle } = useReactions({
+    conversationId: conversation.id,
+    credential: conversation.credential,
+  });
+  const [openedWith] = useState(() => messages.at(-1)?.createdAt ?? 0);
+
+  if (messages.length === 0) {
+    return (
+      <EmptyState
+        className="flex-1"
+        description="Send a message to start the conversation."
+        title="No messages yet"
+      />
+    );
+  }
+  return (
+    <MessageList
+      items={messages.map((message) => ({
+        id: message._id,
+        message,
+        sentAt: message.createdAt,
+      }))}
+      label="Messages"
+    >
+      {({ message }) => (
+        <CustomerMessage
+          className={message.createdAt > openedWith ? ARRIVES : undefined}
+          message={message}
+          onReact={
+            session?.user ? (emoji) => toggle(message._id, emoji) : undefined
+          }
+          reactions={reactionsOf(message._id)}
+        />
+      )}
+    </MessageList>
+  );
+}
+
 interface MessageThreadProps {
   composer: ReactNode;
   conversation: ThreadConversation;
-  messages: SupportMessageData[] | undefined;
+  messages: readonly SupportMessage[] | undefined;
 }
 
+/** The customer's side of a conversation. The team's is in the inbox. */
 export function MessageThread({
   composer,
   conversation,
   messages,
 }: MessageThreadProps) {
+  const { hasNews, isAtEnd, scrollToEnd, viewportRef } = useFollowBottom(
+    messages?.at(-1)?._id
+  );
   return (
-    <ChatLayout chrome="embedded">
-      <ChatThread
-        composer={
-          <>
-            <ChatThreadScrollButton />
-            {composer}
-          </>
-        }
-      >
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
-          <ThreadMessages conversation={conversation} messages={messages} />
+    <ScrollPane
+      contentClassName="mx-auto w-full max-w-180 px-4 pt-6 pb-10"
+      footer={
+        <div className="mx-auto w-full max-w-180 px-4 pt-2 pb-4">
+          <JumpToEnd
+            hasNews={hasNews}
+            isAtEnd={isAtEnd}
+            onJump={() => scrollToEnd()}
+          />
+          {composer}
         </div>
-      </ChatThread>
-    </ChatLayout>
-  );
-}
-
-function ThreadMessages({
-  conversation,
-  messages,
-}: Omit<MessageThreadProps, "composer">) {
-  const { data: session } = authClient.useSession();
-  const viewerId = session?.user?.id;
-  const reactionRows = useQuery(api.support.messages.listReactions, {
-    conversationId: conversation.id,
-    credential: conversation.credential,
-  });
-  const addReaction = useMutation(api.support.messages.addReaction);
-  const removeReaction = useMutation(api.support.messages.removeReaction);
-
-  if (messages === undefined) {
-    return (
-      <div className="flex flex-col gap-4" role="status">
-        <span className="sr-only">Loading messages…</span>
-        <Skeleton aria-hidden className="h-10 w-2/3" />
-        <Skeleton aria-hidden className="h-10 w-1/2 self-end" />
-        <Skeleton aria-hidden className="h-10 w-3/5" />
-      </div>
-    );
-  }
-
-  if (messages.length === 0) {
-    return (
-      <Empty className="flex-1">
-        <EmptyHeader>
-          <EmptyTitle>No messages yet</EmptyTitle>
-          <EmptyDescription>
-            Send a message to start the conversation.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-
-  const reactionsByMessage = new Map(
-    reactionRows?.map((row) => [row.messageId, row.reactions])
-  );
-
-  const toggleReaction = async (message: SupportMessageData, emoji: string) => {
-    const viewerReacted = reactionsByMessage
-      .get(message._id)
-      ?.some(
-        (reaction) => reaction.emoji === emoji && reaction.reactedByViewer
-      );
-    try {
-      await (viewerReacted
-        ? removeReaction({ messageId: message._id })
-        : addReaction({ emoji, messageId: message._id }));
-    } catch {
-      toast.error("Couldn’t update the reaction. Try again.");
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-6">
-      {groupMessagesByDay(messages).map((day) => (
-        <section
-          aria-label={dayLabel(day.messages[0].createdAt)}
-          className="flex flex-col gap-1"
-          key={day.day}
-        >
-          <TranscriptDivider className="mb-2">
-            {dayLabel(day.messages[0].createdAt)}
-          </TranscriptDivider>
-          {day.messages.map((message, index) => (
-            <SupportMessage
-              key={message._id}
-              message={message}
-              reactions={{
-                list: reactionsByMessage.get(message._id) ?? [],
-                onToggle: viewerId
-                  ? (emoji) => toggleReaction(message, emoji)
-                  : undefined,
-              }}
-              startsBurst={startsBurst(message, day.messages[index - 1])}
-            />
-          ))}
-        </section>
-      ))}
-    </div>
+      }
+      isOnCard
+      viewportRef={viewportRef}
+    >
+      {messages ? (
+        <ThreadMessages conversation={conversation} messages={messages} />
+      ) : (
+        <ListSkeleton label="Loading messages" rows={3} shape="message" />
+      )}
+    </ScrollPane>
   );
 }

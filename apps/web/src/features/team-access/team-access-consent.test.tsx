@@ -5,6 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TeamAccessConsent } from "./team-access-consent";
 import { returnUrlFor } from "./team-access-delivery";
@@ -77,7 +78,7 @@ it("explains how to enable team tools when the key has no allowed domains", () =
   renderConsent();
   expect(
     screen.getByText(
-      "Add this app's domain in Reflet → API keys to enable team tools."
+      "Add this app's domain to its key in Reflet, under Developers and Keys, to turn on team tools."
     )
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
@@ -122,7 +123,7 @@ it("explains that the page must be opened from the app when there is no opener",
 });
 
 it("keeps the member on the consent with the reason when approval fails", async () => {
-  approve.mockRejectedValue(new Error("You're not a member"));
+  approve.mockRejectedValue(new ConvexError("You're not a member"));
   renderConsent();
 
   await act(async () => {

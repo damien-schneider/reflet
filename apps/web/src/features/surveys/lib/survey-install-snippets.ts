@@ -1,7 +1,5 @@
 import type { TriggerConfig, TriggerType } from "@reflet/survey-core";
 
-export const WIDGET_SCRIPT_URL =
-  "https://www.reflet.app/widget/reflet-feedback.v1.js";
 export const PUBLIC_KEY_PLACEHOLDER = "fb_pub_xxx";
 export const EVENT_NAME_PLACEHOLDER = "your_event_name";
 export const WIDGET_INSTANCE_GLOBAL = "window.__refletFeedbackWidgetInstance";
@@ -31,12 +29,6 @@ export const triggerCallOf = (survey: InstallTarget): TriggerCall | null => {
   }
   return null;
 };
-
-export const scriptTagSnippet = (publicKey: string): string => `<script
-  src="${WIDGET_SCRIPT_URL}"
-  data-public-key="${publicKey}"
-  defer
-></script>`;
 
 export const reactSdkSnippet = (
   publicKey: string

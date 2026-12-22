@@ -1,6 +1,6 @@
 import type { ImageResponse } from "next/og";
 
-export type OgFonts = NonNullable<
+type OgFonts = NonNullable<
   NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]
 >;
 

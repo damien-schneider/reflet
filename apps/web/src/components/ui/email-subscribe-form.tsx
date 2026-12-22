@@ -1,128 +1,97 @@
 "use client";
 
-import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
-import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
-import { Bell, Envelope } from "@phosphor-icons/react";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { CheckCircleIcon } from "@phosphor-icons/react";
 import type { FormEvent } from "react";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface EmailSubscribeFormProps {
-  className?: string;
-  description?: string;
-  onSubscribe: (email: string) => Promise<void>;
-  placeholder?: string;
-  successMessage?: string;
-  title?: string;
-  variant?: "card" | "inline";
+  /** The address we already know, when somebody is signed in. */
+  defaultEmail?: string;
+  onSubscribe: (email: string) => Promise<unknown>;
+  /** What happens next. An address nobody confirmed yet gets nothing. */
+  successMessage?: (email: string) => string;
 }
 
-export function EmailSubscribeForm({
-  className,
-  description,
-  onSubscribe,
-  placeholder = "you@company.com",
-  successMessage = "Subscribed. You’ll get an email when there’s news.",
-  title,
-  variant = "card",
-}: EmailSubscribeFormProps) {
-  const [email, setEmail] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const errorId = useId();
+const CHECK_YOUR_INBOX = (email: string): string =>
+  `Open the email we sent to ${email} and confirm. Then you're on the list.`;
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+/** One address, one button, and the truth about what comes next. */
+export function EmailSubscribeForm({
+  defaultEmail = "",
+  onSubscribe,
+  successMessage = CHECK_YOUR_INBOX,
+}: EmailSubscribeFormProps) {
+  const [email, setEmail] = useState(defaultEmail);
+  const [isSending, setIsSending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const subscribe = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+    const address = email.trim();
+    setProblem(null);
+    setIsSending(true);
     try {
-      await onSubscribe(email.trim());
-      setEmail("");
-      setIsSubscribed(true);
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Couldn’t subscribe. Check the address and try again."
+      await onSubscribe(address);
+      setSentTo(address);
+    } catch (error) {
+      setProblem(
+        convexErrorMessage(
+          error,
+          "That didn't go through. Check the address and try again."
+        )
       );
     }
-    setIsSubmitting(false);
+    setIsSending(false);
   };
 
-  const isCard = variant === "card";
-  const cardClassName = "rounded-(--radius-panel) border border-border p-4";
-
-  if (isSubscribed) {
+  if (sentTo !== null) {
     return (
-      <p
-        className={cn(
-          "text-body text-success-text",
-          isCard && cardClassName,
-          className
-        )}
-        role="status"
-      >
-        {successMessage}
-      </p>
+      <div className="flex items-start gap-2" role="status">
+        <CheckCircleIcon
+          aria-hidden="true"
+          className="text-olive mt-0.5 size-4.5 shrink-0"
+        />
+        <Text as="p" className="min-w-0 break-words" size="label">
+          {successMessage(sentTo)}
+        </Text>
+      </div>
     );
   }
 
-  const form = (
-    <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
-      <div className="flex gap-2">
-        <InputGroup className="min-w-0 flex-1">
-          <InputGroupAddon>
-            <Envelope aria-hidden className="text-muted-foreground size-4" />
-          </InputGroupAddon>
-          <Input
-            aria-describedby={error ? errorId : undefined}
-            aria-invalid={error ? true : undefined}
-            aria-label="Email address"
-            autoComplete="email"
-            name="email"
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder={placeholder}
-            readOnly={isSubmitting}
-            required
-            type="email"
-            value={email}
-          />
-        </InputGroup>
-        <Button
-          disabled={isSubmitting}
-          tone="primary"
-          type="submit"
-          variant="solid"
-        >
-          <Bell aria-hidden data-icon="inline-start" />
-          {isSubmitting ? "Subscribing…" : "Subscribe"}
-        </Button>
-      </div>
-      {error ? (
-        <p
-          className="text-body text-destructive-text"
-          id={errorId}
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
-    </form>
-  );
-
-  if (!isCard) {
-    return <div className={className}>{form}</div>;
-  }
-
   return (
-    <div className={cn(cardClassName, className)}>
-      {title ? <p className="text-body mb-1 font-medium">{title}</p> : null}
-      {description ? (
-        <p className="text-label text-muted-foreground mb-3">{description}</p>
-      ) : null}
-      {form}
-    </div>
+    <form className="flex flex-col gap-3" onSubmit={subscribe}>
+      <Field invalid={problem !== null}>
+        <FieldLabel>Your email</FieldLabel>
+        <Input
+          autoComplete="email"
+          inputMode="email"
+          name="email"
+          onChange={(event) => setEmail(event.currentTarget.value)}
+          placeholder="you@company.com"
+          readOnly={isSending}
+          required
+          size="lg"
+          type="email"
+          value={email}
+        />
+        {problem ? <FieldError match>{problem}</FieldError> : null}
+      </Field>
+      <Button
+        aria-busy={isSending || undefined}
+        disabled={isSending}
+        focusableWhenDisabled
+        size="lg"
+        type="submit"
+        variant="solid"
+      >
+        {isSending ? "Subscribing" : "Subscribe"}
+      </Button>
+    </form>
   );
 }

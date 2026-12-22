@@ -47,7 +47,7 @@ export interface Cue {
 export const JOIN_INTERVAL_MS = 55;
 export const ANSWER_INTERVAL_MS = 40;
 /** The question travels through the crowd. */
-export const SPREAD_MS_PER_PIXEL = 0.6;
+const SPREAD_MS_PER_PIXEL = 0.6;
 const LOOK_AWAY_MS = 260;
 const LONGEST_STEP = 8;
 const CLOSEST_TO_ASKER = 40;

@@ -24,7 +24,13 @@ export type QuestionRule = LogicRule<QuestionId>;
 
 export type FlowStepRef =
   | { kind: "start" }
-  | { kind: "question"; questionId: QuestionId; ruleId?: string }
+  | {
+      /** Just added, so its words are ready to be typed over. */
+      isNew?: boolean;
+      kind: "question";
+      questionId: QuestionId;
+      ruleId?: string;
+    }
   | { kind: "ending"; endingId: string };
 
 export const selectedFlowStepAtom = atom<FlowStepRef | null>(null);
@@ -33,5 +39,3 @@ export const selectedFlowStepAtom = atom<FlowStepRef | null>(null);
 export const flowRevealRequestAtom = atom<string | null>(null);
 
 export const flowPreviewOpenAtom = atom(false);
-
-export const flowOutlineOpenAtom = atom(true);

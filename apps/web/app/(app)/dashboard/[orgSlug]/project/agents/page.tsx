@@ -1,9 +1,5 @@
-"use client";
+import { AgentsPage } from "@/features/agents/components/agents-page";
 
-import { AgentsSection } from "@/features/project/components/agents-section";
-import { useProjectContext } from "@/features/project/components/project-context";
-
-export default function AgentsPage() {
-  const { organizationId } = useProjectContext();
-  return <AgentsSection organizationId={organizationId} />;
+export default function AgentsSettingsPage() {
+  return <AgentsPage />;
 }

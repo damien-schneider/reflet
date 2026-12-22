@@ -45,10 +45,11 @@ const problemOf = ({
   return url === null ? PROBLEM_LABELS.download_failed : null;
 };
 
+/** Straight from storage: a customer's file stays out of the image cache. */
 function Picture({ attachment }: { attachment: Attachment & { url: string } }) {
   return (
     <a
-      className="bg-well relative block size-24 overflow-hidden rounded-lg outline-offset-2"
+      className="bg-well relative block size-24 overflow-hidden rounded-lg border outline-offset-2"
       href={attachment.url}
       rel="noopener noreferrer"
       target="_blank"
@@ -62,7 +63,7 @@ function Picture({ attachment }: { attachment: Attachment & { url: string } }) {
         fill
         sizes="96px"
         src={attachment.url}
-        unoptimized={attachment.url.startsWith("blob:")}
+        unoptimized
       />
       {attachment.isUploading ? (
         <span className="absolute inset-0 flex items-center justify-center">

@@ -47,6 +47,11 @@ async function resolveStorageUrl(
   return url;
 }
 
+export interface UploadedImage {
+  storageId: Id<"_storage">;
+  url: string;
+}
+
 interface UseImageUploadOptions {
   onError?: (error: Error) => void;
   onSuccess?: (url: string) => void;
@@ -60,7 +65,7 @@ export function useImageUpload({
   const getStorageUrl = useMutation(api.storage.getStorageUrl);
   const [isUploading, setIsUploading] = useState(false);
 
-  const uploadImage = async (file: File): Promise<string | null> => {
+  const uploadFile = async (file: File): Promise<UploadedImage | null> => {
     const validationError = validateImageFile(file);
     if (validationError) {
       onError?.(validationError);
@@ -69,21 +74,27 @@ export function useImageUpload({
 
     setIsUploading(true);
 
-    let url: string | null = null;
+    let uploaded: UploadedImage | null = null;
     try {
       const storageId = await postImage(file, generateUploadUrl);
-      url = await resolveStorageUrl(storageId, getStorageUrl);
+      const url = await resolveStorageUrl(storageId, getStorageUrl);
+      uploaded = { storageId, url };
     } catch (err) {
       const error =
         err instanceof Error ? err : new Error("Failed to upload image");
       onError?.(error);
     }
     setIsUploading(false);
-    if (url) {
-      onSuccess?.(url);
+    if (uploaded) {
+      onSuccess?.(uploaded.url);
     }
-    return url;
+    return uploaded;
   };
 
-  return { isUploading, uploadImage };
+  const uploadImage = async (file: File): Promise<string | null> => {
+    const uploaded = await uploadFile(file);
+    return uploaded?.url ?? null;
+  };
+
+  return { isUploading, uploadFile, uploadImage };
 }

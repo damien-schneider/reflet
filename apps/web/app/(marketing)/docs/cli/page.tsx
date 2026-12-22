@@ -53,7 +53,7 @@ reflet --version`}
         />
         <DocsText>
           An organization owner or administrator can create a secret fb_sec_ key
-          in Settings → Agents &amp; CLI. Login verifies the key by reading its
+          in Developers → Keys. Login verifies the key by reading its
           organization and stores it in ~/.reflet/config.json with mode 0600.
           The prompt is ordinary terminal input, not a masked password field.
           Prefer a secret environment variable in automation; passing --api-key

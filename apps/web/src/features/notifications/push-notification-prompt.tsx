@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
-import { BellRinging, X } from "@phosphor-icons/react";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { X } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { PushPromptActions } from "@/features/notifications/use-push-prompt-actions";
@@ -30,55 +32,58 @@ export function PushNotificationPrompt() {
   return <PushPromptContent actions={actions} />;
 }
 
-function PushPromptContent({ actions }: { actions: PushPromptActions }) {
+/** Its own strip under the list, until it is answered once. */
+function PushPromptContent({
+  actions: {
+    dismissNotifications,
+    enableNotifications,
+    errorMessage,
+    isEnabling,
+  },
+}: {
+  actions: PushPromptActions;
+}) {
   return (
     <aside
       aria-label="Browser notifications"
-      className="space-y-3 border-t px-4 py-3"
+      className="border-line flex flex-col gap-2 border-t py-2.5 ps-4.5 pe-2"
     >
-      <div className="flex items-start gap-2">
-        <BellRinging
-          aria-hidden="true"
-          className="text-muted-foreground mt-0.5 size-4 shrink-0"
-        />
-        <p className="text-muted-foreground text-xs text-pretty">
-          Get browser notifications for new comments, messages, and status
-          changes.
-        </p>
+      <div className="flex items-center gap-2">
+        <Text
+          as="p"
+          className="min-w-0 flex-1 text-pretty"
+          size="label"
+          tone="muted"
+        >
+          Know right away, even with Reflet closed.
+        </Text>
+        <Button
+          className="pointer-coarse:min-h-11"
+          disabled={isEnabling}
+          onClick={enableNotifications}
+          size="sm"
+          variant="surface"
+        >
+          {isEnabling ? <Spinner data-icon="inline-start" size="xs" /> : null}
+          Turn on
+        </Button>
+        <Button
+          aria-label="Dismiss notification prompt"
+          className="pointer-coarse:size-11"
+          disabled={isEnabling}
+          iconOnly
+          onClick={dismissNotifications}
+          size="sm"
+          variant="ghost"
+        >
+          <X aria-hidden="true" />
+        </Button>
       </div>
-      {actions.errorMessage ? (
-        <p className="text-destructive-text text-xs" role="alert">
-          {actions.errorMessage}
-        </p>
+      {errorMessage ? (
+        <Text as="p" role="alert" size="label" tone="danger">
+          {errorMessage}
+        </Text>
       ) : null}
-      <PushPromptButtons actions={actions} />
     </aside>
-  );
-}
-
-function PushPromptButtons({ actions }: { actions: PushPromptActions }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Button
-        className="min-h-11"
-        disabled={actions.isEnabling}
-        onClick={actions.enableNotifications}
-        size="sm"
-        variant="surface"
-      >
-        {actions.isEnabling ? "Turning on…" : "Turn on"}
-      </Button>
-      <Button
-        aria-label="Dismiss notification prompt"
-        className="min-h-11 min-w-11"
-        disabled={actions.isEnabling}
-        iconOnly
-        onClick={actions.dismissNotifications}
-        size="sm"
-        variant="ghost"
-      >
-        <X aria-hidden="true" className="size-4" />
-      </Button>
-    </div>
   );
 }

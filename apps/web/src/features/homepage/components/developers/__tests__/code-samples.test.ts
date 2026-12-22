@@ -35,7 +35,7 @@ describe("code samples", () => {
 });
 
 describe("highlightLine", () => {
-  it("colours keywords, strings and comments and keeps every character", () => {
+  it("colors keywords, strings and comments and keeps every character", () => {
     const line = 'import { signUser } from "reflet-sdk/server"; // here';
     const spans = highlightLine(line);
     expect(spans.map(({ text }) => text).join("")).toBe(line);

@@ -1,7 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { RING_PATH } from "@/components/brand/reflet-paths";
 
-/** The Reflet tile. It keeps its two colours on every surface, like a sticker. */
+/** The Reflet tile. It keeps its two colors on every surface, like a sticker. */
 export function RefletMark({ className }: { className?: string }) {
   return (
     <svg

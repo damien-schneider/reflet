@@ -1,76 +1,38 @@
-"use client";
-
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@ctrl-ui/react/ui/empty";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
-import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { Bell } from "@phosphor-icons/react";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import type { NotificationListItem } from "@reflet/backend/convex/notifications/queries";
+import { useId } from "react";
+import { ProductIcon } from "@/components/brand/product-icon";
+import { ListSkeleton } from "@/components/list/list-skeleton";
+import { EmptyState } from "@/components/state/empty-state";
 import { NotificationItem } from "@/features/notifications/notification-item";
 
-const SKELETON_ROWS = ["first", "second", "third"] as const;
-
-function NotificationsSkeleton() {
-  return (
-    <div aria-hidden="true" className="space-y-1 p-2">
-      {SKELETON_ROWS.map((row) => (
-        <div className="flex gap-3 p-3" key={row}>
-          <Skeleton className="size-8 shrink-0" shape="circle" />
-          <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-3.5 w-3/4" />
-            <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-2.5 w-16" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+interface NotificationsContentProps {
+  notifications: readonly NotificationListItem[] | undefined;
+  onOpen: (notification: NotificationListItem) => void;
 }
 
-function NotificationsEmpty() {
-  return (
-    <Empty className="h-75 [--cui-empty-background:transparent] [--cui-empty-border-width:0px] [--cui-empty-radius:0px]">
-      <EmptyHeader>
-        <EmptyMedia>
-          <Bell aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>No notifications yet</EmptyTitle>
-        <EmptyDescription>
-          New feedback, comments, and status changes will show up here.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
-}
-
-export function NotificationsContent({
+function NotificationGroup({
+  label,
   notifications,
   onOpen,
 }: {
-  notifications: NotificationListItem[] | undefined;
-  onOpen: (notification: NotificationListItem) => void;
+  label: string;
+  notifications: readonly NotificationListItem[];
+  onOpen: NotificationsContentProps["onOpen"];
 }) {
-  if (notifications === undefined) {
-    return (
-      <div aria-busy="true" className="h-75">
-        <span className="sr-only" role="status">
-          Loading notifications…
-        </span>
-        <NotificationsSkeleton />
-      </div>
-    );
-  }
+  const labelId = useId();
   if (notifications.length === 0) {
-    return <NotificationsEmpty />;
+    return null;
   }
   return (
-    <ScrollArea className="h-75" mask={false} viewportClassName="p-2">
-      <ul className="space-y-1">
+    <section aria-labelledby={labelId}>
+      <div className="px-3 pt-2 pb-1">
+        <Text as="p" id={labelId} size="caption" tone="muted" weight="medium">
+          {label}
+        </Text>
+      </div>
+      <ul>
         {notifications.map((notification) => (
           <NotificationItem
             key={notification._id}
@@ -79,6 +41,50 @@ export function NotificationsContent({
           />
         ))}
       </ul>
+    </section>
+  );
+}
+
+export function NotificationsContent({
+  notifications,
+  onOpen,
+}: NotificationsContentProps) {
+  if (notifications === undefined) {
+    return (
+      <ListSkeleton
+        className="p-1.5"
+        label="Loading notifications"
+        rows={3}
+        shape="message"
+      />
+    );
+  }
+  if (notifications.length === 0) {
+    return (
+      <EmptyState
+        className="py-10"
+        description="Requests, comments and messages show up here."
+        icon={<ProductIcon className="size-6" name="notifications" />}
+        title="No notifications yet"
+      />
+    );
+  }
+  return (
+    <ScrollArea
+      className="max-h-[min(26rem,55vh)] min-h-0"
+      contentClassName="flex flex-col gap-1 p-1.5"
+      lockAxis="x"
+    >
+      <NotificationGroup
+        label="New"
+        notifications={notifications.filter(({ isRead }) => !isRead)}
+        onOpen={onOpen}
+      />
+      <NotificationGroup
+        label="Earlier"
+        notifications={notifications.filter(({ isRead }) => isRead)}
+        onOpen={onOpen}
+      />
     </ScrollArea>
   );
 }

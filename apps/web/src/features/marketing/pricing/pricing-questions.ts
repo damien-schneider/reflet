@@ -33,7 +33,7 @@ export const PRICING_QUESTIONS = [
   },
   {
     answer:
-      "Your requests, releases and conversations all stay. Your colours, your domain and the emails that go out with a release stop, and new posts wait until your board is under the Free limit.",
+      "Your requests, releases and conversations all stay. Your colors, your domain and the emails that go out with a release stop, and new posts wait until your board is under the Free limit.",
     question: "What happens to my data if I go back to Free?",
   },
 ] as const;

@@ -1,0 +1,94 @@
+"use client";
+
+import { Button } from "@ctrl-ui/react/ui/button";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { Textarea } from "@ctrl-ui/react/ui/textarea";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { useMutation } from "convex/react";
+import { useState } from "react";
+import type { Reply } from "@/features/feedback/request/thread/replies";
+import { convexErrorMessage } from "@/lib/convex-error-message";
+
+const MAX_REPLY = 5000;
+
+interface ReplyEditorProps {
+  /** What the page calls it. The portal says "comment". */
+  noun?: "comment" | "reply";
+  onDone: () => void;
+  reply: Reply;
+}
+
+function useReplyEditor({ onDone, reply }: ReplyEditorProps) {
+  const [text, setText] = useState(reply.body);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const update = useMutation(api.feedback.comments.update);
+  const body = text.trim();
+  const canSave =
+    body !== reply.body && (body !== "" || reply.attachments.length > 0);
+
+  const save = async () => {
+    if (!canSave || isSaving) {
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await update({ body, id: reply._id });
+      onDone();
+    } catch (error) {
+      setProblem(
+        convexErrorMessage(error, "Couldn’t save. Your text is still here.")
+      );
+      setIsSaving(false);
+    }
+  };
+  return { canSave, isSaving, problem, save, setText, text };
+}
+
+/** Takes the place of the words of a reply while its author changes them. */
+export function ReplyEditor(props: ReplyEditorProps) {
+  const { canSave, isSaving, problem, save, setText, text } =
+    useReplyEditor(props);
+  return (
+    <div className="flex flex-col gap-2 pt-1">
+      <Textarea
+        aria-label={`Edit your ${props.noun ?? "reply"}`}
+        autoFocus
+        maxLength={MAX_REPLY}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            props.onDone();
+          }
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            save();
+          }
+        }}
+        rows={3}
+        value={text}
+      />
+      <div className="flex items-center gap-2">
+        <Button
+          disabled={!canSave || isSaving}
+          focusableWhenDisabled
+          onClick={save}
+          variant="solid"
+        >
+          {isSaving ? <Spinner size="xs" /> : null}
+          Save
+        </Button>
+        <Button onClick={props.onDone} variant="ghost">
+          Cancel
+        </Button>
+        {problem ? (
+          <Text role="alert" size="label" tone="danger">
+            {problem}
+          </Text>
+        ) : null}
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { VOTE_FAILED_MESSAGE } from "@/features/feedback/components/feedback-board/use-optimistic-votes";
@@ -109,9 +109,8 @@ test("the properties panel names each field and returns focus after inspecting p
     />
   );
   const publication = screen.getByRole("group", { name: "Publication" });
-  const publicationTrigger = within(publication).getByRole("button", {
-    name: "Internal",
-  });
+  const publicationTrigger = () =>
+    within(publication).getByRole("button", { name: "Internal" });
   expect(screen.getByRole("group", { name: "Status" })).toBeInTheDocument();
   expect(screen.getByRole("group", { name: "Assignee" })).toBeInTheDocument();
   expect(screen.getByRole("group", { name: "Deadline" })).toBeInTheDocument();
@@ -124,18 +123,20 @@ test("the properties panel names each field and returns focus after inspecting p
   await userEvent.tab();
   await userEvent.tab();
   await userEvent.tab();
-  expect(publicationTrigger).toHaveFocus();
+  await waitFor(() => expect(publicationTrigger()).toHaveFocus());
   await userEvent.keyboard("{Enter}");
   expect(screen.getByText("Visible to the team")).toBeVisible();
   await userEvent.keyboard("{Escape}");
-  expect(publicationTrigger).toHaveFocus();
-  const rejectionTrigger = within(
-    screen.getByRole("group", { name: "AI rejection" })
-  ).getByRole("button", { name: "AI junk risk: 92%" });
-  await userEvent.click(rejectionTrigger);
+  await waitFor(() => expect(publicationTrigger()).toHaveFocus());
+  const rejectionTrigger = () =>
+    within(screen.getByRole("group", { name: "AI rejection" })).getByRole(
+      "button",
+      { name: "AI junk risk: 92%" }
+    );
+  await userEvent.click(rejectionTrigger());
   expect(screen.getByText("Discard recommendation")).toBeVisible();
   await userEvent.keyboard("{Escape}");
-  expect(rejectionTrigger).toHaveFocus();
+  await waitFor(() => expect(rejectionTrigger()).toHaveFocus());
 });
 
 test("separates the assessment row from triage and keeps follow actions with triage", () => {

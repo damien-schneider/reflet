@@ -18,9 +18,9 @@ import { useQuery } from "convex/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePreviewDraft } from "@/components/preview/preview-bridge";
 import { PublicViewToolbar } from "@/features/feedback/components/public-view-toolbar";
-import { DEFAULT_PRIMARY_COLOR } from "@/lib/branding";
-import { generateColorCssVars, generateColorPalette } from "@/lib/color-utils";
+import { portalLookStyle } from "@/features/portal-settings/lib/portal-look";
 
 type SectionKey = "feedback" | "changelog" | "status" | "support";
 
@@ -92,10 +92,6 @@ export function PublicOrgShell({
   const supportSettings = useQuery(api.support.settings.get, {
     organizationId: org._id,
   });
-  const publicPlanFeatures = useQuery(
-    api.billing.queries.getPublicPlanFeatures,
-    { organizationId: org._id }
-  );
   const statusAggregation = useQuery(api.status.monitors.getAggregateStatus, {
     organizationId: org._id,
   });
@@ -105,10 +101,7 @@ export function PublicOrgShell({
     statusAggregation !== undefined &&
     statusAggregation?.status !== "no_monitors";
 
-  const palette = generateColorPalette(
-    org.primaryColor ?? DEFAULT_PRIMARY_COLOR
-  );
-  const colorCssVars = generateColorCssVars(palette);
+  const isPreview = usePreviewDraft("portal") !== null;
   const currentSection = resolveSection(pathname, basePath);
 
   const navItems: NavItem[] = [
@@ -149,7 +142,7 @@ export function PublicOrgShell({
   return (
     <div
       className="min-h-screen [--mobile-nav-offset:calc(3.5rem+1px+env(safe-area-inset-bottom))] md:[--mobile-nav-offset:0px]"
-      style={colorCssVars}
+      style={portalLookStyle(org)}
     >
       <header className="bg-background/85 fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 px-4 py-4 backdrop-blur-md">
         <Link
@@ -216,7 +209,7 @@ export function PublicOrgShell({
         </div>
       </nav>
 
-      {publicPlanFeatures?.hideBranding === false && (
+      {org.hideBranding ? null : (
         <footer className="py-8">
           <div className="text-muted-foreground container mx-auto flex items-center justify-center px-4">
             <Text as="p">
@@ -234,7 +227,7 @@ export function PublicOrgShell({
         </footer>
       )}
 
-      <PublicViewToolbar orgSlug={orgSlug} />
+      {isPreview ? null : <PublicViewToolbar orgSlug={orgSlug} />}
     </div>
   );
 }

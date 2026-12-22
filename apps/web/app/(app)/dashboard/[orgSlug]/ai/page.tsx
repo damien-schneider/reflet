@@ -6,5 +6,5 @@ export default async function AIPage({
   params: Promise<{ orgSlug: string }>;
 }) {
   const { orgSlug } = await params;
-  redirect(`/dashboard/${orgSlug}/project`);
+  redirect(`/dashboard/${orgSlug}/project/ai-sources`);
 }

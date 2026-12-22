@@ -1,0 +1,162 @@
+"use client";
+
+import { Button } from "@ctrl-ui/react/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@ctrl-ui/react/ui/dropdown-menu";
+import {
+  BellIcon,
+  BellSlashIcon,
+  ClockCounterClockwiseIcon,
+  DotsThreeIcon,
+  GithubLogoIcon,
+  GitMergeIcon,
+  ImageIcon,
+  LinkSimpleIcon,
+  PencilSimpleIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { usePinRequest } from "@/features/feedback/actions/use-pin-request";
+import { useTrashRequests } from "@/features/feedback/actions/use-trash-request";
+import { AudienceSubMenu } from "@/features/feedback/request/bar/audience-items";
+import { useCopyLink } from "@/features/feedback/request/bar/use-copy-link";
+import { useFollow } from "@/features/feedback/request/bar/use-follow";
+import type {
+  RequestDetail,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
+import { useCreateGithubIssue } from "@/features/github/hooks/use-create-github-issue";
+
+export interface RequestMenuProps {
+  backHref: string;
+  onAddScreenshot: () => void;
+  /** Left out for people who may not change the words. */
+  onEdit?: () => void;
+  /** Left out once it is merged itself. */
+  onMerge?: () => void;
+  onOpenHistory: () => void;
+  request: RequestDetail;
+  workspace: RequestWorkspace;
+}
+
+function AdminItems({ request }: Pick<RequestMenuProps, "request">) {
+  const pin = usePinRequest();
+  const { isCreatingGithubIssue, onCreateGithubIssue } = useCreateGithubIssue({
+    feedbackId: request._id,
+    organizationId: request.organizationId,
+  });
+  const PinItemIcon = request.isPinned ? PushPinSlashIcon : PushPinIcon;
+  const hasIssue = request.githubIssueNumber !== undefined;
+  return (
+    <>
+      <DropdownMenuItem onClick={() => pin(request)}>
+        <PinItemIcon aria-hidden="true" />
+        {request.isPinned ? "Unpin" : "Pin to the top"}
+      </DropdownMenuItem>
+      <AudienceSubMenu request={request} />
+      {onCreateGithubIssue && !hasIssue ? (
+        <DropdownMenuItem
+          disabled={isCreatingGithubIssue}
+          onClick={onCreateGithubIssue}
+        >
+          <GithubLogoIcon aria-hidden="true" />
+          Send to GitHub
+        </DropdownMenuItem>
+      ) : null}
+    </>
+  );
+}
+
+/** What the bar has no room for on a phone. */
+function PhoneItems({ onMerge }: Pick<RequestMenuProps, "onMerge">) {
+  const { copyLink } = useCopyLink();
+  return (
+    <>
+      {onMerge ? (
+        <DropdownMenuItem className="sm:hidden" onClick={onMerge}>
+          <GitMergeIcon aria-hidden="true" />
+          Merge a duplicate
+        </DropdownMenuItem>
+      ) : null}
+      <DropdownMenuItem className="sm:hidden" onClick={copyLink}>
+        <LinkSimpleIcon aria-hidden="true" />
+        Copy link
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+function TrashItem({
+  backHref,
+  request,
+}: Pick<RequestMenuProps, "backHref" | "request">) {
+  const router = useRouter();
+  const trash = useTrashRequests();
+  return (
+    <DropdownMenuItem
+      onClick={async () => {
+        if (await trash([request._id])) {
+          router.push(backHref);
+        }
+      }}
+      tone="danger"
+    >
+      <TrashIcon aria-hidden="true" />
+      Move to the trash
+    </DropdownMenuItem>
+  );
+}
+
+export function RequestMenu(props: RequestMenuProps) {
+  const { onAddScreenshot, onEdit, onMerge, onOpenHistory, request } = props;
+  const { isFollowing, toggleFollow } = useFollow(request._id);
+  const { isAdmin } = props.workspace;
+  const mayDelete = isAdmin || request.isAuthor;
+  const FollowIcon = isFollowing ? BellSlashIcon : BellIcon;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button aria-label="More for this request" iconOnly variant="quiet">
+            <DotsThreeIcon aria-hidden="true" weight="bold" />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end">
+        <PhoneItems onMerge={onMerge} />
+        {onEdit ? (
+          <DropdownMenuItem onClick={onEdit}>
+            <PencilSimpleIcon aria-hidden="true" />
+            Edit
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onClick={toggleFollow}>
+          <FollowIcon aria-hidden="true" />
+          {isFollowing ? "Stop following" : "Follow"}
+        </DropdownMenuItem>
+        {isAdmin ? <AdminItems request={request} /> : null}
+        <DropdownMenuItem onClick={onAddScreenshot}>
+          <ImageIcon aria-hidden="true" />
+          Add a screenshot
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onOpenHistory}>
+          <ClockCounterClockwiseIcon aria-hidden="true" />
+          History
+        </DropdownMenuItem>
+        {mayDelete ? (
+          <>
+            <DropdownMenuSeparator />
+            <TrashItem backHref={props.backHref} request={request} />
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

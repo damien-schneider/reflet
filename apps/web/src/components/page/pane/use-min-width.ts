@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
-/** The Tailwind steps at which a page has room for a second pane. */
+/** The Tailwind steps at which a page has room for more, or for a second pane. */
 const QUERY = {
   lg: "(min-width: 64rem)",
+  sm: "(min-width: 40rem)",
   xl: "(min-width: 80rem)",
 } as const;
 

@@ -1,0 +1,148 @@
+"use client";
+
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { PageScrollContext } from "@ctrl-ui/react/ui/page-layout";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { useEffect } from "react";
+import { canonicalOrgHref } from "@/features/organizations/lib/canonical-org-href";
+import { useFinishAction } from "@/features/portal/hooks/use-finish-action";
+import { usePortalState } from "@/features/portal/hooks/use-portal";
+import { useTrackPages } from "@/features/portal/hooks/use-portal-pages";
+import type {
+  Portal,
+  PortalRequest,
+} from "@/features/portal/lib/portal-request";
+import { TeamReturn } from "@/features/portal/shell/nav/team-return";
+import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
+import { PortalFooter } from "@/features/portal/shell/portal-footer";
+import { PortalHeader } from "@/features/portal/shell/portal-header";
+import {
+  PortalMissing,
+  PortalSkeleton,
+} from "@/features/portal/shell/portal-states";
+import {
+  COVER_CLASS,
+  portalLookCss,
+} from "@/features/portal-settings/lib/portal-look";
+
+/** Links made before a rename land on the same page under the new address. */
+function MovedPortal({
+  current,
+  requested,
+}: {
+  current: string;
+  requested: string;
+}) {
+  useEffect(() => {
+    const href = canonicalOrgHref(window.location, { current, requested });
+    if (href) {
+      window.location.replace(href);
+    }
+  }, [current, requested]);
+  return <PortalSkeleton />;
+}
+
+/** A tint behind the header, or the workspace's own picture above the page. */
+function PortalCover({ org }: Pick<Portal, "org">) {
+  const { cover, coverUrl } = org.portal;
+  if (cover === "none" || (cover === "image" && !coverUrl)) {
+    return null;
+  }
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "absolute inset-x-0 top-0 -z-10",
+        cover === "image" ? "top-14 h-30 md:top-18 md:h-46" : "h-34 md:h-46",
+        COVER_CLASS[cover]
+      )}
+      style={
+        cover === "image"
+          ? { backgroundImage: `url(${JSON.stringify(coverUrl)})` }
+          : undefined
+      }
+    />
+  );
+}
+
+interface PortalLayoutProps {
+  children: React.ReactNode;
+  hasStatusPage: boolean;
+  request: PortalRequest;
+}
+
+function ReadyPortal({
+  children,
+  hasStatusPage,
+  portal,
+}: Omit<PortalLayoutProps, "request"> & { portal: Portal }) {
+  const viewer = usePortalViewer(portal);
+  const monitoring = useQuery(api.status.monitors.getAggregateStatus, {
+    organizationId: portal.org._id,
+  });
+  useFinishAction(viewer.kind === "person");
+  useTrackPages();
+  const { org } = portal;
+  const hasPicture = org.portal.cover === "image" && org.portal.coverUrl;
+  return (
+    <div
+      className="relative isolate flex min-h-dvh flex-col"
+      data-scale="portal"
+    >
+      <style>{portalLookCss(org)}</style>
+      <a
+        className="bg-card shadow-floating sr-only z-(--z-sticky) rounded-lg px-4 py-3 focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+        href="#content"
+      >
+        Skip to the page
+      </a>
+      <PortalCover org={org} />
+      <PortalHeader
+        hasStatusPage={
+          monitoring ? monitoring.status !== "no_monitors" : hasStatusPage
+        }
+        portal={portal}
+        viewer={viewer}
+      />
+      <main
+        className={cn(
+          "flex flex-1 flex-col outline-none",
+          hasPicture && "mt-30 md:mt-46"
+        )}
+        id="content"
+        tabIndex={-1}
+      >
+        <PageScrollContext value="page">{children}</PageScrollContext>
+      </main>
+      {org.hideBranding ? null : <PortalFooter />}
+      {viewer.kind === "person" && viewer.isTeam && portal.basePath !== "" ? (
+        <TeamReturn org={org} />
+      ) : null}
+    </div>
+  );
+}
+
+/** Everything around the pages of one portal, on any address. */
+export function PortalLayout({
+  children,
+  hasStatusPage,
+  request,
+}: PortalLayoutProps) {
+  const state = usePortalState(request);
+  if (state.kind === "missing") {
+    return <PortalMissing source={request.source} />;
+  }
+  if (state.kind === "loading") {
+    return <PortalSkeleton />;
+  }
+  if (state.kind === "moved") {
+    const requested = "slug" in request.source ? request.source.slug : "";
+    return <MovedPortal current={state.currentSlug} requested={requested} />;
+  }
+  return (
+    <ReadyPortal hasStatusPage={hasStatusPage} portal={state.portal}>
+      {children}
+    </ReadyPortal>
+  );
+}

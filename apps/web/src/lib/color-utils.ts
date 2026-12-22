@@ -1,160 +1,130 @@
-// Top-level regex for hex color parsing
-const HEX_COLOR_REGEX = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i;
+interface Rgb {
+  b: number;
+  g: number;
+  r: number;
+}
 
-/**
- * Converts a hex color to HSL values
- */
-function hexToHsl(hex: string): { h: number; s: number; l: number } {
-  const result = HEX_COLOR_REGEX.exec(hex);
-  if (!result) {
-    return { h: 0, l: 50, s: 0 };
+/** One color for a button and the text that stays readable on it. */
+export interface Accent {
+  background: string;
+  text: string;
+}
+
+/** `null` means the theme's own button color does it better. */
+export interface TenantAccent {
+  dark: Accent | null;
+  light: Accent | null;
+}
+
+const HEX_PAIRS = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i;
+const HEX_SHORT = /^#?([\da-f])([\da-f])([\da-f])$/i;
+
+const WHITE = "#ffffff";
+const BLACK = "#000000";
+/** The page ground and the dark ink of the theme. */
+const LIGHT_GROUND = "#f5f5f2";
+const DARK_GROUND = "#1f201b";
+
+/** WCAG AA for text, and for the outline of a control. */
+export const READABLE = 4.5;
+const VISIBLE = 3;
+/** A pale brand color may be soft on a light page, not lost on it. */
+const NOTICEABLE = 1.15;
+/** Channels this close together read as gray, near black or near white. */
+const GRAY_SPREAD = 24;
+const LIGHTEN_STEP = 0.04;
+
+const parseHex = (hex: string): Rgb | null => {
+  const short = HEX_SHORT.exec(hex.trim());
+  const pairs = HEX_PAIRS.exec(hex.trim());
+  const found = short ?? pairs;
+  if (!found) {
+    return null;
   }
+  const [r = 0, g = 0, b = 0] = found
+    .slice(1)
+    .map((digits) =>
+      Number.parseInt(digits.length === 1 ? digits + digits : digits, 16)
+    );
+  return { b, g, r };
+};
 
-  const r = Number.parseInt(result[1] ?? "0", 16) / 255;
-  const g = Number.parseInt(result[2] ?? "0", 16) / 255;
-  const b = Number.parseInt(result[3] ?? "0", 16) / 255;
+const toHex = ({ b, g, r }: Rgb): string =>
+  `#${[r, g, b]
+    .map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
+    .join("")}`;
 
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  let s = 0;
-  const l = (max + min) / 2;
+const linear = (channel: number): number => {
+  const value = channel / 255;
+  return value <= 0.040_45 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
 
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    if (max === r) {
-      h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-    } else if (max === g) {
-      h = ((b - r) / d + 2) / 6;
-    } else if (max === b) {
-      h = ((r - g) / d + 4) / 6;
-    }
+const luminance = ({ b, g, r }: Rgb): number =>
+  0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+
+/** WCAG contrast between two hex colors, from 1 to 21. */
+export const contrastRatio = (first: string, second: string): number => {
+  const a = parseHex(first);
+  const b = parseHex(second);
+  if (!(a && b)) {
+    return 1;
   }
+  const [low = 0, high = 0] = [luminance(a), luminance(b)].sort(
+    (x, y) => x - y
+  );
+  return (high + 0.05) / (low + 0.05);
+};
 
-  return {
-    h: Math.round(h * 360),
-    l: Math.round(l * 100),
-    s: Math.round(s * 100),
-  };
-}
+/** White, the theme's ink, or plain black: the first one people can read. */
+export const readableTextOn = (background: string): string =>
+  [WHITE, DARK_GROUND].find(
+    (text) => contrastRatio(text, background) >= READABLE
+  ) ?? BLACK;
 
-/**
- * Converts HSL values to a hex color
- */
-function hslToHex(h: number, s: number, l: number): string {
-  const sNorm = s / 100;
-  const lNorm = l / 100;
+const towardWhite = ({ b, g, r }: Rgb, amount: number): Rgb => ({
+  b: b + (255 - b) * amount,
+  g: g + (255 - g) * amount,
+  r: r + (255 - r) * amount,
+});
 
-  const c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = lNorm - c / 2;
+const isGray = ({ b, g, r }: Rgb): boolean =>
+  Math.max(r, g, b) - Math.min(r, g, b) <= GRAY_SPREAD;
 
-  let r = 0;
-  let g = 0;
-  let b = 0;
+const accentOf = (background: string): Accent => ({
+  background,
+  text: readableTextOn(background),
+});
 
-  if (h >= 0 && h < 60) {
-    r = c;
-    g = x;
-    b = 0;
-  } else if (h >= 60 && h < 120) {
-    r = x;
-    g = c;
-    b = 0;
-  } else if (h >= 120 && h < 180) {
-    r = 0;
-    g = c;
-    b = x;
-  } else if (h >= 180 && h < 240) {
-    r = 0;
-    g = x;
-    b = c;
-  } else if (h >= 240 && h < 300) {
-    r = x;
-    g = 0;
-    b = c;
-  } else if (h >= 300 && h < 360) {
-    r = c;
-    g = 0;
-    b = x;
+const lightAccent = (color: Rgb): Accent | null => {
+  const hex = toHex(color);
+  const isLost = contrastRatio(hex, LIGHT_GROUND) < NOTICEABLE;
+  return isLost && isGray(color) ? null : accentOf(hex);
+};
+
+/** A deep color is lightened until its button stands out from the dark page. */
+const darkAccent = (color: Rgb): Accent | null => {
+  if (contrastRatio(toHex(color), DARK_GROUND) >= VISIBLE) {
+    return accentOf(toHex(color));
   }
-
-  const toHex = (val: number): string => {
-    const hex = Math.round((val + m) * 255).toString(16);
-    return hex.length === 1 ? `0${hex}` : hex;
-  };
-
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-}
-
-/**
- * Determines if a color is light or dark based on relative luminance
- */
-function isLightColor(hex: string): boolean {
-  const result = HEX_COLOR_REGEX.exec(hex);
-  if (!result) {
-    return false;
+  if (isGray(color)) {
+    return null;
   }
-
-  const r = Number.parseInt(result[1] ?? "0", 16);
-  const g = Number.parseInt(result[2] ?? "0", 16);
-  const b = Number.parseInt(result[3] ?? "0", 16);
-
-  // Calculate relative luminance using sRGB formula
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.5;
-}
-
-export interface ColorPalette {
-  primary: string;
-  primaryForeground: string;
-  primaryHover: string;
-  primaryLight: string;
-}
+  let amount = LIGHTEN_STEP;
+  let hex = toHex(towardWhite(color, amount));
+  while (contrastRatio(hex, DARK_GROUND) < VISIBLE && amount < 1) {
+    amount += LIGHTEN_STEP;
+    hex = toHex(towardWhite(color, amount));
+  }
+  return accentOf(hex);
+};
 
 /**
- * Generates a color palette from a primary hex color
- * Returns CSS custom property values for theming
+ * A customer's color as the main button of their portal. In light it is their
+ * color as is; in dark it is lifted when it would sink into the page.
  */
-export function generateColorPalette(primaryHex: string): ColorPalette {
-  const normalizedHex = primaryHex.startsWith("#")
-    ? primaryHex
-    : `#${primaryHex}`;
-  const hsl = hexToHsl(normalizedHex);
-
-  // Primary: the original color
-  const primary = normalizedHex;
-
-  // Hover: 10% darker
-  const hoverLightness = Math.max(0, hsl.l - 10);
-  const primaryHover = hslToHex(hsl.h, hsl.s, hoverLightness);
-
-  // Light: very light version for backgrounds (90-95% lightness)
-  const lightLightness = Math.min(95, Math.max(90, 95 - hsl.s * 0.1));
-  const primaryLight = hslToHex(hsl.h, Math.min(hsl.s, 30), lightLightness);
-
-  // Foreground: white for dark colors, black for light colors
-  const primaryForeground = isLightColor(normalizedHex) ? "#000000" : "#ffffff";
-
-  return {
-    primary,
-    primaryForeground,
-    primaryHover,
-    primaryLight,
-  };
-}
-
-/**
- * Generates CSS custom properties object from a color palette
- */
-export function generateColorCssVars(
-  palette: ColorPalette
-): Record<string, string> {
-  return {
-    "--color-primary": palette.primary,
-    "--color-primary-foreground": palette.primaryForeground,
-    "--color-primary-hover": palette.primaryHover,
-    "--color-primary-light": palette.primaryLight,
-  };
-}
+export const tenantAccent = (color: string | undefined): TenantAccent => {
+  const parsed = color ? parseHex(color) : null;
+  return parsed
+    ? { dark: darkAccent(parsed), light: lightAccent(parsed) }
+    : { dark: null, light: null };
+};

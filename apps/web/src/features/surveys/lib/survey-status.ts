@@ -1,13 +1,16 @@
 import { schedulePhase } from "@reflet/survey-core";
 import { format } from "date-fns";
-import { STATUS_COLORS, STATUS_LABELS } from "@/features/surveys/lib/constants";
+import { STATUS_LABELS } from "@/features/surveys/lib/constants";
 import type { SurveyStatus } from "@/store/surveys";
 
+/** `waiting` and `over` are live surveys outside their schedule. */
+export type StatusTone = "over" | "waiting" | SurveyStatus;
+
 export interface StatusDisplay {
-  color: string;
-  /** When the schedule, not the status, decides whether anyone sees the survey. */
-  detail?: string;
   label: string;
+  /** What the state means for the people who would answer. */
+  line: string;
+  tone: StatusTone;
 }
 
 interface ScheduledStatus {
@@ -16,9 +19,16 @@ interface ScheduledStatus {
   status: SurveyStatus;
 }
 
+const STATUS_LINES: Record<SurveyStatus, string> = {
+  active: "People can answer it now.",
+  closed: "It takes no more answers.",
+  draft: "Nobody sees it yet.",
+  paused: "Nobody sees it until you resume it.",
+};
+
 /**
- * An active survey outside its schedule reaches nobody, so it reads as
- * Scheduled or Ended rather than Active.
+ * A live survey outside its schedule reaches nobody, so it reads as Scheduled
+ * or Ended rather than Live.
  */
 export const statusDisplay = (
   survey: ScheduledStatus,
@@ -28,69 +38,50 @@ export const statusDisplay = (
   const phase = status === "active" ? schedulePhase(survey, now) : "running";
   if (phase === "upcoming" && startsAt !== undefined) {
     return {
-      color: "blue",
-      detail: `Opens ${format(startsAt, "PPp")}`,
       label: "Scheduled",
+      line: `Opens ${format(startsAt, "PPp")}.`,
+      tone: "waiting",
     };
   }
   if (phase === "ended" && endsAt !== undefined) {
     return {
-      color: "gray",
-      detail: `Ended ${format(endsAt, "PPp")}`,
       label: "Ended",
+      line: `Ended ${format(endsAt, "PPp")}.`,
+      tone: "over",
     };
   }
-  return { color: STATUS_COLORS[status], label: STATUS_LABELS[status] };
+  return {
+    label: STATUS_LABELS[status],
+    line: STATUS_LINES[status],
+    tone: status,
+  };
 };
 
 export interface StatusTransition {
-  isPrimary: boolean;
   label: string;
-  pendingLabel: string;
   target: SurveyStatus;
 }
 
-const CLOSE: StatusTransition = {
-  isPrimary: false,
-  label: "Close",
-  pendingLabel: "Closing…",
-  target: "closed",
+const CLOSE: StatusTransition = { label: "Close", target: "closed" };
+
+/** The status changes offered from each status, in the list and on a survey's own pages. */
+export const STATUS_TRANSITIONS: Record<SurveyStatus, StatusTransition[]> = {
+  active: [{ label: "Pause", target: "paused" }, CLOSE],
+  closed: [{ label: "Reopen as draft", target: "draft" }],
+  draft: [{ label: "Publish", target: "active" }],
+  paused: [{ label: "Resume", target: "active" }, CLOSE],
 };
 
-/** The status changes offered from each status, shared by the list and the detail page. */
-export const STATUS_TRANSITIONS: Record<SurveyStatus, StatusTransition[]> = {
-  active: [
-    {
-      isPrimary: false,
-      label: "Pause",
-      pendingLabel: "Pausing…",
-      target: "paused",
-    },
-    CLOSE,
-  ],
-  closed: [
-    {
-      isPrimary: false,
-      label: "Reopen as draft",
-      pendingLabel: "Reopening…",
-      target: "draft",
-    },
-  ],
-  draft: [
-    {
-      isPrimary: true,
-      label: "Publish",
-      pendingLabel: "Publishing…",
-      target: "active",
-    },
-  ],
-  paused: [
-    CLOSE,
-    {
-      isPrimary: true,
-      label: "Resume",
-      pendingLabel: "Resuming…",
-      target: "active",
-    },
-  ],
+/** What a status change did, for the toast that can undo it. */
+export const statusChangeMessage = (
+  title: string,
+  target: SurveyStatus
+): string => {
+  const messages: Record<SurveyStatus, string> = {
+    active: `“${title}” is live`,
+    closed: `“${title}” is closed`,
+    draft: `“${title}” is a draft again`,
+    paused: `“${title}” is paused`,
+  };
+  return messages[target];
 };

@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 
 describe("useKeyboardShortcuts", () => {
   it("calls handler when registered key is pressed", () => {
@@ -47,6 +47,22 @@ describe("useKeyboardShortcuts", () => {
     expect(handler).not.toHaveBeenCalled();
 
     document.body.removeChild(textarea);
+  });
+
+  it("leaves letters to an open menu or dialog", () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ e: handler }));
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    const item = document.createElement("button");
+    menu.append(item);
+    document.body.append(menu);
+    item.focus();
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
+    expect(handler).not.toHaveBeenCalled();
+
+    menu.remove();
   });
 
   it("supports modifier keys via meta+ prefix", () => {
@@ -97,5 +113,23 @@ describe("useKeyboardShortcuts", () => {
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "j" }));
     expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("takes Ctrl for the Cmd of other keyboards", () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ "meta+enter": handler }));
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { ctrlKey: true, key: "Enter" })
+    );
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("finds a symbol that needs Shift on this keyboard", () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ "/": handler }));
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "/", shiftKey: true })
+    );
+    expect(handler).toHaveBeenCalledOnce();
   });
 });

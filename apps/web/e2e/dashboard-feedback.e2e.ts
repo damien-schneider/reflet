@@ -1,9 +1,19 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { z } from "zod";
-import { makeTestUser, signUpAndLandOnDashboard } from "./helpers/auth";
+import {
+  makeTestUser,
+  openUserMenu,
+  signUpAndLandOnDashboard,
+} from "./helpers/auth";
 
 const REPORT_MESSAGE = "The GitHub sync button needs a loading indicator.";
+
+/** Help with Reflet itself lives in the account menu. */
+async function openReporter(page: Page) {
+  await openUserMenu(page);
+  await page.getByRole("menuitem", { name: "Give feedback to Reflet" }).click();
+}
 
 test("the dashboard opens Reflet feedback with a screenshot and resumes the draft", async ({
   page,
@@ -13,9 +23,10 @@ test("the dashboard opens Reflet feedback with a screenshot and resumes the draf
   );
   const user = makeTestUser("reflet-dogfood");
   await signUpAndLandOnDashboard(page, user);
-  const trigger = page.getByRole("button", { name: "Give feedback to Reflet" });
-  await expect(trigger).toHaveCount(1);
-  await trigger.click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Reflet" })
+  ).toBeVisible({ timeout: 15_000 });
+  await openReporter(page);
   await expect(page.locator(".screenshot-preview")).toBeVisible({
     timeout: 20_000,
   });
@@ -29,9 +40,8 @@ test("the dashboard opens Reflet feedback with a screenshot and resumes the draf
   });
   await page.getByRole("button", { name: "Minimize feedback" }).click();
   await expect(message).not.toBeVisible();
-  await expect(trigger).toBeFocused();
   await expect(page.locator(".launcher")).toHaveCount(0);
-  await trigger.click();
+  await openReporter(page);
   await expect(message).toHaveValue(REPORT_MESSAGE);
   await expect(page.locator(".screenshot-preview")).toBeVisible();
   await expectFailedReport(page, user.email);

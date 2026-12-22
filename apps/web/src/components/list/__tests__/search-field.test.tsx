@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SearchField } from "@/components/list/search-field";
 
 function Search({
@@ -37,6 +37,20 @@ describe("SearchField", () => {
 
     expect(getField()).toHaveValue("");
     expect(getField()).toHaveFocus();
+  });
+
+  it("keeps every letter while the page is busy", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <SearchField
+        label="Search requests"
+        onValueChange={onValueChange}
+        value=""
+      />
+    );
+    await userEvent.type(getField(), "dark");
+    expect(getField()).toHaveValue("dark");
+    expect(onValueChange).toHaveBeenLastCalledWith("dark");
   });
 
   it("clears on Escape first and leaves on the second one", async () => {

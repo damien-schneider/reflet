@@ -44,7 +44,7 @@
   }
 
   /* At rest an icon steps back from its label. 68% of ink is muted ink, and it
-     follows a button that brings its own colour, such as one inside a toast.
+     follows a button that brings its own color, such as one inside a toast.
      Mixed in oklab, because oklch(from …) drops the hue of a near neutral. */
   :root[data-theme="reflet"]
     :where(

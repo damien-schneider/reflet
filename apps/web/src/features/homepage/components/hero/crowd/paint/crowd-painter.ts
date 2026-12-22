@@ -46,7 +46,7 @@ interface Mark {
 }
 
 /** Adds the shoulders as a closed shape, so any size keeps its proportions. */
-export function addShoulders(path: Path2D, { facing, radius, x, y }: Mark) {
+function addShoulders(path: Path2D, { facing, radius, x, y }: Mark) {
   const back = facing + Math.PI;
   const start = back - PERSON_MARK.shoulderHalfSweep;
   const end = back + PERSON_MARK.shoulderHalfSweep;
@@ -74,7 +74,7 @@ export function addShoulders(path: Path2D, { facing, radius, x, y }: Mark) {
   );
 }
 
-export function addHead(path: Path2D, { facing, radius, x, y }: Mark) {
+function addHead(path: Path2D, { facing, radius, x, y }: Mark) {
   const offset = PERSON_MARK.headOffset * radius;
   const centerX = x + offset * Math.cos(facing);
   const centerY = y + offset * Math.sin(facing);

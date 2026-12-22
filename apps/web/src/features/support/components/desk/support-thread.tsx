@@ -8,6 +8,7 @@ import {
   EmptyTitle,
 } from "@ctrl-ui/react/ui/empty";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
+import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
@@ -16,8 +17,8 @@ import { useMutation, useQuery } from "convex/react";
 import { format } from "date-fns";
 import { useEffect } from "react";
 import { ConversationStatusBadge } from "@/features/support/components/conversation-status-badge";
-import { MessageComposer } from "@/features/support/components/thread/message-composer";
 import { MessageThread } from "@/features/support/components/thread/message-thread";
+import { ThreadReply } from "@/features/support/components/thread/thread-reply";
 
 interface SupportThreadProps {
   conversationId: Id<"supportConversations">;
@@ -38,7 +39,6 @@ export function SupportThread({
     conversationId,
     credential,
   });
-  const sendMessage = useMutation(api.support.messages.send);
   const markAsRead = useMutation(api.support.messages.markAsRead);
 
   const hasUnreadFromSupport = messages?.some(
@@ -79,12 +79,13 @@ export function SupportThread({
       ) : (
         <MessageThread
           composer={
-            <MessageComposer
-              field={{ label: "Reply", placeholder: "Reply to support…" }}
-              onSend={async (body) => {
-                await sendMessage({ body, conversationId, credential });
-              }}
-            />
+            conversation ? (
+              <ThreadReply
+                conversationId={conversationId}
+                credential={credential}
+                organizationId={conversation.organizationId}
+              />
+            ) : null
           }
           conversation={{ credential, id: conversationId }}
           messages={messages}
@@ -119,10 +120,16 @@ function ThreadTitle({
   return (
     <>
       <div className="min-w-0 flex-1">
-        <h2 className="text-body truncate font-medium" title={title}>
+        <Heading
+          className="truncate"
+          level={2}
+          size="body"
+          title={title}
+          weight="medium"
+        >
           {title}
-        </h2>
-        <p className="text-caption text-muted-foreground">
+        </Heading>
+        <Text size="caption" tone="muted">
           Started{" "}
           <time
             dateTime={new Date(conversation.createdAt).toISOString()}
@@ -130,7 +137,7 @@ function ThreadTitle({
           >
             {format(conversation.createdAt, "PP")}
           </time>
-        </p>
+        </Text>
       </div>
       <ConversationStatusBadge status={conversation.status} viewer="customer" />
     </>

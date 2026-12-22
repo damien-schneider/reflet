@@ -8,21 +8,27 @@ import {
 } from "./seo-json-ld";
 
 describe("getHomePageJsonLd", () => {
-  it("contains a FAQPage entry with questions", () => {
-    const ld = getHomePageJsonLd();
-    const faq = ld["@graph"].find(
-      (item: Record<string, unknown>) => item["@type"] === "FAQPage"
-    );
-    expect(faq).toBeDefined();
-    expect(faq.mainEntity).toBeInstanceOf(Array);
-    expect(faq.mainEntity.length).toBeGreaterThan(0);
+  it("names the site, who is behind it, the product and the questions", () => {
+    const types = getHomePageJsonLd()["@graph"].map((item) => item["@type"]);
+    expect(types).toEqual([
+      "WebSite",
+      "Organization",
+      "SoftwareApplication",
+      "FAQPage",
+    ]);
+  });
 
-    for (const q of faq.mainEntity) {
-      expect(q["@type"]).toBe("Question");
-      expect(q.name).toBeTruthy();
-      expect(q.acceptedAnswer).toBeDefined();
-      expect(q.acceptedAnswer["@type"]).toBe("Answer");
-      expect(q.acceptedAnswer.text).toBeTruthy();
+  it("answers every question", () => {
+    const faq = getHomePageJsonLd()["@graph"].find(
+      (item) => "mainEntity" in item
+    );
+    const questions = faq?.mainEntity ?? [];
+    expect(questions.length).toBeGreaterThan(0);
+    for (const question of questions) {
+      expect(question["@type"]).toBe("Question");
+      expect(question.name).toBeTruthy();
+      expect(question.acceptedAnswer["@type"]).toBe("Answer");
+      expect(question.acceptedAnswer.text).toBeTruthy();
     }
   });
 });
@@ -121,9 +127,11 @@ describe("getBlogPostJsonLd", () => {
     expect(ld.keywords).toBe("react, nextjs");
   });
 
-  it("uses default og-image when ogImage not provided", () => {
+  it("shares the same generated picture as the page itself", () => {
     const ld = getBlogPostJsonLd(baseArgs);
-    expect(ld.image).toBe(`${BASE_URL}/og-image.png`);
+    expect(ld.image).toBe(
+      `${BASE_URL}/api/og?title=My+Post&description=A+test+post`
+    );
   });
 
   it("uses custom ogImage when provided", () => {
@@ -131,7 +139,7 @@ describe("getBlogPostJsonLd", () => {
       ...baseArgs,
       ogImage: "/custom.png",
     });
-    expect(ld.image).toBe("/custom.png");
+    expect(ld.image).toBe(`${BASE_URL}/custom.png`);
   });
 });
 
@@ -158,10 +166,12 @@ describe("getComparisonJsonLd", () => {
       title: "Reflet vs Productboard",
     });
 
-    expect(ld.about).toHaveLength(2);
-    expect(ld.about[0].name).toBe("Reflet");
-    expect(ld.about[1].name).toBe("Productboard");
-    expect(ld.about[0]["@type"]).toBe("SoftwareApplication");
-    expect(ld.about[1]["@type"]).toBe("SoftwareApplication");
+    expect(ld.about.map((product) => product.name)).toEqual([
+      "Reflet",
+      "Productboard",
+    ]);
+    for (const product of ld.about) {
+      expect(product["@type"]).toBe("SoftwareApplication");
+    }
   });
 });

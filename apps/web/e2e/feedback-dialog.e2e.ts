@@ -1,53 +1,67 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import {
-  createOrganization,
-  makeOrgName,
-  makeTestUser,
-  signUpAndLandOnDashboard,
-} from "./helpers/auth";
+import { addRequest, openEmptyWorkspace } from "./helpers/requests";
 
-async function createPublicOrg(page: Page) {
-  await signUpAndLandOnDashboard(page, makeTestUser("feedback"));
-  const slug = await createOrganization(page, makeOrgName("Feedback Org"));
+const CUSTOMER = "ada@halcyon.example";
+const EXPORT = "Export reports to a spreadsheet";
+const DARK = "Dark theme for reports";
 
-  await page.goto(`/dashboard/${slug}/project/general`);
-  await expect(page.locator("#org-slug")).toHaveValue(slug, {
-    timeout: 30_000,
-  });
-  await page.getByRole("switch", { name: "Make organization public" }).click();
-  await page.getByRole("button", { exact: true, name: "Save changes" }).click();
-  await expect(page.getByText("Saved")).toBeVisible({ timeout: 15_000 });
+test("a new request keeps its words and can be for a customer", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openEmptyWorkspace(page, "New request");
+  await page
+    .getByRole("button", { name: "Add one you heard this week" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "New request" });
+  const title = dialog.getByRole("textbox", { name: "What do people need?" });
+  await expect(title).toBeFocused();
 
-  return slug;
-}
-
-test.describe("Public feedback board", () => {
-  test("exposes the search control on the public board", async ({ page }) => {
-    const slug = await createPublicOrg(page);
-
-    await page.goto(`/${slug}`);
-
-    await expect(page.getByPlaceholder("Search...").first()).toBeVisible({
-      timeout: 20_000,
-    });
+  await test.step("it says what is missing", async () => {
+    await dialog.getByRole("button", { name: "Add request" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "Say in a few words what people need."
+    );
   });
 
-  test("raises no console error on the public board", async ({ page }) => {
-    const errors: string[] = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        errors.push(msg.text());
-      }
-    });
-    page.on("pageerror", (error) => errors.push(error.message));
-
-    const slug = await createPublicOrg(page);
-    await page.goto(`/${slug}`);
-    await expect(page.getByPlaceholder("Search...").first()).toBeVisible({
-      timeout: 20_000,
-    });
-
-    expect(errors.filter((e) => !e.includes("ResizeObserver"))).toEqual([]);
+  await test.step("closing it loses nothing", async () => {
+    await title.fill(DARK);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page
+      .getByRole("button", { exact: true, name: "New request" })
+      .click();
+    await expect(title).toHaveValue(DARK);
   });
+
+  await test.step("somebody new is one email away", async () => {
+    await dialog.getByRole("button", { name: "For a customer" }).click();
+    await page
+      .getByRole("combobox", { name: "Find a customer" })
+      .fill(CUSTOMER);
+    await page.getByRole("option", { name: `Add ${CUSTOMER}` }).click();
+    await expect(
+      dialog.getByRole("button", { name: `For ${CUSTOMER}` })
+    ).toBeVisible();
+  });
+
+  await title.press("Enter");
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await page.getByRole("link", { name: DARK }).click();
+  await expect(page.getByRole("heading", { level: 1, name: DARK })).toBeVisible(
+    { timeout: 15_000 }
+  );
+  await expect(page.getByText(`for ${CUSTOMER}`).first()).toBeVisible();
+});
+
+test("a new request shows what people asked for before", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openEmptyWorkspace(page, "Similar request");
+  await addRequest(page, EXPORT);
+  await page.keyboard.press("n");
+  await page
+    .getByRole("textbox", { name: "What do people need?" })
+    .fill("Spreadsheet of all reports");
+  const similar = page.getByRole("region", { name: "Similar requests" });
+  await expect(similar.getByRole("link", { name: EXPORT })).toBeVisible();
 });

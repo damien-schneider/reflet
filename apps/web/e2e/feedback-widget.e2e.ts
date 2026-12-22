@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import {
   createOrganization,
@@ -17,11 +18,11 @@ const NOT_PUBLIC_PATTERN = /not public/;
 const ONE_PIXEL_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
+/** Your own settings first, the way Next.js reads them. */
 function envFile(): string {
-  const candidates = [
-    join(process.cwd(), ".env"),
-    join(process.cwd(), "apps/web/.env"),
-  ];
+  const candidates = ["", "apps/web"].flatMap((folder) =>
+    [".env.local", ".env"].map((name) => join(process.cwd(), folder, name))
+  );
   const found = candidates.find((path) => existsSync(path));
   if (!found) {
     throw new Error(`No .env found in ${candidates.join(" or ")}`);
@@ -33,7 +34,9 @@ function convexSiteUrl(): string {
   const env = readFileSync(envFile(), "utf8");
   const value = env.match(SITE_URL_PATTERN)?.[1];
   if (!value) {
-    throw new Error("NEXT_PUBLIC_CONVEX_SITE_URL missing from apps/web/.env");
+    throw new Error(
+      "NEXT_PUBLIC_CONVEX_SITE_URL missing from the .env of apps/web"
+    );
   }
   return value.trim().replace(QUOTES_PATTERN, "");
 }
@@ -128,72 +131,72 @@ async function submitLikeTheWidget(
   return feedbackId;
 }
 
-test.describe("Floating feedback widget", () => {
-  test("a widget report reaches the dashboard with its context and screenshot", async ({
-    page,
-  }) => {
-    await signUpAndLandOnDashboard(page, makeTestUser("widget"));
-    const slug = await createOrganization(page, makeOrgName("Widget Org"));
+/** The key in the command people paste in their terminal. */
+async function readPublicKey(page: Page): Promise<string> {
+  const command = page.locator("code").filter({ hasText: PUBLIC_KEY_PATTERN });
+  await expect(command).toContainText("reflet-cli init", { timeout: 30_000 });
+  const publicKey = (await command.innerText()).match(
+    PUBLIC_KEY_VALUE_PATTERN
+  )?.[0];
+  if (!publicKey) {
+    throw new Error("No public key in the install command");
+  }
+  return publicKey;
+}
 
-    await page.goto(`/dashboard/${slug}/in-app`);
-    await expect(
-      page.getByRole("heading", { name: "Feedback collector" })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Copy prompt" })
-    ).toBeVisible();
+test("the install page turns live with the first report, and opens it", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await signUpAndLandOnDashboard(page, makeTestUser("widget"));
+  const slug = await createOrganization(page, makeOrgName("Widget Org"));
 
-    const installCommand = page
-      .locator("code")
-      .filter({ hasText: PUBLIC_KEY_PATTERN });
-    await expect(installCommand).toContainText("reflet-cli init", {
-      timeout: 30_000,
-    });
-    const publicKey = (await installCommand.innerText()).match(
-      PUBLIC_KEY_VALUE_PATTERN
-    )?.[0];
-    if (!publicKey) {
-      throw new Error("No public key in the install command");
-    }
+  await page.goto(`/dashboard/${slug}/in-app`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "In your app" })
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Copy prompt" })).toBeVisible();
+  await expect(
+    page.getByText("Waiting for the first report from your app")
+  ).toBeVisible();
+  const publicKey = await readPublicKey(page);
 
-    const reportTitle = `Pay now does nothing ${Date.now()}`;
-    const reportedUrl = "https://acme.example.com/billing?invoice=1042";
-    const feedbackId = await submitLikeTheWidget(
-      publicKey,
-      reportTitle,
-      reportedUrl
-    );
-    expect(feedbackId).toBeTruthy();
+  const title = `Pay now does nothing ${Date.now()}`;
+  await submitLikeTheWidget(
+    publicKey,
+    title,
+    "https://acme.example.com/billing?invoice=1042"
+  );
 
-    await page.goto(`/dashboard/${slug}`);
-    await page.getByText(reportTitle).first().click();
+  // Nobody reloads the page: it hears about the report by itself.
+  await expect(
+    page.getByText("First report received from acme.example.com")
+  ).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Open the report" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: title })
+  ).toBeVisible({ timeout: 30_000 });
+  const report = page.getByRole("region", { name: "What the widget sent" });
+  await expect(report.getByText("acme.example.com/billing")).toBeVisible();
+  await expect(
+    report.getByRole("button", { name: "Open screenshot.png" })
+  ).toBeVisible({ timeout: 30_000 });
 
-    const drawer = page.locator('[role="dialog"]').first();
-    await expect(drawer.getByText("Report context")).toBeVisible({
-      timeout: 30_000,
-    });
-    await expect(drawer.getByText(reportedUrl)).toBeVisible();
-    await expect(drawer.getByText("<InvoiceRow>")).toBeVisible();
-    await expect(drawer.getByAltText("screenshot.png")).toBeVisible({
-      timeout: 30_000,
-    });
+  const { Reflet } = await import("reflet-sdk");
+  const reader = new Reflet({ baseUrl: convexSiteUrl(), publicKey });
+  await expect(reader.list()).rejects.toThrow(NOT_PUBLIC_PATTERN);
+});
 
-    const { Reflet } = await import("reflet-sdk");
-    const reader = new Reflet({ baseUrl: convexSiteUrl(), publicKey });
-    await expect(reader.list()).rejects.toThrow(NOT_PUBLIC_PATTERN);
+test("the public API answers cross-origin preflight for the widget", async () => {
+  const response = await fetch(`${convexSiteUrl()}/api/v1/feedback/create`, {
+    headers: {
+      "Access-Control-Request-Headers": "content-type,x-reflet-key",
+      "Access-Control-Request-Method": "POST",
+      Origin: "https://acme.example.com",
+    },
+    method: "OPTIONS",
   });
 
-  test("the public API answers cross-origin preflight for the widget", async () => {
-    const response = await fetch(`${convexSiteUrl()}/api/v1/feedback/create`, {
-      headers: {
-        "Access-Control-Request-Headers": "content-type,x-reflet-key",
-        "Access-Control-Request-Method": "POST",
-        Origin: "https://acme.example.com",
-      },
-      method: "OPTIONS",
-    });
-
-    expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-origin")).toBe("*");
-  });
+  expect(response.status).toBe(204);
+  expect(response.headers.get("access-control-allow-origin")).toBe("*");
 });

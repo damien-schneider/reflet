@@ -1,53 +1,51 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import Image from "next/image";
 
-type OrgAvatarSize = "sm" | "lg";
+const SIZES = {
+  lg: { box: "size-10 rounded-md", px: 40, text: "heading-3" },
+  md: { box: "size-8 rounded-sm", px: 32, text: "body" },
+  sm: { box: "size-5 rounded-[5px]", px: 20, text: "micro" },
+} as const;
 
 interface OrgAvatarProps {
+  /** Layout only. */
   className?: string;
-  org?: { name: string; logo?: string | null } | null;
-  size: OrgAvatarSize;
+  org?: { logo?: string | null; name: string } | null;
+  size: keyof typeof SIZES;
 }
 
-const SIZE_PX: Record<OrgAvatarSize, number> = { lg: 40, sm: 16 };
-
-const BOX_CLASS: Record<OrgAvatarSize, string> = {
-  lg: "size-10 rounded-lg font-display text-lg",
-  sm: "size-4 rounded font-display font-medium text-caption",
-};
-
-const IMAGE_CLASS: Record<OrgAvatarSize, string> = {
-  lg: "size-10 rounded-lg",
-  sm: "size-4 rounded",
-};
-
-export function OrgAvatar({ org, size, className }: OrgAvatarProps) {
+/** The mark of a workspace: its logo, or its first letter. Decorative. */
+export function OrgAvatar({ className, org, size }: OrgAvatarProps) {
+  const { box, px, text } = SIZES[size];
   if (org?.logo) {
     return (
       <Image
         alt=""
         className={cn(
           "outline-line shrink-0 object-contain outline outline-1 -outline-offset-1",
-          IMAGE_CLASS[size],
+          box,
           className
         )}
-        height={SIZE_PX[size]}
+        height={px}
         src={org.logo}
-        width={SIZE_PX[size]}
+        width={px}
       />
     );
   }
 
   return (
     <span
-      aria-hidden
+      aria-hidden="true"
       className={cn(
-        "bg-secondary text-brand-text flex shrink-0 items-center justify-center",
-        BOX_CLASS[size],
+        "bg-graphite text-cream grid shrink-0 place-items-center",
+        box,
         className
       )}
     >
-      {org ? org.name.charAt(0).toUpperCase() : null}
+      <Text as="span" size={text} weight="semibold">
+        {org?.name.trim().charAt(0).toUpperCase()}
+      </Text>
     </span>
   );
 }

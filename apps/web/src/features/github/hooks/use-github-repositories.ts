@@ -4,111 +4,65 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useAction } from "convex/react";
 import { useEffect, useState } from "react";
+import type { Repository } from "@/features/github/lib/repository-choice";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
-export interface Repository {
-  defaultBranch: string;
-  description: string | null;
-  fullName: string;
-  id: string;
-  isPrivate: boolean;
-  name: string;
+const NONE_VISIBLE =
+  "Reflet can’t see a repository yet. On GitHub, give the Reflet app access to one, then try again.";
+const NO_ANSWER = "GitHub didn’t answer. Try again in a moment.";
+
+interface RepositoriesResult {
+  error: string | null;
+  repositories: Repository[];
 }
 
 type ListRepositories = (args: {
   organizationId: Id<"organizations">;
 }) => Promise<Repository[]>;
 
-interface RepositoriesResult {
-  error: string | null;
-  repos: Repository[] | null;
-}
-
-const EMPTY_REPOSITORIES_MESSAGE =
-  "Reflet can’t see any repositories yet. In GitHub, give the Reflet app access to a repository, then try again.";
-const UNRESPONSIVE_MESSAGE = "GitHub didn’t respond. Try again in a moment.";
-
 async function loadRepositories(
   listRepositories: ListRepositories,
   organizationId: Id<"organizations">
 ): Promise<RepositoriesResult> {
   try {
-    const repos = await listRepositories({ organizationId });
+    const repositories = await listRepositories({ organizationId });
     return {
-      error: repos.length === 0 ? EMPTY_REPOSITORIES_MESSAGE : null,
-      repos,
+      error: repositories.length === 0 ? NONE_VISIBLE : null,
+      repositories,
     };
   } catch (error) {
-    const message =
-      error instanceof Error && error.message
-        ? error.message
-        : UNRESPONSIVE_MESSAGE;
-    return { error: message, repos: null };
+    return { error: convexErrorMessage(error, NO_ANSWER), repositories: [] };
   }
 }
 
-export function useGitHubRepositories({
-  orgId,
-  isConnected,
-  hasRepository,
-}: {
-  orgId: Id<"organizations"> | undefined;
-  isConnected: boolean;
-  hasRepository: boolean;
-}) {
-  const listRepositoriesAction = useAction(
+/** Asks GitHub which repositories Reflet may use. Mount it when the choice shows. */
+export function useGitHubRepositories(organizationId: Id<"organizations">) {
+  const listRepositories = useAction(
     api.integrations.github.client_actions.listRepositories
   );
-  const [repositories, setRepositories] = useState<Repository[]>([]);
-  const [loadingRepos, setLoadingRepos] = useState(false);
-  const [repoError, setRepoError] = useState<string | null>(null);
-  const [autoFetchedKey, setAutoFetchedKey] = useState<string | null>(null);
-
-  const autoFetchKey =
-    orgId && isConnected && !hasRepository ? String(orgId) : null;
-  const isAutoLoading =
-    autoFetchKey !== null && autoFetchedKey !== autoFetchKey;
-
-  const applyResult = (result: RepositoriesResult) => {
-    if (result.repos) {
-      setRepositories(result.repos);
-    }
-    setRepoError(result.error);
-  };
+  const [result, setResult] = useState<RepositoriesResult | null>(null);
 
   useEffect(() => {
-    if (!(orgId && autoFetchKey)) {
-      return;
-    }
-    let cancelled = false;
-    loadRepositories(listRepositoriesAction, orgId).then((result) => {
-      if (cancelled) {
-        return;
+    let isCurrent = true;
+    loadRepositories(listRepositories, organizationId).then((next) => {
+      if (isCurrent) {
+        setResult(next);
       }
-      if (result.repos) {
-        setRepositories(result.repos);
-      }
-      setRepoError(result.error);
-      setAutoFetchedKey(autoFetchKey);
     });
     return () => {
-      cancelled = true;
+      isCurrent = false;
     };
-  }, [orgId, autoFetchKey, listRepositoriesAction]);
+  }, [listRepositories, organizationId]);
 
-  const fetchRepositories = async () => {
-    if (!(orgId && isConnected)) {
-      return;
-    }
-    setLoadingRepos(true);
-    setRepoError(null);
-    applyResult(await loadRepositories(listRepositoriesAction, orgId));
-    setLoadingRepos(false);
+  const retry = async () => {
+    setResult(null);
+    setResult(await loadRepositories(listRepositories, organizationId));
   };
 
   return {
-    fetchRepositories,
-    loadingRepos: loadingRepos || isAutoLoading,
-    repoError,
-    repositories,
+    error: result?.error ?? null,
+    isLoading: result === null,
+    repositories: result?.repositories ?? [],
+    retry,
   };
 }

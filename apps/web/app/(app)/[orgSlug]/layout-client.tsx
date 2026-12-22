@@ -6,6 +6,7 @@ import { useQuery } from "convex/react";
 import { RedirectType, redirect } from "next/navigation";
 import { use } from "react";
 import { canonicalOrgHref } from "@/features/organizations/lib/canonical-org-href";
+import { usePreviewedOrg } from "@/features/portal-settings/hooks/use-previewed-org";
 import { PublicOrgShell } from "@/features/public-org/components/public-org-shell";
 import {
   PublicOrgNotFound,
@@ -65,7 +66,9 @@ export default function PublicOrgLayoutClient({
   params: Promise<{ orgSlug: string }>;
 }) {
   const { orgSlug } = use(params);
-  const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
+  const org = usePreviewedOrg(
+    useQuery(api.organizations.queries.getBySlug, { slug: orgSlug })
+  );
 
   if (org === null) {
     return <OrgNotFound />;

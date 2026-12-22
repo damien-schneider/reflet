@@ -45,7 +45,7 @@ export function createBody(person: Person): Body {
 }
 
 /** The shortest way round, between -180 and 180 degrees. */
-export function turnBetween(from: number, to: number) {
+function turnBetween(from: number, to: number) {
   const turn = (to - from) % FULL_TURN;
   if (turn > Math.PI) {
     return turn - FULL_TURN;
@@ -89,7 +89,7 @@ function glance(body: Body, facing: number, pointer: Point | null) {
   return facing + turn * interest * GLANCE_SHARE;
 }
 
-interface Tick {
+export interface Tick {
   now: number;
   pointer: Point | null;
   step: number;

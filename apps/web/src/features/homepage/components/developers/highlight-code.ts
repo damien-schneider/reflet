@@ -1,13 +1,13 @@
 export type CodeInk = "comment" | "keyword" | "plain" | "string";
 
-export interface CodeSpan {
+interface CodeSpan {
   /** Where it starts in its line. */
   at: number;
   ink: CodeInk;
   text: string;
 }
 
-export interface CodeLine {
+interface CodeLine {
   /** Its place and its text: a changed line is a new line. */
   id: string;
   spans: CodeSpan[];
@@ -17,7 +17,7 @@ const PIECES =
   /(?<comment>\/\/.*$)|(?<string>"[^"]*")|(?<keyword>\b(?:import|from|const|await)\b)/g;
 
 /**
- * Colours one line of the short samples on this page. A real highlighter would
+ * Colors one line of the short samples on this page. A real highlighter would
  * weigh more than the page's own code.
  */
 export function highlightLine(line: string): CodeSpan[] {

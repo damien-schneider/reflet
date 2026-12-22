@@ -29,7 +29,7 @@ export const COMMON_QUESTIONS = [
   },
   {
     answer:
-      "Yes. The source is on GitHub under a source-available licence. Run it on your own servers, or read the code before you trust it with your users.",
+      "Yes. The source is on GitHub under a source-available license. Run it on your own servers, or read the code before you trust it with your users.",
     question: "Can I host Reflet myself?",
   },
 ] as const;

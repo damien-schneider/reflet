@@ -1,0 +1,97 @@
+"use client";
+
+import { Heading, Text } from "@ctrl-ui/react/ui/typography";
+import { EyeSlashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { AttachmentList } from "@/components/message/attachment-list";
+import { SimilarRequest } from "@/features/feedback/request/answer/similar-request";
+import { AuthorLine } from "@/features/feedback/request/head/author-line";
+import { picturesOf } from "@/features/feedback/request/thread/pictures";
+import { WrittenText } from "@/features/feedback/request/thread/written-text";
+import type { PendingRequest } from "@/features/feedback/review/review-reason";
+import {
+  isVague,
+  looksLikeSpam,
+  reviewReason,
+} from "@/features/feedback/review/review-reason";
+import { requestHref } from "@/features/feedback/workspace/request-links";
+import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+
+interface ReviewCardProps {
+  /** The three answers, for whoever may give them. */
+  answers: ReactNode;
+  request: PendingRequest;
+  workspace: RequestWorkspace;
+}
+
+type RequestPartProps = Pick<ReviewCardProps, "request" | "workspace">;
+
+function HeldBecause({ request, workspace }: RequestPartProps) {
+  const isSpam = looksLikeSpam(request);
+  const Icon = isSpam ? WarningCircleIcon : EyeSlashIcon;
+  return (
+    <div className="bg-well border-line flex items-start gap-2 rounded-t-xl border-b px-5 py-2.5 sm:px-6">
+      <span className="flex h-lh shrink-0 items-center">
+        <Icon
+          aria-hidden="true"
+          className={
+            isSpam ? "text-warning-text size-4" : "text-muted-foreground size-4"
+          }
+        />
+      </span>
+      <Text as="p" size="label" tone="muted">
+        <span className="sr-only">Why it waits: </span>
+        {reviewReason(request, workspace.approvesFirst)}
+        {isVague(request) ? " It may be too vague to act on." : null}
+      </Text>
+    </div>
+  );
+}
+
+function AskedWords({ request, workspace }: RequestPartProps) {
+  return (
+    <>
+      <Heading className="text-pretty" level={2} size="heading-2">
+        <Link
+          className="rounded-sm break-words underline-offset-4 hover:underline"
+          href={requestHref(workspace.slug, request._id)}
+        >
+          {request.title}
+        </Link>
+      </Heading>
+      <AuthorLine request={request} workspace={workspace} />
+      {request.description.trim() ? (
+        <Text as="div" size="body-lg">
+          <WrittenText text={request.description} />
+        </Text>
+      ) : (
+        <Text as="p" tone="muted">
+          They wrote nothing besides the title.
+        </Text>
+      )}
+      <AttachmentList attachments={picturesOf(request.attachments)} />
+    </>
+  );
+}
+
+/** One request, why it waits, and what can be done with it. */
+export function ReviewCard({ answers, request, workspace }: ReviewCardProps) {
+  return (
+    <article
+      aria-label={request.title}
+      className="bg-card shadow-raised flex flex-col rounded-xl"
+    >
+      <HeldBecause request={request} workspace={workspace} />
+      <div className="flex min-h-56 flex-col gap-3.5 px-5 py-5 sm:px-6 sm:py-6">
+        <AskedWords request={request} workspace={workspace} />
+      </div>
+      {request.similarTo ? (
+        <div className="border-line border-t px-5 py-3 sm:px-6">
+          <SimilarRequest request={request} slug={workspace.slug} />
+        </div>
+      ) : null}
+      {answers}
+    </article>
+  );
+}

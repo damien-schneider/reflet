@@ -1,86 +1,105 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import {
   createOrganization,
   makeOrgName,
   makeTestUser,
+  openWorkspaceMenu,
   signUpAndLandOnDashboard,
 } from "./helpers/auth";
 
 const DASHBOARD_ROUTES = [
   "",
-  "/project/github",
-  "/project/general",
-  "/project/members",
-  "/project/billing",
-  "/changelog",
+  "/feedback/review",
+  "/feedback/duplicates",
   "/inbox",
+  "/surveys",
+  "/roadmap",
+  "/changelog",
+  "/changelog/email-analytics",
   "/status",
   "/in-app",
-  "/surveys",
+  "/project/api-keys",
+  "/project/agents",
+  "/project/github",
+  "/project/webhooks",
+  "/project/ai-sources",
+  "/project/general",
+  "/project/portal",
+  "/project/widgets",
+  "/project/members",
+  "/project/domains",
+  "/project/support-email",
+  "/project/billing",
   "/trash",
+  "/start",
 ];
-
+const PERSONAL_ROUTES = [
+  "/dashboard/account",
+  "/dashboard/account?tab=notifications",
+  "/dashboard/workspaces",
+  "/pending-invitations",
+];
+const NEW_TAB = /opens in a new tab/;
 const PUBLIC_ROUTES = ["", "/changelog", "/roadmap"];
 
-async function makePublicOrg(page: import("@playwright/test").Page) {
-  await signUpAndLandOnDashboard(page, makeTestUser("fullnav"));
-  const slug = await createOrganization(page, makeOrgName("Full Nav Org"));
+const collectMissing = (page: Page) => {
+  const missing: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 404) {
+      missing.push(response.url());
+    }
+  });
+  return missing;
+};
 
-  await page.goto(`/dashboard/${slug}/project/general`);
-  await expect(page.locator("#org-slug")).toHaveValue(slug, {
+const expectPage = async (page: Page, route: string) => {
+  await page.goto(route);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByRole("switch", { name: "Make organization public" }).click();
-  await page.getByRole("button", { exact: true, name: "Save changes" }).click();
-  await expect(page.getByText("Saved")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("alert").getByText("Try again")).toBeHidden();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    ),
+    `${route} scrolls sideways`
+  ).toBe(false);
+};
 
-  return slug;
-}
+test("every page of a workspace opens inside the frame", async ({ page }) => {
+  test.setTimeout(300_000);
+  const missing = collectMissing(page);
+  await signUpAndLandOnDashboard(page, makeTestUser("full-navigation"));
+  const slug = await createOrganization(page, makeOrgName("Every page"));
 
-test.describe("Navigation smoke test", () => {
-  test("opens every dashboard route without a 404 or error boundary", async ({
-    page,
-  }) => {
-    const notFound: string[] = [];
-    page.on("response", (response) => {
-      if (response.status() === 404) {
-        notFound.push(response.url());
-      }
-    });
+  for (const route of DASHBOARD_ROUTES) {
+    await expectPage(page, `/dashboard/${slug}${route}`);
+    await expect(
+      page.getByRole("link", { exact: true, name: "Feedback" })
+    ).toBeVisible({ timeout: 30_000 });
+  }
+  for (const route of PERSONAL_ROUTES) {
+    await expectPage(page, route);
+  }
+  expect(missing.filter((url) => url.includes("/dashboard/"))).toEqual([]);
+});
 
-    await signUpAndLandOnDashboard(page, makeTestUser("fullnav-dash"));
-    const slug = await createOrganization(page, makeOrgName("Full Nav Org"));
+test("the public page of a workspace opens from its menu", async ({ page }) => {
+  test.setTimeout(120_000);
+  const missing = collectMissing(page);
+  await signUpAndLandOnDashboard(page, makeTestUser("full-public"));
+  const slug = await createOrganization(page, makeOrgName("Public page"));
 
-    for (const route of DASHBOARD_ROUTES) {
-      await page.goto(`/dashboard/${slug}${route}`);
-      await expect(
-        page.getByRole("heading", { name: "Something went wrong" })
-      ).toBeHidden({ timeout: 30_000 });
-      await expect(
-        page.getByRole("heading", { name: "Page error" })
-      ).toBeHidden();
-    }
-
-    expect(notFound.filter((url) => url.includes("/dashboard/"))).toEqual([]);
-  });
-
-  test("opens every public org route without a 404", async ({ page }) => {
-    const notFound: string[] = [];
-    page.on("response", (response) => {
-      if (response.status() === 404) {
-        notFound.push(response.url());
-      }
-    });
-
-    const slug = await makePublicOrg(page);
-
-    for (const route of PUBLIC_ROUTES) {
-      await page.goto(`/${slug}${route}`);
-      await expect(
-        page.getByRole("heading", { name: "Organization not found" })
-      ).toBeHidden({ timeout: 30_000 });
-    }
-
-    expect(notFound.filter((url) => url.includes(slug))).toEqual([]);
-  });
+  await openWorkspaceMenu(page);
+  await page.getByRole("menuitem", { name: "Make the page public" }).click();
+  await openWorkspaceMenu(page);
+  await expect(page.getByRole("menuitem", { name: NEW_TAB })).toHaveAttribute(
+    "href",
+    new RegExp(slug)
+  );
+  for (const route of PUBLIC_ROUTES) {
+    await expectPage(page, `/${slug}${route}`);
+  }
+  expect(missing.filter((url) => url.includes(slug))).toEqual([]);
 });

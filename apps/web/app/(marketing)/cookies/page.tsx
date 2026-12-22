@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { MarketingPage } from "@/components/marketing/marketing-page";
 import {
+  COOKIES_CHANGES,
   COOKIES_INTRO,
   COOKIES_SECTIONS,
 } from "@/features/marketing/legal/cookies-sections";
@@ -23,7 +24,8 @@ export default function CookiePolicy() {
     <MarketingPage closing={false}>
       <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
       <LegalDocument
-        effectiveDate="December 5, 2026"
+        changes={COOKIES_CHANGES}
+        effectiveDate="December 22, 2026"
         intro={COOKIES_INTRO}
         path={PAGE.path}
         sections={COOKIES_SECTIONS}

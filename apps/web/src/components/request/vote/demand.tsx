@@ -91,13 +91,7 @@ export function Demand({
           />
         }
       >
-        <Text
-          aria-hidden="true"
-          as="span"
-          numeric
-          size="body-lg"
-          weight="semibold"
-        >
+        <Text aria-hidden="true" as="span" size="body-lg" weight="semibold">
           {formatCount(total)}
         </Text>
         {hasOpposition ? (

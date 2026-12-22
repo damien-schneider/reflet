@@ -54,6 +54,29 @@ const hintFor = ({
     : null;
 };
 
+function VoteHintContent({
+  hint,
+  side,
+}: {
+  hint: VoteHint;
+  side: "right" | "top";
+}) {
+  return (
+    <TooltipContent side={side}>
+      <span className="flex flex-col">
+        <Text as="span" size="caption" weight="semibold">
+          {hint.title}
+        </Text>
+        {hint.detail ? (
+          <Text as="span" size="caption">
+            {hint.detail}
+          </Text>
+        ) : null}
+      </span>
+    </TooltipContent>
+  );
+}
+
 interface LiftVoteProps {
   className?: string;
   count: number;
@@ -87,16 +110,7 @@ export function LiftVote({
 }: LiftVoteProps) {
   const hint = hintFor({ disabledReason, isDisabled, isVoted });
   const verb = onSignInNeeded ? "Sign in to vote for" : "Vote for";
-  const handleClick = () => {
-    if (isPending) {
-      return;
-    }
-    if (onSignInNeeded) {
-      onSignInNeeded();
-      return;
-    }
-    onVotedChange?.(!isVoted);
-  };
+  const vote = onSignInNeeded ?? (() => onVotedChange?.(!isVoted));
   return (
     <Tooltip disabled={hint === null}>
       <TooltipTrigger
@@ -116,7 +130,7 @@ export function LiftVote({
             disabled={isDisabled}
             focusableWhenDisabled
             layout={direction === "vertical" ? "tile" : "inline"}
-            onClick={handleClick}
+            onClick={isPending ? undefined : vote}
             size={size}
             variant="ghost"
           />
@@ -134,18 +148,10 @@ export function LiftVote({
         </Text>
       </TooltipTrigger>
       {hint ? (
-        <TooltipContent side={direction === "vertical" ? "right" : "top"}>
-          <span className="flex flex-col">
-            <Text as="span" size="caption" weight="semibold">
-              {hint.title}
-            </Text>
-            {hint.detail ? (
-              <Text as="span" size="caption">
-                {hint.detail}
-              </Text>
-            ) : null}
-          </span>
-        </TooltipContent>
+        <VoteHintContent
+          hint={hint}
+          side={direction === "vertical" ? "right" : "top"}
+        />
       ) : null}
     </Tooltip>
   );

@@ -8,7 +8,7 @@ function renderIcon(icon: React.ReactElement) {
 }
 
 describe("ProductIcon", () => {
-  it("is hidden from assistive technology and follows the text colour", () => {
+  it("is hidden from assistive technology and follows the text color", () => {
     const icon = renderIcon(<ProductIcon name="inbox" />);
 
     expect(icon).toHaveAttribute("aria-hidden", "true");

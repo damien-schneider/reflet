@@ -8,7 +8,7 @@ import { SectionHeading } from "@/features/homepage/components/section-heading";
 
 const TITLE_ID = "developers-title";
 /** Where "See it in your app" in the hero leads. */
-export const DEVELOPERS_ID = "developers";
+const DEVELOPERS_ID = "developers";
 
 export function DevelopersSection() {
   return (

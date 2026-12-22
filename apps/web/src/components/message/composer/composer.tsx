@@ -2,7 +2,7 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { useId, useRef } from "react";
+import { useId } from "react";
 import type { ComposerMode } from "@/components/message/composer/composer-copy";
 import {
   composerPlaceholder,
@@ -15,10 +15,12 @@ import type { ComposerToolsProps } from "@/components/message/composer/composer-
 import { ComposerTools } from "@/components/message/composer/composer-tools";
 import type { ComposerField } from "@/components/message/composer/composer-well";
 import { ComposerWell } from "@/components/message/composer/composer-well";
-import { useComposerSend } from "@/components/message/composer/use-composer-send";
+import type { ComposerDraft } from "@/components/message/composer/use-composer";
+import { useComposer } from "@/components/message/composer/use-composer";
 
 interface ComposerProps
-  extends Omit<ComposerToolsProps, "isDisabled" | "mode"> {
+  extends Omit<ComposerToolsProps, "isDisabled" | "mode">,
+    Omit<ComposerDraft, "mode" | "onModeChange" | "placeholder"> {
   /** Files already on the draft. They sit under the text, inside the well. */
   attachments?: ReactNode;
   audience?: ComposerAudience;
@@ -34,18 +36,14 @@ interface ComposerProps
   hasAttachments?: boolean;
   /** What the field is called out loud. */
   label?: string;
-  /** `inline` puts the button inside the well and shows no tools. */
+  /** `inline` puts the button and the paperclip inside the well. */
   layout?: "inline" | "stacked";
   mode?: ComposerMode;
-  /** Resolves once stored. If it rejects, the text stays and people retry. */
-  onSend: (draft: { mode: ComposerMode; text: string }) => Promise<unknown>;
-  onValueChange: (value: string) => void;
   placeholder?: string;
   recipientName?: string | null;
   sendLabel?: string;
   /** Chat habits: Enter sends and Shift+Enter breaks the line. */
   sendOnEnter?: boolean;
-  value: string;
 }
 
 const audienceFor = ({
@@ -62,57 +60,91 @@ const audienceFor = ({
     : audience;
 };
 
+interface ComposerRowProps {
+  foot: ReactNode;
+  isInline: boolean;
+  sendButton: ReactNode;
+  tools: ComposerToolsProps;
+}
+
+/** The line under the well. An inline composer keeps only the status. */
+function ComposerRow({ foot, isInline, sendButton, tools }: ComposerRowProps) {
+  if (isInline) {
+    return foot;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2">
+      <ComposerTools {...tools} />
+      {foot}
+      <div className="ml-auto">{sendButton}</div>
+    </div>
+  );
+}
+
+interface InlineEndProps {
+  composer: ComposerProps;
+  sendButton: ReactNode;
+}
+
+/** What an inline composer keeps inside the well, after the text. */
+function InlineEnd({ composer, sendButton }: InlineEndProps) {
+  return (
+    <>
+      <ComposerTools
+        accept={composer.accept}
+        isDisabled={composer.disabledReason !== undefined}
+        mode="reply"
+        onFiles={composer.onFiles}
+      />
+      {sendButton}
+    </>
+  );
+}
+
+interface ComposerStatusProps {
+  composer: ComposerProps;
+  error: string | null;
+  id: string;
+}
+
+function ComposerStatus({ composer, error, id }: ComposerStatusProps) {
+  const { layout, onFiles, onModeChange, onSuggest } = composer;
+  const hasTools = Boolean(onModeChange || onFiles || onSuggest);
+  return (
+    <ComposerFoot
+      audience={audienceFor(composer)}
+      className={cn(
+        layout === "inline" ? "empty:hidden" : "flex-1",
+        layout !== "inline" &&
+          hasTools &&
+          "order-first basis-full @lg:order-none @lg:ml-2 @lg:basis-0"
+      )}
+      error={error}
+      id={id}
+    />
+  );
+}
+
 export function Composer(props: ComposerProps) {
-  const {
-    className,
-    disabledReason,
-    hasAttachments = false,
-    layout = "stacked",
-    mode = "reply",
-    onModeChange,
-    onSend,
-    onValueChange,
-    sendLabel = mode === "note" ? "Add note" : "Send",
-    sendOnEnter = false,
-    value,
-  } = props;
-  const footId = useId();
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const isDisabled = disabledReason !== undefined;
-  const text = value.trim();
-  const canSend = !isDisabled && (text !== "" || hasAttachments);
-  const { clearError, error, isSending, send } = useComposerSend({
-    onSend: () => onSend({ mode, text }),
-    onSent: () => {
-      onValueChange("");
-      inputRef.current?.focus();
-    },
-  });
-  const submit = () => {
-    if (canSend) {
-      send();
-    }
-  };
+  const { layout = "stacked", mode = "reply", sendOnEnter = false } = props;
+  const isNote = mode === "note";
   const isInline = layout === "inline";
-  const hasTools = Boolean(onModeChange || props.onFiles || props.onSuggest);
+  const isDisabled = props.disabledReason !== undefined;
+  const footId = useId();
+  const { canSend, changeMode, error, field, inputRef, isSending } =
+    useComposer({
+      ...props,
+      mode,
+      placeholder:
+        props.placeholder ?? composerPlaceholder(mode, props.recipientName),
+    });
   const sendButton = (
     <ComposerSend
       canSend={canSend}
       isSending={isSending}
-      label={sendLabel}
+      label={props.sendLabel ?? (isNote ? "Add note" : "Send")}
       mode={mode}
       sendOnEnter={sendOnEnter}
-    />
-  );
-  const foot = (
-    <ComposerFoot
-      audience={audienceFor(props)}
-      className={cn(
-        isInline ? "empty:hidden" : "flex-1",
-        hasTools && "order-first basis-full @lg:order-none @lg:ml-2 @lg:basis-0"
-      )}
-      error={error}
-      id={footId}
     />
   );
   return (
@@ -120,57 +152,35 @@ export function Composer(props: ComposerProps) {
       className={cn(
         "@container flex w-full flex-col",
         isInline ? "gap-2" : "gap-3",
-        className
+        props.className
       )}
       onSubmit={(event) => {
         event.preventDefault();
-        submit();
+        field.onSubmit();
       }}
     >
       <ComposerWell
         attachments={props.attachments}
         describedBy={footId}
         editor={props.editor}
-        field={{
-          disabled: isDisabled || isSending,
-          onChange: (next) => {
-            clearError();
-            onValueChange(next);
-          },
-          onSubmit: submit,
-          placeholder:
-            props.placeholder ?? composerPlaceholder(mode, props.recipientName),
-          value,
-        }}
+        field={field}
         inputRef={inputRef}
         isDisabled={isDisabled}
         isInline={isInline}
-        label={props.label ?? (mode === "note" ? "Team note" : "Message")}
+        label={props.label ?? (isNote ? "Team note" : "Message")}
         onFiles={props.onFiles}
         sendOnEnter={sendOnEnter}
       >
-        {isInline ? sendButton : null}
+        {isInline ? (
+          <InlineEnd composer={props} sendButton={sendButton} />
+        ) : null}
       </ComposerWell>
-      {isInline ? (
-        foot
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2">
-          <ComposerTools
-            {...props}
-            isDisabled={isDisabled}
-            mode={mode}
-            onModeChange={
-              onModeChange &&
-              ((next) => {
-                clearError();
-                onModeChange(next);
-              })
-            }
-          />
-          {foot}
-          <div className="ml-auto">{sendButton}</div>
-        </div>
-      )}
+      <ComposerRow
+        foot={<ComposerStatus composer={props} error={error} id={footId} />}
+        isInline={isInline}
+        sendButton={sendButton}
+        tools={{ ...props, isDisabled, mode, onModeChange: changeMode }}
+      />
     </form>
   );
 }

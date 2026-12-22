@@ -1,16 +1,25 @@
 "use client";
 
-import { DashboardShellBoundary } from "@app/(app)/dashboard/shell/dashboard-error-boundary";
 import { AppShell } from "@ctrl-ui/react/ui/app-shell";
 import { useConvexAuth } from "convex/react";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { AuthPage } from "@/features/auth/components/auth-page";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
-import { DashboardContent } from "./dashboard-content";
-import { DashboardLoading } from "./shell/dashboard-loading";
-import { isInboxRoute } from "./shell/dashboard-workspace";
+import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
+import { FrameContent } from "@/features/dashboard/components/frame/frame-content";
+import { FrameBoundary } from "@/features/dashboard/components/frame/frame-errors";
+import { PageLoading } from "@/features/dashboard/components/frame/frame-loading";
+import { Navigation } from "@/features/dashboard/components/frame/navigation";
 
 const subscribeToNothing = () => () => undefined;
+
+const useIsClient = () =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
 
 export default function DashboardLayoutClient({
   children,
@@ -18,41 +27,44 @@ export default function DashboardLayoutClient({
   children: React.ReactNode;
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const pathname = usePathname();
-  const isClient = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false
-  );
-  const loading = !isClient || isLoading;
-  const scroll = isInboxRoute(pathname ?? "") ? "none" : "inset";
+  const pathname = usePathname() ?? "/dashboard";
+  const isClient = useIsClient();
+  const isPending = !isClient || isLoading;
 
-  if (!(loading || isAuthenticated)) {
+  if (!(isPending || isAuthenticated)) {
     return (
-      <div className="bg-background flex min-h-dvh items-center justify-center pb-[10vh]">
+      <AuthPage>
         <UnifiedAuthForm
-          redirectTo={
-            pathname && pathname !== "/dashboard" ? pathname : undefined
-          }
+          redirectTo={pathname === "/dashboard" ? undefined : pathname}
         />
-      </div>
+      </AuthPage>
     );
   }
 
   return (
     <AppShell
-      defaultWidth={288}
+      keyboardShortcut={null}
       open={false}
       persistOpen={false}
-      scroll={scroll}
+      scroll="inset"
       style={{ "--sidebar-width-icon": "3.5rem" }}
     >
-      {loading ? (
-        <DashboardLoading pathname={pathname ?? ""} />
+      {isPending ? (
+        <>
+          <Navigation
+            isLoading
+            org={undefined}
+            pathname={pathname}
+            sections={[]}
+          />
+          <FrameContent>
+            <PageLoading />
+          </FrameContent>
+        </>
       ) : (
-        <DashboardShellBoundary pathname={pathname ?? "/dashboard"}>
-          <DashboardContent>{children}</DashboardContent>
-        </DashboardShellBoundary>
+        <FrameBoundary pathname={pathname}>
+          <DashboardFrame>{children}</DashboardFrame>
+        </FrameBoundary>
       )}
     </AppShell>
   );

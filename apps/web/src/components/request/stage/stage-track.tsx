@@ -51,6 +51,75 @@ function StageName({ isMuted, name }: { isMuted: boolean; name: string }) {
   );
 }
 
+interface StageNameMenuProps<Stage extends WorkspaceStage> {
+  audienceFor?: (stage: Stage) => string;
+  currentId: string | null | undefined;
+  hasShortcut: boolean;
+  isClosed: boolean;
+  isPending: boolean;
+  menuFooter?: ReactNode;
+  name: string;
+  onMove: (stage: Stage) => void;
+  stages: readonly Stage[];
+}
+
+function StageNameMenu<Stage extends WorkspaceStage>({
+  audienceFor,
+  currentId,
+  hasShortcut,
+  isClosed,
+  isPending,
+  menuFooter,
+  name,
+  onMove,
+  stages,
+}: StageNameMenuProps<Stage>) {
+  return (
+    <StageMenu
+      audienceFor={audienceFor}
+      currentId={currentId}
+      footer={menuFooter}
+      hasShortcut={hasShortcut}
+      onSelect={onMove}
+      stages={stages}
+    >
+      <Button
+        aria-keyshortcuts={hasShortcut ? "s" : undefined}
+        aria-label={`Stage: ${name}`}
+        className="-ml-2 h-auto min-h-8 shrink whitespace-normal [--cui-button-padding-inline:0.5rem]"
+        disabled={isPending}
+        focusableWhenDisabled
+        variant="ghost"
+      >
+        <StageName isMuted={isClosed} name={name} />
+        <CaretDownIcon aria-hidden="true" className="text-muted-foreground" />
+      </Button>
+    </StageMenu>
+  );
+}
+
+interface NextStageButtonProps {
+  isPending: boolean;
+  label: string;
+  onClick: () => void;
+}
+
+function NextStageButton({ isPending, label, onClick }: NextStageButtonProps) {
+  return (
+    <Button
+      className="min-w-0 shrink"
+      disabled={isPending}
+      focusableWhenDisabled
+      onClick={onClick}
+      size="sm"
+      variant="link"
+    >
+      <span className="truncate">{label}</span>
+      <CaretRightIcon aria-hidden="true" />
+    </Button>
+  );
+}
+
 interface StageTrackProps<Stage extends WorkspaceStage> {
   audienceFor?: (stage: Stage) => string;
   className?: string;
@@ -91,29 +160,17 @@ export function StageTrack<Stage extends WorkspaceStage>({
     >
       <div className="flex min-h-8 items-center justify-between gap-3">
         {onMove ? (
-          <StageMenu
+          <StageNameMenu
             audienceFor={audienceFor}
             currentId={currentId}
-            footer={menuFooter}
             hasShortcut={hasShortcut}
-            onSelect={onMove}
+            isClosed={isClosed}
+            isPending={isPending}
+            menuFooter={menuFooter}
+            name={name}
+            onMove={onMove}
             stages={stages}
-          >
-            <Button
-              aria-keyshortcuts={hasShortcut ? "s" : undefined}
-              aria-label={`Stage: ${name}`}
-              className="-ml-2 h-auto min-h-8 shrink whitespace-normal [--cui-button-padding-inline:0.5rem]"
-              disabled={isPending}
-              focusableWhenDisabled
-              variant="ghost"
-            >
-              <StageName isMuted={isClosed} name={name} />
-              <CaretDownIcon
-                aria-hidden="true"
-                className="text-muted-foreground"
-              />
-            </Button>
-          </StageMenu>
+          />
         ) : (
           <StageName isMuted={isClosed} name={name} />
         )}
@@ -136,19 +193,11 @@ export function StageTrack<Stage extends WorkspaceStage>({
           {footnote}
         </Text>
         {onMove && next ? (
-          <Button
-            className="min-w-0 shrink"
-            disabled={isPending}
-            focusableWhenDisabled
+          <NextStageButton
+            isPending={isPending}
+            label={isClosed ? "Reopen" : `Move to ${next.name}`}
             onClick={() => onMove(next)}
-            size="sm"
-            variant="link"
-          >
-            <span className="truncate">
-              {isClosed ? "Reopen" : `Move to ${next.name}`}
-            </span>
-            <CaretRightIcon aria-hidden="true" />
-          </Button>
+          />
         ) : (
           shippedAction
         )}

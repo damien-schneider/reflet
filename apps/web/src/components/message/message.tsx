@@ -16,6 +16,35 @@ const DENSITY = {
   compact: { avatar: 28, body: "body", column: "gap-1" },
 } as const;
 
+function MessageActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="bg-card shadow-raised absolute -top-1.5 right-0 flex gap-0.5 rounded-md opacity-0 transition-opacity duration-(--duration-fast) group-hover/message:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:bg-transparent pointer-coarse:opacity-100 pointer-coarse:shadow-none">
+      {children}
+    </div>
+  );
+}
+
+function MessageBody({
+  children,
+  size,
+}: {
+  children: ReactNode;
+  size: "body" | "body-lg";
+}) {
+  return (
+    <div
+      className={cn(
+        "text-prose max-w-150 min-w-0",
+        typeof children === "string" && "whitespace-pre-wrap"
+      )}
+    >
+      <Text as="div" className="break-words" size={size}>
+        {children}
+      </Text>
+    </div>
+  );
+}
+
 interface MessageProps {
   /** Icon buttons for the corner. They appear on hover, focus and touch. */
   actions?: ReactNode;
@@ -87,24 +116,11 @@ export function Message({
           time={time}
           tone={tone}
         />
-        <div
-          className={cn(
-            "text-prose max-w-150 min-w-0",
-            typeof children === "string" && "whitespace-pre-wrap"
-          )}
-        >
-          <Text as="div" className="break-words" size={DENSITY[density].body}>
-            {children}
-          </Text>
-        </div>
+        <MessageBody size={DENSITY[density].body}>{children}</MessageBody>
         {attached ? <div className="mt-1.5 max-w-150">{attached}</div> : null}
         {delivery}
       </div>
-      {actions ? (
-        <div className="bg-card shadow-raised absolute -top-1.5 right-0 flex gap-0.5 rounded-md opacity-0 transition-opacity duration-(--duration-fast) group-hover/message:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:bg-transparent pointer-coarse:opacity-100 pointer-coarse:shadow-none">
-          {actions}
-        </div>
-      ) : null}
+      {actions ? <MessageActions>{actions}</MessageActions> : null}
     </article>
   );
 }

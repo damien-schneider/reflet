@@ -1,6 +1,5 @@
 "use client";
 
-import { Alert, AlertDescription } from "@ctrl-ui/react/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -10,12 +9,13 @@ import {
 } from "@ctrl-ui/react/ui/dialog";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { usePathname } from "next/navigation";
+import { Notice } from "@/components/state/notice";
+import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
 import {
   authDialogMessageAtom,
   authDialogOpenAtom,
   closeAuthDialogAtom,
 } from "@/store/auth";
-import UnifiedAuthForm from "./unified-auth/unified-auth-form";
 
 export function AuthDialog() {
   const [isOpen, setIsOpen] = useAtom(authDialogOpenAtom);
@@ -25,24 +25,20 @@ export function AuthDialog() {
 
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-110">
         <DialogHeader className="sr-only">
           <DialogTitle>Sign in to Reflet</DialogTitle>
           <DialogDescription>Sign in or create an account</DialogDescription>
         </DialogHeader>
-        {message && (
-          <div className="px-6 pt-6">
-            <Alert>
-              <AlertDescription className="text-center">
-                {message}
-              </AlertDescription>
-            </Alert>
-          </div>
-        )}
-        <UnifiedAuthForm
-          onSuccess={closeDialog}
-          redirectTo={pathname ?? undefined}
-        />
+        <div className="flex flex-col gap-5 p-6 sm:p-8">
+          {message ? <Notice>{message}</Notice> : null}
+          <UnifiedAuthForm
+            headingLevel={2}
+            isFramed={false}
+            onSuccess={closeDialog}
+            redirectTo={pathname ?? undefined}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );

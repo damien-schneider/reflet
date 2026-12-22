@@ -102,7 +102,11 @@ export function ComposerWell({
         )}
         {attachments ? <div className="pt-1 pb-2">{attachments}</div> : null}
       </div>
-      {children ? <div className="p-0.5">{children}</div> : null}
+      {children ? (
+        <div className="flex shrink-0 items-center gap-0.5 p-0.5">
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }

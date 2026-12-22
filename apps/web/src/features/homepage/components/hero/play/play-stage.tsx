@@ -2,9 +2,9 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { useEffect, useReducer, useRef, useState } from "react";
-import { observeMotionVisibility } from "@/components/marketing/motion/observe-motion-visibility";
-import { CrowdCanvas } from "@/features/homepage/components/hero/crowd/crowd-canvas";
+import { useReducer, useRef } from "react";
+import { useIsMoving } from "@/components/marketing/motion/use-is-moving";
+import { CrowdCanvas } from "@/features/homepage/components/hero/crowd/canvas/crowd-canvas";
 import { StillCrowd } from "@/features/homepage/components/hero/crowd/paint/still-crowd-image";
 import { AskerMark } from "@/features/homepage/components/hero/play/asker-mark";
 import { MomentCard } from "@/features/homepage/components/hero/play/moment-card";
@@ -54,7 +54,7 @@ export function PlayStage({ children, labelledBy }: PlayStageProps) {
   const room = useRef<HTMLElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const [state, dispatch] = useReducer(play, FIRST_STATE);
-  const [isLive, setIsLive] = useState(false);
+  const isLive = useIsMoving(room);
   const { moment } = state;
   const isPaused = state.pace === "paused";
   const scene = sceneOf(state);
@@ -68,16 +68,6 @@ export function PlayStage({ children, labelledBy }: PlayStageProps) {
         ?.focus({ preventScroll: true });
     }
   };
-
-  useEffect(
-    () =>
-      room.current
-        ? observeMotionVisibility(room.current, (mode) =>
-            setIsLive(mode === "moving")
-          )
-        : undefined,
-    []
-  );
 
   return (
     <section

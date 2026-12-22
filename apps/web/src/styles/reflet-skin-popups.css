@@ -18,7 +18,7 @@
     --cui-popup-command-heading-text-transform: none;
   }
 
-  /* The recipe's own colours, mixed so that a near neutral keeps its hue. */
+  /* The recipe's own colors, mixed so that a near neutral keeps its hue. */
   :root[data-theme="reflet"]
     :where([data-control-family="popup"][data-popup-part="backdrop"]) {
     --cui-popup-backdrop-background: color-mix(

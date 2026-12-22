@@ -70,7 +70,7 @@ describe("TiptapTitleEditor", () => {
 
     rerender(<TiptapTitleEditor disabled={true} onChange={vi.fn()} value="" />);
 
-    expect(mockSetEditable).toHaveBeenCalledWith(false);
+    expect(mockSetEditable).toHaveBeenCalledWith(false, false);
   });
 
   it("syncs external value changes to editor as plain text", () => {

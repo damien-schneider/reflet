@@ -4,78 +4,68 @@ import {
   createOrganization,
   makeOrgName,
   makeTestUser,
+  openUserMenu,
   signUpAndLandOnDashboard,
 } from "./helpers/auth";
 
-const ACCOUNT_BUTTON_NAME = /^Account:/;
-
 const DARK_THEME = /dark/;
+const PICTURE_URL = "https://example.com/rail-picture.svg";
+const PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="steelblue"/></svg>';
 
-const AVATAR_URL = "https://example.com/sidebar-avatar.svg";
-
-async function createMemberProfile(page: Page) {
-  await signUpAndLandOnDashboard(page, makeTestUser("sidebar-profile"));
+const setUpProfile = async (page: Page) => {
+  await signUpAndLandOnDashboard(page, makeTestUser("rail-profile"));
   await page.getByRole("button", { exact: true, name: "Decline" }).click();
-  const slug = await createOrganization(page, makeOrgName("Profile"));
-  await page.getByRole("button", { name: ACCOUNT_BUTTON_NAME }).click();
-  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  await createOrganization(page, makeOrgName("Profile"));
+  await openUserMenu(page);
   await page.getByRole("menuitem", { name: "Account settings" }).click();
   await page
     .getByRole("textbox", { exact: true, name: "Name" })
     .fill("Jane Doe");
-  await page.getByRole("textbox", { name: "Avatar URL" }).fill(AVATAR_URL);
+  await page
+    .getByRole("textbox", { exact: true, name: "Picture" })
+    .fill(PICTURE_URL);
   await page.getByRole("button", { exact: true, name: "Save changes" }).click();
-  await expect(
-    page.getByRole("button", { name: "Account: Jane Doe" })
-  ).toBeVisible();
-  await page.goto(`/dashboard/${slug}/project/members`);
-}
+};
 
-test("shares the profile photo and fallback between the footer and members", async ({
+test("the account at the foot of the rail shows who is signed in", async ({
   page,
 }, testInfo) => {
-  await page.route(AVATAR_URL, (route) =>
-    route.fulfill({
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="steelblue"/><text x="32" y="43" text-anchor="middle" font-size="36" fill="white">J</text></svg>',
-      contentType: "image/svg+xml",
-    })
+  test.setTimeout(120_000);
+  await page.route(PICTURE_URL, (route) =>
+    route.fulfill({ body: PICTURE, contentType: "image/svg+xml" })
   );
-  await createMemberProfile(page);
+  await setUpProfile(page);
+
   const account = page.getByRole("button", { name: "Account: Jane Doe" });
-  const member = page
-    .getByRole("listitem")
-    .filter({ has: page.getByText("Jane Doe", { exact: true }) })
-    .filter({ hasText: "Owner" });
-  for (const location of [account, member]) {
-    const photo = location.locator("img");
-    await expect(photo).toHaveAttribute("src", AVATAR_URL);
-    await expect
-      .poll(() =>
-        photo.evaluate(
-          (image) =>
-            image instanceof HTMLImageElement &&
-            image.complete &&
-            image.naturalWidth > 0
-        )
-      )
-      .toBe(true);
-  }
-  await page.screenshot({
-    animations: "disabled",
-    path: testInfo.outputPath("sidebar-member-avatar.png"),
+  await expect(account.locator("img")).toHaveAttribute("src", PICTURE_URL, {
+    timeout: 15_000,
   });
-  await account.click();
-  await page.getByRole("menuitem", { name: "Theme System" }).click();
+
+  await account.press("Enter");
+  await page.getByRole("menuitem", { name: "Theme" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(DARK_THEME);
-  await page.keyboard.press("Escape");
   await page.screenshot({
     animations: "disabled",
-    path: testInfo.outputPath("sidebar-member-avatar-dark.png"),
+    path: testInfo.outputPath("account-menu-dark.png"),
   });
-  await page.unroute(AVATAR_URL);
-  await page.route(AVATAR_URL, (route) => route.fulfill({ status: 404 }));
+  await page.keyboard.press("Escape");
+
+  await page.unroute(PICTURE_URL);
+  await page.route(PICTURE_URL, (route) => route.fulfill({ status: 404 }));
   await page.reload();
   await expect(account.getByText("JD", { exact: true })).toBeVisible();
-  await expect(member.getByText("JD", { exact: true })).toBeVisible();
+});
+
+test("sign out sits last and ends the session", async ({ page }) => {
+  await signUpAndLandOnDashboard(page, makeTestUser("rail-sign-out"));
+  await page.getByRole("button", { exact: true, name: "Decline" }).click();
+  await openUserMenu(page);
+  const items = page.getByRole("menu").getByRole("menuitem");
+  await expect(items.last()).toHaveText("Sign out");
+  await page.keyboard.press("End");
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/", { timeout: 15_000 });
 });

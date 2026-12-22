@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@ctrl-ui/react/ui/empty";
 import { AppWindow } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
+import { EmptyState } from "@/components/state/empty-state";
 import {
   AccessDate,
   RevocableAccessList,
@@ -22,8 +16,8 @@ export function TeamToolsSection() {
 
   return (
     <SettingsSection
-      description="Apps where you signed in to Reflet team tools to record sessions. Each sign-in only works on that app and ends 7 days after you allowed it."
-      title="Team tools in your apps"
+      description="Apps where you signed in to the Reflet team tools to record sessions. Each sign-in only works on that app and ends 7 days after you allowed it."
+      title="Your apps"
     >
       <RevocableAccessList
         accesses={accesses?.map((access) => ({
@@ -38,19 +32,13 @@ export function TeamToolsSection() {
           label: access.origin,
         }))}
         empty={
-          <Empty variant="outline">
-            <EmptyHeader>
-              <EmptyMedia>
-                <AppWindow aria-hidden className="size-6" />
-              </EmptyMedia>
-              <EmptyTitle>No apps signed in</EmptyTitle>
-              <EmptyDescription>
-                Use Sign in with Reflet in your app’s team tools to record
-                sessions there.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            description="Use Sign in with Reflet in your app’s team tools to record sessions there."
+            icon={<AppWindow aria-hidden="true" />}
+            title="No apps signed in"
+          />
         }
+        label="Apps you signed in to"
         onRevoke={(tokenId) => revoke({ tokenId })}
       />
     </SettingsSection>

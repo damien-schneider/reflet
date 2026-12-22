@@ -70,9 +70,9 @@ describe("castScene", () => {
   });
 
   it("adds the person the visitor picked, wherever they stand", () => {
-    const far = people.toSorted(
-      (one, other) => other.distance - one.distance
-    )[0];
+    const far = people.reduce((one, other) =>
+      other.distance > one.distance ? other : one
+    );
     const cues = castScene({
       people,
       previous: "vote",

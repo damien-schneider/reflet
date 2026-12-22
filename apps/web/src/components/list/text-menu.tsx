@@ -9,6 +9,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { Text } from "@ctrl-ui/react/ui/typography";
@@ -24,6 +25,10 @@ interface TextMenuProps<Value extends string> {
   align?: "end" | "start";
   /** Layout only. */
   className?: string;
+  /** The choice stays readable, but it cannot be opened. */
+  disabled?: boolean;
+  /** DropdownMenuItems under the choices, e.g. "Manage milestones". */
+  footer?: React.ReactNode;
   /** What the choice is about, e.g. "Sort by". Heads the menu and names it. */
   label: string;
   onValueChange: (value: Value) => void;
@@ -35,6 +40,8 @@ interface TextMenuProps<Value extends string> {
 export function TextMenu<Value extends string>({
   align = "end",
   className,
+  disabled = false,
+  footer,
   label,
   onValueChange,
   options,
@@ -53,6 +60,7 @@ export function TextMenu<Value extends string>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        disabled={disabled}
         render={
           <Button
             aria-label={`${label}: ${selectedLabel}`}
@@ -90,6 +98,12 @@ export function TextMenu<Value extends string>({
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
+        {footer ? (
+          <>
+            <DropdownMenuSeparator />
+            {footer}
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

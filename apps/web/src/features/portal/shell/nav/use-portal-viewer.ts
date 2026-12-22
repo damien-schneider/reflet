@@ -1,0 +1,38 @@
+"use client";
+
+import { api } from "@reflet/backend/convex/_generated/api";
+import { useConvexAuth, useQuery } from "convex/react";
+import type { Portal } from "@/features/portal/lib/portal-request";
+import type { Person } from "@/lib/person";
+
+export type PortalViewer =
+  | { kind: "unknown" }
+  | { kind: "visitor" }
+  | { isTeam: boolean; kind: "person"; person: Person };
+
+/** Who is reading. Unknown until the sign-in is checked, so nothing flashes. */
+export function usePortalViewer({ org }: Pick<Portal, "org">): PortalViewer {
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const user = useQuery(
+    api.auth.queries.getCurrentUser,
+    isAuthenticated ? {} : "skip"
+  );
+  const membership = useQuery(
+    api.organizations.members.getMembership,
+    isAuthenticated ? { organizationId: org._id } : "skip"
+  );
+  if (isLoading) {
+    return { kind: "unknown" };
+  }
+  if (!isAuthenticated) {
+    return { kind: "visitor" };
+  }
+  if (!user || membership === undefined) {
+    return { kind: "unknown" };
+  }
+  return {
+    isTeam: membership !== null,
+    kind: "person",
+    person: { avatarUrl: user.image, email: user.email, name: user.name },
+  };
+}

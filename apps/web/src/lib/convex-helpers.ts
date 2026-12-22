@@ -2,11 +2,21 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 
 type ConvexTableName =
   | "organizations"
+  | "organizationApiKeys"
   | "organizationStatuses"
+  | "organizationWebhooks"
   | "feedback"
+  | "githubConnections"
   | "tags"
   | "widgets"
-  | "githubLabelMappings";
+  | "githubLabelMappings"
+  | "milestones"
+  | "comments"
+  | "duplicatePairs"
+  | "organizationMembers"
+  | "releases"
+  | "webhookDeliveries"
+  | "websiteReferences";
 
 /**
  * Validates that a value is a non-empty string suitable for use as a Convex ID.

@@ -108,7 +108,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
     rows: [
       { label: "Your logo", plans: EVERY_PLAN },
       {
-        label: "Your colours and styling",
+        label: "Your colors and styling",
         plans: fromLimits(({ customBranding }) => customBranding),
       },
       {

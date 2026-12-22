@@ -7,10 +7,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { useState } from "react";
 
 const OPEN_DELAY_MS = 400;
 const CLOSE_DELAY_MS = 150;
+
+/** A link, or a button that opens something over the page. */
+const LEAVES = "a[href], [data-leaves-card]";
+
+const isLeaving = ({ target }: MouseEvent): boolean =>
+  target instanceof Element && target.closest(LEAVES) !== null;
 
 interface PersonHoverProps {
   align?: "start" | "center" | "end";
@@ -28,7 +35,10 @@ interface PersonHoverProps {
   side?: "top" | "right" | "bottom" | "left";
 }
 
-/** Opens the person card on hover, tap, Enter or Space. */
+/**
+ * Opens the person card on hover, tap, Enter or Space. What takes you
+ * somewhere else closes it, so the card does not stay in the way.
+ */
 export function PersonHover({
   align = "start",
   card,
@@ -38,8 +48,9 @@ export function PersonHover({
   name,
   side = "bottom",
 }: PersonHoverProps) {
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <Popover>
+    <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
         closeDelay={CLOSE_DELAY_MS}
         delay={OPEN_DELAY_MS}
@@ -64,6 +75,11 @@ export function PersonHover({
         aria-label={`About ${name}`}
         className="w-76 [--cui-popup-radius:var(--radius-2xl)]"
         collisionPadding={12}
+        onClick={(event) => {
+          if (isLeaving(event)) {
+            setIsOpen(false);
+          }
+        }}
         padding="none"
         side={side}
       >

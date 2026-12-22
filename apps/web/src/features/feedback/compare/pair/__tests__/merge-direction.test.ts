@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import {
+  directionOf,
+  fromQueue,
+  queueIndex,
+  stayReason,
+} from "@/features/feedback/compare/pair/merge-direction";
+import {
+  followersLine,
+  historyLine,
+  votesLine,
+} from "@/features/feedback/compare/pair/outcome-lines";
+import {
+  comparison,
+  DARK,
+  NIGHT,
+  pair,
+} from "@/features/feedback/testing/pairs";
+import { visitor } from "@/features/feedback/testing/people";
+import { card } from "@/features/feedback/testing/requests";
+
+describe("which request stays", () => {
+  it("is the one Reflet suggests, wherever it stands", () => {
+    expect(directionOf(comparison(), false)).toEqual({
+      moves: NIGHT,
+      stays: DARK,
+    });
+    expect(
+      directionOf(comparison({ first: DARK, second: NIGHT }), false)
+    ).toEqual({ moves: NIGHT, stays: DARK });
+  });
+
+  it("is the other one after a swap", () => {
+    expect(directionOf(comparison(), true)).toEqual({
+      moves: DARK,
+      stays: NIGHT,
+    });
+  });
+
+  it("comes with a reason", () => {
+    expect(stayReason(comparison())).toBe("More votes");
+  });
+});
+
+describe("the queue of pairs", () => {
+  const other = card("export");
+  const pairs = [pair("p1", [other, NIGHT]), pair("p2")];
+
+  it("finds two requests in either order", () => {
+    expect(queueIndex(pairs, "night", "dark")).toBe(1);
+    expect(queueIndex(pairs, "dark", "night")).toBe(1);
+    expect(queueIndex(pairs, "dark", "export")).toBe(-1);
+  });
+
+  it("opens as a comparison before the server answers", () => {
+    expect(fromQueue(pair("p1"), true)).toEqual(comparison());
+  });
+});
+
+describe("what merging does, in words", () => {
+  it("counts whoever voted on both once", () => {
+    expect(votesLine({ movingAgainst: 0, movingFor: 1, overlap: 1 })).toBe(
+      "1 vote moves in. 1 person voted on both and counts once."
+    );
+    expect(votesLine({ movingAgainst: 0, movingFor: 0, overlap: 3 })).toBe(
+      "3 people voted on both and count once."
+    );
+    expect(votesLine({ movingAgainst: 0, movingFor: 0, overlap: 0 })).toBe(
+      "It has no votes to move."
+    );
+  });
+
+  it("does not hide votes against", () => {
+    expect(votesLine({ movingAgainst: 2, movingFor: 5, overlap: 0 })).toBe(
+      "5 for and 2 against move in."
+    );
+  });
+
+  it("counts the followers", () => {
+    expect([0, 1, 4].map(followersLine)).toEqual([
+      "It has no followers to move.",
+      "1 more person follows it.",
+      "4 more people follow it.",
+    ]);
+  });
+
+  it("says that replies stay behind", () => {
+    expect(historyLine(NIGHT, 0)).toBe(
+      "Eva’s request is listed in its history."
+    );
+    expect(historyLine(NIGHT, 2)).toBe(
+      "Eva’s request is listed in its history. Its 2 replies don’t move."
+    );
+    expect(historyLine({ author: visitor() }, 1)).toBe(
+      "The other request is listed in its history. Its 1 reply doesn’t move."
+    );
+  });
+});

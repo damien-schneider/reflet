@@ -4,63 +4,34 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { use } from "react";
-import { ReleaseEditor } from "@/features/changelog/components/release-editor";
+import { ReleaseEditor } from "@/features/changelog/components/editor/release-editor";
 import {
-  ReleaseEditorSkeleton,
-  ReleasePageFrame,
-  ReleasePageMessage,
-} from "@/features/changelog/components/release-page-frame";
+  ReleaseNotFound,
+  ReleaseSkeleton,
+} from "@/features/changelog/components/editor/release-frame";
+import { ReleaseReader } from "@/features/changelog/components/editor/release-reader";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 
-export default function EditReleasePage({
-  params,
-}: {
+interface EditReleaseRouteProps {
   params: Promise<{ orgSlug: string; releaseId: Id<"releases"> }>;
-}) {
+}
+
+export default function EditReleaseRoute({ params }: EditReleaseRouteProps) {
   const { orgSlug, releaseId } = use(params);
   const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
   const release = useQuery(api.changelog.queries.get, { id: releaseId });
 
-  if (org === null) {
+  if (org === null || org?.role === null) {
     return <OrgNotFound />;
   }
-
-  if (org?.role === "member") {
-    return (
-      <ReleasePageMessage
-        description="Ask an admin to edit releases for this organization."
-        orgSlug={orgSlug}
-        title="You can’t edit releases"
-      />
-    );
-  }
-
   if (release === null) {
-    return (
-      <ReleasePageMessage
-        description="It may have been deleted. Check the changelog for the latest releases."
-        orgSlug={orgSlug}
-        title="Release not found"
-      />
-    );
+    return <ReleaseNotFound orgSlug={orgSlug} />;
   }
-
-  return (
-    <ReleasePageFrame
-      description="Changes save as you type."
-      orgSlug={orgSlug}
-      title="Edit release"
-    >
-      {org && release ? (
-        <ReleaseEditor
-          className="max-w-4xl"
-          organizationId={org._id}
-          orgSlug={orgSlug}
-          release={release}
-        />
-      ) : (
-        <ReleaseEditorSkeleton />
-      )}
-    </ReleasePageFrame>
-  );
+  if (org === undefined || release === undefined) {
+    return <ReleaseSkeleton orgSlug={orgSlug} />;
+  }
+  if (org.role === "member") {
+    return <ReleaseReader orgSlug={orgSlug} release={release} />;
+  }
+  return <ReleaseEditor key={release._id} org={org} release={release} />;
 }

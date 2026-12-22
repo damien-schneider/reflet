@@ -27,12 +27,12 @@ describe("pricing", () => {
 
   it("states the limits the backend enforces", () => {
     const [free, pro] = PRICING_PLANS;
-    expect(free.features[0]).toBe(`${PLAN_LIMITS.free.maxMembers} teammates`);
-    expect(free.features[1]).toContain(String(PLAN_LIMITS.free.maxFeedback));
-    expect(pro.features[1]).toBe("5,000 requests");
+    expect(free?.features[0]).toBe(`${PLAN_LIMITS.free.maxMembers} teammates`);
+    expect(free?.features[1]).toContain(String(PLAN_LIMITS.free.maxFeedback));
+    expect(pro?.features[1]).toBe("5,000 requests");
   });
 
-  it("makes no claim the licence or the data cannot back", () => {
+  it("makes no claim the license or the data cannot back", () => {
     const words = JSON.stringify(PRICING_PLANS).toLowerCase();
     expect(words).not.toContain("open source");
     expect(words).not.toContain("popular");

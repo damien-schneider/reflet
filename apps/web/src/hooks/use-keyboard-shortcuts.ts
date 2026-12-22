@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
+import { isTyping } from "@/lib/typing-target";
 
 type ShortcutMap = Record<string, () => void>;
 
@@ -6,85 +7,64 @@ interface UseKeyboardShortcutsOptions {
   enabled?: boolean;
 }
 
-const INPUT_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+const MODIFIERS = ["alt", "meta", "shift"] as const;
 
-function isInputFocused(): boolean {
-  const { activeElement } = document;
-  if (!activeElement) {
-    return false;
-  }
-  if (INPUT_TAGS.has(activeElement.tagName)) {
-    return true;
-  }
-  if (activeElement instanceof HTMLElement && activeElement.isContentEditable) {
-    return true;
-  }
-  return false;
-}
+type Modifier = (typeof MODIFIERS)[number];
 
-function parseShortcut(key: string): {
-  modifiers: { meta: boolean; shift: boolean; alt: boolean };
-  key: string;
-  hasModifier: boolean;
-} {
-  const parts = key.toLowerCase().split("+");
-  const mainKey = parts.pop() ?? "";
-  const modifiers = {
-    alt: parts.includes("alt"),
-    meta: parts.includes("meta"),
-    shift: parts.includes("shift"),
-  };
-  const hasModifier = modifiers.meta || modifiers.shift || modifiers.alt;
-  return { hasModifier, key: mainKey, modifiers };
-}
+/** Meta is Cmd on a Mac and Ctrl everywhere else. */
+const isHeld = (event: KeyboardEvent, modifier: Modifier): boolean => {
+  if (modifier === "meta") {
+    return event.metaKey || event.ctrlKey;
+  }
+  return modifier === "alt" ? event.altKey : event.shiftKey;
+};
 
+const SYMBOL = /^[^a-z0-9]$/;
+
+/** "/" needs Shift on many keyboards: there it says nothing about intent. */
+const isRightModifier = (
+  event: KeyboardEvent,
+  modifier: Modifier,
+  parts: readonly string[]
+): boolean =>
+  isHeld(event, modifier) === parts.includes(modifier) ||
+  (modifier === "shift" && SYMBOL.test(event.key));
+
+const matches = (event: KeyboardEvent, shortcut: string): boolean => {
+  const parts = shortcut.toLowerCase().split("+");
+  const key = parts.pop();
+  return (
+    event.key.toLowerCase() === key &&
+    MODIFIERS.every((modifier) => isRightModifier(event, modifier, parts))
+  );
+};
+
+/** Keys that work on the whole page: "j", "meta+enter". */
 export function useKeyboardShortcuts(
   shortcuts: ShortcutMap,
-  options: UseKeyboardShortcutsOptions = {}
+  { enabled = true }: UseKeyboardShortcutsOptions = {}
 ): void {
-  const { enabled = true } = options;
-  const shortcutsRef = useRef(shortcuts);
-
-  useEffect(() => {
-    shortcutsRef.current = shortcuts;
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const found = Object.entries(shortcuts).find(([shortcut]) =>
+      matches(event, shortcut)
+    );
+    if (!found) {
+      return;
+    }
+    const [shortcut, run] = found;
+    if (!shortcut.includes("+") && isTyping()) {
+      return;
+    }
+    event.preventDefault();
+    run();
   });
 
   useEffect(() => {
     if (!enabled) {
       return;
     }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      for (const [shortcutKey, handler] of Object.entries(
-        shortcutsRef.current
-      )) {
-        const parsed = parseShortcut(shortcutKey);
-
-        const keyMatches = event.key.toLowerCase() === parsed.key;
-        const metaMatches = parsed.modifiers.meta === event.metaKey;
-        const shiftMatches = parsed.modifiers.shift === event.shiftKey;
-        const altMatches = parsed.modifiers.alt === event.altKey;
-
-        if (
-          !parsed.hasModifier &&
-          (event.metaKey || event.ctrlKey || event.altKey)
-        ) {
-          continue;
-        }
-
-        if (keyMatches && metaMatches && shiftMatches && altMatches) {
-          if (!parsed.hasModifier && isInputFocused()) {
-            continue;
-          }
-
-          event.preventDefault();
-          handler();
-          return;
-        }
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    const listen = (event: KeyboardEvent) => handleKeyDown(event);
+    document.addEventListener("keydown", listen);
+    return () => document.removeEventListener("keydown", listen);
   }, [enabled]);
 }

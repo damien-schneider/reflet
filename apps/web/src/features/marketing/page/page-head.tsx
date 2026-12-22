@@ -1,7 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import type { ReactNode } from "react";
-import { Fragment } from "react";
+import { TitleLines } from "@/components/marketing/heading/title-lines";
 import { MarketingContainer } from "@/components/marketing/marketing-container";
 
 interface PageHeadProps {
@@ -38,16 +38,7 @@ export function PageHead({
           level={1}
           size="heading-1"
         >
-          {title.map((line) => (
-            <span className="block text-balance" key={line}>
-              {line.split(" ").map((word) => (
-                <Fragment key={word}>
-                  {/* A hyphen is no place to break a headline. */}
-                  <span className="whitespace-nowrap">{word}</span>{" "}
-                </Fragment>
-              ))}
-            </span>
-          ))}
+          <TitleLines lines={title} />
         </Heading>
         <div className="text-prose max-w-[45rem]">
           <Text as="p" className="text-pretty" size="body-lg">

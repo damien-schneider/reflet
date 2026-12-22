@@ -90,7 +90,7 @@ export function isAdvancing({ draft, pace }: PlayState) {
 
 function advance(state: PlayState): PlayState {
   const index = PLAY_MOMENTS.findIndex(({ moment }) => moment === state.moment);
-  const next = PLAY_MOMENTS[index === LAST_MOMENT ? 0 : index + 1];
+  const next = PLAY_MOMENTS[index + 1] ?? PLAY_MOMENTS[0];
   const isStoryOver = state.pace === "story" && index === LAST_MOMENT - 1;
   return {
     ...state,

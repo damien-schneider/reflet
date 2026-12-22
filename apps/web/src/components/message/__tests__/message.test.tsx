@@ -122,6 +122,21 @@ describe("MessageList", () => {
 });
 
 describe("AttachmentList", () => {
+  it("loads pictures straight from storage, on any host", () => {
+    const url = "http://127.0.0.1:3210/api/storage/6e6b6f03";
+    render(
+      <AttachmentList
+        attachments={[
+          file({ contentType: "image/png", filename: "seats.png", url }),
+        ]}
+      />
+    );
+    expect(screen.getByRole("img", { name: "seats.png" })).toHaveAttribute(
+      "src",
+      url
+    );
+  });
+
   it("opens files, shows pictures and explains what is missing", () => {
     render(
       <AttachmentList

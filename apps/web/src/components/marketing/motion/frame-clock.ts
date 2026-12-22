@@ -68,5 +68,3 @@ export function createFrameClock(render: (frame: Frame) => number) {
     },
   };
 }
-
-export type FrameClock = ReturnType<typeof createFrameClock>;

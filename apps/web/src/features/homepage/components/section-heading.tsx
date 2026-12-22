@@ -1,7 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import type { ReactNode } from "react";
-import { Fragment } from "react";
+import { TitleLines } from "@/components/marketing/heading/title-lines";
 
 interface SectionHeadingProps {
   children?: ReactNode;
@@ -28,16 +28,7 @@ export function SectionHeading({
       )}
     >
       <Heading id={id} level={2} size="heading-1">
-        {title.map((line) => (
-          <span className="block text-balance max-[22rem]:inline" key={line}>
-            {line.split(" ").map((word) => (
-              <Fragment key={word}>
-                {/* A hyphen is no place to break a headline. */}
-                <span className="whitespace-nowrap">{word}</span>{" "}
-              </Fragment>
-            ))}
-          </span>
-        ))}
+        <TitleLines className="max-[22rem]:inline" lines={title} />
       </Heading>
       <div className="flex flex-col gap-7 xl:pt-2">
         <div className="text-prose max-w-[38rem]">

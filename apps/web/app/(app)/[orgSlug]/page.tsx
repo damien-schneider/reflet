@@ -1,17 +1,21 @@
-"use client";
+import type { Metadata } from "next";
+import type { PageSearch } from "@/features/portal/ideas/ideas-route";
+import { IdeasRoute, ideasMetadata } from "@/features/portal/ideas/ideas-route";
 
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { use } from "react";
-import { PublicFeedbackBoardPage } from "@/features/public-org/components/public-feedback-board-page";
-
-export default function PublicOrgPage({
-  params,
-}: {
+interface PageProps {
   params: Promise<{ orgSlug: string }>;
-}) {
-  const { orgSlug } = use(params);
-  const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
+  searchParams: PageSearch;
+}
 
-  return <PublicFeedbackBoardPage org={org} />;
+export const generateMetadata = async ({
+  params,
+}: PageProps): Promise<Metadata> =>
+  await ideasMetadata({ slug: (await params).orgSlug });
+
+export default async function PortalIdeasPage({
+  params,
+  searchParams,
+}: PageProps) {
+  const { orgSlug } = await params;
+  return <IdeasRoute search={searchParams} source={{ slug: orgSlug }} />;
 }

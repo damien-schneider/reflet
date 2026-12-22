@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/json-ld";
 import { MarketingPage } from "@/components/marketing/marketing-page";
 import { LegalDocument } from "@/features/marketing/legal/legal-document";
 import {
+  PRIVACY_CHANGES,
   PRIVACY_INTRO,
   PRIVACY_SECTIONS,
 } from "@/features/marketing/legal/privacy-sections";
@@ -23,7 +24,8 @@ export default function PrivacyPolicy() {
     <MarketingPage closing={false}>
       <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
       <LegalDocument
-        effectiveDate="October 23, 2026"
+        changes={PRIVACY_CHANGES}
+        effectiveDate="December 22, 2026"
         intro={PRIVACY_INTRO}
         path={PAGE.path}
         sections={PRIVACY_SECTIONS}

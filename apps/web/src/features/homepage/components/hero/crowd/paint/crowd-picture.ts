@@ -20,7 +20,7 @@ export const CROWD_INKS = {
 
 interface CrowdPicture {
   asker: Point;
-  /** Colour of the one who asks. Left out when the page draws them itself. */
+  /** Color of the one who asks. Left out when the page draws them itself. */
   askerInk?: CrowdInk;
   headRadius: number;
   height: number;

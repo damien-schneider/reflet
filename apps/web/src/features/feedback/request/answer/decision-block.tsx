@@ -1,0 +1,166 @@
+"use client";
+
+import { Button } from "@ctrl-ui/react/ui/button";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { Textarea } from "@ctrl-ui/react/ui/textarea";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { useMutation } from "convex/react";
+import { useState } from "react";
+import { PersonAvatar } from "@/components/person/person-avatar";
+import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
+import { momentInSentence } from "@/features/feedback/request/head/asked-text";
+import { toPerson } from "@/features/feedback/workspace/request-person";
+import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { convexErrorMessage } from "@/lib/convex-error-message";
+import { personFirstName, personName } from "@/lib/person";
+
+const MAX_DECISION = 2000;
+
+interface DecisionEditorProps {
+  onDone: () => void;
+  request: RequestDetail;
+}
+
+function useDecisionEditor({ onDone, request }: DecisionEditorProps) {
+  const [text, setText] = useState(request.decision ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const save = useMutation(api.feedback.decision.save);
+
+  const submit = async () => {
+    if (text.trim() === (request.decision ?? "")) {
+      onDone();
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await save({ decision: text, feedbackId: request._id });
+      onDone();
+    } catch (error) {
+      setProblem(
+        convexErrorMessage(error, "Couldn’t save. Your text is still here.")
+      );
+      setIsSaving(false);
+    }
+  };
+  return { isSaving, problem, setText, submit, text };
+}
+
+function DecisionEditor(props: DecisionEditorProps) {
+  const { isSaving, problem, setText, submit, text } = useDecisionEditor(props);
+  return (
+    <div className="flex flex-col gap-2">
+      <Textarea
+        aria-label="What we decided"
+        autoFocus
+        maxLength={MAX_DECISION}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            props.onDone();
+          }
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            submit();
+          }
+        }}
+        placeholder="What you will do, or why you won’t."
+        rows={4}
+        value={text}
+      />
+      <div className="flex items-center gap-1.5">
+        <Button
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+          disabled={isSaving}
+          focusableWhenDisabled
+          onClick={submit}
+          variant="solid"
+        >
+          {isSaving ? <Spinner size="xs" /> : null}
+          Save
+        </Button>
+        <Button onClick={props.onDone} variant="ghost">
+          Cancel
+        </Button>
+        <Text as="span" className="ml-auto" size="caption" tone="muted">
+          Only your team sees it
+        </Text>
+      </div>
+      {problem ? (
+        <Text role="alert" size="label" tone="danger">
+          {problem}
+        </Text>
+      ) : null}
+    </div>
+  );
+}
+
+function DecisionByline({ request }: Pick<DecisionEditorProps, "request">) {
+  const { decisionAuthor, decisionUpdatedAt } = request;
+  if (!(decisionAuthor && decisionUpdatedAt)) {
+    return null;
+  }
+  const author = toPerson(decisionAuthor);
+  return (
+    <span className="flex items-center gap-1.5">
+      <PersonAvatar person={author} size={18} />
+      <Text as="span" size="caption" suppressHydrationWarning tone="muted">
+        Written by {personFirstName(author) ?? personName(author)},{" "}
+        {momentInSentence(decisionUpdatedAt)}
+      </Text>
+    </span>
+  );
+}
+
+/** The answer in the words of the team, for the team. Focus comes back to it. */
+export function DecisionBlock({
+  request,
+}: Pick<DecisionEditorProps, "request">) {
+  const [step, setStep] = useState<"edited" | "editing" | "read">("read");
+  const { decision } = request;
+  const edit = () => setStep("editing");
+  if (step === "editing") {
+    return (
+      <PaneBlock label="What we decided">
+        <DecisionEditor onDone={() => setStep("edited")} request={request} />
+      </PaneBlock>
+    );
+  }
+  if (!decision) {
+    return (
+      <PaneBlock label="What we decided">
+        <Button
+          autoFocus={step === "edited"}
+          className="-ml-2 self-start [--cui-button-padding-inline:0.5rem]"
+          onClick={edit}
+          variant="quiet"
+        >
+          Write down what you decided
+        </Button>
+      </PaneBlock>
+    );
+  }
+  return (
+    <PaneBlock
+      action={
+        <Button
+          aria-label="Edit what we decided"
+          autoFocus={step === "edited"}
+          onClick={edit}
+          size="xs"
+          variant="quiet"
+        >
+          Edit
+        </Button>
+      }
+      label="What we decided"
+    >
+      <Text className="break-words whitespace-pre-wrap" tone="foreground">
+        {decision}
+      </Text>
+      <DecisionByline request={request} />
+    </PaneBlock>
+  );
+}

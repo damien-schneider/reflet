@@ -9,7 +9,7 @@ import {
 } from "../helpers/auth";
 
 const CONVEX_SOCKET = /\/api\/[^/]+\/sync(?:\?|$)/;
-const ORGANIZATION_SWITCHER = /^Switch organization/;
+const WORKSPACE_SWITCHER = /^Workspace: /;
 
 const queryMessage = z.looseObject({
   modifications: z
@@ -57,28 +57,28 @@ async function openFailingInbox(page: Page, query: string) {
   return slug;
 }
 
-test("an inbox query error preserves the workspace sidebar and navigation", async ({
+test("an inbox that fails keeps the menu and the other pages", async ({
   page,
 }) => {
-  const slug = await openFailingInbox(page, "support/admin:list");
+  const slug = await openFailingInbox(page, "support/inbox/summary:get");
   const main = page.getByRole("main");
   await expect(main.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: ORGANIZATION_SWITCHER })
+    page.getByRole("button", { name: WORKSPACE_SWITCHER })
   ).toBeVisible();
   await expect(
     page.getByRole("link", { exact: true, name: "Inbox" })
   ).toBeVisible();
   await page.getByRole("link", { exact: true, name: "Feedback" }).click();
   await expect(page).toHaveURL(`/dashboard/${slug}`);
-  await expect(main.getByRole("alert")).not.toBeVisible();
+  await expect(
+    main.getByRole("heading", { level: 1, name: "All requests" })
+  ).toBeVisible();
+  await expect(main.getByRole("alert")).toBeHidden();
 });
 
-test("a dashboard query error keeps a sidebar that opens on mobile", async ({
-  page,
-}) => {
+test("a page that fails keeps its menu on a phone", async ({ page }) => {
   await openFailingInbox(page, "organizations/queries:list");
-  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   const feedback = page.getByRole("link", { exact: true, name: "Feedback" });
   await expect(feedback).toBeVisible();
   await page.screenshot({
@@ -86,8 +86,9 @@ test("a dashboard query error keeps a sidebar that opens on mobile", async ({
   });
 
   await page.setViewportSize({ height: 844, width: 390 });
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(feedback).toBeVisible();
+  const bar = page.getByRole("navigation", { exact: true, name: "Sections" });
+  await expect(bar.getByRole("link", { name: "Feedback" })).toBeInViewport();
+  await expect(bar.getByRole("link", { name: "Settings" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   );

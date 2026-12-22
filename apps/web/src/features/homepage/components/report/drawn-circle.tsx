@@ -10,7 +10,7 @@ const PEN_CURVES = [
   [-0.92, -0.6, -0.55, -0.92, 0.05, -0.98],
 ] as const;
 
-export function penPath({ height, width, x, y }: ReportTarget["mark"]) {
+function penPath({ height, width, x, y }: ReportTarget["mark"]) {
   const place = (values: readonly number[]) =>
     values
       .map((value, index) =>

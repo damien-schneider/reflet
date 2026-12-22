@@ -5,7 +5,9 @@ export const AUTH_INITIAL_HEADING = "Sign in or create an account";
 export const AUTH_SIGNUP_HEADING = "Create your account";
 export const AUTH_SIGNIN_HEADING = "Welcome back";
 export const DASHBOARD_REGEX = /\/dashboard/;
-const ORG_DASHBOARD_REGEX = /\/dashboard\/[^/]+/;
+const ACCOUNT_BUTTON_NAME = /^Account:/;
+const WORKSPACE_BUTTON_NAME = /^Workspace:/;
+export const SETUP_REGEX = /\/dashboard\/[^/]+\/start$/;
 
 export interface TestUser {
   email: string;
@@ -74,30 +76,30 @@ export async function createOrganization(page: Page, name: string) {
 
   await page
     .getByRole("main")
-    .getByRole("button", { name: "Select organization" })
-    .click();
-  await page.getByText("Create organization").click();
+    .getByLabel("Name of your product or team")
+    .fill(name);
+  await page.getByRole("button", { name: "Create workspace" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Create organization" });
-  await expect(dialog).toBeVisible({ timeout: 10_000 });
-  await dialog.getByLabel("Organization name").fill(name);
-  await dialog.getByRole("button", { name: "Create organization" }).click();
-  await expect(dialog).not.toBeVisible({ timeout: 15_000 });
-
-  await page.waitForURL(ORG_DASHBOARD_REGEX, { timeout: 15_000 });
-  await page.waitForLoadState("networkidle");
+  // A new workspace opens on its setup, with one question over it.
+  await page.waitForURL(SETUP_REGEX, { timeout: 15_000 });
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden({ timeout: 15_000 });
 
   const slug = new URL(page.url()).pathname.split("/")[2];
   if (!slug) {
     throw new Error(`Could not read org slug from ${page.url()}`);
   }
+  await page.goto(`/dashboard/${slug}`);
   return slug;
 }
 
-export async function openUserMenu(page: Page, user: TestUser) {
-  const trigger = page.getByRole("button").filter({ hasText: user.email });
-  await expect(trigger).toBeVisible({ timeout: 15_000 });
-  await trigger.click();
+export async function openUserMenu(page: Page) {
+  // By keyboard: the Next.js button of the dev server lies over it.
+  await page.getByRole("button", { name: ACCOUNT_BUTTON_NAME }).press("Enter");
+}
+
+export async function openWorkspaceMenu(page: Page) {
+  await page.getByRole("button", { name: WORKSPACE_BUTTON_NAME }).click();
 }
 
 export function makeOrgName(prefix: string): string {

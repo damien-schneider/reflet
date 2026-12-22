@@ -1,0 +1,55 @@
+"use client";
+
+import { RequestEditor } from "@/features/feedback/request/head/request-editor";
+import { RequestHead } from "@/features/feedback/request/head/request-head";
+import { RequestNotices } from "@/features/feedback/request/head/request-notices";
+import { RequestWords } from "@/features/feedback/request/head/request-words";
+import type { ScreenshotsState } from "@/features/feedback/request/report/use-screenshots";
+import { WidgetReport } from "@/features/feedback/request/report/widget-report";
+import type { Reply } from "@/features/feedback/request/thread/replies";
+import { RequestThread } from "@/features/feedback/request/thread/request-thread";
+import type {
+  RequestDetail,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
+
+interface RequestStoryProps {
+  isEditing: boolean;
+  onEdited: () => void;
+  onReplyTo: (reply: Reply) => void;
+  request: RequestDetail;
+  screenshots: ScreenshotsState;
+  workspace: RequestWorkspace;
+}
+
+/** What somebody asked for, what came along, and what was said since. */
+export function RequestStory({
+  isEditing,
+  onEdited,
+  onReplyTo,
+  request,
+  screenshots,
+  workspace,
+}: RequestStoryProps) {
+  return (
+    <div className="flex flex-col gap-8">
+      <RequestNotices request={request} workspace={workspace} />
+      {isEditing ? (
+        <RequestEditor onDone={onEdited} request={request} />
+      ) : (
+        <>
+          <RequestHead request={request} />
+          <RequestWords request={request} workspace={workspace} />
+        </>
+      )}
+      <WidgetReport request={request} screenshots={screenshots} />
+      <div className="flex flex-col pt-4">
+        <RequestThread
+          onReplyTo={onReplyTo}
+          request={request}
+          workspace={workspace}
+        />
+      </div>
+    </div>
+  );
+}

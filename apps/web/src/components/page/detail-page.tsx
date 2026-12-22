@@ -71,6 +71,7 @@ export function DetailPage({
             <div className={cn(columnClass, "pb-4 md:pb-6")}>{footer}</div>
           ) : null
         }
+        isPage
         viewportRef={viewportRef}
       >
         <div

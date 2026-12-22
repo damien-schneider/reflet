@@ -7,8 +7,10 @@ import type {
   RuleValue,
 } from "@reflet/survey-core";
 import {
+  NPS_DETRACTOR_MAX,
   NPS_MAX,
   NPS_MIN,
+  NPS_PROMOTER_MIN,
   OPERATORS_BY_TYPE,
   operatorTakesValue,
   ratingRange,
@@ -21,22 +23,34 @@ interface RuleSubject {
 
 const SCORE_SUBJECT = { nps: "Score", rating: "Rating" } as const;
 
-const SCORE_COMPARISON_SYMBOLS: Record<LogicOperator, string> = {
-  answered: "",
-  equals: "=",
-  greater_than: ">",
-  includes: "=",
-  less_than: "<",
-  not_equals: "≠",
-  skipped: "",
-};
-
 const MISSING_VALUE = "…";
 
 const quoted = (value: RuleValue | undefined) =>
   value === undefined || value === "" ? MISSING_VALUE : `“${String(value)}”`;
 
-/** The condition of a rule in plain words, as shown on canvas edges and the outline. */
+export const scaleRange = (question: RuleSubject) =>
+  question.type === "nps"
+    ? { max: NPS_MAX, min: NPS_MIN }
+    : ratingRange(question.config);
+
+/** "6 or less" reads faster than "< 7", and says which answers are in. */
+const scoreWords = (
+  { operator, value }: Pick<LogicRule, "operator" | "value">,
+  { max, min }: { max: number; min: number }
+): string => {
+  if (typeof value !== "number") {
+    return MISSING_VALUE;
+  }
+  if (operator === "less_than") {
+    return value > min ? `${value - 1} or less` : `under ${value}`;
+  }
+  if (operator === "greater_than") {
+    return value < max ? `${value + 1} or more` : `over ${value}`;
+  }
+  return operator === "not_equals" ? `not ${value}` : String(value);
+};
+
+/** The condition of a rule in plain words, as shown on the canvas. */
 export const describeRule = (
   rule: Pick<LogicRule, "operator" | "value">,
   question: RuleSubject
@@ -48,8 +62,7 @@ export const describeRule = (
     return "Skipped";
   }
   if (question.type === "nps" || question.type === "rating") {
-    const value = rule.value === undefined ? MISSING_VALUE : rule.value;
-    return `${SCORE_SUBJECT[question.type]} ${SCORE_COMPARISON_SYMBOLS[rule.operator]} ${value}`;
+    return `${SCORE_SUBJECT[question.type]} ${scoreWords(rule, scaleRange(question))}`;
   }
   if (question.type === "boolean") {
     if (typeof rule.value !== "boolean") {
@@ -85,11 +98,6 @@ export const operatorLabel = (
   }
   return NUMERIC_OPERATOR_LABELS[operator];
 };
-
-export const scaleRange = (question: RuleSubject) =>
-  question.type === "nps"
-    ? { max: NPS_MAX, min: NPS_MIN }
-    : ratingRange(question.config);
 
 export interface RuleValueOption {
   label: string;
@@ -142,16 +150,47 @@ export const defaultRuleValue = (
 
 export const createRuleId = (): string => crypto.randomUUID();
 
+type Condition = Pick<LogicRule, "operator" | "value">;
+
+/** The splits people make first: unhappy, then happy; each choice in turn. */
+const usefulConditions = (question: RuleSubject): Condition[] => {
+  if (question.type === "nps") {
+    return [
+      { operator: "less_than", value: NPS_DETRACTOR_MAX + 1 },
+      { operator: "greater_than", value: NPS_PROMOTER_MIN - 1 },
+    ];
+  }
+  if (question.type === "rating") {
+    const { max, min } = ratingRange(question.config);
+    const middle = Math.round((min + max) / 2);
+    return [
+      { operator: "less_than", value: middle },
+      { operator: "greater_than", value: middle },
+    ];
+  }
+  if (question.type === "text") {
+    return [{ operator: "includes", value: "" }, { operator: "skipped" }];
+  }
+  const operator = OPERATORS_BY_TYPE[question.type][0] ?? "answered";
+  return (ruleValueOptions(question) ?? []).map(({ value }) => ({
+    operator,
+    value,
+  }));
+};
+
+const isSameCondition = (one: Condition, other: Condition): boolean =>
+  one.operator === other.operator && one.value === other.value;
+
+/** A rule to start from: the first useful split the question doesn't have yet. */
 export const newRule = <QuestionId extends string>(
-  question: RuleSubject,
+  question: RuleSubject & { logic?: readonly Condition[] },
   target: FlowTarget<QuestionId>
 ): LogicRule<QuestionId> => {
-  const operator = OPERATORS_BY_TYPE[question.type][0] ?? "answered";
-  const value = defaultRuleValue(question, operator);
-  return {
-    id: createRuleId(),
-    operator,
-    target,
-    ...(value === undefined ? {} : { value }),
-  };
+  const useful = usefulConditions(question);
+  const taken = question.logic ?? [];
+  const condition = useful.find(
+    (candidate) => !taken.some((rule) => isSameCondition(rule, candidate))
+  ) ??
+    useful[0] ?? { operator: "answered" };
+  return { ...condition, id: createRuleId(), target };
 };

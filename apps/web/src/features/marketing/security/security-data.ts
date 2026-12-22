@@ -93,7 +93,7 @@ export const SECURITY_GROUPS: readonly SecurityGroup[] = [
       {
         id: "source",
         link: { href: GITHUB_URL, label: "View on GitHub" },
-        text: "The whole codebase is on GitHub under a source-available licence. Audit it, or run it on your own servers.",
+        text: "The whole codebase is on GitHub under a source-available license. Audit it, or run it on your own servers.",
         title: "Readable source",
       },
     ],

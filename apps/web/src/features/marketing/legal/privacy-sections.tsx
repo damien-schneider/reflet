@@ -8,16 +8,16 @@ const THIRD_PARTY_SERVICES = [
   ["Resend", "Email delivery", "Email addresses, notification content"],
   ["Convex", "Database and backend", "All user and organization data"],
   ["GitHub", "OAuth and issue sync", "Account info, repository data"],
-  [
-    "Google",
-    "OAuth and AI features",
-    "Account info, feedback content for AI processing",
-  ],
-  ["Anthropic", "AI features", "Feedback content for processing"],
+  ["Google", "OAuth", "Account info"],
   [
     "OpenRouter",
     "Routing AI requests to model providers",
     "Feedback content, session audio and transcripts for AI processing. Session audio and transcripts only go to providers that keep nothing (zero data retention).",
+  ],
+  [
+    "TypeSafe AI",
+    "Suggesting tags and spotting spam, through OpenRouter",
+    "Feedback titles and descriptions",
   ],
   [
     "ElevenLabs",
@@ -33,6 +33,29 @@ const THIRD_PARTY_SERVICES = [
 
 export const PRIVACY_INTRO =
   "This Privacy Policy describes how Reflet (“we,” “us,” or “our”) collects, uses, and shares information about you when you use our product feedback and roadmap management platform (the “Service”).";
+
+export const PRIVACY_CHANGES = (
+  <>
+    <p>
+      <strong>What changed since October 23, 2026:</strong>
+    </p>
+    <ul>
+      <li>
+        What a report carries is written out: screenshots, page elements,
+        console errors, language and time zone (section 1).
+      </li>
+      <li>
+        API logs hold the user agent, not the IP address, and are kept for 30
+        days, not 90 (sections 1 and 4).
+      </li>
+      <li>
+        The AI providers are listed as they are used today: TypeSafe AI is
+        added, Anthropic is removed, and Google is used for sign-in only
+        (section 3).
+      </li>
+    </ul>
+  </>
+);
 
 export const PRIVACY_SECTIONS: readonly LegalSection[] = [
   {
@@ -54,7 +77,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         </Heading>
         <p>
           When you create or join an organization, we collect the organization
-          name, slug, logo, branding preferences (colors, custom CSS), and team
+          name, slug, logo, branding preferences (colors and styling), and team
           member information including roles and email addresses.
         </p>
 
@@ -63,8 +86,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         </Heading>
         <p>
           We collect feedback titles, descriptions, status updates, votes,
-          comments, importance ratings, and any other content you submit through
-          the Service.
+          comments, survey answers, and any other content you submit through the
+          Service.
         </p>
 
         <Heading level={3} size="heading-4">
@@ -72,9 +95,11 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         </Heading>
         <p>
           When users interact with embedded Reflet widgets, we collect visitor
-          identifiers (for anonymous users), user agent strings, page URLs,
-          referrer information, and any external user metadata provided by the
-          host application.
+          identifiers (for anonymous users), user agent strings, page URLs and
+          titles, referrer information, language, time zone, screen size, and
+          any external user metadata provided by the host application. A report
+          can also carry screenshots, the parts of the page its author points
+          at, and the recent errors and warnings of the browser console.
         </p>
 
         <Heading level={3} size="heading-4">
@@ -104,9 +129,10 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           Usage and technical data
         </Heading>
         <p>
-          We automatically collect API request logs including IP addresses,
-          endpoints accessed, HTTP methods, status codes, and timestamps. We
-          also collect session data to keep you logged in.
+          We automatically collect API request logs including endpoints
+          accessed, HTTP methods, status codes, user agent strings, and
+          timestamps. We also collect session data to keep you logged in,
+          including the IP address and browser of each login.
         </p>
       </>
     ),
@@ -122,8 +148,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           <li>Send you technical notices, updates, and support messages</li>
           <li>Respond to your comments, questions, and requests</li>
           <li>
-            Provide AI-powered features such as feedback clarification, draft
-            replies, and difficulty estimation
+            Provide AI-powered features such as tag suggestions, spam detection,
+            feedback clarification, draft replies, and release notes
           </li>
           <li>Monitor and analyze trends, usage, and activities</li>
           <li>Detect, investigate, and prevent security incidents</li>
@@ -166,7 +192,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           <li>
             Feedback and organization data: For the lifetime of the organization
           </li>
-          <li>API logs: 90 days</li>
+          <li>API logs: 30 days</li>
           <li>Session voice audio: until transcribed, 24 hours at most</li>
         </ul>
       </>

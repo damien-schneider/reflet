@@ -1,0 +1,67 @@
+import type {
+  AlertChannel,
+  CappedCount,
+  Monitor,
+  MonitorId,
+} from "@/features/status/lib/health/health-types";
+import { peopleWords } from "@/features/status/lib/health/health-words";
+
+export const CHANNEL_NAME: Record<AlertChannel["kind"], string> = {
+  discord: "Discord",
+  slack: "Slack",
+  webhook: "Webhook",
+};
+
+export const channelLabel = (
+  channel: Pick<AlertChannel, "kind" | "label">
+): string => channel.label ?? CHANNEL_NAME[channel.kind];
+
+export type ServiceOption = Pick<Monitor, "_id" | "isPublic" | "name">;
+
+/** A notice that touches only team-only services never leaves the team. */
+export const isTeamOnly = (
+  services: readonly ServiceOption[],
+  selected: ReadonlySet<MonitorId>
+): boolean =>
+  selected.size > 0 &&
+  !services.some((service) => service.isPublic && selected.has(service._id));
+
+export interface Audience {
+  channels: readonly Pick<AlertChannel, "kind" | "label">[];
+  followers: CappedCount;
+  /** The workspace and at least one affected service are public. */
+  isPublicNotice: boolean;
+}
+
+const MAX_NAMED_CHANNELS = 2;
+
+const channelWords = (channels: Audience["channels"]): string =>
+  channels.length > MAX_NAMED_CHANNELS
+    ? `${channels.length} alert channels`
+    : channels.map(channelLabel).join(" and ");
+
+/** Who gets an email from this notice, or `null` when nobody does. */
+export const emailedPeople = ({
+  followers,
+  isPublicNotice,
+}: Audience): string | null =>
+  isPublicNotice && followers.count > 0 ? peopleWords(followers) : null;
+
+/** What pressing the button does, before it is pressed. */
+export const consequenceWords = (audience: Audience): string => {
+  const people = emailedPeople(audience);
+  const effects = [
+    audience.isPublicNotice ? "shows on the public page" : null,
+    people ? `emails ${people}` : null,
+    audience.channels.length > 0
+      ? `posts to ${channelWords(audience.channels)}`
+      : null,
+  ].filter((effect) => effect !== null);
+  if (effects.length === 0) {
+    return "Only your team sees this.";
+  }
+  const list = new Intl.ListFormat("en", { type: "conjunction" }).format(
+    effects
+  );
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)}.`;
+};

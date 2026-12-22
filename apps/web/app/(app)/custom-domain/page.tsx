@@ -1,8 +1,15 @@
-"use client";
+import type { Metadata } from "next";
+import type { PageSearch } from "@/features/portal/ideas/ideas-route";
+import { IdeasRoute, ideasMetadata } from "@/features/portal/ideas/ideas-route";
+import { readDomainSource } from "@/features/portal/server/read-portal";
 
-import { PublicFeedbackBoardPage } from "@/features/public-org/components/public-feedback-board-page";
-import { useCustomDomainOrg } from "@/features/public-org/hooks/use-custom-domain-org";
+export const generateMetadata = async (): Promise<Metadata> =>
+  await ideasMetadata(await readDomainSource());
 
-export default function CustomDomainPage() {
-  return <PublicFeedbackBoardPage org={useCustomDomainOrg()} />;
+export default async function DomainIdeasPage({
+  searchParams,
+}: {
+  searchParams: PageSearch;
+}) {
+  return <IdeasRoute search={searchParams} source={await readDomainSource()} />;
 }

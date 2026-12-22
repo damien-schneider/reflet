@@ -41,6 +41,24 @@ describe("PersonCard", () => {
     expect(onMessage).toHaveBeenCalledOnce();
   });
 
+  it("offers buttons where the list and the profile open in place", async () => {
+    const onList = vi.fn();
+    const onProfile = vi.fn();
+    render(
+      <PersonCard
+        counts={[{ label: "2 requests", onClick: onList }]}
+        person={SOFIA}
+        primaryAction={{ label: "Open profile", onClick: onProfile }}
+        trust="verified"
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: "2 requests" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open profile" }));
+    expect(onList).toHaveBeenCalledOnce();
+    expect(onProfile).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("says visitor once and never guesses a name", () => {
     render(<PersonCard person={{}} trust="visitor" />);
     expect(screen.getAllByText("Visitor")).toHaveLength(1);
@@ -48,6 +66,21 @@ describe("PersonCard", () => {
       screen.getByRole("button", { name: "Not signed in" })
     ).toBeInTheDocument();
     expect(screen.getByText("No email")).toBeInTheDocument();
+  });
+
+  it("uses the words it is given for somebody without a name", () => {
+    render(
+      <PersonCard
+        person={{}}
+        subtitle="Chrome on macOS"
+        title="Visitor on /pricing"
+        trust="visitor"
+      />
+    );
+    expect(
+      screen.getByRole("article", { name: "Visitor on /pricing" })
+    ).toHaveTextContent("Chrome on macOS");
+    expect(screen.queryByText("No email")).toBeNull();
   });
 
   it("does not repeat an email that already stands in for the name", () => {
@@ -91,6 +124,32 @@ describe("PersonHover", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(screen.queryByText("Loaded card")).not.toBeInTheDocument()
+    );
+  });
+
+  it("gets out of the way of what it opens", async () => {
+    render(
+      <PersonHover
+        card={
+          <PersonCard
+            person={SOFIA}
+            primaryAction={{ label: "Open profile", onClick: vi.fn() }}
+            trust="verified"
+          />
+        }
+        name="Sofia Klein"
+      >
+        Sofia Klein
+      </PersonHover>
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "About Sofia Klein" })
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open profile" })
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("article")).not.toBeInTheDocument()
     );
   });
 

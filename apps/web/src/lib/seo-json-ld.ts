@@ -1,5 +1,10 @@
 import { COMMON_QUESTIONS } from "@/features/homepage/components/questions/questions-data";
-import { BASE_URL, DEFAULT_DESCRIPTION, SITE_NAME } from "./seo-config";
+import {
+  BASE_URL,
+  buildOgImageUrl,
+  DEFAULT_DESCRIPTION,
+  SITE_NAME,
+} from "@/lib/seo-config";
 
 export function getBreadcrumbJsonLd(items: { name: string; path: string }[]) {
   return {
@@ -14,74 +19,87 @@ export function getBreadcrumbJsonLd(items: { name: string; path: string }[]) {
   };
 }
 
+/** What the site is, who is behind it, what it sells and what people ask. */
 export function getHomePageJsonLd() {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@id": `${BASE_URL}/#website`,
-        "@type": "WebSite",
-        description: DEFAULT_DESCRIPTION,
-        inLanguage: "en-US",
-        name: SITE_NAME,
-        publisher: {
-          "@id": `${BASE_URL}/#organization`,
-        },
-        url: BASE_URL,
-      },
-      {
-        "@id": `${BASE_URL}/#organization`,
-        "@type": "Organization",
-        description: DEFAULT_DESCRIPTION,
-        image: { "@id": `${BASE_URL}/#logo` },
-        knowsAbout: [
-          "Product feedback management",
-          "Feature request voting",
-          "Product roadmap",
-          "Changelog and release notes",
-          "User feedback collection",
-        ],
-        logo: {
-          "@id": `${BASE_URL}/#logo`,
-          "@type": "ImageObject",
-          caption: SITE_NAME,
-          contentUrl: `${BASE_URL}/logo.png`,
-          height: 512,
-          inLanguage: "en-US",
-          url: `${BASE_URL}/logo.png`,
-          width: 512,
-        },
-        name: SITE_NAME,
-        sameAs: [
-          "https://github.com/damien-schneider/reflet",
-          "https://x.com/reflet_app",
-        ],
-        url: BASE_URL,
-      },
-      {
-        "@type": "SoftwareApplication",
-        applicationCategory: "BusinessApplication",
-        description: DEFAULT_DESCRIPTION,
-        featureList: [
-          "In-app feedback widget with screenshots",
-          "Feature request voting",
-          "Public board and roadmap",
-          "Changelog and release notes",
-          "One-question surveys",
-          "Coding agent workflow for Claude Code and Codex",
-          "REST API and webhooks",
-        ],
-        name: SITE_NAME,
-        offers: {
-          "@type": "Offer",
-          description: "Free plan, no card and no time limit",
-          price: "0",
-          priceCurrency: "EUR",
-        },
-        operatingSystem: "Web",
-      },
+      getWebSiteJsonLd(),
+      getOrganizationJsonLd(),
+      getProductJsonLd(),
       getHomePageFaqJsonLd(),
     ],
+  };
+}
+
+function getWebSiteJsonLd() {
+  return {
+    "@id": `${BASE_URL}/#website`,
+    "@type": "WebSite",
+    description: DEFAULT_DESCRIPTION,
+    inLanguage: "en-US",
+    name: SITE_NAME,
+    publisher: {
+      "@id": `${BASE_URL}/#organization`,
+    },
+    url: BASE_URL,
+  };
+}
+
+function getOrganizationJsonLd() {
+  return {
+    "@id": `${BASE_URL}/#organization`,
+    "@type": "Organization",
+    description: DEFAULT_DESCRIPTION,
+    image: { "@id": `${BASE_URL}/#logo` },
+    knowsAbout: [
+      "Product feedback management",
+      "Feature request voting",
+      "Product roadmap",
+      "Changelog and release notes",
+      "User feedback collection",
+    ],
+    logo: {
+      "@id": `${BASE_URL}/#logo`,
+      "@type": "ImageObject",
+      caption: SITE_NAME,
+      contentUrl: `${BASE_URL}/logo.png`,
+      height: 512,
+      inLanguage: "en-US",
+      url: `${BASE_URL}/logo.png`,
+      width: 512,
+    },
+    name: SITE_NAME,
+    sameAs: [
+      "https://github.com/damien-schneider/reflet",
+      "https://x.com/reflet_app",
+    ],
+    url: BASE_URL,
+  };
+}
+
+function getProductJsonLd() {
+  return {
+    "@type": "SoftwareApplication",
+    applicationCategory: "BusinessApplication",
+    description: DEFAULT_DESCRIPTION,
+    featureList: [
+      "In-app feedback widget with screenshots",
+      "Feature request voting",
+      "Public board and roadmap",
+      "Changelog and release notes",
+      "One-question surveys",
+      "Coding agent workflow for Claude Code and Codex",
+      "REST API and webhooks",
+    ],
+    name: SITE_NAME,
+    offers: {
+      "@type": "Offer",
+      description: "Free plan, no card and no time limit",
+      price: "0",
+      priceCurrency: "EUR",
+    },
+    operatingSystem: "Web",
   };
 }
 
@@ -155,7 +173,8 @@ export function getBlogPostJsonLd(options: {
     datePublished,
     description,
     headline: title,
-    image: ogImage ?? `${BASE_URL}/og-image.png`,
+    image: new URL(ogImage ?? buildOgImageUrl(title, description), BASE_URL)
+      .href,
     keywords: tags.join(", "),
     mainEntityOfPage: {
       "@id": `${BASE_URL}/blog/${slug}`,

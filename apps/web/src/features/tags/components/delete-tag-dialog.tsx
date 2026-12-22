@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
@@ -66,9 +67,9 @@ export function DeleteTagDialog({
         </DialogHeader>
         {error && (
           <DialogBody>
-            <p className="text-destructive-text text-sm" role="alert">
+            <Text role="alert" size="label" tone="danger">
               {error}
-            </p>
+            </Text>
           </DialogBody>
         )}
         <DialogFooter>

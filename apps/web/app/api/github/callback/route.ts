@@ -43,6 +43,55 @@ function redirectWithError(
   return NextResponse.redirect(redirectUrl);
 }
 
+function withGithubAnswer(
+  context: GithubConnectContext,
+  answer: URLSearchParams
+): GithubConnectContext {
+  return {
+    ...context,
+    installationId: answer.get("installation_id") ?? context.installationId,
+    setupAction: answer.get("setup_action") ?? context.setupAction,
+  };
+}
+
+interface ConnectRequest {
+  /** Null until GitHub has said who the visitor is. */
+  code: string | null;
+  context: GithubConnectContext;
+  requestUrl: string;
+}
+
+/** Saves the connection, or sends the visitor to the step that is missing. */
+async function connect({
+  code,
+  context,
+  requestUrl,
+}: ConnectRequest): Promise<NextResponse> {
+  if (code === null) {
+    return await requestUserAuthorization(requestUrl, context);
+  }
+
+  const githubUserToken = await exchangeCodeForUserToken(code, requestUrl);
+  const connection = await fetchAuthAction(
+    api.integrations.github.actions.connectInstallation,
+    {
+      githubUserToken,
+      installationId: context.installationId ?? undefined,
+      organizationId: context.organizationId
+        ? toOrgId(context.organizationId)
+        : undefined,
+    }
+  );
+  if (connection.status === "needs_installation") {
+    return await redirectToAppInstallation(context);
+  }
+
+  await clearConnectContext();
+  return NextResponse.redirect(
+    buildRedirectUrl(requestUrl, context.orgSlug, context.setupAction)
+  );
+}
+
 /**
  * GitHub App installation and user authorization callback. The installation id
  * GitHub appends is spoofable, so the connection is saved only after the
@@ -70,14 +119,8 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   const isStateForThisBrowser =
     searchParams.get("state") === storedContext.nonce;
-  const context: GithubConnectContext = isStateForThisBrowser
-    ? {
-        ...storedContext,
-        installationId:
-          searchParams.get("installation_id") ?? storedContext.installationId,
-        setupAction:
-          searchParams.get("setup_action") ?? storedContext.setupAction,
-      }
+  const context = isStateForThisBrowser
+    ? withGithubAnswer(storedContext, searchParams)
     : storedContext;
 
   if (context.setupAction === "request") {
@@ -89,33 +132,12 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
   }
 
-  const code = searchParams.get("code");
-  const isCodeForThisBrowser = code !== null && isStateForThisBrowser;
-
   try {
-    if (!isCodeForThisBrowser) {
-      return await requestUserAuthorization(request.url, context);
-    }
-
-    const githubUserToken = await exchangeCodeForUserToken(code, request.url);
-    const connection = await fetchAuthAction(
-      api.integrations.github.actions.connectInstallation,
-      {
-        githubUserToken,
-        installationId: context.installationId ?? undefined,
-        organizationId: context.organizationId
-          ? toOrgId(context.organizationId)
-          : undefined,
-      }
-    );
-    if (connection.status === "needs_installation") {
-      return await redirectToAppInstallation(context);
-    }
-
-    await clearConnectContext();
-    return NextResponse.redirect(
-      buildRedirectUrl(request.url, context.orgSlug, context.setupAction)
-    );
+    return await connect({
+      code: isStateForThisBrowser ? searchParams.get("code") : null,
+      context,
+      requestUrl: request.url,
+    });
   } catch (error) {
     console.error("GitHub callback error:", error);
     await clearConnectContext();

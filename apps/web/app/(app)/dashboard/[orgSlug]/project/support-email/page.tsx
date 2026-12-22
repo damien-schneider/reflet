@@ -1,16 +1,5 @@
-"use client";
+import { SupportEmailPage } from "@/features/support-email/components/support-email-page";
 
-import { useProjectContext } from "@/features/project/components/project-context";
-import { SupportEmailSection } from "@/features/support-email/components/support-email-section";
-
-export default function SupportEmailPage() {
-  const { organizationId, isAdmin, orgSlug } = useProjectContext();
-
-  return (
-    <SupportEmailSection
-      isAdmin={isAdmin}
-      organizationId={organizationId}
-      orgSlug={orgSlug}
-    />
-  );
+export default function Page() {
+  return <SupportEmailPage />;
 }

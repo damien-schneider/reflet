@@ -59,7 +59,7 @@ describe("getTagColorValues", () => {
 });
 
 describe("getTagDotColor", () => {
-  it("returns the token-backed text colour for valid named colors", () => {
+  it("returns the token-backed text color for valid named colors", () => {
     expect(getTagDotColor("red")).toBe("var(--tag-red-text)");
   });
 });

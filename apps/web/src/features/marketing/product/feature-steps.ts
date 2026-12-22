@@ -60,7 +60,7 @@ export const FEATURE_STEPS = [
     points: [
       "Votes and comments from your app or your board",
       "Stages with the names your team uses",
-      "Your logo on Free, your colours and domain on Pro",
+      "Your logo on Free, your colors and domain on Pro",
       "Every open screen updates live",
     ],
     title: ["Plan in the open."],

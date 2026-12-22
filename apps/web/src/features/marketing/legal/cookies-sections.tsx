@@ -13,9 +13,9 @@ const ESSENTIAL_COOKIES = [
     "30 days",
   ],
   [
-    "better-auth.csrf_token",
-    "Protects against cross-site request forgery attacks",
-    "Session",
+    "better-auth.convex_jwt",
+    "Proves your login to our database while you use the app",
+    "15 minutes, renewed while you are logged in",
   ],
 ] as const;
 
@@ -34,6 +34,20 @@ const ANALYTICS_SERVICES = [
 
 export const COOKIES_INTRO =
   "This Cookie Policy explains how Reflet (“we,” “us,” or “our”) uses cookies and similar technologies when you visit our website or use our Service.";
+
+export const COOKIES_CHANGES = (
+  <>
+    <p>
+      <strong>What changed since December 5, 2026:</strong>
+    </p>
+    <ul>
+      <li>
+        The second essential cookie is named as the Service sets it:
+        better-auth.convex_jwt (section 2). There is no csrf_token cookie.
+      </li>
+    </ul>
+  </>
+);
 
 export const COOKIES_SECTIONS: readonly LegalSection[] = [
   {

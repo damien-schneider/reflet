@@ -1,5 +1,9 @@
+"use client";
+
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
+import { useImperativeHandle, useRef } from "react";
+import { useScrollMemory } from "@/components/page/pane/use-scroll-memory";
 import { ScrollFade } from "@/components/page/scroll-fade";
 
 interface ScrollPaneProps {
@@ -11,6 +15,10 @@ interface ScrollPaneProps {
   contentClassName?: string;
   /** Stays at the bottom while the content scrolls, e.g. a composer. */
   footer?: React.ReactNode;
+  /** Sits on a card or a sheet: content fades by itself, in any color. */
+  isOnCard?: boolean;
+  /** The column is the page: going back returns to where it was left. */
+  isPage?: boolean;
   viewportRef?: React.Ref<HTMLDivElement>;
 }
 
@@ -21,8 +29,18 @@ export function ScrollPane({
   className,
   contentClassName,
   footer,
+  isOnCard = false,
+  isPage = false,
   viewportRef,
 }: ScrollPaneProps) {
+  const ownRef = useRef<HTMLDivElement>(null);
+  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
+    viewportRef,
+    () => ownRef.current,
+    []
+  );
+  useScrollMemory(ownRef, isPage);
+
   return (
     <div
       className={cn("relative flex min-h-0 min-w-0 flex-1 flex-col", className)}
@@ -35,9 +53,9 @@ export function ScrollPane({
           contentClassName
         )}
         lockAxis="x"
-        mask={false}
+        mask={isOnCard}
         viewportClassName={cn(bar && "scroll-pt-20", footer && "scroll-pb-10")}
-        viewportRef={viewportRef}
+        viewportRef={ownRef}
       >
         {children}
       </ScrollArea>
@@ -49,7 +67,9 @@ export function ScrollPane({
       ) : null}
       {footer ? (
         <div className="relative shrink-0">
-          <ScrollFade className="bottom-full" edge="bottom" />
+          {isOnCard ? null : (
+            <ScrollFade className="bottom-full" edge="bottom" />
+          )}
           {footer}
         </div>
       ) : null}

@@ -7,9 +7,12 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-ui/react/ui/table";
+import {
+  PLAN_LIMITS,
+  PLAN_PRICES,
+} from "@reflet/backend/convex/billing/plan_limits";
 import { Check, CheckCheck, Minus, X } from "lucide-react";
-import { PLANS } from "@/features/project/components/billing/billing-config";
-import type { Plan } from "@/features/project/components/billing/billing-types";
+import { formatPrice } from "@/features/homepage/components/pricing/pricing-plans";
 
 type FeatureValue = "yes" | "no" | "partial" | "strong" | string;
 
@@ -107,34 +110,10 @@ interface PricingComparisonProps {
   competitorPricing: PlanPricing;
 }
 
-const INTERVAL_SUFFIX = { monthly: "/mo", yearly: "/yr" } as const;
-const FREE_PLAN_LIMITS_SHOWN = 2;
-
-function describePlans(tier: Plan["id"], describe: (plan: Plan) => string) {
-  return PLANS.filter((plan) => plan.id === tier)
-    .map(describe)
-    .join(", ");
-}
-
-// Read from the plans the billing page sells, so posts never quote stale prices.
+// Read from the limits the backend enforces, so posts never quote stale prices.
 const REFLET_PRICING: PlanPricing = {
-  free: describePlans("free", (plan) =>
-    plan.features
-      .filter((feature) => feature.included)
-      .slice(0, FREE_PLAN_LIMITS_SHOWN)
-      .map((feature) => feature.label)
-      .join(", ")
-  ),
-  paid: describePlans(
-    "pro",
-    (plan) =>
-      `${plan.name} ${plan.prices
-        .map(
-          (price) =>
-            `${price.currency}${price.amount}${INTERVAL_SUFFIX[price.interval]}`
-        )
-        .join(" or ")}`
-  ),
+  free: `Up to ${PLAN_LIMITS.free.maxMembers} teammates, ${PLAN_LIMITS.free.maxFeedback} requests`,
+  paid: `Pro ${formatPrice(PLAN_PRICES.pro.monthly)}/mo or ${formatPrice(PLAN_PRICES.pro.yearly)}/yr`,
 };
 
 function PricingCard({

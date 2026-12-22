@@ -1,0 +1,112 @@
+"use client";
+
+import { toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { useMutation } from "convex/react";
+import { useState } from "react";
+import { showUndoToast } from "@/components/state/undo-toast";
+import type { PendingRequest } from "@/features/feedback/review/review-reason";
+import type { RequestId } from "@/features/feedback/workspace/types";
+import { convexErrorMessage } from "@/lib/convex-error-message";
+
+export type ReviewAnswer = "approved" | "internal" | "rejected";
+
+type Asked = Pick<PendingRequest, "_id" | "title">;
+
+const answeredText = (title: string, answer: ReviewAnswer): string =>
+  ({
+    approved: `Approved “${title}”.`,
+    internal: `“${title}” stays with your team.`,
+    rejected: `Rejected “${title}”. It is in the trash for 30 days.`,
+  })[answer];
+
+const requestsText = (count: number): string =>
+  count === 1 ? "1 request" : `${count} requests`;
+
+/** Runs them all, also when one of them fails. */
+const settleAll = async (
+  requestIds: readonly RequestId[],
+  run: (requestId: RequestId) => Promise<unknown>
+) => {
+  const results = await Promise.allSettled(requestIds.map(run));
+  const approved = requestIds.filter(
+    (_, index) => results[index]?.status === "fulfilled"
+  );
+  return {
+    approved,
+    failed: requestIds.filter((id) => !approved.includes(id)),
+  };
+};
+
+interface ReviewAnswersOptions {
+  /** Shows a request again after its answer was taken back or failed. */
+  onReturn: (requestId: RequestId) => void;
+}
+
+/**
+ * Answers take a request off the screen at once. It comes back when the server
+ * refuses, or on Undo.
+ */
+export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
+  const setState = useMutation(api.feedback.publication.setState);
+  const restore = useMutation(api.feedback.actions.restore);
+  const [answeredIds, setAnsweredIds] = useState<ReadonlySet<RequestId>>(
+    new Set()
+  );
+
+  const hide = (requestIds: readonly RequestId[]) =>
+    setAnsweredIds((ids) => new Set([...ids, ...requestIds]));
+  const show = (requestIds: readonly RequestId[]) =>
+    setAnsweredIds(
+      (ids) => new Set([...ids].filter((id) => !requestIds.includes(id)))
+    );
+
+  const takeBack = async (requestId: RequestId, answer: ReviewAnswer) => {
+    await (answer === "rejected"
+      ? restore({ id: requestId })
+      : setState({ feedbackId: requestId, state: "pending" }));
+    show([requestId]);
+  };
+
+  const answer = async ({ _id, title }: Asked, state: ReviewAnswer) => {
+    hide([_id]);
+    try {
+      await setState({ feedbackId: _id, state });
+    } catch (error) {
+      show([_id]);
+      onReturn(_id);
+      toast.error(convexErrorMessage(error, "Couldn’t save your answer."));
+      return;
+    }
+    showUndoToast({
+      message: answeredText(title, state),
+      onUndo: async () => {
+        await takeBack(_id, state);
+        onReturn(_id);
+      },
+    });
+  };
+
+  const approveAll = async (requests: readonly Asked[]) => {
+    const requestIds = requests.map(({ _id }) => _id);
+    hide(requestIds);
+    const { approved, failed } = await settleAll(requestIds, (feedbackId) =>
+      setState({ feedbackId, state: "approved" })
+    );
+    if (failed.length > 0) {
+      show(failed);
+      toast.error(
+        `Couldn’t approve ${failed.length} of ${requestIds.length}. They still wait here.`
+      );
+    }
+    if (approved.length > 0) {
+      showUndoToast({
+        message: `Approved ${requestsText(approved.length)}.`,
+        onUndo: () =>
+          Promise.all(approved.map((id) => takeBack(id, "approved"))),
+      });
+    }
+  };
+
+  return { answer, answeredIds, approveAll };
+}

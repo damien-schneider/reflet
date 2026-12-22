@@ -3,7 +3,7 @@ export interface Ripple {
   radius: number;
 }
 
-export const ASKER_RING_RADIUS = 31;
+const ASKER_RING_RADIUS = 31;
 /** How far a question carries before it fades. */
 export const RIPPLE_REACH = 330;
 const RIPPLE_PERIOD_MS = 2400;

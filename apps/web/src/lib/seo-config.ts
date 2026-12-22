@@ -127,7 +127,7 @@ export const defaultMetadata: Metadata = {
 /**
  * Build an OG image URL that generates a branded image on-the-fly.
  */
-function buildOgImageUrl(
+export function buildOgImageUrl(
   title: string,
   description?: string,
   type?: string

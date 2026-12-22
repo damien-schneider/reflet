@@ -53,7 +53,7 @@ test.describe("Core Authentication Flows", () => {
     const user = makeTestUser("signout");
     await signUpAndLandOnDashboard(page, user);
 
-    await openUserMenu(page, user);
+    await openUserMenu(page);
     const signOutButton = page.getByText("Sign out");
     await expect(signOutButton).toBeVisible({ timeout: 10_000 });
     await signOutButton.click();

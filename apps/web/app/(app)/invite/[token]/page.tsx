@@ -1,14 +1,16 @@
-"use client";
+import type { Metadata } from "next";
+import { InvitationPage } from "@/features/organizations/components/invitation/invitation-page";
 
-import { use } from "react";
-import { AcceptInvitationContent } from "@/features/members/components/accept-invitation-page";
+export const metadata: Metadata = {
+  robots: { follow: false, index: false },
+  title: "Your invitation",
+};
 
-interface InvitePageProps {
+export default async function InvitePage({
+  params,
+}: {
   params: Promise<{ token: string }>;
-}
-
-export default function InvitePage({ params }: InvitePageProps) {
-  const { token } = use(params);
-
-  return <AcceptInvitationContent token={token} />;
+}) {
+  const { token } = await params;
+  return <InvitationPage token={token} />;
 }

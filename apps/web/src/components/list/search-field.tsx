@@ -6,36 +6,84 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { Kbd } from "@ctrl-ui/react/ui/kbd";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useTypedValue } from "@/hooks/use-typed-value";
 
 interface SearchFieldProps {
   /** Layout only. The field is 280px wide, or fills a phone. */
   className?: string;
+  /** For a field that opens on demand: typing can start at once. */
+  focusOnOpen?: boolean;
   /** What is searched, e.g. "Search requests". Also the placeholder. */
   label: string;
+  /** Escape in an empty field, or leaving it empty. */
+  onDismiss?: () => void;
   onValueChange: (value: string) => void;
   /** Set for the one search a page has: "/" moves focus into it. */
   slashToFocus?: boolean;
   value: string;
 }
 
+/** What the end of the field is for: emptying it, or how to get there. */
+function SearchEnd({
+  isEmpty,
+  onClear,
+  slashToFocus,
+}: {
+  isEmpty: boolean;
+  onClear: () => void;
+  slashToFocus: boolean;
+}) {
+  if (!isEmpty) {
+    return (
+      <InputGroupAddon>
+        <Button
+          aria-label="Clear search"
+          iconOnly
+          onClick={onClear}
+          size="xs"
+          variant="ghost"
+        >
+          <X aria-hidden="true" />
+        </Button>
+      </InputGroupAddon>
+    );
+  }
+  return slashToFocus ? (
+    <InputGroupAddon aria-hidden="true">
+      <span className="group-focus-within/search:hidden max-md:hidden">
+        <Kbd>/</Kbd>
+      </span>
+    </InputGroupAddon>
+  ) : null;
+}
+
 export function SearchField({
   className,
+  focusOnOpen = false,
   label,
+  onDismiss,
   onValueChange,
   slashToFocus = false,
   value,
 }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [text, type] = useTypedValue(value, onValueChange);
 
   useKeyboardShortcuts(
     { "/": () => inputRef.current?.focus() },
     { enabled: slashToFocus }
   );
 
+  useEffect(() => {
+    if (focusOnOpen) {
+      inputRef.current?.focus();
+    }
+  }, [focusOnOpen]);
+
   const clear = () => {
-    onValueChange("");
+    type("");
     inputRef.current?.focus();
   };
 
@@ -43,10 +91,10 @@ export function SearchField({
     if (event.key !== "Escape") {
       return;
     }
-    if (value) {
+    if (text) {
       event.preventDefault();
       event.stopPropagation();
-      onValueChange("");
+      type("");
       return;
     }
     event.currentTarget.blur();
@@ -68,34 +116,24 @@ export function SearchField({
         aria-label={label}
         autoComplete="off"
         enterKeyHint="search"
-        onChange={(event) => onValueChange(event.target.value)}
+        onBlur={() => {
+          if (text === "") {
+            onDismiss?.();
+          }
+        }}
+        onChange={(event) => type(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={label}
         ref={inputRef}
         spellCheck={false}
         type="search"
-        value={value}
+        value={text}
       />
-      {value ? (
-        <InputGroupAddon>
-          <Button
-            aria-label="Clear search"
-            iconOnly
-            onClick={clear}
-            size="xs"
-            variant="ghost"
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </InputGroupAddon>
-      ) : null}
-      {!value && slashToFocus ? (
-        <InputGroupAddon aria-hidden="true">
-          <span className="group-focus-within/search:hidden max-md:hidden">
-            <Kbd>/</Kbd>
-          </span>
-        </InputGroupAddon>
-      ) : null}
+      <SearchEnd
+        isEmpty={text === ""}
+        onClear={clear}
+        slashToFocus={slashToFocus}
+      />
     </InputGroup>
   );
 }

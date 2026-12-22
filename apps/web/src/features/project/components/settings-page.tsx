@@ -1,44 +1,48 @@
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@ctrl-ui/react/ui/field";
-import type { PageWidth } from "@ctrl-ui/react/ui/page-layout";
-import {
-  PageActions,
-  PageBody,
-  PageDescription,
-  PageHeader,
-  PageLayout,
-  PageTitle,
-} from "@ctrl-ui/react/ui/page-layout";
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
+import { Page } from "@/components/page/page";
+import { SectionHead } from "@/components/page/section-head";
+import { SectionBar } from "@/features/dashboard/components/section-bar";
+import { useOptionalProject } from "@/features/project/components/project-context";
 
 interface SettingsPageProps {
+  /** Beside the title: the one thing to do here, e.g. "New key". */
   actions?: React.ReactNode;
+  /** In the bar, where they stay in reach while the page scrolls: Save. */
+  barActions?: React.ReactNode;
   children: React.ReactNode;
+  /** One sentence under the title. `null` while it loads. */
   description?: React.ReactNode;
   title: React.ReactNode;
-  width?: PageWidth;
 }
 
+/** The frame of a settings page. Inside a workspace it brings the page menu. */
 export function SettingsPage({
   actions,
+  barActions,
   children,
   description,
   title,
-  width = "content",
 }: SettingsPageProps) {
+  const project = useOptionalProject();
+
   return (
-    <PageLayout width={width}>
-      <PageHeader>
-        <PageTitle>{title}</PageTitle>
-        {description ? <PageDescription>{description}</PageDescription> : null}
-        {actions ? <PageActions>{actions}</PageActions> : null}
-      </PageHeader>
-      <PageBody contentClassName="flex flex-col gap-14">{children}</PageBody>
-    </PageLayout>
+    <Page
+      actions={actions}
+      bar={
+        project ? (
+          <SectionBar
+            actions={barActions}
+            isAdmin={project.isAdmin}
+            orgSlug={project.orgSlug}
+          />
+        ) : undefined
+      }
+      summary={description}
+      title={title}
+    >
+      <div className="flex flex-col gap-12">{children}</div>
+    </Page>
   );
 }
 
@@ -46,66 +50,40 @@ interface SettingsSectionProps {
   actions?: React.ReactNode;
   children: React.ReactNode;
   description?: React.ReactNode;
+  /** A table or a list of rows needs the whole width under its title. */
+  layout?: "beside" | "stacked";
   title: React.ReactNode;
 }
 
+/**
+ * A group of settings. On a wide screen its title and what it is for stand
+ * beside the controls, so a page of settings reads like a page of sentences.
+ */
 export function SettingsSection({
   actions,
   children,
   description,
+  layout = "stacked",
   title,
 }: SettingsSectionProps) {
   const headingId = useId();
+  const isBeside = layout === "beside";
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-heading-3 text-balance" id={headingId}>
-            {title}
-          </h2>
-          {description ? (
-            <p className="text-body text-muted-foreground max-w-prose text-pretty">
-              {description}
-            </p>
-          ) : null}
-        </div>
-        {actions ? (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
-        ) : null}
-      </div>
-      {children}
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        "flex flex-col gap-4",
+        isBeside &&
+          "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-12"
+      )}
+    >
+      <SectionHead
+        actions={actions}
+        hint={description}
+        id={headingId}
+        title={title}
+      />
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </section>
-  );
-}
-
-interface SettingsRowProps {
-  children: React.ReactNode;
-  description?: React.ReactNode;
-  descriptionId?: string;
-  htmlFor?: string;
-  label: React.ReactNode;
-}
-
-export function SettingsRow({
-  children,
-  description,
-  descriptionId,
-  htmlFor,
-  label,
-}: SettingsRowProps) {
-  return (
-    <Field orientation="responsive">
-      <FieldContent>
-        <FieldLabel className="flex items-center gap-2" htmlFor={htmlFor}>
-          {label}
-        </FieldLabel>
-        {description ? (
-          <FieldDescription id={descriptionId}>{description}</FieldDescription>
-        ) : null}
-      </FieldContent>
-      <div className="flex w-full flex-col gap-1.5 @md/field-group:w-1/2 @md/field-group:items-end">
-        {children}
-      </div>
-    </Field>
   );
 }

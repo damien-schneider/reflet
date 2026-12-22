@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 
 const LEVEL = { h2: 2, h3: 3, h4: 4 } as const;
@@ -24,7 +25,7 @@ export function SectionHead({
 }: SectionHeadProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <div className="min-w-0 flex-1 basis-60">
+      <div className={cn("min-w-0 flex-1", hint ? "basis-60" : "basis-40")}>
         <div className="flex min-h-7.5 flex-wrap items-center gap-x-2.5">
           <Heading id={id} level={LEVEL[as]} size="heading-3">
             {title}

@@ -14,8 +14,10 @@ import { personInitials, personName } from "@/lib/person";
 const SIZE_CLASS = {
   18: "[--cui-avatar-size:1.125rem]",
   20: "[--cui-avatar-size:1.25rem]",
+  22: "[--cui-avatar-size:1.375rem]",
   24: "[--cui-avatar-size:1.5rem]",
   28: "[--cui-avatar-size:1.75rem]",
+  32: "[--cui-avatar-size:2rem]",
   36: "[--cui-avatar-size:2.25rem]",
   48: "[--cui-avatar-size:3rem]",
   52: "[--cui-avatar-size:3.25rem]",

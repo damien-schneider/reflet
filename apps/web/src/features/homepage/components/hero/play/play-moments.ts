@@ -12,11 +12,13 @@ export const EXAMPLE = {
   survey: "How useful are the weekly reports?",
 } as const;
 
-export const PLAY_MOMENTS: readonly {
+interface PlayMoment {
   caption: string;
   label: string;
   moment: Moment;
-}[] = [
+}
+
+export const PLAY_MOMENTS = [
   { caption: "Someone asks.", label: "Ask", moment: "ask" },
   { caption: "Others agree.", label: "Vote", moment: "vote" },
   { caption: "You ship it.", label: "Ship", moment: "ship" },
@@ -25,4 +27,4 @@ export const PLAY_MOMENTS: readonly {
     label: "Survey",
     moment: "survey",
   },
-];
+] as const satisfies readonly PlayMoment[];

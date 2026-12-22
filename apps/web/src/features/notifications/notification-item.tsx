@@ -1,50 +1,27 @@
-"use client";
-
 import { cn } from "@ctrl-ui/react/lib/cn";
-import {
-  Chat,
-  ChatsCircle,
-  Envelope,
-  Lightbulb,
-  Package,
-  ShieldWarning,
-  TrendUp,
-  UserPlus,
-} from "@phosphor-icons/react";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import type { NotificationListItem } from "@reflet/backend/convex/notifications/queries";
-import { format, formatDistanceToNow } from "date-fns";
 import Link from "next/link";
+import { ProductIcon } from "@/components/brand/product-icon";
+import type { ProductIconName } from "@/components/brand/product-icon-shapes";
+import { RelativeAge } from "@/components/list/relative-age";
 
-type NotificationType = NotificationListItem["type"];
+/** The section it comes from, so the picture is the one of the rail. */
+const SECTION_ICONS = {
+  feedback_shipped: "changelog",
+  incident_detected: "status",
+  incident_resolved: "status",
+  invitation: "customers",
+  new_comment: "feedback",
+  new_feedback: "feedback",
+  new_support_message: "inbox",
+  status_change: "roadmap",
+  support_inbox_message: "inbox",
+  vote_milestone: "feedback",
+} as const satisfies Record<NotificationListItem["type"], ProductIconName>;
 
-const notificationIcons: Record<
-  NotificationType,
-  React.ComponentType<{ className?: string }>
-> = {
-  feedback_shipped: Package,
-  incident_detected: ShieldWarning,
-  incident_resolved: ShieldWarning,
-  invitation: UserPlus,
-  new_comment: Chat,
-  new_feedback: Lightbulb,
-  new_support_message: Envelope,
-  status_change: TrendUp,
-  support_inbox_message: ChatsCircle,
-  vote_milestone: TrendUp,
-};
-
-const notificationColors: Record<NotificationType, string> = {
-  feedback_shipped: "text-success-text",
-  incident_detected: "text-destructive-text",
-  incident_resolved: "text-success-text",
-  invitation: "text-brand-text",
-  new_comment: "text-chart-1-text",
-  new_feedback: "text-chart-2-text",
-  new_support_message: "text-chart-4-text",
-  status_change: "text-brand-text",
-  support_inbox_message: "text-chart-4-text",
-  vote_milestone: "text-warning-text",
-};
+const ROW_CLASS =
+  "flex gap-3 rounded-(--radius-popup-item) px-3 py-2.5 text-start";
 
 interface NotificationItemProps {
   notification: NotificationListItem;
@@ -56,73 +33,63 @@ export function NotificationItem({
   notification,
   onOpen,
 }: NotificationItemProps) {
-  const rowClassName = cn(
-    "flex gap-3 rounded-(--radius-popup-item) p-3",
-    !notification.isRead && "bg-accent/50"
-  );
-
-  if (notification.href) {
-    return (
-      <li>
+  const content = <NotificationContent notification={notification} />;
+  return (
+    <li>
+      {notification.href ? (
         <Link
-          className={cn(rowClassName, "hover:bg-accent")}
+          className={cn(
+            ROW_CLASS,
+            "hover:bg-hover transition-colors duration-150 motion-reduce:transition-none"
+          )}
           href={notification.href}
           onNavigate={() => onOpen(notification)}
         >
-          <NotificationContent notification={notification} />
+          {content}
         </Link>
-      </li>
-    );
-  }
-
-  return (
-    <li className={rowClassName}>
-      <NotificationContent notification={notification} />
+      ) : (
+        <div className={ROW_CLASS}>{content}</div>
+      )}
     </li>
   );
 }
 
 function NotificationContent({
-  notification,
-}: {
-  notification: NotificationListItem;
-}) {
-  const Icon = notificationIcons[notification.type];
+  notification: { createdAt, isRead, message, title, type },
+}: Pick<NotificationItemProps, "notification">) {
   return (
     <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "bg-muted flex size-8 shrink-0 items-center justify-center rounded-full",
-          notificationColors[notification.type]
+      <span className="text-muted-foreground relative mt-0.5 size-5 shrink-0">
+        <ProductIcon name={SECTION_ICONS[type]} />
+        {isRead ? null : (
+          <span
+            aria-hidden="true"
+            className="bg-ochre absolute -end-0.5 -top-0.5 size-1.5 rounded-full"
+          />
         )}
-      >
-        <Icon className="size-4" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-tight font-medium text-pretty">
-          {notification.isRead ? null : (
-            <span className="sr-only">Unread: </span>
-          )}
-          {notification.title}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-baseline gap-3">
+          <Text
+            as="span"
+            className="min-w-0 flex-1 text-pretty"
+            tone="foreground"
+            weight="medium"
+          >
+            {isRead ? null : <span className="sr-only">Unread: </span>}
+            {title}
+          </Text>
+          <RelativeAge at={createdAt} />
         </span>
-        <span className="text-muted-foreground mt-0.5 line-clamp-2 text-xs text-pretty">
-          {notification.message}
-        </span>
-        <time
-          className="text-caption text-muted-foreground mt-1 block"
-          dateTime={new Date(notification.createdAt).toISOString()}
-          title={format(notification.createdAt, "PPp")}
+        <Text
+          as="span"
+          className="line-clamp-2 text-pretty"
+          size="label"
+          tone="muted"
         >
-          {formatDistanceToNow(notification.createdAt, { addSuffix: true })}
-        </time>
+          {message}
+        </Text>
       </span>
-      {notification.isRead ? null : (
-        <span
-          aria-hidden="true"
-          className="bg-brand mt-1.5 size-2 shrink-0 rounded-full"
-        />
-      )}
     </>
   );
 }

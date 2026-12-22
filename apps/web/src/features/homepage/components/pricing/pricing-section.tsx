@@ -22,7 +22,7 @@ export function HostItYourself() {
         </Heading>
       </span>
       <Text as="p" className="max-w-md" tone="muted">
-        The source is on GitHub, under a source-available licence. Read the
+        The source is on GitHub, under a source-available license. Read the
         code, send a fix, or run it on your own servers with your own keys.
       </Text>
       <Text weight="medium">

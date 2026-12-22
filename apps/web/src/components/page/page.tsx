@@ -71,7 +71,7 @@ export function Page({
       )}
       scroll="none"
     >
-      <ScrollPane bar={bar} viewportRef={viewportRef}>
+      <ScrollPane bar={bar} isPage viewportRef={viewportRef}>
         <PageHeader>
           <PageTitle>{title}</PageTitle>
           {hasIntro ? (
@@ -81,7 +81,11 @@ export function Page({
             </div>
           ) : null}
           {actions ? (
-            <PageActions className="flex-wrap">{actions}</PageActions>
+            <PageActions
+              className={cn("flex-wrap", meta && "md:mt-3.75 md:self-start")}
+            >
+              {actions}
+            </PageActions>
           ) : null}
         </PageHeader>
         <PageBody className="flex-1" contentClassName="flex flex-col">

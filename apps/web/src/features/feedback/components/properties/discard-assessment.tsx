@@ -43,7 +43,7 @@ export function DiscardAssessment({
             this submission should be withheld. This is an AI assessment. It
             does not archive or delete feedback.
           </p>
-          <p className="text-xs">Criterion: {question.criteria.true}</p>
+          <p className="text-xs">Criterion: {question?.criteria.true}</p>
           <p className="text-xs">
             No individual explanation was returned by the model. Inspect the
             saved AI analysis for the actual input and score.
