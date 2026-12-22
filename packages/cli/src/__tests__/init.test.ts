@@ -168,7 +168,7 @@ describe("runInit", () => {
     );
 
     expect(report.changes[0]).toEqual({
-      note: "no place to mount the widget — add the snippet yourself",
+      note: "no place to mount the widget, add the snippet yourself",
       path: "/app/app/layout.tsx",
       status: "skipped",
     });
