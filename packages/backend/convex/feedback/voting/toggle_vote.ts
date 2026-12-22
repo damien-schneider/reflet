@@ -1,0 +1,118 @@
+import { internal } from "../../_generated/api";
+import type { Doc, Id } from "../../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { nonUserActorName } from "../../shared/actors";
+import { settledFirstAnswer } from "../first_answer";
+import { feedbackNotificationUrl } from "../notification_url";
+import type { Participant } from "./participant";
+import type { VoteType } from "./vote_counts";
+import { countsWith, storedVotes, voteCountsOf } from "./vote_counts";
+
+const VOTE_MILESTONES: readonly number[] = [10, 25, 50, 100, 250, 500, 1000];
+/** Old merges could leave one person with more than one vote on a request. */
+const MAX_ROWS_PER_VOTER = 20;
+
+export function votesBy(
+  ctx: QueryCtx,
+  feedbackId: Id<"feedback">,
+  voter: Participant
+): Promise<Doc<"feedbackVotes">[]> {
+  const votes = ctx.db.query("feedbackVotes");
+  if ("userId" in voter) {
+    return votes
+      .withIndex("by_feedback_user", (q) =>
+        q.eq("feedbackId", feedbackId).eq("userId", voter.userId)
+      )
+      .take(MAX_ROWS_PER_VOTER);
+  }
+  return votes
+    .withIndex("by_feedback_external_user", (q) =>
+      q.eq("feedbackId", feedbackId).eq("externalUserId", voter.externalUserId)
+    )
+    .take(MAX_ROWS_PER_VOTER);
+}
+
+async function notifyVoteMilestone(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  voteCount: number
+): Promise<void> {
+  const { authorId } = feedback;
+  const reachesPerson =
+    authorId &&
+    !authorId.startsWith("anonymous:") &&
+    nonUserActorName(authorId) === undefined;
+  if (!(reachesPerson && VOTE_MILESTONES.includes(voteCount))) {
+    return;
+  }
+  const message = `Your feedback "${feedback.title}" has reached ${voteCount} votes!`;
+  const title = "Vote milestone reached!";
+  await ctx.db.insert("notifications", {
+    createdAt: Date.now(),
+    feedbackId: feedback._id,
+    isRead: false,
+    message,
+    title,
+    type: "vote_milestone",
+    userId: authorId,
+  });
+  await ctx.scheduler.runAfter(
+    0,
+    internal.notifications.push.sendPushNotification,
+    {
+      message,
+      title,
+      type: "vote_milestone",
+      url: await feedbackNotificationUrl(ctx, feedback, authorId),
+      userId: authorId,
+    }
+  );
+}
+
+/**
+ * The one way a vote changes: the same type again takes it back, the other type
+ * switches it. Keeps the counters of the request in step and leaves at most one
+ * vote per person.
+ */
+export async function toggleVote(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  ballot: { voter: Participant; voteType: VoteType }
+): Promise<{ voteCount: number; voted: boolean }> {
+  const firstAnswer = await settledFirstAnswer(ctx, feedback);
+  let counts = await voteCountsOf(ctx, feedback);
+
+  const [current, ...repeated] = await votesBy(ctx, feedback._id, ballot.voter);
+  for (const vote of repeated) {
+    await ctx.db.delete(vote._id);
+    counts = countsWith(counts, { by: -1, voteType: vote.voteType });
+  }
+
+  const takesItBack = current?.voteType === ballot.voteType;
+  if (current) {
+    counts = countsWith(counts, { by: -1, voteType: current.voteType });
+  }
+  if (!takesItBack) {
+    counts = countsWith(counts, { by: 1, voteType: ballot.voteType });
+  }
+
+  if (current && takesItBack) {
+    await ctx.db.delete(current._id);
+  } else if (current) {
+    await ctx.db.patch(current._id, { voteType: ballot.voteType });
+  } else {
+    await ctx.db.insert("feedbackVotes", {
+      createdAt: Date.now(),
+      feedbackId: feedback._id,
+      voteType: ballot.voteType,
+      ...ballot.voter,
+    });
+  }
+
+  const stored = storedVotes(counts);
+  await ctx.db.patch(feedback._id, { ...stored, ...firstAnswer });
+  if (stored.voteCount > feedback.voteCount) {
+    await notifyVoteMilestone(ctx, feedback, stored.voteCount);
+  }
+  return { voteCount: stored.voteCount, voted: !takesItBack };
+}

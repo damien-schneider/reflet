@@ -13,8 +13,17 @@ import {
   nextVersions,
   parseSemver,
 } from "./semver";
+import { changelogTables } from "./tableFields";
+
+const linkedFeedback = v.object({
+  _id: v.id("feedback"),
+  status: v.string(),
+  title: v.string(),
+});
 
 const MAX_PUBLIC_RELEASES = 100;
+const MAX_TEAM_RELEASES = 200;
+const MAX_VERSIONS = 500;
 
 function highestVersion(
   versions: string[]
@@ -74,6 +83,7 @@ function byPublishedDesc(
   return b.createdAt - a.createdAt;
 }
 
+/** Members. Whole releases, the 200 newest; `releases.list.forTeam` is lighter. */
 export const list = query({
   args: {
     organizationId: v.id("organizations"),
@@ -94,7 +104,8 @@ export const list = query({
       .withIndex("by_organization", (q) =>
         q.eq("organizationId", args.organizationId)
       )
-      .collect();
+      .order("desc")
+      .take(MAX_TEAM_RELEASES);
 
     if (args.publishedOnly) {
       releases = releases.filter((r) => r.publishedAt !== undefined);
@@ -123,6 +134,16 @@ export const list = query({
       })
     );
   },
+  returns: v.array(
+    v.object({
+      ...changelogTables.releases.validator.fields,
+      _creationTime: v.number(),
+      _id: v.id("releases"),
+      commitCount: v.number(),
+      feedback: v.array(linkedFeedback),
+      sourceDate: v.number(),
+    })
+  ),
 });
 
 export const get = query({
@@ -208,7 +229,59 @@ export const listPublished = query({
       }))
     );
   },
+  returns: v.array(
+    v.object({
+      _creationTime: v.number(),
+      _id: v.id("releases"),
+      description: v.optional(v.string()),
+      feedback: v.array(linkedFeedback),
+      githubHtmlUrl: v.optional(v.string()),
+      githubReleaseId: v.optional(v.string()),
+      publishedAt: v.optional(v.number()),
+      title: v.string(),
+      version: v.optional(v.string()),
+    })
+  ),
 });
+
+/** Versions in use here and on GitHub, without those of the release being edited. */
+const knownVersions = async (
+  ctx: QueryCtx,
+  args: {
+    excludeReleaseId?: Id<"releases">;
+    organizationId: Id<"organizations">;
+  }
+): Promise<{ drafts: string[]; released: string[] }> => {
+  const { excludeReleaseId, organizationId } = args;
+  const releases = await ctx.db
+    .query("releases")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .order("desc")
+    .take(MAX_VERSIONS);
+  const githubReleases = await ctx.db
+    .query("githubReleases")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .order("desc")
+    .take(MAX_VERSIONS);
+
+  const isExcluded = (releaseId: Id<"releases"> | undefined): boolean =>
+    excludeReleaseId !== undefined && releaseId === excludeReleaseId;
+  const versionsWhere = (isPublished: boolean): string[] =>
+    releases.flatMap(({ _id, publishedAt, version }) =>
+      version && Boolean(publishedAt) === isPublished && !isExcluded(_id)
+        ? [version]
+        : []
+    );
+  return {
+    drafts: versionsWhere(false),
+    released: [
+      ...versionsWhere(true),
+      ...githubReleases.flatMap(({ isDraft, refletReleaseId, tagName }) =>
+        isDraft || isExcluded(refletReleaseId) ? [] : [tagName]
+      ),
+    ],
+  };
+};
 
 export const getNextVersion = query({
   args: {
@@ -236,44 +309,9 @@ export const getNextVersion = query({
       : "patch";
     const prefix = settings?.versionPrefix ?? "v";
 
-    const releases = await ctx.db
-      .query("releases")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-    const githubReleases = await ctx.db
-      .query("githubReleases")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    const isExcluded = (releaseId: Id<"releases"> | undefined) =>
-      args.excludeReleaseId !== undefined &&
-      releaseId === args.excludeReleaseId;
-    const candidateReleases = releases.filter(
-      (release) => !isExcluded(release._id)
-    );
-    const releasedVersions = [
-      ...candidateReleases.flatMap((release) =>
-        release.publishedAt && release.version ? [release.version] : []
-      ),
-      ...githubReleases.flatMap((githubRelease) =>
-        githubRelease.isDraft || isExcluded(githubRelease.refletReleaseId)
-          ? []
-          : [githubRelease.tagName]
-      ),
-    ];
-    const draftVersions = candidateReleases.flatMap((release) =>
-      !release.publishedAt && release.version ? [release.version] : []
-    );
-
-    const latestReleased = highestVersion(releasedVersions);
-    const highestKnown = highestVersion([
-      ...releasedVersions,
-      ...draftVersions,
-    ]);
+    const { drafts, released } = await knownVersions(ctx, args);
+    const latestReleased = highestVersion(released);
+    const highestKnown = highestVersion([...released, ...drafts]);
 
     return {
       autoVersioning,
@@ -285,4 +323,16 @@ export const getNextVersion = query({
       ),
     };
   },
+  returns: v.object({
+    autoVersioning: v.boolean(),
+    current: v.union(v.string(), v.null()),
+    defaultIncrement: v.union(
+      v.literal("major"),
+      v.literal("minor"),
+      v.literal("patch")
+    ),
+    major: v.union(v.string(), v.null()),
+    minor: v.union(v.string(), v.null()),
+    patch: v.union(v.string(), v.null()),
+  }),
 });

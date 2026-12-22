@@ -93,13 +93,14 @@ export const notifyTeamOfNewFeedback = async (
   for (const userId of await orgAdminIdsExcept(
     ctx,
     organization._id,
-    feedback.authorId
+    feedback.addedBy ?? feedback.authorId
   )) {
     await ctx.db.insert("notifications", {
       createdAt,
       feedbackId: feedback._id,
       isRead: false,
       message: feedback.title,
+      organizationId: organization._id,
       title,
       type: "new_feedback",
       userId,

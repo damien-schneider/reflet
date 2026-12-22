@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
-import { isMergeable, mergeFeedbackInto } from "../duplicates/merge_feedback";
+import { mergeFeedbackInto } from "../duplicates/merge_feedback";
+import { isMergeable } from "../duplicates/pairs";
 import { feedbackStatus } from "../shared/validators";
 
 export const listPendingDuplicates = internalQuery({

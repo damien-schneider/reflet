@@ -1,4 +1,4 @@
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { isGloballySuppressed } from "../email/suppression";
 import { rateLimiter } from "../shared/rate_limits";
@@ -10,8 +10,9 @@ type EmailPreference =
   | "emailOnNewFeedback"
   | "emailOnWeeklyDigest";
 
+/** The verified address of an account, unless it turned these emails off. */
 export const optedInEmailAddress = async (
-  ctx: MutationCtx,
+  ctx: QueryCtx,
   recipient: { preference: EmailPreference; userId: string }
 ): Promise<string | null> => {
   const preferences = await ctx.db
@@ -24,11 +25,15 @@ export const optedInEmailAddress = async (
   if (!wantsEmail) {
     return null;
   }
-  const member = await authComponent.getAnyUserById(ctx, recipient.userId);
-  if (!member?.email || (await isGloballySuppressed(ctx, member.email))) {
+  const account = await authComponent.getAnyUserById(ctx, recipient.userId);
+  if (
+    !account?.email ||
+    account.emailVerified === false ||
+    (await isGloballySuppressed(ctx, account.email))
+  ) {
     return null;
   }
-  return member.email;
+  return account.email;
 };
 
 export const teamAlertEmailAddress = async (

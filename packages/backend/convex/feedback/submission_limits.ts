@@ -9,7 +9,21 @@ import {
 } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
 
-const MAX_ATTACHMENTS_PER_FEEDBACK = 10;
+const MAX_ATTACHMENTS = 10;
+const WEB_ADDRESS = /^https?:\/\//i;
+
+/** The same limits for the files of a request and of a comment. */
+export const validateAttachments = (attachments: string[] = []): void => {
+  if (attachments.length > MAX_ATTACHMENTS) {
+    throw new Error(`At most ${MAX_ATTACHMENTS} attachments allowed`);
+  }
+  for (const url of attachments) {
+    validateInputLength(url, MAX_URL_LENGTH, "Attachment URL");
+    if (!WEB_ADDRESS.test(url)) {
+      throw new Error("An attachment must be a web address");
+    }
+  }
+};
 
 export const validateFeedbackSubmission = (input: {
   attachments?: string[];
@@ -18,15 +32,7 @@ export const validateFeedbackSubmission = (input: {
 }): void => {
   validateInputLength(input.title, MAX_TITLE_LENGTH, "Title");
   validateInputLength(input.description, MAX_DESCRIPTION_LENGTH, "Description");
-  const attachments = input.attachments ?? [];
-  if (attachments.length > MAX_ATTACHMENTS_PER_FEEDBACK) {
-    throw new Error(
-      `At most ${MAX_ATTACHMENTS_PER_FEEDBACK} attachments allowed`
-    );
-  }
-  for (const url of attachments) {
-    validateInputLength(url, MAX_URL_LENGTH, "Attachment URL");
-  }
+  validateAttachments(input.attachments);
 };
 
 export const enforceFeedbackLimit = async (

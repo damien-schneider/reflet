@@ -1,78 +1,92 @@
-import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { requireAuthUser } from "../shared/access";
-import { applyReleaseStatus } from "./feedback_status";
+import { changeFeedbackStatus } from "../feedback/status_change";
+import { MAX_REQUESTS_PER_RELEASE } from "../roadmap/pending_moves";
+import { requireOrgAdmin } from "../shared/access";
+import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { feedbackStatus } from "../shared/validators";
 
+const MAX_CANDIDATES = 200;
+
+const linkBetween = (
+  ctx: QueryCtx,
+  releaseId: Id<"releases">,
+  feedbackId: Id<"feedback">
+): Promise<Doc<"releaseFeedback"> | null> =>
+  ctx.db
+    .query("releaseFeedback")
+    .withIndex("by_release_feedback", (q) =>
+      q.eq("releaseId", releaseId).eq("feedbackId", feedbackId)
+    )
+    .unique();
+
+const addLink = async (
+  ctx: MutationCtx,
+  releaseId: Id<"releases">,
+  feedbackId: Id<"feedback">
+): Promise<Id<"releaseFeedback">> => {
+  const links = await ctx.db
+    .query("releaseFeedback")
+    .withIndex("by_release", (q) => q.eq("releaseId", releaseId))
+    .take(MAX_REQUESTS_PER_RELEASE);
+  if (links.length === MAX_REQUESTS_PER_RELEASE) {
+    throw new ConvexError(
+      `A release can carry at most ${MAX_REQUESTS_PER_RELEASE} requests`
+    );
+  }
+  return await ctx.db.insert("releaseFeedback", {
+    createdAt: Date.now(),
+    feedbackId,
+    releaseId,
+  });
+};
+
+/**
+ * Admins. A draft keeps its requests where they are: they move when it is
+ * published. `newStatus` counts only for a release that is already online.
+ */
 export const linkFeedback = mutation({
   args: {
     feedbackId: v.id("feedback"),
-    newStatus: v.optional(
-      v.union(
-        v.literal("open"),
-        v.literal("under_review"),
-        v.literal("planned"),
-        v.literal("in_progress"),
-        v.literal("completed"),
-        v.literal("closed")
-      )
-    ),
+    newStatus: v.optional(feedbackStatus),
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const release = await ctx.db.get(args.releaseId);
     if (!release) {
-      throw new Error("Release not found");
+      throw new ConvexError("Release not found");
     }
-
+    const { user } = await requireOrgAdmin(
+      ctx,
+      release.organizationId,
+      "link feedback to releases"
+    );
     const feedback = await ctx.db.get(args.feedbackId);
     if (!feedback) {
-      throw new Error("Feedback not found");
+      throw new ConvexError("Feedback not found");
     }
-
-    // Ensure same organization
     if (feedback.organizationId !== release.organizationId) {
-      throw new Error("Feedback and release must be in the same organization");
+      throw new ConvexError(
+        "Feedback and release must be in the same organization"
+      );
     }
 
-    // Check admin permission
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", release.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can link feedback to releases");
+    const existing = await linkBetween(ctx, release._id, feedback._id);
+    const linkId =
+      existing?._id ?? (await addLink(ctx, release._id, feedback._id));
+    if (release.publishedAt && args.newStatus) {
+      await changeFeedbackStatus(ctx, feedback, {
+        actorId: user._id,
+        source: "release",
+        status: args.newStatus,
+      });
     }
-
-    // Check if already linked
-    const existing = await ctx.db
-      .query("releaseFeedback")
-      .withIndex("by_release_feedback", (q) =>
-        q.eq("releaseId", args.releaseId).eq("feedbackId", args.feedbackId)
-      )
-      .unique();
-
-    if (existing) {
-      await applyReleaseStatus(ctx, feedback, args.newStatus, user._id);
-      return existing._id;
-    }
-
-    const linkId = await ctx.db.insert("releaseFeedback", {
-      createdAt: Date.now(),
-      feedbackId: args.feedbackId,
-      releaseId: args.releaseId,
-    });
-
-    await applyReleaseStatus(ctx, feedback, args.newStatus, user._id);
-
     return linkId;
   },
+  returns: v.id("releaseFeedback"),
 });
 
 export const unlinkFeedback = mutation({
@@ -81,110 +95,112 @@ export const unlinkFeedback = mutation({
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const release = await ctx.db.get(args.releaseId);
     if (!release) {
-      throw new Error("Release not found");
+      throw new ConvexError("Release not found");
     }
-
-    // Check admin permission
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", release.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can unlink feedback from releases");
-    }
-
-    const link = await ctx.db
-      .query("releaseFeedback")
-      .withIndex("by_release_feedback", (q) =>
-        q.eq("releaseId", args.releaseId).eq("feedbackId", args.feedbackId)
-      )
-      .unique();
-
+    await requireOrgAdmin(
+      ctx,
+      release.organizationId,
+      "unlink feedback from releases"
+    );
+    const link = await linkBetween(ctx, release._id, args.feedbackId);
     if (link) {
       await ctx.db.delete(link._id);
     }
-
     return true;
   },
+  returns: v.boolean(),
 });
 
+const candidateRequests = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">,
+  search: string
+): Promise<Doc<"feedback">[]> => {
+  if (search) {
+    return await ctx.db
+      .query("feedback")
+      .withSearchIndex("search_title", (q) =>
+        q.search("title", search).eq("organizationId", organizationId)
+      )
+      .take(MAX_CANDIDATES);
+  }
+  return await ctx.db
+    .query("feedback")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .order("desc")
+    .take(MAX_CANDIDATES);
+};
+
+const isLinkedElsewhere = async (
+  ctx: QueryCtx,
+  feedbackId: Id<"feedback">,
+  releaseId: Id<"releases"> | undefined
+): Promise<boolean> => {
+  const links = await ctx.db
+    .query("releaseFeedback")
+    .withIndex("by_feedback", (q) => q.eq("feedbackId", feedbackId))
+    .take(2);
+  return links.some((link) => link.releaseId !== releaseId);
+};
+
+const withTags = async (ctx: QueryCtx, feedback: Doc<"feedback">) => {
+  const feedbackTags = await ctx.db
+    .query("feedbackTags")
+    .withIndex("by_feedback", (q) => q.eq("feedbackId", feedback._id))
+    .collect();
+  const tags = await Promise.all(
+    feedbackTags.map(({ tagId }) => ctx.db.get(tagId))
+  );
+  return {
+    _id: feedback._id,
+    description: feedback.description,
+    status: feedback.status,
+    tags: tags
+      .filter((tag) => tag !== null)
+      .map(({ _id, name }) => ({ _id, name })),
+    title: feedback.title,
+    voteCount: feedback.voteCount,
+  };
+};
+
+/**
+ * Admins; empty for anybody else. Requests a release can be written for: the
+ * 200 newest, or the best title matches for `search`. Requests another release
+ * already carries are left out.
+ */
 export const getAvailableFeedback = query({
   args: {
     excludeReleaseId: v.optional(v.id("releases")),
     organizationId: v.id("organizations"),
+    search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
+    const membership =
+      user && (await getOrgMembership(ctx, args.organizationId, user._id));
+    if (!(membership && isOrgAdmin(membership.role))) {
       return [];
     }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      return [];
-    }
-
-    const allFeedback = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .collect();
-
-    const isLinkedElsewhere = async (feedbackId: Id<"feedback">) => {
-      const links = await ctx.db
-        .query("releaseFeedback")
-        .withIndex("by_feedback", (q) => q.eq("feedbackId", feedbackId))
-        .collect();
-      return links.some((link) => link.releaseId !== args.excludeReleaseId);
-    };
-    const linkedElsewhere = await Promise.all(
-      allFeedback.map((f) => isLinkedElsewhere(f._id))
+    const candidates = await candidateRequests(
+      ctx,
+      args.organizationId,
+      args.search?.trim() ?? ""
     );
-    const availableFeedback = allFeedback.filter(
-      (_, index) => !linkedElsewhere[index]
-    );
-
-    const result = await Promise.all(
-      availableFeedback.map(async (f) => {
-        const feedbackTags = await ctx.db
-          .query("feedbackTags")
-          .withIndex("by_feedback", (q) => q.eq("feedbackId", f._id))
-          .collect();
-        const tags = (
-          await Promise.all(feedbackTags.map((ft) => ctx.db.get(ft.tagId)))
+    const available: Doc<"feedback">[] = [];
+    for (const feedback of candidates) {
+      const isGone = feedback.deletedAt || feedback.isMerged;
+      if (
+        !(
+          isGone ||
+          (await isLinkedElsewhere(ctx, feedback._id, args.excludeReleaseId))
         )
-          .filter(
-            (t): t is NonNullable<typeof t> => t !== null && t !== undefined
-          )
-          .map((t) => ({ _id: t._id, name: t.name }));
-
-        return {
-          _id: f._id,
-          description: f.description,
-          status: f.status,
-          tags,
-          title: f.title,
-          voteCount: f.voteCount ?? 0,
-        };
-      })
-    );
-
-    return result;
+      ) {
+        available.push(feedback);
+      }
+    }
+    return await Promise.all(available.map((item) => withTags(ctx, item)));
   },
   returns: v.array(
     v.object({

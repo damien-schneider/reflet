@@ -93,7 +93,7 @@ describe("support desk reached by public key", () => {
     await expect(
       customer.mutation(api.support.messages.addReaction, {
         emoji,
-        messageId: message._id,
+        messageId: message!._id,
       })
     ).rejects.toThrow(/Emoji/);
   });
@@ -114,7 +114,7 @@ describe("support desk reached by public key", () => {
     });
     await vendor.mutation(api.support.messages.addReaction, {
       emoji: "👍",
-      messageId: message._id,
+      messageId: message!._id,
     });
 
     const seenBy = async (viewer: typeof vendor) =>

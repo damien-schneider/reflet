@@ -44,6 +44,12 @@ const issuePayloadSchema = repositoryEventSchema.extend({
 
 const pullRequestPayloadSchema = repositoryEventSchema.extend({
   action: z.string(),
+  changes: z
+    .object({
+      body: z.object({ from: z.string() }).optional(),
+      title: z.object({ from: z.string() }).optional(),
+    })
+    .optional(),
   pull_request: z.object({
     base: z.object({ ref: z.string() }),
     body: z.string().nullable(),
@@ -61,6 +67,7 @@ const pullRequestPayloadSchema = repositoryEventSchema.extend({
 
 type WebhookCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 type RepositoryEvent = z.infer<typeof repositoryEventSchema>;
+type PullRequestEvent = z.infer<typeof pullRequestPayloadSchema>;
 type SignatureSource = "app" | "repository";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -174,6 +181,43 @@ async function handleIssueWebhook(
   return webhookJson({ action: "issue_processed", success: true });
 }
 
+/** The actions that change whether an open pull request covers a request. */
+const PULL_REQUEST_LINK_ACTIONS: ReadonlySet<string> = new Set([
+  "opened",
+  "reopened",
+  "edited",
+  "closed",
+]);
+
+async function handleUnmergedPullRequest(
+  ctx: WebhookCtx,
+  event: PullRequestEvent
+): Promise<Response> {
+  const { action, changes, pull_request } = event;
+  if (!PULL_REQUEST_LINK_ACTIONS.has(action)) {
+    return webhookJson({ action: "pr_ignored", success: true });
+  }
+  const connection = await findRepositoryConnection(ctx, event);
+  if (connection) {
+    await ctx.runMutation(
+      internal.integrations.github.pull_request_links.trackPullRequest,
+      {
+        organizationId: connection.organizationId,
+        pullRequest: {
+          isOpen: pull_request.state === "open",
+          number: pull_request.number,
+          previousText: [changes?.title?.from, changes?.body?.from]
+            .filter((text) => text !== undefined)
+            .join("\n"),
+          text: [pull_request.title, pull_request.body ?? ""].join("\n"),
+          url: pull_request.html_url,
+        },
+      }
+    );
+  }
+  return webhookJson({ action: "pr_tracked", success: true });
+}
+
 async function handlePullRequestWebhook(
   ctx: WebhookCtx,
   payload: Record<string, unknown>
@@ -181,8 +225,11 @@ async function handlePullRequestWebhook(
   const event = pullRequestPayloadSchema.parse(payload);
   const { pull_request, action } = event;
 
-  if (action !== "closed" || !pull_request.merged) {
+  if (pull_request.merged && action !== "closed") {
     return webhookJson({ action: "pr_ignored", success: true });
+  }
+  if (!pull_request.merged) {
+    return await handleUnmergedPullRequest(ctx, event);
   }
 
   const connection = await findRepositoryConnection(ctx, event);

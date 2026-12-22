@@ -8,6 +8,7 @@ import { DEFAULT_TAGS } from "../feedback/tag_definitions";
 import { requireAuthUser, requireOrgAdmin } from "../shared/access";
 import { MAX_GIT_BRANCH_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
+import { startFirstVisit } from "./first_visit";
 import { assertValidSlug, deriveSlugFromName, slugify } from "./slug";
 import {
   isSlugHeldByAnotherOrganization,
@@ -50,7 +51,7 @@ const resolveSlugUpdate = async (
   return slug;
 };
 
-const insertOrganization = async (
+export const insertOrganization = async (
   ctx: MutationCtx,
   options: { isPublic?: boolean; name: string; slug?: string; userId: string }
 ) => {
@@ -105,7 +106,12 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    return await insertOrganization(ctx, { ...args, userId: user._id });
+    const created = await insertOrganization(ctx, {
+      ...args,
+      userId: user._id,
+    });
+    await startFirstVisit(ctx, created.id);
+    return created;
   },
   returns: v.object({ id: v.id("organizations"), slug: v.string() }),
 });

@@ -1,12 +1,12 @@
-import { Button, Heading, Link, Section, Text } from "react-email";
-import { BaseLayout } from "./base-layout";
+import { Button, Heading, Section, Text } from "react-email";
+import type { CustomerBrandProps } from "./customer-layout";
+import { CustomerLayout } from "./customer-layout";
 import { baseStyles } from "./styles";
 
-interface StatusMaintenanceEmailProps {
+interface StatusMaintenanceEmailProps extends CustomerBrandProps {
   affectedMonitorNames?: string[];
   endsAt?: number;
   message?: string;
-  organizationName?: string;
   startsAt?: number;
   statusPageUrl?: string;
   title?: string;
@@ -30,6 +30,8 @@ export function StatusMaintenanceEmail({
   affectedMonitorNames = ["API"],
   endsAt = PREVIEW_STARTS_AT + PREVIEW_DURATION_MS,
   message = "We’re moving our database to faster infrastructure.",
+  hideBranding,
+  organizationLogo,
   organizationName = "Acme",
   startsAt = PREVIEW_STARTS_AT,
   statusPageUrl = "https://example.com/status",
@@ -39,8 +41,13 @@ export function StatusMaintenanceEmail({
   const schedule = `from ${maintenanceDateFormat.format(startsAt)} to ${maintenanceDateFormat.format(endsAt)} (Paris time)`;
 
   return (
-    <BaseLayout
+    <CustomerLayout
+      hideBranding={hideBranding}
+      organizationLogo={organizationLogo}
+      organizationName={organizationName}
       preview={`${organizationName} · Scheduled maintenance: ${title}`}
+      reason={`You get this email because you subscribed to status updates from ${organizationName}.`}
+      unsubscribeUrl={unsubscribeUrl}
     >
       <Heading style={baseStyles.heading}>{title}</Heading>
       <Text style={baseStyles.paragraph}>
@@ -59,19 +66,7 @@ export function StatusMaintenanceEmail({
           View status page
         </Button>
       </Section>
-      <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
-        <Text style={baseStyles.disclaimer}>
-          You’re receiving this email because you subscribed to status updates
-          from {organizationName}.
-        </Text>
-        <Text style={baseStyles.disclaimer}>
-          <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Unsubscribe
-          </Link>
-        </Text>
-        <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>
-      </Section>
-    </BaseLayout>
+    </CustomerLayout>
   );
 }
 

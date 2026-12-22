@@ -358,9 +358,10 @@ describe("bounded response reads", () => {
             })
           );
         }
-        const loaded = await loadRecentResponses(ctx, surveyId, {
-          maxAnswers: 3,
-          maxResponses: 10,
+        const loaded = await loadRecentResponses(ctx, {
+          limits: { maxAnswers: 3, maxResponses: 10 },
+          since: 0,
+          surveyId,
         });
         return {
           answerCounts: loaded.responses.map(

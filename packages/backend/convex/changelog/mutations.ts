@@ -1,4 +1,6 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import {
@@ -25,11 +27,16 @@ export const create = mutation({
     );
     validateInputLength(args.version, MAX_CHANGELOG_VERSION_LENGTH, "Version");
 
-    await requireOrgAdmin(ctx, args.organizationId, "create releases");
+    const { user } = await requireOrgAdmin(
+      ctx,
+      args.organizationId,
+      "create releases"
+    );
     await assertVersionAvailable(ctx, args.organizationId, args.version);
 
     const now = Date.now();
     return await ctx.db.insert("releases", {
+      authorId: user._id,
       createdAt: now,
       description: args.description,
       organizationId: args.organizationId,
@@ -38,12 +45,27 @@ export const create = mutation({
       version: args.version,
     });
   },
+  returns: v.id("releases"),
 });
 
+const requireOwnMilestone = async (
+  ctx: QueryCtx,
+  release: Doc<"releases">,
+  milestoneId: Id<"milestones"> | null | undefined
+): Promise<void> => {
+  const milestone = milestoneId ? await ctx.db.get(milestoneId) : null;
+  if (milestoneId && milestone?.organizationId !== release.organizationId) {
+    throw new ConvexError("Milestone not found");
+  }
+};
+
+/** Admins. What is left out stays as it is; an empty version clears it. */
 export const update = mutation({
   args: {
     description: v.optional(v.string()),
     id: v.id("releases"),
+    /** The milestone this release completes, or null for none. */
+    milestoneId: v.optional(v.union(v.id("milestones"), v.null())),
     title: v.optional(v.string()),
     version: v.optional(v.string()),
   },
@@ -69,10 +91,14 @@ export const update = mutation({
       release.version
     );
 
-    const { id, version: _rawVersion, ...updates } = args;
+    await requireOwnMilestone(ctx, release, args.milestoneId);
+
+    const { id, milestoneId, version: _rawVersion, ...updates } = args;
     await ctx.db.patch(id, {
       ...updates,
-      // An empty version clears it; omitting the field leaves it untouched.
+      ...(milestoneId !== undefined && {
+        milestoneId: milestoneId ?? undefined,
+      }),
       ...(version !== undefined && { version: version || undefined }),
       updatedAt: Date.now(),
     });

@@ -95,7 +95,7 @@ test("comments written from the widget show their author, without the email", as
 
   const [comment] = await t.query(api.feedback.comments.list, { feedbackId });
 
-  expect(comment.author).toEqual({
+  expect(comment?.author).toEqual({
     email: undefined,
     image: "https://cdn.acme.test/ann.png",
     name: "Ann",

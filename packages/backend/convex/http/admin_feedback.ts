@@ -153,6 +153,7 @@ export function registerAdminFeedbackRoutes(http: Router): void {
   http.route({
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.comments.createComment, {
+        agentName: str(body.agentName),
         body: requireStr(body.body, "body"),
         feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
         organizationId,

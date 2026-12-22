@@ -1,171 +1,81 @@
-import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
+import {
+  DAY_MS,
+  HOUR_MS,
+  startOfUtcDay,
+  startOfUtcHour,
+} from "../shared/utc_time";
+import type { UptimeSample } from "./lib/uptime/day_trouble";
+import { addSampleToDay, emptyUptimeDay } from "./lib/uptime/day_trouble";
+import { UPTIME_HISTORY_DAYS } from "./lib/uptime/uptime_bars";
 
-export const HOUR_MS = 60 * 60 * 1000;
-export const DAY_MS = 24 * HOUR_MS;
-export const UPTIME_HISTORY_DAYS = 90;
-export const LATENCY_HISTORY_HOURS = 24;
+const LATENCY_HISTORY_HOURS = 24;
 const RAW_CHECK_RETENTION_MS = 2 * DAY_MS;
 const DELETE_BATCH_SIZE = 500;
 
 type BucketTable = "statusUptimeDays" | "statusUptimeHours";
 
-export interface BucketTotals {
-  checks: number;
-  responseTimeMsSum: number;
-  upChecks: number;
-}
-
-export interface UptimeSample {
-  checkedAt: number;
-  isUp: boolean;
-  monitorId: Id<"statusMonitors">;
-  responseTimeMs?: number;
-}
-
-export const startOfUtcHour = (timestamp: number): number =>
-  timestamp - (timestamp % HOUR_MS);
-
-export const startOfUtcDay = (timestamp: number): number =>
-  timestamp - (timestamp % DAY_MS);
-
-export const totalsOfSamples = (
-  samples: Pick<UptimeSample, "isUp" | "responseTimeMs">[]
-): BucketTotals => {
-  const totals = { checks: 0, responseTimeMsSum: 0, upChecks: 0 };
-  for (const sample of samples) {
-    totals.checks++;
-    if (sample.isUp) {
-      totals.upChecks++;
-      totals.responseTimeMsSum += sample.responseTimeMs ?? 0;
-    }
-  }
-  return totals;
-};
-
-const findBucket = (
-  ctx: QueryCtx,
-  table: BucketTable,
-  monitorId: Id<"statusMonitors">,
-  bucketStart: number
-) =>
-  ctx.db
-    .query(table)
+const addToHour = async (
+  ctx: MutationCtx,
+  { checkedAt, isUp, monitorId, responseTimeMs = 0 }: UptimeSample
+): Promise<void> => {
+  const bucketStart = startOfUtcHour(checkedAt);
+  const hour = await ctx.db
+    .query("statusUptimeHours")
     .withIndex("by_monitor_start", (q) =>
       q.eq("monitorId", monitorId).eq("bucketStart", bucketStart)
     )
     .unique();
-
-const addToBucket = async (
-  ctx: MutationCtx,
-  table: BucketTable,
-  sample: UptimeSample,
-  bucketStart: number
-): Promise<void> => {
-  const sampleTotals = totalsOfSamples([sample]);
-  const bucket = await findBucket(ctx, table, sample.monitorId, bucketStart);
-  if (!bucket) {
-    await ctx.db.insert(table, {
-      ...sampleTotals,
-      bucketStart,
-      monitorId: sample.monitorId,
-    });
+  const totals = {
+    checks: (hour?.checks ?? 0) + 1,
+    responseTimeMsSum:
+      (hour?.responseTimeMsSum ?? 0) + (isUp ? responseTimeMs : 0),
+    upChecks: (hour?.upChecks ?? 0) + (isUp ? 1 : 0),
+  };
+  if (hour) {
+    await ctx.db.patch(hour._id, totals);
     return;
   }
-  await ctx.db.patch(bucket._id, {
-    checks: bucket.checks + sampleTotals.checks,
-    responseTimeMsSum:
-      bucket.responseTimeMsSum + sampleTotals.responseTimeMsSum,
-    upChecks: bucket.upChecks + sampleTotals.upChecks,
+  await ctx.db.insert("statusUptimeHours", {
+    ...totals,
+    bucketStart,
+    monitorId,
   });
+};
+
+const addToDay = async (
+  ctx: MutationCtx,
+  sample: UptimeSample
+): Promise<void> => {
+  const day = await ctx.db
+    .query("statusUptimeDays")
+    .withIndex("by_monitor_start", (q) =>
+      q
+        .eq("monitorId", sample.monitorId)
+        .eq("bucketStart", startOfUtcDay(sample.checkedAt))
+    )
+    .unique();
+  if (day) {
+    const { _creationTime, _id, ...totals } = day;
+    await ctx.db.patch(_id, addSampleToDay(totals, sample));
+    return;
+  }
+  await ctx.db.insert(
+    "statusUptimeDays",
+    addSampleToDay(emptyUptimeDay(sample), sample)
+  );
 };
 
 export const recordUptimeSample = async (
   ctx: MutationCtx,
   sample: UptimeSample
 ): Promise<void> => {
-  await addToBucket(
-    ctx,
-    "statusUptimeHours",
-    sample,
-    startOfUtcHour(sample.checkedAt)
-  );
-  await addToBucket(
-    ctx,
-    "statusUptimeDays",
-    sample,
-    startOfUtcDay(sample.checkedAt)
-  );
-};
-
-// Every bucket holds at least one check; only a whole window can be empty.
-const toPercentage = (upChecks: number, checks: number): number =>
-  Math.round((upChecks / checks) * 10_000) / 100;
-
-const uptimeBarValidator = v.object({
-  days: v.array(v.object({ date: v.string(), uptimePercentage: v.number() })),
-  monitorId: v.id("statusMonitors"),
-  overallUptime: v.union(v.number(), v.null()),
-});
-
-export const uptimeBarsValidator = v.record(v.string(), uptimeBarValidator);
-
-const bucketsSince = (
-  ctx: QueryCtx,
-  table: BucketTable,
-  monitorId: Id<"statusMonitors">,
-  since: number
-): Promise<Doc<BucketTable>[]> =>
-  ctx.db
-    .query(table)
-    .withIndex("by_monitor_start", (q) =>
-      q.eq("monitorId", monitorId).gte("bucketStart", since)
-    )
-    .collect();
-
-const sumChecks = (buckets: BucketTotals[]) => {
-  let checks = 0;
-  let upChecks = 0;
-  for (const bucket of buckets) {
-    checks += bucket.checks;
-    upChecks += bucket.upChecks;
-  }
-  return { checks, upChecks };
-};
-
-export const loadUptimeBars = async (
-  ctx: QueryCtx,
-  monitorId: Id<"statusMonitors">
-): Promise<Infer<typeof uptimeBarValidator>> => {
-  const firstDay =
-    startOfUtcDay(Date.now()) - (UPTIME_HISTORY_DAYS - 1) * DAY_MS;
-  const days = await bucketsSince(ctx, "statusUptimeDays", monitorId, firstDay);
-  const window = sumChecks(days);
-  return {
-    days: days.map((day) => ({
-      date: new Date(day.bucketStart)
-        .toISOString()
-        .slice(0, "YYYY-MM-DD".length),
-      uptimePercentage: toPercentage(day.upChecks, day.checks),
-    })),
-    monitorId,
-    overallUptime:
-      window.checks > 0 ? toPercentage(window.upChecks, window.checks) : null,
-  };
-};
-
-export const loadUptimeBarsByMonitor = async (
-  ctx: QueryCtx,
-  monitors: Pick<Doc<"statusMonitors">, "_id">[]
-) => {
-  const bars = await Promise.all(
-    monitors.map((monitor) => loadUptimeBars(ctx, monitor._id))
-  );
-  return Object.fromEntries(bars.map((bar) => [bar.monitorId, bar]));
+  await addToHour(ctx, sample);
+  await addToDay(ctx, sample);
 };
 
 export const loadLatencyByHour = async (
@@ -174,12 +84,12 @@ export const loadLatencyByHour = async (
 ) => {
   const firstHour =
     startOfUtcHour(Date.now()) - (LATENCY_HISTORY_HOURS - 1) * HOUR_MS;
-  const hours = await bucketsSince(
-    ctx,
-    "statusUptimeHours",
-    monitorId,
-    firstHour
-  );
+  const hours = await ctx.db
+    .query("statusUptimeHours")
+    .withIndex("by_monitor_start", (q) =>
+      q.eq("monitorId", monitorId).gte("bucketStart", firstHour)
+    )
+    .take(LATENCY_HISTORY_HOURS);
   return hours
     .filter((hour) => hour.upChecks > 0)
     .map((hour) => ({

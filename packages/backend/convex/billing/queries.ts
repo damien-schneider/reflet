@@ -4,33 +4,16 @@ import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { getEffectiveBranding } from "../organizations/branding";
-import { getOrgSubscription, planTierFor } from "./org_subscription";
+import { subscriptionTier } from "../shared/validators";
+import {
+  getOrgSubscription,
+  getOrgTier,
+  planTierFor,
+} from "./org_subscription";
+import { PLAN_LIMITS } from "./plan_limits";
 import { stripeTimestampToMs } from "./stripe_timestamp";
 
-export const PLAN_LIMITS = {
-  free: {
-    apiAccess: false,
-    customBranding: false,
-    customDomain: false,
-    maxFeedback: 100,
-    maxMembers: 3,
-    maxMonitors: 10,
-    minCheckIntervalMinutes: 5,
-    prioritySupport: false,
-    supportEmailDomain: false,
-  },
-  pro: {
-    apiAccess: true,
-    customBranding: true,
-    customDomain: true,
-    maxFeedback: 5000,
-    maxMembers: Number.POSITIVE_INFINITY, // Unlimited
-    maxMonitors: 100,
-    minCheckIntervalMinutes: 1,
-    prioritySupport: true,
-    supportEmailDomain: true,
-  },
-} as const;
+export { PLAN_LIMITS } from "./plan_limits";
 
 /** Feedback in the trash does not count against the plan limit. */
 export const countActiveFeedback = async (
@@ -40,8 +23,33 @@ export const countActiveFeedback = async (
   const feedback = await ctx.db
     .query("feedback")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .filter((q) => q.eq(q.field("deletedAt"), undefined))
+    .take(PLAN_LIMITS.pro.maxFeedback + 1);
+  return feedback.length;
+};
+
+const planLimits = v.object({
+  customBranding: v.boolean(),
+  customDomain: v.boolean(),
+  maxFeedback: v.number(),
+  /** Infinity on Pro: a float, which `v.number()` and the client both carry. */
+  maxMembers: v.number(),
+  maxMonitors: v.number(),
+  minCheckIntervalMinutes: v.number(),
+  prioritySupport: v.boolean(),
+  releaseEmails: v.boolean(),
+  supportEmailDomain: v.boolean(),
+});
+
+const countMembers = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<number> => {
+  const members = await ctx.db
+    .query("organizationMembers")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
     .collect();
-  return feedback.filter((item) => !item.deletedAt).length;
+  return members.length;
 };
 
 export const getStatus = query({
@@ -71,20 +79,12 @@ export const getStatus = query({
     const subscription = await getOrgSubscription(ctx, args.organizationId);
     const tier = planTierFor(subscription);
 
-    const members = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    const limits = PLAN_LIMITS[tier];
     const isOwner = membership.role === "owner";
 
     return {
       canManageBilling: isOwner,
       isOwner,
-      limits,
+      limits: PLAN_LIMITS[tier],
       status: subscription?.status ?? "none",
       subscription: subscription
         ? {
@@ -100,21 +100,50 @@ export const getStatus = query({
       tier,
       usage: {
         feedback: await countActiveFeedback(ctx, args.organizationId),
-        members: members.length,
+        members: await countMembers(ctx, args.organizationId),
       },
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      canManageBilling: v.boolean(),
+      isOwner: v.boolean(),
+      limits: planLimits,
+      status: v.string(),
+      subscription: v.union(
+        v.null(),
+        v.object({
+          cancelAt: v.optional(v.number()),
+          cancelAtPeriodEnd: v.boolean(),
+          currentPeriodEnd: v.number(),
+          priceId: v.string(),
+          status: v.string(),
+        })
+      ),
+      tier: subscriptionTier,
+      usage: v.object({ feedback: v.number(), members: v.number() }),
+    })
+  ),
 });
 
+/** What visitors of the public pages may know about the plan. */
 export const getPublicPlanFeatures = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      return { hideBranding: false };
+      return { canEmailSubscribers: false, hideBranding: false };
     }
     const { hideBranding } = await getEffectiveBranding(ctx, org);
-    return { hideBranding };
+    const tier = await getOrgTier(ctx, org._id);
+    return {
+      canEmailSubscribers: PLAN_LIMITS[tier].releaseEmails,
+      hideBranding,
+    };
   },
-  returns: v.object({ hideBranding: v.boolean() }),
+  returns: v.object({
+    canEmailSubscribers: v.boolean(),
+    hideBranding: v.boolean(),
+  }),
 });

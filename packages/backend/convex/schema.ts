@@ -10,6 +10,7 @@ import { triageTables } from "./feedback/triage_contract";
 import { githubTables } from "./integrations/github/tableFields";
 import { notificationTables } from "./notifications/tableFields";
 import { organizationTables } from "./organizations/tableFields";
+import { roadmapTables } from "./roadmap/tableFields";
 import { sessionsTables } from "./sessions/tableFields";
 import { statusTables } from "./status/tableFields";
 import { supportEmailTables } from "./support/email/tableFields";
@@ -24,6 +25,7 @@ export default defineSchema({
   ...feedbackTables,
   ...triageTables,
   ...changelogTables,
+  ...roadmapTables,
   ...notificationTables,
   ...supportTables,
   ...supportEmailTables,

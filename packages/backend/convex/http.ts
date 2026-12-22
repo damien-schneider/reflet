@@ -6,8 +6,8 @@ import type { ActionCtx } from "./_generated/server";
 import { httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth/auth";
 import { cancellationFromStripeSubscription } from "./billing/cancellations";
-import { registerChangelogRoutes } from "./changelog/http_routes";
 import { generateRssFeed } from "./changelog/rss";
+import { registerUnsubscribeRoutes } from "./email/customers/unsubscribe_routes";
 import { resend } from "./email/send";
 import { registerAdminAgentRoutes } from "./http/admin_agent";
 import { registerAdminContentRoutes } from "./http/admin_content";
@@ -89,7 +89,7 @@ http.route({
 });
 
 registerSupportEmailRoutes(http);
-registerChangelogRoutes(http);
+registerUnsubscribeRoutes(http);
 
 http.route({
   handler: httpAction(async (ctx, request) => {

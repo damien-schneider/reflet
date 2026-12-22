@@ -1,16 +1,23 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { feedbackStatus } from "../shared/validators";
+import { requireOwnStage } from "./announcements/choice";
 import {
   deleteRelease,
   publishRelease,
   unpublishRelease,
 } from "./release_lifecycle";
+import { announcementValidator } from "./tableFields";
 
+/**
+ * Admins. The page is online at once; `announcement` is carried out a minute
+ * later, and `undoPublish` stops it until then.
+ */
 export const publish = mutation({
   args: {
+    announcement: v.optional(announcementValidator),
     feedbackStatus: v.optional(feedbackStatus),
     id: v.id("releases"),
   },
@@ -24,16 +31,44 @@ export const publish = mutation({
       release.organizationId,
       "publish releases"
     );
+    await requireOwnStage(ctx, release, args.announcement);
 
     await publishRelease(ctx, release, {
       actorId: user._id,
       announce: true,
+      announcement: args.announcement,
       feedbackStatus: args.feedbackStatus,
       publishedAt: Date.now(),
     });
 
     return args.id;
   },
+  returns: v.id("releases"),
+});
+
+/**
+ * Admins. Takes back a publish before anybody heard about it: the release is a
+ * draft again and its requests are back in the stage they came from.
+ */
+export const undoPublish = mutation({
+  args: { id: v.id("releases") },
+  handler: async (ctx, args) => {
+    const release = await ctx.db.get(args.id);
+    if (!release) {
+      throw new ConvexError("Release not found");
+    }
+    await requireOrgAdmin(ctx, release.organizationId, "publish releases");
+    if (!release.publishedAt) {
+      throw new ConvexError("Release is not published");
+    }
+    if (!(await unpublishRelease(ctx, release))) {
+      throw new ConvexError(
+        "The emails have already left. You can still unpublish the release."
+      );
+    }
+    return null;
+  },
+  returns: v.null(),
 });
 
 export const unpublish = mutation({
@@ -49,6 +84,7 @@ export const unpublish = mutation({
 
     return args.id;
   },
+  returns: v.id("releases"),
 });
 
 export const remove = mutation({
@@ -64,6 +100,7 @@ export const remove = mutation({
 
     return true;
   },
+  returns: v.boolean(),
 });
 
 export const pushToGithub = mutation({
@@ -103,6 +140,7 @@ export const pushToGithub = mutation({
 
     return { scheduled: true };
   },
+  returns: v.object({ scheduled: v.boolean() }),
 });
 
 export const triggerGithubSync = mutation({
@@ -131,4 +169,5 @@ export const triggerGithubSync = mutation({
 
     return { scheduled: true };
   },
+  returns: v.object({ scheduled: v.boolean() }),
 });

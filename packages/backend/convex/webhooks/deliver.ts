@@ -50,7 +50,7 @@ export const deliver = internalAction({
       { deliveryId: args.deliveryId }
     );
     if (target?.delivery.status !== "pending") {
-      return;
+      return null;
     }
     const { delivery, webhook } = target;
 
@@ -61,7 +61,7 @@ export const deliver = internalAction({
         error: "Webhook paused",
         outcome: "skipped",
       });
-      return;
+      return null;
     }
     const data = await loadPayloadData(ctx, delivery);
     if (!data) {
@@ -70,7 +70,7 @@ export const deliver = internalAction({
         error: "No longer public",
         outcome: "skipped",
       });
-      return;
+      return null;
     }
 
     const body = JSON.stringify({
@@ -117,5 +117,7 @@ export const deliver = internalAction({
     } finally {
       clearTimeout(timeout);
     }
+    return null;
   },
+  returns: v.null(),
 });

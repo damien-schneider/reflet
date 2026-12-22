@@ -48,7 +48,7 @@ describe("linkGithubIssue", () => {
       rows: await ctx.db.query("githubIssues").collect(),
     }));
     expect(result.rows).toHaveLength(1);
-    expect(result.rows[0].refletFeedbackId).toBe(ids.feedbackId);
+    expect(result.rows[0]?.refletFeedbackId).toBe(ids.feedbackId);
     expect(result.feedback).toMatchObject({
       githubHtmlUrl: createdIssue.htmlUrl,
       githubIssueId: "issue-1",
@@ -115,7 +115,7 @@ describe("autoImportIssueToFeedback", () => {
       row: await ctx.db.get(ids.issueId),
     }));
     expect(result.feedback).toHaveLength(1);
-    expect(result.feedback[0].githubIssueNumber).toBe(42);
+    expect(result.feedback[0]?.githubIssueNumber).toBe(42);
     expect(result.row?.refletFeedbackId).toBe(ids.feedbackId);
   });
 });

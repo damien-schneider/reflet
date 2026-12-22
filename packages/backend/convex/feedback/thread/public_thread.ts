@@ -1,0 +1,98 @@
+import type { Doc } from "../../_generated/dataModel";
+import type { QueryCtx } from "../../_generated/server";
+import type { PersonResolver } from "../people/person";
+import { teamCommentAuthor } from "../team_comment_author";
+
+const MAX_COMMENTS = 1000;
+
+interface ThreadReader {
+  includeEmails: boolean;
+  organization: Doc<"organizations">;
+  people: PersonResolver;
+}
+
+async function writerOf(
+  ctx: QueryCtx,
+  comment: Doc<"comments">,
+  reader: ThreadReader
+) {
+  const externalUser = comment.externalUserId
+    ? await ctx.db.get(comment.externalUserId)
+    : null;
+  if (externalUser) {
+    return {
+      avatar: externalUser.avatar,
+      email: reader.includeEmails ? externalUser.email : undefined,
+      isExternal: true,
+      name: externalUser.name,
+    };
+  }
+  if (comment.authorId) {
+    const person = await reader.people.accountPerson(comment.authorId);
+    return {
+      avatar: person.image ?? undefined,
+      email: person.email,
+      isExternal: false,
+      name: person.name ?? undefined,
+    };
+  }
+  const team = teamCommentAuthor(comment, {
+    isMember: reader.includeEmails,
+    organization: reader.organization,
+  });
+  return team
+    ? {
+        avatar: team.image,
+        email: undefined,
+        isExternal: false,
+        name: team.name,
+      }
+    : null;
+}
+
+/**
+ * A conversation as the API and the widget show it: comments with their
+ * replies. Team notes are never part of it, whatever the credential.
+ */
+export async function publicThread(
+  ctx: QueryCtx,
+  feedback: Doc<"feedback">,
+  reader: ThreadReader & {
+    sortBy: "newest" | "oldest";
+    teamIds: ReadonlySet<string>;
+  }
+) {
+  const comments = await ctx.db
+    .query("comments")
+    .withIndex("by_feedback", (q) => q.eq("feedbackId", feedback._id))
+    .order("desc")
+    .take(MAX_COMMENTS);
+  const oldestFirst = comments
+    .filter((comment) => !comment.isInternal)
+    .reverse()
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const shared =
+    reader.sortBy === "newest" ? oldestFirst.reverse() : oldestFirst;
+
+  const shape = async (comment: Doc<"comments">) => ({
+    author: await writerOf(ctx, comment, reader),
+    body: comment.body,
+    createdAt: comment.createdAt,
+    id: comment._id,
+    isOfficial: comment.isOfficial,
+    isTeam:
+      comment.isOfficial ||
+      (comment.authorId !== undefined && reader.teamIds.has(comment.authorId)),
+    updatedAt: comment.updatedAt,
+  });
+
+  const roots = shared.filter((comment) => !comment.parentId);
+  return await Promise.all(
+    roots.map(async (comment) => ({
+      ...(await shape(comment)),
+      replies: await Promise.all(
+        shared.filter((reply) => reply.parentId === comment._id).map(shape)
+      ),
+    }))
+  );
+}

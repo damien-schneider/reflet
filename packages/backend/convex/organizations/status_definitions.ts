@@ -1,5 +1,8 @@
 import type { FeedbackStatusValue } from "../shared/validators";
 
+/** Far above any real board; keeps every read of the stages bounded. */
+export const MAX_STAGES = 100;
+
 export const STATUS_DEFINITIONS = {
   closed: { color: "gray", group: "closed", icon: "x-circle", name: "Closed" },
   completed: {
@@ -39,7 +42,7 @@ export const DEFAULT_STATUSES = (
   semanticStatus,
 }));
 
-const LIFECYCLE_RANK: Record<FeedbackStatusValue, number> = {
+export const LIFECYCLE_RANK: Record<FeedbackStatusValue, number> = {
   closed: 5,
   completed: 4,
   in_progress: 3,

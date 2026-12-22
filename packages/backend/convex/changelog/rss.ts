@@ -4,6 +4,7 @@ import { internalQuery } from "../_generated/server";
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { findOrganizationBySlug } from "../organizations/slug_history";
 import { releaseExcerpt } from "./release_text";
+import { publicReleaseUrl } from "./releases/public_url";
 
 const RSS_EXCERPT_LENGTH = 500;
 
@@ -70,7 +71,7 @@ export function generateRssFeed(
 
       return `    <item>
       <title>${title}</title>
-      <link>${channelUrl}#release-${release._id}</link>
+      <link>${publicReleaseUrl(org, release._id)}</link>
       <guid isPermaLink="false">${release._id}</guid>
       <pubDate>${pubDate}</pubDate>
       <description>${description}</description>

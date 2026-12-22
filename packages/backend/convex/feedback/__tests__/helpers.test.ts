@@ -96,6 +96,6 @@ describe("release_ai_matching_helpers", () => {
     );
     expect(result).not.toBeNull();
     expect(result?.feedbackItems).toHaveLength(1);
-    expect(result?.feedbackItems[0].title).toBe("Unlinked feedback");
+    expect(result?.feedbackItems[0]?.title).toBe("Unlinked feedback");
   });
 });

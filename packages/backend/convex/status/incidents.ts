@@ -1,45 +1,108 @@
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from "convex/server";
 import { v } from "convex/values";
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
+import { firstOfLastUtcDays } from "../shared/utc_time";
 import { notifyIncidentChange } from "./incidentNotifications";
-import { listActiveIncidents } from "./lib/activeIncidents";
+import { listActiveIncidents } from "./lib/incidents/activeIncidents";
+import {
+  incidentDetailsValidator,
+  loadIncidentDetails,
+} from "./lib/incidents/incidentDetails";
+import { parseOwnMonitorIds } from "./lib/monitors/orgMonitors";
 import { parseRequiredText } from "./lib/requiredText";
 import { incidentSeverity, incidentStatus } from "./tableFields";
+
+const MAX_PAGE_SIZE = 50;
+const MAX_COUNTED_INCIDENTS = 500;
+
+const incidentsNewestFirst = (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">,
+  days: number | undefined
+) =>
+  ctx.db
+    .query("statusIncidents")
+    .withIndex("by_org_created", (q) =>
+      q
+        .eq("organizationId", organizationId)
+        .gte("createdAt", days === undefined ? 0 : firstOfLastUtcDays(days))
+    )
+    .order("desc");
 
 export const getActiveIncidents = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     await requireOrgMember(ctx, args.organizationId);
-
-    const activeIncidents = await listActiveIncidents(ctx, args.organizationId);
-
-    const withDetails = await Promise.all(
-      activeIncidents.map(async (incident) => {
-        const updates = await ctx.db
-          .query("statusIncidentUpdates")
-          .withIndex("by_incident", (q) => q.eq("incidentId", incident._id))
-          .collect();
-
-        const monitors = await Promise.all(
-          incident.affectedMonitorIds.map((id) => ctx.db.get(id))
-        );
-
-        return {
-          ...incident,
-          affectedMonitors: monitors
-            .filter(
-              (m): m is NonNullable<typeof m> =>
-                m?.organizationId === incident.organizationId
-            )
-            .map((m) => ({ _id: m._id, name: m.name, url: m.url })),
-          updates: updates.sort((a, b) => b.createdAt - a.createdAt),
-        };
-      })
+    const incidents = await listActiveIncidents(ctx, args.organizationId);
+    return await Promise.all(
+      incidents.map((incident) => loadIncidentDetails(ctx, incident))
     );
-
-    return withDetails;
   },
+  returns: v.array(incidentDetailsValidator),
+});
+
+/** Open and past incidents, newest first; `days` counts whole UTC days, today included. */
+export const listIncidents = query({
+  args: {
+    days: v.optional(v.number()),
+    organizationId: v.id("organizations"),
+    paginationOpts: paginationOptsValidator,
+    resolvedOnly: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    await requireOrgMember(ctx, args.organizationId);
+    const incidents = incidentsNewestFirst(ctx, args.organizationId, args.days);
+    const wanted = args.resolvedOnly
+      ? incidents.filter((q) => q.eq(q.field("status"), "resolved"))
+      : incidents;
+    const result = await wanted.paginate({
+      ...args.paginationOpts,
+      numItems: Math.min(args.paginationOpts.numItems, MAX_PAGE_SIZE),
+    });
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map((incident) => loadIncidentDetails(ctx, incident))
+      ),
+    };
+  },
+  returns: paginationResultValidator(incidentDetailsValidator),
+});
+
+export const getIncidentCounts = query({
+  args: { days: v.number(), organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    await requireOrgMember(ctx, args.organizationId);
+    const active = await listActiveIncidents(ctx, args.organizationId);
+    const inPeriod = await incidentsNewestFirst(
+      ctx,
+      args.organizationId,
+      args.days
+    ).take(MAX_COUNTED_INCIDENTS + 1);
+    const counted = inPeriod.slice(0, MAX_COUNTED_INCIDENTS);
+    return {
+      active: active.length,
+      inPeriod: counted.length,
+      isCapped: inPeriod.length > MAX_COUNTED_INCIDENTS,
+      resolvedInPeriod: counted.filter(({ status }) => status === "resolved")
+        .length,
+    };
+  },
+  returns: v.object({
+    /** Still open, whenever they started. */
+    active: v.number(),
+    inPeriod: v.number(),
+    /** True when the period has more incidents than were counted. */
+    isCapped: v.boolean(),
+    resolvedInPeriod: v.number(),
+  }),
 });
 
 export const createIncident = mutation({
@@ -59,13 +122,11 @@ export const createIncident = mutation({
       "Message"
     );
 
-    const affectedMonitorIds = [...new Set(args.affectedMonitorIds)];
-    for (const monitorId of affectedMonitorIds) {
-      const monitor = await ctx.db.get(monitorId);
-      if (monitor?.organizationId !== args.organizationId) {
-        throw new Error("Monitor not found");
-      }
-    }
+    const affectedMonitorIds = await parseOwnMonitorIds(
+      ctx,
+      args.organizationId,
+      args.affectedMonitorIds
+    );
 
     const now = Date.now();
 

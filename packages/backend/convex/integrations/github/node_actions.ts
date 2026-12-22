@@ -139,6 +139,8 @@ export const pushReleaseToGithub = internalAction({
   args: {
     manual: v.optional(v.boolean()),
     releaseId: v.id("releases"),
+    /** Chosen for this release, whatever the workspace usually does. */
+    requested: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const context = await ctx.runQuery(
@@ -152,7 +154,9 @@ export const pushReleaseToGithub = internalAction({
     const settings = organization.changelogSettings;
     const manual = args.manual === true;
 
-    if (!manual && settings?.pushToGithubOnPublish !== true) {
+    const isWanted =
+      manual || args.requested || settings?.pushToGithubOnPublish === true;
+    if (!isWanted) {
       return;
     }
     if (!connection?.repositoryFullName || release.syncedFromGithub) {

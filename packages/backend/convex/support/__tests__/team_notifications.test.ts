@@ -199,10 +199,11 @@ describe("admin view of the email channel", () => {
       })
     ).find((message) => message._id === replyId);
     expect(guestReply?.email).toBeUndefined();
-    expect(guestReply?.attachments).toEqual([
+    expect(guestReply?.attachments).toMatchObject([
       {
         contentType: "application/zip",
         filename: "logs.zip",
+        size: 2048,
         skipped: "unsupported_type",
         url: null,
       },

@@ -8,7 +8,35 @@ import {
   memberRole,
   subscriptionStatus,
   subscriptionTier,
+  widgetPosition,
 } from "../shared/validators";
+
+export const portalCover = v.union(
+  v.literal("none"),
+  v.literal("pill"),
+  v.literal("cream"),
+  v.literal("image")
+);
+
+export const portalFont = v.union(
+  v.literal("instrument_sans"),
+  v.literal("inter"),
+  v.literal("system"),
+  v.literal("serif"),
+  v.literal("mono")
+);
+
+export const widgetLauncher = v.union(
+  v.literal("icon_text"),
+  v.literal("icon"),
+  v.literal("text"),
+  v.literal("hidden")
+);
+
+export const widgetPosters = v.union(
+  v.literal("everyone"),
+  v.literal("signed")
+);
 
 export const organizationTables = {
   activityLogs: defineTable({
@@ -148,10 +176,42 @@ export const organizationTables = {
         requireApproval: v.optional(v.boolean()),
       })
     ),
+    feedbackWidgetSettings: v.optional(
+      v.object({
+        allowScreenshots: v.optional(v.boolean()),
+        enabled: v.optional(v.boolean()),
+        label: v.optional(v.string()),
+        launcher: v.optional(widgetLauncher),
+        position: v.optional(widgetPosition),
+        showReleaseNotes: v.optional(v.boolean()),
+        showRoadmap: v.optional(v.boolean()),
+        whoCanPost: v.optional(widgetPosters),
+      })
+    ),
+    // Missing on workspaces from before the guided first visit existed.
+    firstVisit: v.optional(
+      v.object({
+        checklistDismissedAt: v.optional(v.number()),
+        completedAt: v.optional(v.number()),
+        skippedAt: v.optional(v.number()),
+        startedAt: v.number(),
+      })
+    ),
     hideBranding: v.optional(v.boolean()),
     isPublic: v.boolean(),
     logo: v.optional(v.string()),
     name: v.string(),
+    portalSettings: v.optional(
+      v.object({
+        corners: v.optional(v.number()),
+        cover: v.optional(portalCover),
+        coverStorageId: v.optional(v.id("_storage")),
+        font: v.optional(portalFont),
+        headline: v.optional(v.string()),
+        showStats: v.optional(v.boolean()),
+        spacing: v.optional(v.number()),
+      })
+    ),
     primaryColor: v.optional(v.string()),
     slug: v.string(),
     staleFeedbackSettings: v.optional(
@@ -172,6 +232,7 @@ export const organizationTables = {
     .index("by_public", ["isPublic"])
     .index("by_custom_domain", ["customDomain"])
     .index("by_stripe_customer", ["stripeCustomerId"])
+    .index("by_portal_cover", ["portalSettings.coverStorageId"])
     .searchIndex("search_name", { searchField: "name" }),
 
   tags: defineTable({

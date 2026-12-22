@@ -1,4 +1,5 @@
 import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { MAX_EMAIL_LENGTH } from "../shared/constants";
@@ -28,6 +29,7 @@ export const sendSubscriptionConfirmation = async (
   request: {
     email: string;
     list: SubscriptionList;
+    organizationId?: Id<"organizations">;
     organizationName: string;
     token: string;
   }
@@ -44,6 +46,7 @@ export const sendSubscriptionConfirmation = async (
     {
       confirmUrl,
       list: request.list,
+      organizationId: request.organizationId,
       organizationName: request.organizationName,
       to: request.email,
     }

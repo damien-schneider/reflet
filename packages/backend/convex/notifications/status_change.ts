@@ -1,8 +1,33 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { feedbackNotificationUrl } from "../feedback/notification_url";
 import { nonUserActorName } from "../shared/actors";
-import { publicFeedbackPath } from "./new_feedback";
+
+/** Why the author of a request does not hear about a stage change. */
+export type AuthorNotTold = "is_mover" | "no_account" | "request_deleted";
+
+/**
+ * The account a stage change is told to. The app says beforehand who will hear
+ * about a move, so this is the only place that decides it.
+ */
+export const accountToldOfMove = (
+  feedback: Pick<Doc<"feedback">, "authorId" | "deletedAt">,
+  moverId: string
+): { userId: string } | { why: AuthorNotTold } => {
+  const { authorId, deletedAt } = feedback;
+  if (
+    !authorId ||
+    authorId.startsWith("anonymous:") ||
+    nonUserActorName(authorId)
+  ) {
+    return { why: "no_account" };
+  }
+  if (authorId === moverId) {
+    return { why: "is_mover" };
+  }
+  return deletedAt ? { why: "request_deleted" } : { userId: authorId };
+};
 
 /** Tells the feedback's author, in the app and by push, that someone else moved it to a new status. */
 export const notifyAuthorOfStatusChange = async (
@@ -11,21 +36,13 @@ export const notifyAuthorOfStatusChange = async (
   change: {
     actorId: string;
     organizationStatusId: Id<"organizationStatuses">;
+    /** The release whose publishing moved it. */
+    releaseId?: Id<"releases">;
   }
 ): Promise<void> => {
-  const { authorId } = feedback;
-  if (
-    !authorId ||
-    authorId === change.actorId ||
-    feedback.deletedAt ||
-    authorId.startsWith("anonymous:") ||
-    nonUserActorName(authorId)
-  ) {
-    return;
-  }
+  const told = accountToldOfMove(feedback, change.actorId);
   const column = await ctx.db.get(change.organizationStatusId);
-  const organization = await ctx.db.get(feedback.organizationId);
-  if (!(column && organization)) {
+  if (!("userId" in told && column)) {
     return;
   }
   const title = `Your feedback is now ${column.name}`;
@@ -35,9 +52,11 @@ export const notifyAuthorOfStatusChange = async (
     feedbackId: feedback._id,
     isRead: false,
     message,
+    organizationId: feedback.organizationId,
+    releaseId: change.releaseId,
     title,
     type: "status_change",
-    userId: authorId,
+    userId: told.userId,
   });
   await ctx.scheduler.runAfter(
     0,
@@ -46,8 +65,8 @@ export const notifyAuthorOfStatusChange = async (
       message,
       title,
       type: "status_change",
-      url: publicFeedbackPath(organization.slug, feedback._id),
-      userId: authorId,
+      url: await feedbackNotificationUrl(ctx, feedback, told.userId),
+      userId: told.userId,
     }
   );
 };

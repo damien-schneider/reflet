@@ -67,7 +67,7 @@ test("public feedback projections hide team categories while member projections 
   const items = await t.query(api.feedback.list.listByOrganization, {
     organizationId,
   });
-  expect(items[0].tags.map((tag) => tag?.name)).toEqual(["Public"]);
+  expect(items[0]?.tags.map((tag) => tag?.name)).toEqual(["Public"]);
   expect(
     (await t.query(api.feedback.queries.get, { id: feedbackId }))?.tags.map(
       (tag) => tag?.name
@@ -88,7 +88,7 @@ test("public feedback projections hide team categories while member projections 
   const board = await signedIn.query(api.feedback.list.listByOrganization, {
     organizationId,
   });
-  expect(board[0].tags.map((tag) => tag?.name).sort()).toEqual([
+  expect(board[0]?.tags.map((tag) => tag?.name).sort()).toEqual([
     "Private",
     "Public",
     "Unconfigured",
@@ -106,7 +106,7 @@ test("widget projections use public categories and authorized private context re
     internal.feedback.api_public_list.listFeedbackByOrganization,
     { organizationId }
   );
-  expect(publicList.items[0].tags.map((tag) => tag.name)).toEqual(["Public"]);
+  expect(publicList.items[0]?.tags.map((tag) => tag.name)).toEqual(["Public"]);
   const detail = await t.query(
     internal.feedback.api_public_list.getFeedbackByOrganization,
     { feedbackId, organizationId }

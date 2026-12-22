@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import type { AuthUser } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { findConversationIdByThreadToken } from "./thread_tokens";
 
@@ -68,14 +69,19 @@ export const requireConversationAccess = async (
   return access;
 };
 
+export const findOrgAdminViewer = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<AuthUser | null> => {
+  const user = await authComponent.safeGetAuthUser(ctx);
+  if (!user) {
+    return null;
+  }
+  const membership = await getOrgMembership(ctx, organizationId, user._id);
+  return isOrgAdmin(membership?.role) ? user : null;
+};
+
 export const isOrgAdminViewer = async (
   ctx: QueryCtx,
   organizationId: Id<"organizations">
-): Promise<boolean> => {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  if (!user) {
-    return false;
-  }
-  const membership = await getOrgMembership(ctx, organizationId, user._id);
-  return isOrgAdmin(membership?.role);
-};
+): Promise<boolean> => (await findOrgAdminViewer(ctx, organizationId)) !== null;

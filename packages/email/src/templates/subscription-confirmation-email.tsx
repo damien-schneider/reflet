@@ -1,11 +1,11 @@
 import { Button, Heading, Hr, Link, Section, Text } from "react-email";
-import { BaseLayout } from "./base-layout";
+import type { CustomerBrandProps } from "./customer-layout";
+import { CustomerLayout } from "./customer-layout";
 import { baseStyles } from "./styles";
 
-interface SubscriptionConfirmationEmailProps {
+interface SubscriptionConfirmationEmailProps extends CustomerBrandProps {
   confirmUrl?: string;
   list?: "changelog" | "status";
-  organizationName?: string;
 }
 
 const LIST_LABELS = {
@@ -14,6 +14,8 @@ const LIST_LABELS = {
 } as const;
 
 export function SubscriptionConfirmationEmail({
+  hideBranding,
+  organizationLogo,
   organizationName = "Acme",
   list = "changelog",
   confirmUrl = "https://example.com/subscriptions/confirm",
@@ -21,7 +23,10 @@ export function SubscriptionConfirmationEmail({
   const listLabel = LIST_LABELS[list];
 
   return (
-    <BaseLayout
+    <CustomerLayout
+      hideBranding={hideBranding}
+      organizationLogo={organizationLogo}
+      organizationName={organizationName}
       preview={`Confirm your subscription to ${organizationName} ${listLabel}`}
     >
       <Heading style={baseStyles.heading}>Confirm your subscription</Heading>
@@ -45,7 +50,7 @@ export function SubscriptionConfirmationEmail({
       <Text style={baseStyles.disclaimer}>
         If you didn’t ask for this, you can ignore this email.
       </Text>
-    </BaseLayout>
+    </CustomerLayout>
   );
 }
 

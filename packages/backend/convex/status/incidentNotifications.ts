@@ -5,9 +5,11 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
 import { orgPublicBaseUrl } from "../domains/publicUrl";
-import { isOrgAdmin } from "../shared/membership";
 import type { IncidentAlertEvent } from "./lib/alertChannels";
 import { sendIncidentAlerts } from "./lib/alertChannels";
+import type { TeamNotificationType } from "./lib/incidents/teamNotifications";
+import { notifyOrgAdmins } from "./lib/incidents/teamNotifications";
+import { listOrgMonitors } from "./lib/monitors/orgMonitors";
 import { affectedMonitorNames, isPublicNotice } from "./lib/visibility";
 import { incidentSeverity, incidentStatus } from "./tableFields";
 
@@ -47,13 +49,6 @@ const subscriberNotice = v.union(
 );
 
 type SubscriberNotice = Infer<typeof subscriberNotice>;
-
-type TeamNotificationType = "incident_detected" | "incident_resolved";
-
-const TEAM_NOTIFICATION_TITLES: Record<TeamNotificationType, string> = {
-  incident_detected: "Incident detected",
-  incident_resolved: "Incident resolved",
-};
 
 const ALERT_EVENTS: Record<TeamNotificationType, IncidentAlertEvent> = {
   incident_detected: "incident.detected",
@@ -95,44 +90,6 @@ const teamNotificationTypeFor = (
   return isFirst ? "incident_detected" : null;
 };
 
-const notifyOrgAdmins = async (
-  ctx: MutationCtx,
-  incident: Doc<"statusIncidents">,
-  organization: Doc<"organizations">,
-  type: TeamNotificationType
-): Promise<void> => {
-  const members = await ctx.db
-    .query("organizationMembers")
-    .withIndex("by_org_user", (q) =>
-      q.eq("organizationId", incident.organizationId)
-    )
-    .collect();
-  const title = TEAM_NOTIFICATION_TITLES[type];
-  const now = Date.now();
-
-  for (const admin of members.filter((member) => isOrgAdmin(member.role))) {
-    await ctx.db.insert("notifications", {
-      createdAt: now,
-      isRead: false,
-      message: incident.title,
-      title,
-      type,
-      userId: admin.userId,
-    });
-    await ctx.scheduler.runAfter(
-      0,
-      internal.notifications.push.sendPushNotification,
-      {
-        message: incident.title,
-        title,
-        type,
-        url: `/dashboard/${organization.slug}/status`,
-        userId: admin.userId,
-      }
-    );
-  }
-};
-
 export const publicMonitorNamesFor = async (
   ctx: MutationCtx,
   organization: Doc<"organizations">,
@@ -141,12 +98,7 @@ export const publicMonitorNamesFor = async (
   if (!organization.isPublic) {
     return null;
   }
-  const monitors = await ctx.db
-    .query("statusMonitors")
-    .withIndex("by_organization", (q) =>
-      q.eq("organizationId", organization._id)
-    )
-    .collect();
+  const monitors = await listOrgMonitors(ctx, organization._id);
   const publicMonitors = monitors.filter((monitor) => monitor.isPublic);
   const publicMonitorIds = new Set(publicMonitors.map(({ _id }) => _id));
   return isPublicNotice(notice, publicMonitorIds)
@@ -157,20 +109,30 @@ export const publicMonitorNamesFor = async (
 export const notifySubscribers = async (
   ctx: MutationCtx,
   organizationId: Id<"organizations">,
-  notice: SubscriberNotice
+  announcement: {
+    /** Set on an incident's first notice, to count who received it. */
+    firstNoticeOf?: Id<"statusIncidents">;
+    notice: SubscriberNotice;
+  }
 ): Promise<void> => {
   await ctx.scheduler.runAfter(
     0,
     internal.status.incidentNotifications.emailSubscribers,
-    { cursor: null, notice, organizationId }
+    { ...announcement, cursor: null, organizationId }
   );
 };
 
 const subscriberEmailFor = async (
   ctx: MutationCtx,
-  incident: Doc<"statusIncidents">,
-  update: Doc<"statusIncidentUpdates">,
-  organization: Doc<"organizations">
+  {
+    incident,
+    organization,
+    update,
+  }: {
+    incident: Doc<"statusIncidents">;
+    organization: Doc<"organizations">;
+    update: Doc<"statusIncidentUpdates">;
+  }
 ): Promise<StatusIncidentEmail | null> => {
   const affectedMonitorNames = await publicMonitorNamesFor(
     ctx,
@@ -200,16 +162,24 @@ const emailSubscribersAbout = async (
   if (!organization) {
     return;
   }
-  const email = await subscriberEmailFor(ctx, incident, update, organization);
+  const email = await subscriberEmailFor(ctx, {
+    incident,
+    organization,
+    update,
+  });
   if (!email) {
     return;
   }
-  if (incident.subscribersNotifiedAt === undefined) {
-    await ctx.db.patch(incident._id, { subscribersNotifiedAt: Date.now() });
+  const isFirstNotice = incident.subscribersNotifiedAt === undefined;
+  if (isFirstNotice) {
+    await ctx.db.patch(incident._id, {
+      subscribersNotifiedAt: Date.now(),
+      subscribersNotifiedCount: 0,
+    });
   }
   await notifySubscribers(ctx, incident.organizationId, {
-    email,
-    kind: "incident",
+    firstNoticeOf: isFirstNotice ? incident._id : undefined,
+    notice: { email, kind: "incident" },
   });
 };
 
@@ -248,7 +218,11 @@ export const fanOutIncidentChange = internalMutation({
     const isFirst = await isFirstUpdate(ctx, update);
     const teamNotificationType = teamNotificationTypeFor(update, isFirst);
     if (teamNotificationType) {
-      await notifyOrgAdmins(ctx, incident, organization, teamNotificationType);
+      await notifyOrgAdmins(ctx, {
+        incident,
+        organization,
+        type: teamNotificationType,
+      });
       await sendIncidentAlerts(ctx, {
         event: ALERT_EVENTS[teamNotificationType],
         incident,
@@ -295,7 +269,12 @@ export const announceIfStillOpen = internalMutation({
 const scheduleNoticeEmail = async (
   ctx: MutationCtx,
   notice: SubscriberNotice,
-  recipient: { to: string; unsubscribeUrl: string }
+  recipient: {
+    organizationId: Id<"organizations">;
+    to: string;
+    unsubscribeToken: string;
+    unsubscribeUrl: string;
+  }
 ): Promise<void> => {
   if (notice.kind === "incident") {
     await ctx.scheduler.runAfter(
@@ -312,9 +291,24 @@ const scheduleNoticeEmail = async (
   );
 };
 
+const addNotifiedSubscribers = async (
+  ctx: MutationCtx,
+  incidentId: Id<"statusIncidents">,
+  count: number
+): Promise<void> => {
+  const incident = await ctx.db.get(incidentId);
+  if (incident) {
+    await ctx.db.patch(incidentId, {
+      subscribersNotifiedCount:
+        (incident.subscribersNotifiedCount ?? 0) + count,
+    });
+  }
+};
+
 export const emailSubscribers = internalMutation({
   args: {
     cursor: v.union(v.string(), v.null()),
+    firstNoticeOf: v.optional(v.id("statusIncidents")),
     notice: subscriberNotice,
     organizationId: v.id("organizations"),
   },
@@ -332,9 +326,19 @@ export const emailSubscribers = internalMutation({
 
     for (const subscriber of confirmedSubscribers) {
       await scheduleNoticeEmail(ctx, args.notice, {
+        organizationId: args.organizationId,
         to: subscriber.email,
+        unsubscribeToken: subscriber.unsubscribeToken,
         unsubscribeUrl: `${siteUrl}/subscriptions/unsubscribe?list=status&token=${subscriber.unsubscribeToken}`,
       });
+    }
+
+    if (args.firstNoticeOf) {
+      await addNotifiedSubscribers(
+        ctx,
+        args.firstNoticeOf,
+        confirmedSubscribers.length
+      );
     }
 
     if (!page.isDone) {

@@ -1,8 +1,7 @@
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
+import { normalizeEmail } from "../email/suppression";
 import { getEffectiveBranding } from "../organizations/branding";
 import {
   MAX_EMAIL_LENGTH,
@@ -17,7 +16,6 @@ import {
   validateInputLength,
   widgetPosition,
 } from "../shared/validators";
-import { attachmentViewsByMessage } from "../support/attachments";
 import {
   appendCustomerMessage,
   createCustomerConversation,
@@ -25,18 +23,24 @@ import {
   requireMessageBody,
 } from "../support/conversation_writes";
 import { requestContactConfirmation } from "../support/email/contacts";
+import { markConversationRead } from "../support/inbox/read_state";
+import { messageViews } from "../support/thread/message_views";
+import { messageUpload, requireMessageFiles } from "../support/uploads/files";
+import {
+  findActiveWidget,
+  findVisitorConversation,
+  findVisitorThread,
+  visitorArgs,
+  visitorKey,
+} from "./visitor_thread";
 
 export const getConfig = query({
   args: {
     widgetId: v.string(),
   },
   handler: async (ctx, args) => {
-    const widget = await ctx.db
-      .query("widgets")
-      .withIndex("by_widget_id", (q) => q.eq("widgetId", args.widgetId))
-      .unique();
-
-    if (!widget?.isActive) {
+    const widget = await findActiveWidget(ctx, args.widgetId);
+    if (!widget) {
       return null;
     }
 
@@ -87,8 +91,12 @@ export const getConfig = query({
   ),
 });
 
+const MAX_LOCALE_LENGTH = 64;
+
 const conversationMetadataValidator = v.object({
+  language: v.optional(v.string()),
   referrer: v.optional(v.string()),
+  timeZone: v.optional(v.string()),
   url: v.optional(v.string()),
   userAgent: v.optional(v.string()),
 });
@@ -97,54 +105,13 @@ function clipMetadata(
   metadata: Infer<typeof conversationMetadataValidator>
 ): Infer<typeof conversationMetadataValidator> {
   return {
+    language: metadata.language?.slice(0, MAX_LOCALE_LENGTH),
     referrer: metadata.referrer?.slice(0, MAX_URL_LENGTH),
+    timeZone: metadata.timeZone?.slice(0, MAX_LOCALE_LENGTH),
     url: metadata.url?.slice(0, MAX_URL_LENGTH),
     userAgent: metadata.userAgent?.slice(0, MAX_USER_AGENT_LENGTH),
   };
 }
-
-const visitorArgs = {
-  visitorId: v.string(),
-  widgetId: v.string(),
-};
-
-const findActiveWidget = async (ctx: QueryCtx, widgetId: string) => {
-  const widget = await ctx.db
-    .query("widgets")
-    .withIndex("by_widget_id", (q) => q.eq("widgetId", widgetId))
-    .unique();
-  return widget?.isActive ? widget : null;
-};
-
-const findVisitorThread = async (
-  ctx: QueryCtx,
-  widget: Doc<"widgets">,
-  visitorId: string
-) => {
-  const widgetConversation = await ctx.db
-    .query("widgetConversations")
-    .withIndex("by_widget_visitor", (q) =>
-      q.eq("widgetId", widget._id).eq("visitorId", visitorId)
-    )
-    .unique();
-  if (!widgetConversation) {
-    return null;
-  }
-  const conversation = await ctx.db.get(widgetConversation.conversationId);
-  return conversation ? { conversation, widgetConversation } : null;
-};
-
-const findVisitorConversation = async (
-  ctx: QueryCtx,
-  args: { visitorId: string; widgetId: string }
-) => {
-  const widget = await findActiveWidget(ctx, args.widgetId);
-  if (!widget) {
-    return null;
-  }
-  const thread = await findVisitorThread(ctx, widget, args.visitorId);
-  return thread?.conversation ?? null;
-};
 
 export const getConversation = query({
   args: visitorArgs,
@@ -169,6 +136,7 @@ export const getConversation = query({
 export const sendMessage = mutation({
   args: {
     ...visitorArgs,
+    attachments: v.optional(v.array(messageUpload)),
     body: v.string(),
     metadata: v.optional(conversationMetadataValidator),
   },
@@ -177,7 +145,8 @@ export const sendMessage = mutation({
     if (!args.visitorId) {
       throw new Error("Visitor ID is required");
     }
-    const body = requireMessageBody(args.body);
+    const files = await requireMessageFiles(ctx, args.attachments);
+    const body = requireMessageBody(args.body, files);
 
     const widget = await findActiveWidget(ctx, args.widgetId);
     if (!widget) {
@@ -188,9 +157,9 @@ export const sendMessage = mutation({
       throw new ConvexError("Live chat is turned off for this organization.");
     }
 
-    const visitorKey = `${widget._id}:${args.visitorId}`;
+    const rateLimitKey = visitorKey(widget, args.visitorId);
     await rateLimiter.limit(ctx, "widgetMessagePerVisitor", {
-      key: visitorKey,
+      key: rateLimitKey,
       throws: true,
     });
     await rateLimiter.limit(ctx, "widgetMessagePerWidget", {
@@ -200,13 +169,13 @@ export const sendMessage = mutation({
 
     const now = Date.now();
     const metadata = args.metadata && clipMetadata(args.metadata);
+    const message = { body, files, now, pageUrl: metadata?.url };
     const thread = await findVisitorThread(ctx, widget, args.visitorId);
 
     if (thread) {
       const messageId = await appendCustomerMessage(ctx, thread.conversation, {
-        body,
+        ...message,
         countsAsActivity: true,
-        now,
       });
       await ctx.db.patch(thread.widgetConversation._id, {
         lastSeenAt: now,
@@ -216,7 +185,7 @@ export const sendMessage = mutation({
     }
 
     await rateLimiter.limit(ctx, "widgetConversationPerVisitor", {
-      key: visitorKey,
+      key: rateLimitKey,
       throws: true,
     });
     await rateLimiter.limit(ctx, "widgetConversationPerWidget", {
@@ -227,9 +196,8 @@ export const sendMessage = mutation({
     const { conversationId, messageId } = await createCustomerConversation(
       ctx,
       {
-        body,
+        ...message,
         customer: newGuestCustomer(),
-        now,
         organizationId: widget.organizationId,
       }
     );
@@ -259,35 +227,51 @@ export const listMessages = query({
       return [];
     }
 
-    const messages = await ctx.db
-      .query("supportMessages")
-      .withIndex("by_conversation_created", (q) =>
-        q.eq("conversationId", conversation._id)
-      )
-      .collect();
+    const messages = await messageViews(ctx, conversation, {
+      access: {
+        isAdmin: false,
+        isOwner: true,
+        viewerId: conversation.userId,
+      },
+    });
 
-    const attachments = await attachmentViewsByMessage(ctx, conversation._id);
-
-    return messages.map((message) => ({
-      attachments: (attachments.get(message._id) ?? []).map(
-        ({ filename, url }) => ({ filename, url })
-      ),
-      body: message.body,
-      createdAt: message.createdAt,
-      id: message._id,
-      isOwnMessage: message.senderId === conversation.userId,
-      senderType: message.senderType,
-    }));
+    return messages.map((message) => {
+      const fromTeam = message.senderType === "admin";
+      return {
+        attachments: message.attachments.map(
+          ({ contentType, filename, size, url }) => ({
+            contentType,
+            filename,
+            size,
+            url,
+          })
+        ),
+        body: message.body,
+        createdAt: message.createdAt,
+        id: message._id,
+        isOwnMessage: message.isOwnMessage,
+        senderAvatar: fromTeam ? message.sender?.image : undefined,
+        senderName: fromTeam ? message.sender?.name : undefined,
+        senderType: message.senderType,
+      };
+    });
   },
   returns: v.array(
     v.object({
       attachments: v.array(
-        v.object({ filename: v.string(), url: v.union(v.string(), v.null()) })
+        v.object({
+          contentType: v.string(),
+          filename: v.string(),
+          size: v.number(),
+          url: v.union(v.string(), v.null()),
+        })
       ),
       body: v.string(),
       createdAt: v.number(),
       id: v.id("supportMessages"),
       isOwnMessage: v.boolean(),
+      senderAvatar: v.optional(v.string()),
+      senderName: v.optional(v.string()),
       senderType: supportMessageSenderType,
     })
   ),
@@ -296,7 +280,7 @@ export const listMessages = query({
 export const setEmail = mutation({
   args: { ...visitorArgs, email: v.string() },
   handler: async (ctx, args) => {
-    const email = args.email.trim();
+    const email = normalizeEmail(args.email);
     if (email.length > MAX_EMAIL_LENGTH || !isValidEmail(email)) {
       throw new ConvexError("Enter a valid email address.");
     }
@@ -325,23 +309,7 @@ export const markMessagesAsRead = mutation({
       return false;
     }
 
-    const messages = await ctx.db
-      .query("supportMessages")
-      .withIndex("by_conversation", (q) =>
-        q.eq("conversationId", conversation._id)
-      )
-      .collect();
-
-    await Promise.all(
-      messages
-        .filter((message) => !message.isRead && message.senderType === "admin")
-        .map((message) => ctx.db.patch(message._id, { isRead: true }))
-    );
-
-    await ctx.db.patch(conversation._id, {
-      updatedAt: Date.now(),
-      userUnreadCount: 0,
-    });
+    await markConversationRead(ctx, conversation._id, "customer");
 
     return true;
   },

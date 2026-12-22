@@ -63,3 +63,125 @@ test("trashed and merged feedback stop counting toward a milestone", async () =>
   });
   expect(listed?.progress).toMatchObject({ completed: 0, total: 1 });
 });
+
+const ADMIN = { _id: "user_admin", email: "admin@example.com" };
+const OUTSIDER = { _id: "user_outsider", email: "outsider@example.com" };
+
+const setupWorkspace = async () => {
+  const t = setupTest({ authUsers: [ADMIN, MEMBER, OUTSIDER] });
+  const organizationId = await t.run(async (ctx) => {
+    const orgId = await seedOrganization(ctx);
+    for (const [userId, role] of [
+      [ADMIN._id, "admin"],
+      [MEMBER._id, "member"],
+    ] as const) {
+      await ctx.db.insert("organizationMembers", {
+        createdAt: Date.now(),
+        organizationId: orgId,
+        role,
+        userId,
+      });
+    }
+    return orgId;
+  });
+  const as = (userId: string) =>
+    t.withIdentity({ sessionId: userId, subject: userId });
+  const milestoneId = await as(ADMIN._id).mutation(
+    api.organizations.milestones.create,
+    {
+      color: "blue",
+      name: "Mobile app",
+      organizationId,
+      targetDate: 1_800_000_000_000,
+      timeHorizon: "next_month",
+    }
+  );
+  const milestone = () => t.run((ctx) => ctx.db.get(milestoneId));
+  return { as, milestone, milestoneId, organizationId, t };
+};
+
+test("completing a milestone dates it, and reopening it clears the date", async () => {
+  const { as, milestone, milestoneId } = await setupWorkspace();
+  const update = (change: { status: "active" | "completed" }) =>
+    as(ADMIN._id).mutation(api.organizations.milestones.update, {
+      id: milestoneId,
+      ...change,
+    });
+
+  await update({ status: "completed" });
+  const completedAt = (await milestone())?.completedAt;
+  expect(completedAt).toBeTypeOf("number");
+  await update({ status: "completed" });
+  expect((await milestone())?.completedAt).toBe(completedAt);
+
+  await update({ status: "active" });
+  expect(await milestone()).not.toHaveProperty("completedAt");
+  expect(await milestone()).toMatchObject({
+    name: "Mobile app",
+    targetDate: 1_800_000_000_000,
+  });
+});
+
+test("the target date can be cleared", async () => {
+  const { as, milestone, milestoneId } = await setupWorkspace();
+  await as(ADMIN._id).mutation(api.organizations.milestones.update, {
+    clearTargetDate: true,
+    id: milestoneId,
+  });
+  expect(await milestone()).not.toHaveProperty("targetDate");
+});
+
+test("only admins of the workspace change milestones and what they hold", async () => {
+  const { as, milestoneId, organizationId, t } = await setupWorkspace();
+  const { foreignId, requestId } = await t.run(async (ctx) => ({
+    foreignId: await seedFeedback(
+      ctx,
+      await seedOrganization(ctx, { slug: "other" })
+    ),
+    requestId: await seedFeedback(ctx, organizationId),
+  }));
+  const link = { feedbackId: requestId, milestoneId };
+
+  for (const [userId, refusal] of [
+    [MEMBER._id, "Only admins can"],
+    [OUTSIDER._id, "You don't have access"],
+  ] as const) {
+    const actor = as(userId);
+    await expect(
+      actor.mutation(api.organizations.milestones.update, {
+        id: milestoneId,
+        name: "Mine",
+      })
+    ).rejects.toThrow(refusal);
+    await expect(
+      actor.mutation(api.organizations.milestone_actions.addFeedback, link)
+    ).rejects.toThrow(refusal);
+    await expect(
+      actor.mutation(api.organizations.milestone_actions.remove, {
+        id: milestoneId,
+      })
+    ).rejects.toThrow(refusal);
+  }
+
+  const admin = as(ADMIN._id);
+  await expect(
+    admin.mutation(api.organizations.milestone_actions.addFeedback, {
+      feedbackId: foreignId,
+      milestoneId,
+    })
+  ).rejects.toThrow("Feedback not found");
+  const linkId = await admin.mutation(
+    api.organizations.milestone_actions.addFeedback,
+    link
+  );
+  expect(
+    await admin.mutation(api.organizations.milestone_actions.addFeedback, link)
+  ).toBe(linkId);
+
+  await admin.mutation(api.organizations.milestone_actions.remove, {
+    id: milestoneId,
+  });
+  expect(
+    await t.run((ctx) => ctx.db.query("milestoneFeedback").collect())
+  ).toEqual([]);
+});

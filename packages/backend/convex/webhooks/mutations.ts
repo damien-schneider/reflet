@@ -6,6 +6,7 @@ import { internalMutation, mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
+import { queueDelivery } from "./deliveries";
 import type { WebhookEvent } from "./tableFields";
 import { WEBHOOK_TEST_EVENT, webhookEvent } from "./tableFields";
 
@@ -32,26 +33,11 @@ export async function emitWebhookEvent(
       q.eq("organizationId", args.organizationId)
     )
     .collect();
-  const now = Date.now();
 
   for (const webhook of webhooks) {
-    if (!(webhook.isActive && webhook.events.includes(args.event))) {
-      continue;
+    if (webhook.isActive && webhook.events.includes(args.event)) {
+      await queueDelivery(ctx, { ...args, webhookId: webhook._id });
     }
-    const deliveryId = await ctx.db.insert("webhookDeliveries", {
-      attempts: 0,
-      createdAt: now,
-      event: args.event,
-      ...("feedbackId" in args
-        ? { feedbackId: args.feedbackId }
-        : { surveyResponseId: args.surveyResponseId }),
-      organizationId: args.organizationId,
-      status: "pending",
-      webhookId: webhook._id,
-    });
-    await ctx.scheduler.runAfter(0, internal.webhooks.deliver.deliver, {
-      deliveryId,
-    });
   }
 }
 
@@ -85,6 +71,10 @@ export const create = mutation({
 
     return { secret, webhookId };
   },
+  returns: v.object({
+    secret: v.string(),
+    webhookId: v.id("organizationWebhooks"),
+  }),
 });
 
 export const update = mutation({
@@ -115,7 +105,9 @@ export const update = mutation({
         args.isActive === true ? 0 : webhook.consecutiveFailures,
       updatedAt: Date.now(),
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const remove = mutation({
@@ -123,19 +115,14 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const webhook = await ctx.db.get(args.webhookId);
     if (!webhook) {
-      return;
+      return null;
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
-
-    const deliveries = await ctx.db
-      .query("webhookDeliveries")
-      .withIndex("by_webhook", (q) => q.eq("webhookId", args.webhookId))
-      .collect();
-    for (const delivery of deliveries) {
-      await ctx.db.delete(delivery._id);
-    }
     await ctx.db.delete(args.webhookId);
+    await ctx.scheduler.runAfter(0, internal.webhooks.deliveries.purge, args);
+    return null;
   },
+  returns: v.null(),
 });
 
 /** Queues a signed "ping" to the endpoint, even while it is paused, so admins can check it before relying on it. */
@@ -147,18 +134,11 @@ export const sendTest = mutation({
       throw new Error("Webhook not found");
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
-    const deliveryId = await ctx.db.insert("webhookDeliveries", {
-      attempts: 0,
-      createdAt: Date.now(),
+    return await queueDelivery(ctx, {
       event: WEBHOOK_TEST_EVENT,
       organizationId: webhook.organizationId,
-      status: "pending",
       webhookId: webhook._id,
     });
-    await ctx.scheduler.runAfter(0, internal.webhooks.deliver.deliver, {
-      deliveryId,
-    });
-    return deliveryId;
   },
   returns: v.id("webhookDeliveries"),
 });
@@ -214,7 +194,7 @@ export const recordResult = internalMutation({
   handler: async (ctx, args) => {
     const delivery = await ctx.db.get(args.deliveryId);
     if (!delivery) {
-      return;
+      return null;
     }
 
     if (args.outcome === "skipped") {
@@ -223,11 +203,11 @@ export const recordResult = internalMutation({
         nextAttemptAt: undefined,
         status: "skipped",
       });
-      return;
+      return null;
     }
     if (args.outcome === "failed") {
       await recordFailure(ctx, delivery, args);
-      return;
+      return null;
     }
 
     await ctx.db.patch(delivery._id, {
@@ -247,5 +227,7 @@ export const recordResult = internalMutation({
         updatedAt: Date.now(),
       });
     }
+    return null;
   },
+  returns: v.null(),
 });

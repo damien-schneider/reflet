@@ -1,11 +1,35 @@
 import { v } from "convex/values";
-import { mutation } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import {
   isCallerVerifiedEmail,
   normalizeSubscriberEmail,
   sendSubscriptionConfirmation,
 } from "../email/subscription_confirmation";
+import { requireOrgMember } from "../shared/access";
+import { cappedCountValidator, countUpTo } from "../shared/capped_count";
 import { rateLimiter } from "../shared/rate_limits";
+
+const MAX_COUNTED_SUBSCRIBERS = 2000;
+
+/** People who get status emails; addresses still to be confirmed are not counted. */
+export const getConfirmedSubscriberCount = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    await requireOrgMember(ctx, args.organizationId);
+    return await countUpTo(
+      ctx.db
+        .query("statusSubscribers")
+        .withIndex("by_org_confirmation", (q) =>
+          q
+            .eq("organizationId", args.organizationId)
+            .eq("confirmationToken", undefined)
+        ),
+      MAX_COUNTED_SUBSCRIBERS
+    );
+  },
+  returns: cappedCountValidator,
+});
 
 export const subscribe = mutation({
   args: {
@@ -29,13 +53,10 @@ export const subscribe = mutation({
         q.eq("email", email).eq("organizationId", args.organizationId)
       )
       .unique();
-    const isVerifiedOwner = await isCallerVerifiedEmail(ctx, email);
-
-    const isConfirmed =
-      existing !== null && existing.confirmationToken === undefined;
-    if (isConfirmed) {
+    if (existing && !existing.confirmationToken) {
       return null;
     }
+    const isVerifiedOwner = await isCallerVerifiedEmail(ctx, email);
     if (existing && isVerifiedOwner) {
       await ctx.db.patch(existing._id, { confirmationToken: undefined });
       return null;
@@ -57,6 +78,7 @@ export const subscribe = mutation({
       await sendSubscriptionConfirmation(ctx, {
         email,
         list: "status",
+        organizationId: organization._id,
         organizationName: organization.name,
         token: confirmationToken,
       });
@@ -81,9 +103,18 @@ export const confirm = mutation({
     }
 
     await ctx.db.patch(subscriber._id, { confirmationToken: undefined });
-    return null;
+    const organization = await ctx.db.get(subscriber.organizationId);
+    return organization
+      ? {
+          organizationName: organization.name,
+          statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
+        }
+      : null;
   },
-  returns: v.null(),
+  returns: v.union(
+    v.null(),
+    v.object({ organizationName: v.string(), statusPageUrl: v.string() })
+  ),
 });
 
 export const unsubscribe = mutation({
@@ -97,11 +128,15 @@ export const unsubscribe = mutation({
       .unique();
 
     if (!subscriber) {
-      return { success: false };
+      return { organizationName: null, success: false };
     }
 
     await ctx.db.delete(subscriber._id);
-    return { success: true };
+    const organization = await ctx.db.get(subscriber.organizationId);
+    return { organizationName: organization?.name ?? null, success: true };
   },
-  returns: v.object({ success: v.boolean() }),
+  returns: v.object({
+    organizationName: v.union(v.string(), v.null()),
+    success: v.boolean(),
+  }),
 });

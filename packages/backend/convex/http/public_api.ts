@@ -4,6 +4,7 @@ import { corsPreflightResponse } from "./helpers";
 import { registerFeedbackReadRoutes } from "./public_api/feedback_read";
 import { registerFeedbackWriteRoutes } from "./public_api/feedback_write";
 import { registerSurveyRoutes } from "./public_api/survey_routes";
+import { registerWidgetRoutes } from "./public_api/widget_routes";
 
 type Router = ReturnType<typeof httpRouter>;
 
@@ -28,6 +29,7 @@ const CORS_PREFLIGHT_PATHS = [
   "/api/v1/surveys/respond/answer",
   "/api/v1/surveys/respond/complete",
   "/api/v1/surveys/respond/dismiss",
+  "/api/v1/widget/config",
 ] as const;
 
 export function registerPublicApiRoutes(http: Router): void {
@@ -42,4 +44,5 @@ export function registerPublicApiRoutes(http: Router): void {
   registerFeedbackReadRoutes(http);
   registerFeedbackWriteRoutes(http);
   registerSurveyRoutes(http);
+  registerWidgetRoutes(http);
 }

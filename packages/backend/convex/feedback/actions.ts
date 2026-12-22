@@ -6,12 +6,13 @@ import { MAX_EMAIL_LENGTH } from "../shared/constants";
 import { rateLimiter } from "../shared/rate_limits";
 import { validateInputLength } from "../shared/validators";
 import { scheduleAfterCreate } from "./after_create";
-import { archiveFeedback } from "./archive_feedback";
+import { archiveFeedback, restoreFromArchive } from "./archive_feedback";
 import { statusFieldsFor } from "./status_target";
 import {
   enforceFeedbackLimit,
   validateFeedbackSubmission,
 } from "./submission_limits";
+import { startingVotes } from "./voting/vote_counts";
 
 export const createPublicOrg = mutation({
   args: {
@@ -51,9 +52,10 @@ export const createPublicOrg = mutation({
         organizationId: args.organizationId,
         status: org.feedbackSettings?.defaultStatus ?? "open",
       })),
+      source: "web",
+      ...startingVotes(0),
       title: args.title,
       updatedAt: now,
-      voteCount: 0,
     });
 
     await scheduleAfterCreate(ctx, feedbackId, {
@@ -63,6 +65,7 @@ export const createPublicOrg = mutation({
 
     return feedbackId;
   },
+  returns: v.id("feedback"),
 });
 
 export const togglePin = mutation({
@@ -93,6 +96,7 @@ export const togglePin = mutation({
 
     return args.id;
   },
+  returns: v.id("feedback"),
 });
 
 export const remove = mutation({
@@ -128,6 +132,7 @@ export const remove = mutation({
 
     return true;
   },
+  returns: v.boolean(),
 });
 
 export const restore = mutation({
@@ -158,11 +163,9 @@ export const restore = mutation({
       throw new Error("Only admins can restore feedback");
     }
 
-    await ctx.db.patch(args.id, {
-      deletedAt: undefined,
-      updatedAt: Date.now(),
-    });
+    await restoreFromArchive(ctx, args.id);
 
     return true;
   },
+  returns: v.boolean(),
 });

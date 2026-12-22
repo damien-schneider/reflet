@@ -10,17 +10,12 @@ import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { emitWebhookEvent } from "../../webhooks/mutations";
-import { completedSoFar } from "../lib/completed_count";
+import { completedSoFar, completionPercent } from "../lib/completed_count";
 import type { responseChannelValidator } from "../tableFields";
 import type { Respondent } from "./eligibility";
 import { loadSortedQuestions } from "./public_survey";
 
 export type ResponseChannel = Infer<typeof responseChannelValidator>;
-
-const PERCENT = 100;
-
-const completionPercent = (completed: number, total: number): number =>
-  total > 0 ? Math.round((completed / total) * PERCENT) : 0;
 
 export const startSurveyResponse = async (
   ctx: MutationCtx,

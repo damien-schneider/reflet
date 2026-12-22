@@ -1,5 +1,6 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
+import type { UploadPolicy } from "../../../shared/fresh_upload";
 import { attachmentFile } from "../tableFields";
 
 export const MAX_ATTACHMENTS_PER_EMAIL = 10;
@@ -32,10 +33,16 @@ const MAGIC_BYTES_BY_TYPE: Record<
   ],
 };
 
-const ALLOWED_ATTACHMENT_TYPES = new Set(Object.keys(MAGIC_BYTES_BY_TYPE));
+/** One limit for every way a file enters a conversation: email, inbox, chat. */
+export const ATTACHMENT_UPLOAD_POLICY: UploadPolicy = {
+  contentTypes: Object.fromEntries(
+    Object.keys(MAGIC_BYTES_BY_TYPE).map((contentType) => [contentType, true])
+  ),
+  maxBytes: MAX_ATTACHMENT_BYTES,
+};
 
 export const isAllowedAttachmentType = (contentType: string): boolean =>
-  ALLOWED_ATTACHMENT_TYPES.has(contentType.toLowerCase());
+  ATTACHMENT_UPLOAD_POLICY.contentTypes[contentType.toLowerCase()] === true;
 
 export const sniffAttachmentType = (bytes: Uint8Array): string | null => {
   for (const [contentType, signature] of Object.entries(MAGIC_BYTES_BY_TYPE)) {

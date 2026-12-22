@@ -7,6 +7,7 @@ import { changeFeedbackStatus } from "../../feedback/status_change";
 import { isFinishedStatus } from "../../feedback/status_utils";
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import type { FeedbackStatusValue } from "../../shared/validators";
+import { referencedFeedback } from "./pull_request_links";
 
 interface IncomingIssue {
   body?: string;
@@ -170,8 +171,6 @@ export const processIssueWebhook = internalMutation({
   },
 });
 
-const FEEDBACK_REF_REGEX = /(?:fixes|closes|resolves)\s+reflet:([a-z0-9]+)/gi;
-
 export const processPullRequestWebhook = internalMutation({
   args: {
     connectionId: v.id("githubConnections"),
@@ -190,32 +189,22 @@ export const processPullRequestWebhook = internalMutation({
   },
   handler: async (ctx, args) => {
     const { pullRequest } = args;
-
-    const searchText = [pullRequest.title, pullRequest.body ?? ""].join("\n");
-
-    const feedbackIds: string[] = [];
-    let match: RegExpExecArray | null = null;
-
-    FEEDBACK_REF_REGEX.lastIndex = 0;
-    match = FEEDBACK_REF_REGEX.exec(searchText);
-    while (match !== null) {
-      feedbackIds.push(match[1]);
-      match = FEEDBACK_REF_REGEX.exec(searchText);
-    }
-
-    if (feedbackIds.length === 0) {
-      return { processed: 0 };
-    }
+    const referenced = await referencedFeedback(
+      ctx,
+      args.organizationId,
+      [pullRequest.title, pullRequest.body ?? ""].join("\n")
+    );
 
     let processed = 0;
-
-    for (const feedbackRef of feedbackIds) {
-      const feedbackId = ctx.db.normalizeId("feedback", feedbackRef);
-      const feedback = feedbackId ? await ctx.db.get(feedbackId) : null;
-      if (!feedback || feedback.organizationId !== args.organizationId) {
-        continue;
-      }
-
+    for (const feedback of referenced) {
+      await ctx.db.patch(feedback._id, {
+        linkedPullRequest: {
+          number: pullRequest.number,
+          state: "merged",
+          updatedAt: Date.now(),
+          url: pullRequest.htmlUrl,
+        },
+      });
       const changed = await changeFeedbackStatus(ctx, feedback, {
         actorId: SYSTEM_ACTOR_ID,
         details: { prNumber: pullRequest.number, prUrl: pullRequest.htmlUrl },
@@ -229,4 +218,5 @@ export const processPullRequestWebhook = internalMutation({
 
     return { processed };
   },
+  returns: v.object({ processed: v.number() }),
 });

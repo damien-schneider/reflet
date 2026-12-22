@@ -264,7 +264,7 @@ describe("editing the flow", () => {
     const ids = (await questionsOf(surveyId)).map((q) => q._id);
     expect(ids[0]).toBe(first);
     expect(ids[ids.indexOf(love) + 1]).toBe(afterLove);
-    expect(ids.indexOf(last)).toBe(ids.length - 1);
+    expect(ids.at(-1)).toBe(last);
     expect((await questionsOf(surveyId)).map((q) => q.order)).toEqual([
       0, 1, 2, 3, 4, 5,
     ]);

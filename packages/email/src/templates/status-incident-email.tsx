@@ -1,15 +1,15 @@
-import { Button, Heading, Link, Section, Text } from "react-email";
-import { BaseLayout } from "./base-layout";
+import { Button, Heading, Section, Text } from "react-email";
+import type { CustomerBrandProps } from "./customer-layout";
+import { CustomerLayout } from "./customer-layout";
 import { baseStyles } from "./styles";
 
 type IncidentStatus =
   "investigating" | "identified" | "monitoring" | "resolved";
 type IncidentSeverity = "minor" | "major" | "critical";
 
-interface StatusIncidentEmailProps {
+interface StatusIncidentEmailProps extends CustomerBrandProps {
   affectedMonitorNames?: string[];
   message?: string;
-  organizationName?: string;
   severity?: IncidentSeverity;
   status?: IncidentStatus;
   statusPageUrl?: string;
@@ -33,6 +33,8 @@ const SEVERITY_LABELS: Record<IncidentSeverity, string> = {
 export function StatusIncidentEmail({
   affectedMonitorNames = ["API"],
   message = "We’re looking into a rise in API errors.",
+  hideBranding,
+  organizationLogo,
   organizationName = "Acme",
   severity = "major",
   status = "investigating",
@@ -43,7 +45,14 @@ export function StatusIncidentEmail({
   const statusLabel = STATUS_LABELS[status];
 
   return (
-    <BaseLayout preview={`${organizationName} · ${statusLabel}: ${title}`}>
+    <CustomerLayout
+      hideBranding={hideBranding}
+      organizationLogo={organizationLogo}
+      organizationName={organizationName}
+      preview={`${organizationName} · ${statusLabel}: ${title}`}
+      reason={`You get this email because you subscribed to status updates from ${organizationName}.`}
+      unsubscribeUrl={unsubscribeUrl}
+    >
       <Heading style={baseStyles.heading}>{title}</Heading>
       <Text style={baseStyles.paragraph}>
         <strong>{statusLabel}</strong> · {SEVERITY_LABELS[severity]} incident at{" "}
@@ -60,19 +69,7 @@ export function StatusIncidentEmail({
           View status page
         </Button>
       </Section>
-      <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
-        <Text style={baseStyles.disclaimer}>
-          You’re receiving this email because you subscribed to status updates
-          from {organizationName}.
-        </Text>
-        <Text style={baseStyles.disclaimer}>
-          <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Unsubscribe
-          </Link>
-        </Text>
-        <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>
-      </Section>
-    </BaseLayout>
+    </CustomerLayout>
   );
 }
 

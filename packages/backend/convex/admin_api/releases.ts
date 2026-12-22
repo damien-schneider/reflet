@@ -322,6 +322,7 @@ export const scheduleRelease = internalMutation({
     );
 
     await ctx.db.patch(args.releaseId, {
+      announcement: undefined,
       scheduledFeedbackStatus: args.feedbackStatus,
       scheduledJobId: jobId,
       scheduledPublishAt: args.scheduledPublishAt,

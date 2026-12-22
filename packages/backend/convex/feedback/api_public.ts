@@ -2,14 +2,23 @@ import { v } from "convex/values";
 import { internalQuery } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
+import { organizationTables } from "../organizations/tableFields";
+import {
+  getWidgetConfig,
+  widgetConfigValidator,
+} from "../organizations/widget_config";
+import { feedbackStatus } from "../shared/validators";
 import { categoryVisibleToViewer } from "./categories/visibility";
+import { teamIdsOf } from "./first_answer";
+import { createPersonResolver } from "./people/person";
+import { findSimilarIdeas } from "./portal_ideas";
 import { isFeedbackPublishable } from "./property_values";
 import { isFeedbackPubliclyVisible } from "./public_projection";
+import { excerptOf } from "./rows/excerpt";
+import { publicThread } from "./thread/public_thread";
 
 const DEFAULT_CHANGELOG_LIMIT = 20;
 const MAX_CHANGELOG_LIMIT = 100;
-const MAX_SIMILAR_RESULTS = 5;
-const MIN_SIMILAR_TITLE_LENGTH = 3;
 const WHITESPACE_REGEX = /\s+/g;
 
 export const getOrganizationConfig = internalQuery({
@@ -59,6 +68,7 @@ export const getOrganizationConfig = internalQuery({
         id: s._id,
         name: s.name,
         order: s.order,
+        semanticStatus: s.semanticStatus,
       })),
       tags: publicTags.map((t) => ({
         color: t.color,
@@ -67,8 +77,43 @@ export const getOrganizationConfig = internalQuery({
         name: t.name,
         slug: t.slug,
       })),
+      widget: getWidgetConfig(org),
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      feedbackSettings:
+        organizationTables.organizations.validator.fields.feedbackSettings,
+      hideBranding: v.boolean(),
+      id: v.id("organizations"),
+      isPublic: v.boolean(),
+      logo: v.optional(v.string()),
+      name: v.string(),
+      primaryColor: v.optional(v.string()),
+      slug: v.string(),
+      statuses: v.array(
+        v.object({
+          color: v.string(),
+          icon: v.optional(v.string()),
+          id: v.id("organizationStatuses"),
+          name: v.string(),
+          order: v.number(),
+          semanticStatus: v.optional(feedbackStatus),
+        })
+      ),
+      tags: v.array(
+        v.object({
+          color: v.string(),
+          description: v.optional(v.string()),
+          id: v.id("tags"),
+          name: v.string(),
+          slug: v.string(),
+        })
+      ),
+      widget: widgetConfigValidator,
+    })
+  ),
 });
 
 export const listCommentsByOrganization = internalQuery({
@@ -89,68 +134,19 @@ export const listCommentsByOrganization = internalQuery({
       return [];
     }
 
-    const comments = await ctx.db
-      .query("comments")
-      .withIndex("by_feedback", (q) => q.eq("feedbackId", args.feedbackId))
-      .collect();
-
-    if ((args.sortBy ?? "oldest") === "newest") {
-      comments.sort((a, b) => b.createdAt - a.createdAt);
-    } else {
-      comments.sort((a, b) => a.createdAt - b.createdAt);
+    const organization = await ctx.db.get(args.organizationId);
+    if (!organization) {
+      return [];
     }
-
-    const rootComments = comments.filter((c) => !c.parentId);
-    const repliesMap = new Map<string, typeof comments>();
-
-    for (const comment of comments) {
-      if (comment.parentId) {
-        const existing = repliesMap.get(comment.parentId) ?? [];
-        existing.push(comment);
-        repliesMap.set(comment.parentId, existing);
-      }
-    }
-
-    const getAuthorInfo = async (comment: (typeof comments)[0]) => {
-      if (comment.externalUserId) {
-        const extUser = await ctx.db.get(comment.externalUserId);
-        if (extUser) {
-          return {
-            avatar: extUser.avatar,
-            email: args.includePrivateContext ? extUser.email : undefined,
-            isExternal: true,
-            name: extUser.name,
-          };
-        }
-      }
-      return null;
-    };
-
-    return await Promise.all(
-      rootComments.map(async (comment) => {
-        const author = await getAuthorInfo(comment);
-        const replies = await Promise.all(
-          (repliesMap.get(comment._id) ?? []).map(async (reply) => ({
-            author: await getAuthorInfo(reply),
-            body: reply.body,
-            createdAt: reply.createdAt,
-            id: reply._id,
-            isOfficial: reply.isOfficial,
-            updatedAt: reply.updatedAt,
-          }))
-        );
-
-        return {
-          author,
-          body: comment.body,
-          createdAt: comment.createdAt,
-          id: comment._id,
-          isOfficial: comment.isOfficial,
-          replies,
-          updatedAt: comment.updatedAt,
-        };
-      })
-    );
+    const includeEmails = args.includePrivateContext === true;
+    const teamIds = await teamIdsOf(ctx, args.organizationId);
+    return await publicThread(ctx, feedback, {
+      includeEmails,
+      organization,
+      people: createPersonResolver(ctx, { isMember: includeEmails, teamIds }),
+      sortBy: args.sortBy ?? "oldest",
+      teamIds,
+    });
   },
 });
 
@@ -191,12 +187,15 @@ export const getRoadmapByOrganization = internalQuery({
         .filter((f) => f.organizationStatusId === status._id)
         .sort((a, b) => (a.roadmapOrder ?? 0) - (b.roadmapOrder ?? 0))
         .map((f) => ({
+          commentCount: f.commentCount,
+          excerpt: excerptOf(f.description),
           id: f._id,
           status: f.status,
           title: f.title,
           voteCount: f.voteCount,
         })),
       name: status.name,
+      semanticStatus: status.semanticStatus,
       slug: status.name.toLowerCase().replace(WHITESPACE_REGEX, "-"),
     }));
 
@@ -270,26 +269,14 @@ export const searchSimilarFeedback = internalQuery({
     title: v.string(),
   },
   handler: async (ctx, args) => {
-    if (args.title.length < MIN_SIMILAR_TITLE_LENGTH) {
-      return [];
-    }
-
     const org = await ctx.db.get(args.organizationId);
-    const results = await ctx.db
-      .query("feedback")
-      .withSearchIndex("search_title", (q) =>
-        q.search("title", args.title).eq("organizationId", args.organizationId)
-      )
-      .take(MAX_SIMILAR_RESULTS);
-
-    return results
-      .filter((f) => isFeedbackPubliclyVisible(org, f) && !f.isMerged)
-      .map((f) => ({
-        _id: f._id,
-        status: f.status,
-        title: f.title,
-        voteCount: f.voteCount,
-      }));
+    const ideas = await findSimilarIdeas(ctx, org, args.title);
+    return ideas.map((f) => ({
+      _id: f._id,
+      status: f.status,
+      title: f.title,
+      voteCount: f.voteCount,
+    }));
   },
   returns: v.array(
     v.object({

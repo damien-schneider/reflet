@@ -83,6 +83,7 @@ describe("status history", () => {
       days: [],
       monitorId,
       overallUptime: null,
+      uptime: { last30Days: null, last7Days: null, last90Days: null },
     });
   });
 

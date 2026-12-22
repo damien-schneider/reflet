@@ -1,76 +1,85 @@
 import { Button, Heading, Link, Section, Text } from "react-email";
-import { BaseLayout } from "./base-layout";
+import type { CustomerBrandProps } from "./customer-layout";
+import { CustomerLayout } from "./customer-layout";
 import { baseStyles } from "./styles";
 
-interface FeedbackShippedEmailProps {
-  feedbackTitle?: string;
-  feedbackUrl?: string;
-  organizationName?: string;
+const MAX_LISTED_REQUESTS = 10;
+
+interface ShippedRequest {
+  title: string;
+  /** Null when only the team can open the request. */
+  url: string | null;
+}
+
+interface FeedbackShippedEmailProps extends CustomerBrandProps {
+  releaseDescription?: string;
   releaseTitle?: string;
   releaseUrl?: string;
+  releaseVersion?: string;
+  requests?: ShippedRequest[];
   unsubscribeUrl?: string;
 }
 
+const EXAMPLE_REQUESTS: ShippedRequest[] = [
+  { title: "Dark mode", url: "https://example.com/feedback/1" },
+];
+
 export function FeedbackShippedEmail({
+  hideBranding,
+  organizationLogo,
   organizationName = "Acme",
-  feedbackTitle = "Dark mode",
-  releaseTitle = "Version 2.0",
-  feedbackUrl = "https://example.com/feedback",
-  releaseUrl = "https://example.com/release",
+  releaseDescription,
+  releaseTitle = "New release",
+  releaseUrl = "https://example.com/changelog",
+  releaseVersion,
+  requests = EXAMPLE_REQUESTS,
   unsubscribeUrl = "https://example.com/unsubscribe",
 }: FeedbackShippedEmailProps) {
+  const listed = requests.slice(0, MAX_LISTED_REQUESTS);
+  const unlistedCount = requests.length - listed.length;
   return (
-    <BaseLayout
-      preview={`${organizationName} shipped your feedback: ${feedbackTitle}`}
+    <CustomerLayout
+      hideBranding={hideBranding}
+      organizationLogo={organizationLogo}
+      organizationName={organizationName}
+      preview={`Shipped: ${requests.map((request) => request.title).join(", ")}`}
+      reason={`You get this email because you asked ${organizationName} for this, voted for it or follow it.`}
+      unsubscribeUrl={unsubscribeUrl}
     >
-      <Heading style={baseStyles.heading}>Your feedback shipped</Heading>
+      <Heading style={baseStyles.heading}>What you asked for shipped</Heading>
+      <ul style={baseStyles.list}>
+        {listed.map(({ title, url }) => (
+          <li key={url ?? title} style={baseStyles.listItem}>
+            {url ? (
+              <Link href={url} style={{ color: "inherit" }}>
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </li>
+        ))}
+        {unlistedCount > 0 ? (
+          <li style={baseStyles.listItem}>and {unlistedCount} more</li>
+        ) : null}
+      </ul>
       <Text style={baseStyles.paragraph}>
-        Good news: <strong>{organizationName}</strong> shipped something you
-        asked for.
+        {requests.length === 1 ? "It is" : "They are"} part of{" "}
+        <strong>
+          {releaseTitle}
+          {releaseVersion ? ` (${releaseVersion})` : ""}
+        </strong>
+        .
       </Text>
-
-      <Section style={{ marginBottom: "24px" }}>
-        <Text style={{ ...baseStyles.paragraph, fontWeight: "bold" }}>
-          Your feedback
-        </Text>
-        <Text style={baseStyles.paragraph}>{feedbackTitle}</Text>
-      </Section>
-
-      <Section style={{ marginBottom: "24px" }}>
-        <Text style={{ ...baseStyles.paragraph, fontWeight: "bold" }}>
-          Included in
-        </Text>
-        <Text style={baseStyles.paragraph}>{releaseTitle}</Text>
-      </Section>
-
+      {releaseDescription ? (
+        <Text style={baseStyles.paragraph}>{releaseDescription}</Text>
+      ) : null}
       <Section style={baseStyles.buttonWrapper}>
-        <Button href={feedbackUrl} style={baseStyles.button}>
-          View feedback
+        <Button href={releaseUrl} style={baseStyles.button}>
+          Read the release
         </Button>
       </Section>
-
-      <Section style={{ marginTop: "12px", ...baseStyles.buttonWrapper }}>
-        <Button
-          href={releaseUrl}
-          style={{ ...baseStyles.button, backgroundColor: "#6b7280" }}
-        >
-          View release notes
-        </Button>
-      </Section>
-
-      <Section style={{ marginTop: "32px", textAlign: "center" as const }}>
-        <Text style={baseStyles.disclaimer}>
-          You’re receiving this because you follow this feedback on{" "}
-          {organizationName}.
-        </Text>
-        <Text style={baseStyles.disclaimer}>
-          <Link href={unsubscribeUrl} style={baseStyles.footerLink}>
-            Manage email notifications
-          </Link>
-        </Text>
-        <Text style={baseStyles.disclaimer}>Reflet · Paris, France</Text>
-      </Section>
-    </BaseLayout>
+    </CustomerLayout>
   );
 }
 

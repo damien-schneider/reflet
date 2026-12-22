@@ -37,6 +37,19 @@ const uptimeBucketFields = {
   upChecks: v.number(),
 };
 
+// Missing on days recorded before durations were measured.
+const dayTroubleFields = {
+  downMs: v.optional(v.number()),
+  /** Checks made during maintenance; they are in no other count. */
+  maintenanceChecks: v.optional(v.number()),
+  slowChecks: v.optional(v.number()),
+  slowMs: v.optional(v.number()),
+  troubleEndedAt: v.optional(v.number()),
+  /** How many separate spells of slow or failed checks the day had. */
+  troublePeriods: v.optional(v.number()),
+  troubleStartedAt: v.optional(v.number()),
+};
+
 export const statusTables = {
   statusAlertChannels: defineTable({
     createdAt: v.number(),
@@ -51,11 +64,13 @@ export const statusTables = {
   statusChecks: defineTable({
     checkedAt: v.number(),
     errorMessage: v.optional(v.string()),
+    isSlow: v.optional(v.boolean()),
     isUp: v.boolean(),
     monitorId: v.id("statusMonitors"),
     organizationId: v.id("organizations"),
     responseTimeMs: v.optional(v.number()),
     statusCode: v.optional(v.number()),
+    underMaintenance: v.optional(v.boolean()),
   })
     .index("by_monitor_time", ["monitorId", "checkedAt"])
     .index("by_checked_at", ["checkedAt"]),
@@ -70,6 +85,8 @@ export const statusTables = {
     startedAt: v.number(),
     status: incidentStatus,
     subscribersNotifiedAt: v.optional(v.number()),
+    /** Confirmed subscribers the first notice was emailed to. */
+    subscribersNotifiedCount: v.optional(v.number()),
     title: v.string(),
     updatedAt: v.number(),
   })
@@ -113,6 +130,8 @@ export const statusTables = {
     name: v.string(),
     order: v.optional(v.number()),
     organizationId: v.id("organizations"),
+    pausedAt: v.optional(v.number()),
+    resumedAt: v.optional(v.number()),
     status: monitorStatus,
     updatedAt: v.number(),
     url: v.string(),
@@ -128,11 +147,12 @@ export const statusTables = {
     unsubscribeToken: v.string(),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_org_confirmation", ["organizationId", "confirmationToken"])
     .index("by_email_org", ["email", "organizationId"])
     .index("by_unsubscribe_token", ["unsubscribeToken"])
     .index("by_confirmation_token", ["confirmationToken"]),
 
-  statusUptimeDays: defineTable(uptimeBucketFields)
+  statusUptimeDays: defineTable({ ...uptimeBucketFields, ...dayTroubleFields })
     .index("by_monitor_start", ["monitorId", "bucketStart"])
     .index("by_start", ["bucketStart"]),
 

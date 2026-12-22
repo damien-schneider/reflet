@@ -7,9 +7,10 @@ import {
 } from "../../devtools/constants";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { verifyUserToken } from "../../feedback/user_token";
+import type { WidgetConfig } from "../../organizations/widget_config";
 import { rateLimiter } from "../../shared/rate_limits";
 import { errorResponse } from "../helpers";
-import { isRequestFromAllowedDomain } from "./allowed_domains";
+import { isRequestFromAllowedDomain, requestHost } from "./allowed_domains";
 
 export type PublicApiCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 
@@ -30,7 +31,8 @@ export interface ApiAuthContext {
 }
 
 export type AccessCheck =
-  { allowed: true; isPublic: boolean } | { allowed: false; response: Response };
+  | { allowed: true; isPublic: boolean; widget: WidgetConfig }
+  | { allowed: false; response: Response };
 
 export function parseEnumParam<T extends string>(
   value: string | null,
@@ -71,7 +73,7 @@ async function checkOrganizationExists(
     };
   }
 
-  return { allowed: true, isPublic: org.isPublic ?? false };
+  return { allowed: true, isPublic: org.isPublic, widget: org.widget };
 }
 
 export async function checkOrganizationAccess(
@@ -207,6 +209,43 @@ async function authenticateDevtoolsToken(
   };
 }
 
+const requestSdkVersion = (request: Request): string | undefined =>
+  new URL(request.url).searchParams.get("sdkVersion") ?? undefined;
+
+type EndUser = Pick<
+  ApiAuthContext,
+  "externalUserId" | "unverifiedExternalUserId"
+>;
+
+/** Who the customer's site says is signed in, and whether its server signed that. */
+async function identifyEndUser(
+  ctx: PublicApiCtx,
+  request: Request,
+  key: { organizationId: Id<"organizations">; signingKey: string }
+): Promise<EndUser> {
+  const userToken = request.headers.get("X-User-Token");
+  const decoded = userToken
+    ? await verifyUserToken(userToken, key.signingKey)
+    : null;
+  if (!decoded) {
+    return {};
+  }
+  const { user, verified } = decoded;
+  const externalUserId =
+    (await ctx.runMutation(internal.feedback.api_auth.getOrCreateExternalUser, {
+      avatar: user.avatar,
+      email: user.email,
+      externalId: user.id,
+      metadata: user.metadata,
+      name: user.name,
+      organizationId: key.organizationId,
+      verified,
+    })) ?? undefined;
+  return verified
+    ? { externalUserId }
+    : { unverifiedExternalUserId: externalUserId };
+}
+
 export async function authenticateApiRequest(
   ctx: PublicApiCtx,
   request: Request
@@ -245,6 +284,7 @@ export async function authenticateApiRequest(
   const organizationId = validation.organizationId;
   const organizationApiKeyId = validation.organizationApiKeyId;
   const hasPrivateAccess = validation.isSecretKey ?? false;
+  const host = hasPrivateAccess ? null : requestHost(request);
 
   if (
     !(
@@ -252,6 +292,12 @@ export async function authenticateApiRequest(
       isRequestFromAllowedDomain(request, validation.allowedDomains)
     )
   ) {
+    if (host) {
+      await ctx.runMutation(internal.feedback.install_status.recordRefusal, {
+        host,
+        organizationId,
+      });
+    }
     return {
       response: errorResponse(
         "This API key is not allowed from this origin.",
@@ -263,46 +309,24 @@ export async function authenticateApiRequest(
 
   await ctx.runMutation(
     internal.feedback.api_keys.updateOrganizationApiKeyLastUsed,
-    { apiKeyId: organizationApiKeyId }
+    {
+      apiKeyId: organizationApiKeyId,
+      host: host ?? undefined,
+      sdkVersion: requestSdkVersion(request),
+    }
   );
 
-  const userToken = request.headers.get("X-User-Token");
-  let externalUserId: Id<"externalUsers"> | undefined;
-  let unverifiedExternalUserId: Id<"externalUsers"> | undefined;
-
-  if (userToken) {
-    const decoded = await verifyUserToken(
-      userToken,
-      validation.secretKeyHash ?? ""
-    );
-    if (decoded) {
-      const resolvedId = await ctx.runMutation(
-        internal.feedback.api_auth.getOrCreateExternalUser,
-        {
-          avatar: decoded.user.avatar,
-          email: decoded.user.email,
-          externalId: decoded.user.id,
-          metadata: decoded.user.metadata,
-          name: decoded.user.name,
-          organizationId,
-          verified: decoded.verified,
-        }
-      );
-      if (decoded.verified) {
-        externalUserId = resolvedId ?? undefined;
-      } else {
-        unverifiedExternalUserId = resolvedId ?? undefined;
-      }
-    }
-  }
+  const endUser = await identifyEndUser(ctx, request, {
+    organizationId,
+    signingKey: validation.secretKeyHash ?? "",
+  });
 
   return {
     auth: {
+      ...endUser,
       credential: { organizationApiKeyId },
-      externalUserId,
       hasPrivateAccess,
       organizationId,
-      unverifiedExternalUserId,
     },
     success: true,
   };

@@ -1,16 +1,16 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
-import { authComponent } from "../auth/auth";
-import { requireOrgAdmin } from "../shared/access";
+import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
 import {
   deleteRelease,
   publishRelease,
   releaseSourceDate,
 } from "./release_lifecycle";
+import { changelogTables } from "./tableFields";
 
 async function loadRetroactiveDrafts(
   ctx: MutationCtx,
@@ -49,6 +49,22 @@ async function loadRetroactiveDrafts(
   return { actorId: user._id, drafts };
 }
 
+const TERMINAL_STATUSES: ReadonlySet<string> = new Set([
+  "completed",
+  "error",
+  "cancelled",
+]);
+
+const latestJob = (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<Doc<"retroactiveJobs"> | null> =>
+  ctx.db
+    .query("retroactiveJobs")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .order("desc")
+    .first();
+
 export const startRetroactiveChangelog = mutation({
   args: {
     groupingStrategy: v.union(
@@ -70,19 +86,9 @@ export const startRetroactiveChangelog = mutation({
       userId: user._id,
     });
 
-    const existingJobs = await ctx.db
-      .query("retroactiveJobs")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    const terminalStatuses = new Set(["completed", "error", "cancelled"]);
-    const activeJob = existingJobs.find(
-      (job) => !terminalStatuses.has(job.status)
-    );
-
-    if (activeJob) {
+    // Only one runs at a time, so an active job is always the latest.
+    const latest = await latestJob(ctx, args.organizationId);
+    if (latest && !TERMINAL_STATUSES.has(latest.status)) {
       throw new Error(
         "A retroactive changelog job is already in progress for this organization"
       );
@@ -127,65 +133,71 @@ export const startRetroactiveChangelog = mutation({
 
     return jobId;
   },
+  returns: v.id("retroactiveJobs"),
 });
 
-export const cancelRetroactiveChangelog = mutation({
-  args: {
-    jobId: v.id("retroactiveJobs"),
-  },
-  handler: async (ctx, args) => {
-    const job = await ctx.db.get(args.jobId);
-    if (!job) {
-      throw new Error("Retroactive job not found");
-    }
-    await requireOrgAdmin(
-      ctx,
-      job.organizationId,
-      "cancel retroactive changelog jobs"
-    );
+const requireJobAdmin = async (
+  ctx: MutationCtx,
+  jobId: Id<"retroactiveJobs">,
+  action: string
+): Promise<Doc<"retroactiveJobs">> => {
+  const job = await ctx.db.get(jobId);
+  if (!job) {
+    throw new ConvexError("Retroactive job not found");
+  }
+  await requireOrgAdmin(ctx, job.organizationId, action);
+  return job;
+};
 
+export const cancelRetroactiveChangelog = mutation({
+  args: { jobId: v.id("retroactiveJobs") },
+  handler: async (ctx, args) => {
+    await requireJobAdmin(ctx, args.jobId, "cancel retroactive changelog jobs");
     await ctx.db.patch(args.jobId, {
       status: "cancelled",
       updatedAt: Date.now(),
     });
+    return null;
   },
+  returns: v.null(),
 });
 
-export const getRetroactiveJob = query({
-  args: {
-    organizationId: v.id("organizations"),
-  },
+/** Admins. Puts away the result of a finished job; the drafts it made stay. */
+export const dismissRetroactiveJob = mutation({
+  args: { jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return null;
+    const job = await requireJobAdmin(
+      ctx,
+      args.jobId,
+      "dismiss retroactive changelog jobs"
+    );
+    if (!TERMINAL_STATUSES.has(job.status)) {
+      throw new ConvexError("Cancel the job before dismissing it");
     }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
-      return null;
-    }
-
-    const jobs = await ctx.db
-      .query("retroactiveJobs")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    if (jobs.length === 0) {
-      return null;
-    }
-
-    jobs.sort((a, b) => b.createdAt - a.createdAt);
-    return jobs[0] ?? null;
+    await ctx.db.patch(job._id, { dismissedAt: Date.now() });
+    return null;
   },
+  returns: v.null(),
+});
+
+/** Members. The latest backfill, or null when there is none or it was dismissed. */
+export const getRetroactiveJob = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    if (!(await isOrgMemberViewer(ctx, args.organizationId))) {
+      return null;
+    }
+    const latest = await latestJob(ctx, args.organizationId);
+    return latest?.dismissedAt === undefined ? latest : null;
+  },
+  returns: v.union(
+    v.object({
+      ...changelogTables.retroactiveJobs.validator.fields,
+      _creationTime: v.number(),
+      _id: v.id("retroactiveJobs"),
+    }),
+    v.null()
+  ),
 });
 
 export const publishRetroactiveDrafts = mutation({
@@ -215,7 +227,9 @@ export const publishRetroactiveDrafts = mutation({
         publishedAt,
       });
     }
+    return null;
   },
+  returns: v.null(),
 });
 
 export const discardRetroactiveDrafts = mutation({
@@ -232,5 +246,7 @@ export const discardRetroactiveDrafts = mutation({
     for (const draft of drafts) {
       await deleteRelease(ctx, draft);
     }
+    return null;
   },
+  returns: v.null(),
 });

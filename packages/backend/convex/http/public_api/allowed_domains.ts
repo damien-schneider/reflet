@@ -1,6 +1,7 @@
 const WILDCARD_PREFIX = "*.";
 
-function requestHost(request: Request): string | null {
+/** Where a browser says the request comes from. Other clients can send anything. */
+export function requestHost(request: Request): string | null {
   const origin =
     request.headers.get("Origin") ?? request.headers.get("Referer");
   if (!origin) {

@@ -1,15 +1,10 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import {
-  internalMutation,
-  internalQuery,
-  mutation,
-  query,
-} from "../_generated/server";
+import { internalMutation, mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { findUserIdByEmail } from "../auth/helpers";
 import { getOrgTier } from "../billing/org_subscription";
+import { PLAN_LIMITS } from "../billing/plan_limits";
 import {
   isCallerVerifiedEmail,
   normalizeSubscriberEmail,
@@ -17,10 +12,15 @@ import {
 } from "../email/subscription_confirmation";
 import { isOrgMemberViewer, requireAuthUser } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
+import { countAudience } from "./announcements/audience_count";
+import {
+  confirmSubscription,
+  emailLinkResult,
+  resumeEmails,
+  stopEmails,
+} from "./subscribers/by_token";
 
-function generateUnsubscribeToken(): string {
-  return crypto.randomUUID();
-}
+const EXPIRED_UNSUBSCRIBE_LINK = "Invalid or expired unsubscribe token";
 
 /** Release notes reach subscribers by email, so only an audience that may read the changelog can subscribe. */
 const requireChangelogAudience = async (
@@ -28,18 +28,30 @@ const requireChangelogAudience = async (
   organizationId: Id<"organizations">
 ): Promise<Doc<"organizations">> => {
   const org = await ctx.db.get(organizationId);
-  if (!org) {
-    throw new Error("Organization not found");
-  }
-  if (!(org.isPublic || (await isOrgMemberViewer(ctx, organizationId)))) {
+  if (
+    !(org && (org.isPublic || (await isOrgMemberViewer(ctx, organizationId))))
+  ) {
     throw new Error("Organization not found");
   }
   return org;
 };
 
+const subscriptionOfUser = (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">,
+  userId: string
+): Promise<Doc<"changelogSubscribers"> | null> =>
+  ctx.db
+    .query("changelogSubscribers")
+    .withIndex("by_user_org", (q) =>
+      q.eq("userId", userId).eq("organizationId", organizationId)
+    )
+    .unique();
+
 /**
- * Who a publish will email (team only): confirmed subscribers, and whether the
- * plan sends release emails at all (they need Pro).
+ * How many people a release can be emailed to (team only), and whether the plan
+ * sends release emails at all. For one release, use
+ * `changelog.announcements.queries.getAudience`.
  */
 export const getAnnouncementAudience = query({
   args: { organizationId: v.id("organizations") },
@@ -47,107 +59,123 @@ export const getAnnouncementAudience = query({
     if (!(await isOrgMemberViewer(ctx, args.organizationId))) {
       return null;
     }
-
-    const subscribers = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
+    const { isPartial, subscribers } = await countAudience(ctx, {
+      organizationId: args.organizationId,
+      requestIds: [],
+    });
+    const tier = await getOrgTier(ctx, args.organizationId);
     return {
-      emailsEnabled: (await getOrgTier(ctx, args.organizationId)) === "pro",
-      subscriberCount: subscribers.filter(
-        (subscriber) => subscriber.confirmationToken === undefined
-      ).length,
+      emailsEnabled: PLAN_LIMITS[tier].releaseEmails,
+      isPartial,
+      subscriberCount: subscribers,
     };
   },
   returns: v.union(
     v.null(),
-    v.object({ emailsEnabled: v.boolean(), subscriberCount: v.number() })
+    v.object({
+      emailsEnabled: v.boolean(),
+      /** There are more subscribers than were counted. */
+      isPartial: v.boolean(),
+      subscriberCount: v.number(),
+    })
   ),
 });
 
-/**
- * Check if user is subscribed to changelog
- */
 export const isSubscribed = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return false;
-    }
-
-    const subscription = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_user_org", (q) =>
-        q.eq("userId", user._id).eq("organizationId", args.organizationId)
-      )
-      .unique();
-
-    return !!subscription;
+    const subscription = user
+      ? await subscriptionOfUser(ctx, args.organizationId, user._id)
+      : null;
+    return subscription !== null && subscription.unsubscribedAt === undefined;
   },
+  returns: v.boolean(),
 });
 
-/**
- * Subscribe to changelog updates
- */
 export const subscribe = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
     await requireChangelogAudience(ctx, args.organizationId);
 
-    // Check if already subscribed
-    const existing = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_user_org", (q) =>
-        q.eq("userId", user._id).eq("organizationId", args.organizationId)
-      )
-      .unique();
-
+    const existing = await subscriptionOfUser(
+      ctx,
+      args.organizationId,
+      user._id
+    );
     if (existing) {
+      await ctx.db.patch(existing._id, { unsubscribedAt: undefined });
       return existing._id;
     }
-
-    const subscriberId = await ctx.db.insert("changelogSubscribers", {
+    return await ctx.db.insert("changelogSubscribers", {
       organizationId: args.organizationId,
       subscribedAt: Date.now(),
-      unsubscribeToken: generateUnsubscribeToken(),
+      unsubscribeToken: crypto.randomUUID(),
       userId: user._id,
     });
-
-    return subscriberId;
   },
+  returns: v.id("changelogSubscribers"),
 });
 
-/**
- * Unsubscribe from changelog updates
- */
 export const unsubscribe = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-
-    const subscription = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_user_org", (q) =>
-        q.eq("userId", user._id).eq("organizationId", args.organizationId)
-      )
-      .unique();
-
+    const subscription = await subscriptionOfUser(
+      ctx,
+      args.organizationId,
+      user._id
+    );
     if (subscription) {
       await ctx.db.delete(subscription._id);
     }
-
     return true;
   },
+  returns: v.boolean(),
 });
 
-/**
- * Subscribe to changelog by email; anonymous addresses stay pending until confirmed
- */
+/** Stores the address and returns the token it has to be confirmed with, if any. */
+const saveSubscriber = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  email: string
+): Promise<string | undefined> => {
+  const existing = await ctx.db
+    .query("changelogSubscribers")
+    .withIndex("by_email_org", (q) =>
+      q.eq("email", email).eq("organizationId", organizationId)
+    )
+    .first();
+  const isActive =
+    existing !== null &&
+    existing.confirmationToken === undefined &&
+    existing.unsubscribedAt === undefined;
+  if (isActive) {
+    return;
+  }
+  // Whoever left has to confirm again: anybody could have typed the address.
+  const confirmationToken = (await isCallerVerifiedEmail(ctx, email))
+    ? undefined
+    : (existing?.confirmationToken ?? crypto.randomUUID());
+  if (existing) {
+    await ctx.db.patch(existing._id, {
+      confirmationToken,
+      unsubscribedAt: undefined,
+    });
+  } else {
+    await ctx.db.insert("changelogSubscribers", {
+      confirmationToken,
+      email,
+      organizationId,
+      subscribedAt: Date.now(),
+      unsubscribeToken: crypto.randomUUID(),
+    });
+  }
+  return confirmationToken;
+};
+
+/** Anonymous addresses stay pending until confirmed. */
 export const subscribeByEmail = mutation({
   args: {
     email: v.string(),
@@ -160,43 +188,14 @@ export const subscribeByEmail = mutation({
       key: args.organizationId,
       throws: true,
     });
-
-    const existing = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_email_org", (q) =>
-        q.eq("email", email).eq("organizationId", args.organizationId)
-      )
-      .first();
-    const isVerifiedOwner = await isCallerVerifiedEmail(ctx, email);
-
-    const isConfirmed =
-      existing !== null && existing.confirmationToken === undefined;
-    if (isConfirmed) {
-      return null;
-    }
-    if (existing && isVerifiedOwner) {
-      await ctx.db.patch(existing._id, { confirmationToken: undefined });
-      return null;
-    }
-
-    const confirmationToken =
-      existing?.confirmationToken ??
-      (isVerifiedOwner ? undefined : crypto.randomUUID());
-    if (!existing) {
-      await ctx.db.insert("changelogSubscribers", {
-        confirmationToken,
-        email,
-        organizationId: args.organizationId,
-        subscribedAt: Date.now(),
-        unsubscribeToken: generateUnsubscribeToken(),
-      });
-    }
-    if (confirmationToken) {
+    const token = await saveSubscriber(ctx, args.organizationId, email);
+    if (token) {
       await sendSubscriptionConfirmation(ctx, {
         email,
         list: "changelog",
+        organizationId: org._id,
         organizationName: org.name,
-        token: confirmationToken,
+        token,
       });
     }
     return null;
@@ -204,149 +203,48 @@ export const subscribeByEmail = mutation({
   returns: v.null(),
 });
 
-/**
- * Confirm a pending email subscription (double opt-in link)
- */
+/** The link in the confirmation email. Opening it twice is fine. */
 export const confirmByToken = mutation({
   args: { token: v.string() },
   handler: async (ctx, args) => {
-    const subscription = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_confirmation_token", (q) =>
-        q.eq("confirmationToken", args.token)
-      )
-      .unique();
-
-    if (!subscription) {
+    const result = await confirmSubscription(ctx, args.token);
+    if (!result) {
       throw new Error("Invalid or expired confirmation link");
     }
-
-    await ctx.db.patch(subscription._id, { confirmationToken: undefined });
-    return null;
+    return result;
   },
-  returns: v.null(),
+  returns: emailLinkResult,
 });
 
-/** A subscriber row holds an address directly or through the signed-in account. */
-const subscriberAddress = async (
-  ctx: QueryCtx,
-  subscriber: Doc<"changelogSubscribers">
-): Promise<string | undefined> => {
-  if (subscriber.email) {
-    return subscriber.email.toLowerCase();
-  }
-  if (!subscriber.userId) {
-    return;
-  }
-  const user = await authComponent.getAnyUserById(ctx, subscriber.userId);
-  return user?.email.toLowerCase();
-};
-
-/** The same person can subscribe signed in and by email; one unsubscribe link stops both. */
-const sameAddressSubscriptions = async (
-  ctx: QueryCtx,
-  subscription: Doc<"changelogSubscribers">
-): Promise<Doc<"changelogSubscribers">[]> => {
-  const { organizationId } = subscription;
-  const email = await subscriberAddress(ctx, subscription);
-  const userId =
-    subscription.userId ?? (email ? await findUserIdByEmail(ctx, email) : null);
-  const byEmail = email
-    ? await ctx.db
-        .query("changelogSubscribers")
-        .withIndex("by_email_org", (q) =>
-          q.eq("email", email).eq("organizationId", organizationId)
-        )
-        .collect()
-    : [];
-  const byUser = userId
-    ? await ctx.db
-        .query("changelogSubscribers")
-        .withIndex("by_user_org", (q) =>
-          q.eq("userId", userId).eq("organizationId", organizationId)
-        )
-        .collect()
-    : [];
-  return [subscription, ...byEmail, ...byUser];
-};
-
-/** Removes every subscription of the token's address; false when the token is unknown. */
-const unsubscribeWithToken = async (
-  ctx: MutationCtx,
-  token: string
-): Promise<boolean> => {
-  const subscription = await ctx.db
-    .query("changelogSubscribers")
-    .withIndex("by_unsubscribe_token", (q) => q.eq("unsubscribeToken", token))
-    .unique();
-  if (!subscription) {
-    return false;
-  }
-
-  const rows = await sameAddressSubscriptions(ctx, subscription);
-  for (const id of new Set(rows.map((row) => row._id))) {
-    await ctx.db.delete(id);
-  }
-  return true;
-};
-
-/**
- * Unsubscribe from changelog by token (the link in every release email)
- */
+/** The link in every release email. No account needed, and it can be undone. */
 export const unsubscribeByToken = mutation({
-  args: {
-    token: v.string(),
-  },
+  args: { token: v.string() },
   handler: async (ctx, args) => {
-    if (!(await unsubscribeWithToken(ctx, args.token))) {
-      throw new Error("Invalid or expired unsubscribe token");
+    const result = await stopEmails(ctx, args.token);
+    if (!result) {
+      throw new Error(EXPIRED_UNSUBSCRIBE_LINK);
     }
-    return true;
+    return result;
   },
-  returns: v.boolean(),
+  returns: emailLinkResult,
+});
+
+/** Undoes `unsubscribeByToken` with the same token, for 30 days. */
+export const resubscribeByToken = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    const result = await resumeEmails(ctx, args.token);
+    if (!result) {
+      throw new Error(EXPIRED_UNSUBSCRIBE_LINK);
+    }
+    return result;
+  },
+  returns: emailLinkResult,
 });
 
 /** RFC 8058 one-click unsubscribe posted by mail clients. */
 export const unsubscribeOneClick = internalMutation({
-  args: {
-    token: v.string(),
-  },
-  handler: async (ctx, args) => await unsubscribeWithToken(ctx, args.token),
+  args: { token: v.string() },
+  handler: async (ctx, args) => (await stopEmails(ctx, args.token)) !== null,
   returns: v.boolean(),
-});
-
-/**
- * Confirmed subscriber addresses for a release email (internal use only),
- * one per address even when it subscribed both signed in and by email.
- */
-export const getRecipientsByOrganization = internalQuery({
-  args: {
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    const subscribers = await ctx.db
-      .query("changelogSubscribers")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    const recipients = new Map<string, string>();
-    for (const subscriber of subscribers) {
-      if (subscriber.confirmationToken !== undefined) {
-        continue;
-      }
-      const email = await subscriberAddress(ctx, subscriber);
-      if (email && !recipients.has(email)) {
-        recipients.set(email, subscriber.unsubscribeToken);
-      }
-    }
-    return [...recipients].map(([email, unsubscribeToken]) => ({
-      email,
-      unsubscribeToken,
-    }));
-  },
-  returns: v.array(
-    v.object({ email: v.string(), unsubscribeToken: v.string() })
-  ),
 });

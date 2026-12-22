@@ -122,7 +122,7 @@ describe("guest support conversations", () => {
     });
 
     expect(mine).toHaveLength(1);
-    expect(mine[0].lastMessagePreview).toBe("Mine");
+    expect(mine[0]?.lastMessagePreview).toBe("Mine");
   });
 
   test("hides a conversation from a guest presenting the wrong id", async () => {
@@ -271,9 +271,9 @@ describe("guest support conversations", () => {
     });
 
     expect(messages.map((m) => m.senderType)).toEqual(["user", "admin"]);
-    expect(messages[0].sender?.email).toBe(GUEST.email);
-    expect(messages[0].isOwnMessage).toBe(true);
-    expect(messages[1].isOwnMessage).toBe(false);
+    expect(messages[0]?.sender?.email).toBe(GUEST.email);
+    expect(messages[0]?.isOwnMessage).toBe(true);
+    expect(messages[1]?.isOwnMessage).toBe(false);
   });
 
   test("shows the guest a staff reply without the staff member's email or id", async () => {

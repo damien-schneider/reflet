@@ -1,13 +1,22 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
+import { requestCard } from "../feedback/rows/request_card";
+import { requireOrgAdmin, requireOrgMember } from "../shared/access";
+import { cardReader, stayReason } from "./compare";
+import { mergeFeedbackInto } from "./merge_feedback";
 import {
-  requireAuthUser,
-  requireOrgAdmin,
-  requireOrgMember,
-} from "../shared/access";
-import { feedbackStatus } from "../shared/validators";
-import { isMergeable, mergeFeedbackInto } from "./merge_feedback";
+  undoableMerge,
+  undoableUntil,
+  undoMergeOf,
+} from "./merging/undo_merge";
+import { pendingPairs, staying } from "./pairs";
 
+const MAX_PENDING = 100;
+const MAX_HISTORY = 50;
+
+/** Requests that look alike, the closest ones first, then the most wanted. */
 export const getPendingDuplicates = query({
   args: {
     organizationId: v.id("organizations"),
@@ -15,95 +24,94 @@ export const getPendingDuplicates = query({
   handler: async (ctx, args) => {
     await requireOrgMember(ctx, args.organizationId);
 
-    const pairs = await ctx.db
-      .query("duplicatePairs")
-      .withIndex("by_organization_status", (q) =>
-        q.eq("organizationId", args.organizationId).eq("status", "pending")
+    const open = (await pendingPairs(ctx, args.organizationId))
+      .sort(
+        (x, y) =>
+          y.pair.similarityScore - x.pair.similarityScore ||
+          y.a.voteCount + y.b.voteCount - (x.a.voteCount + x.b.voteCount)
       )
-      .collect();
+      .slice(0, MAX_PENDING);
 
-    const pairsWithFeedback = await Promise.all(
-      pairs.map(async (pair) => {
-        const feedbackA = await ctx.db.get(pair.feedbackIdA);
-        const feedbackB = await ctx.db.get(pair.feedbackIdB);
-        if (!(isMergeable(feedbackA) && isMergeable(feedbackB))) {
-          return null;
-        }
+    const cardOf = await cardReader(ctx, args.organizationId);
+    return await Promise.all(
+      open.map(async ({ a, b, pair }) => {
+        const { because, stays } = staying(a, b);
         return {
           _id: pair._id,
           detectedAt: pair.detectedAt,
-          feedbackA: {
-            _id: feedbackA._id,
-            description: feedbackA.description.slice(0, 200),
-            status: feedbackA.status,
-            title: feedbackA.title,
-            voteCount: feedbackA.voteCount,
-          },
-          feedbackB: {
-            _id: feedbackB._id,
-            description: feedbackB.description.slice(0, 200),
-            status: feedbackB.status,
-            title: feedbackB.title,
-            voteCount: feedbackB.voteCount,
-          },
+          feedbackA: await cardOf(a),
+          feedbackB: await cardOf(b),
           similarityScore: pair.similarityScore,
+          suggestion: { because, stays: stays._id },
         };
       })
-    );
-
-    return pairsWithFeedback.filter(
-      (r): r is NonNullable<typeof r> => r !== null
     );
   },
   returns: v.array(
     v.object({
       _id: v.id("duplicatePairs"),
       detectedAt: v.number(),
-      feedbackA: v.object({
-        _id: v.id("feedback"),
-        description: v.string(),
-        status: feedbackStatus,
-        title: v.string(),
-        voteCount: v.number(),
-      }),
-      feedbackB: v.object({
-        _id: v.id("feedback"),
-        description: v.string(),
-        status: feedbackStatus,
-        title: v.string(),
-        voteCount: v.number(),
-      }),
+      feedbackA: requestCard,
+      feedbackB: requestCard,
       similarityScore: v.number(),
+      suggestion: v.object({
+        because: stayReason,
+        stays: v.id("feedback"),
+      }),
     })
   ),
 });
 
+/** The pair, for a member of its organization, unless a merge settled it. */
+async function requireOpenPair(
+  ctx: MutationCtx,
+  pairId: Id<"duplicatePairs">
+): Promise<{ pair: Doc<"duplicatePairs">; userId: string }> {
+  const pair = await ctx.db.get(pairId);
+  if (!pair) {
+    throw new Error("Duplicate pair not found");
+  }
+  const { user } = await requireOrgMember(ctx, pair.organizationId);
+  if (pair.status === "merged") {
+    throw new Error("These requests are already merged");
+  }
+  return { pair, userId: user._id };
+}
+
+/** "reject" is "Not the same": the pair leaves the queue and stays away. */
 export const resolveDuplicate = mutation({
   args: {
     action: v.union(v.literal("confirm"), v.literal("reject")),
     pairId: v.id("duplicatePairs"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-    const pair = await ctx.db.get(args.pairId);
-
-    if (!pair) {
-      throw new Error("Duplicate pair not found");
-    }
-
-    await requireOrgMember(ctx, pair.organizationId);
-
-    await ctx.db.patch(args.pairId, {
+    const { pair, userId } = await requireOpenPair(ctx, args.pairId);
+    await ctx.db.patch(pair._id, {
       resolvedAt: Date.now(),
-      resolvedBy: user._id,
+      resolvedBy: userId,
       status: args.action === "confirm" ? "confirmed" : "rejected",
     });
-
     return null;
   },
   returns: v.null(),
 });
 
+/** Takes "Not the same" back: the pair is in the queue again. */
+export const reopenDuplicate = mutation({
+  args: { pairId: v.id("duplicatePairs") },
+  handler: async (ctx, args) => {
+    const { pair } = await requireOpenPair(ctx, args.pairId);
+    await ctx.db.patch(pair._id, {
+      resolvedAt: undefined,
+      resolvedBy: undefined,
+      status: "pending",
+    });
+    return null;
+  },
+  returns: v.null(),
+});
+
+/** Merge `source` into `target`. Pass the result to `undoMerge` to split them. */
 export const mergeFeedback = mutation({
   args: {
     pairId: v.optional(v.id("duplicatePairs")),
@@ -120,11 +128,29 @@ export const mergeFeedback = mutation({
       source.organizationId,
       "merge feedback"
     );
-    await mergeFeedbackInto(ctx, {
+    return await mergeFeedbackInto(ctx, {
       ...args,
       mergedBy: user._id,
       organizationId: source.organizationId,
     });
+  },
+  returns: v.id("mergeHistory"),
+});
+
+/** For 24 hours, and only while no later merge went into the same request. */
+export const undoMerge = mutation({
+  args: { mergeId: v.id("mergeHistory") },
+  handler: async (ctx, args) => {
+    const merge = await ctx.db.get(args.mergeId);
+    if (!merge) {
+      throw new Error("Merge not found");
+    }
+    const { user } = await requireOrgAdmin(
+      ctx,
+      merge.organizationId,
+      "undo a merge"
+    );
+    await undoMergeOf(ctx, merge, user._id);
     return null;
   },
   returns: v.null(),
@@ -135,7 +161,7 @@ export const getMergeHistory = query({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    await requireOrgMember(ctx, args.organizationId);
+    const { isAdmin } = await requireOrgMember(ctx, args.organizationId);
 
     const history = await ctx.db
       .query("mergeHistory")
@@ -143,23 +169,38 @@ export const getMergeHistory = query({
         q.eq("organizationId", args.organizationId)
       )
       .order("desc")
-      .take(50);
+      .take(MAX_HISTORY);
 
-    return history.map((h) => ({
-      _id: h._id,
-      mergedAt: h.mergedAt,
-      sourceTitle: h.sourceTitle,
-      sourceVoteCount: h.sourceVoteCount,
-      targetFeedbackId: h.targetFeedbackId,
-    }));
+    return await Promise.all(
+      history.map(async (merge) => {
+        const target = await ctx.db.get(merge.targetFeedbackId);
+        return {
+          _id: merge._id,
+          canUndo: isAdmin && (await undoableMerge(ctx, merge)) !== null,
+          mergedAt: merge.mergedAt,
+          sourceFeedbackId: merge.sourceFeedbackId,
+          sourceTitle: merge.sourceTitle,
+          sourceVoteCount: merge.sourceVoteCount,
+          targetFeedbackId: merge.targetFeedbackId,
+          targetTitle: target?.title ?? null,
+          undoableUntil: undoableUntil(merge),
+          undoneAt: merge.undoneAt ?? null,
+        };
+      })
+    );
   },
   returns: v.array(
     v.object({
       _id: v.id("mergeHistory"),
+      canUndo: v.boolean(),
       mergedAt: v.number(),
+      sourceFeedbackId: v.id("feedback"),
       sourceTitle: v.string(),
       sourceVoteCount: v.number(),
       targetFeedbackId: v.id("feedback"),
+      targetTitle: v.union(v.string(), v.null()),
+      undoableUntil: v.union(v.number(), v.null()),
+      undoneAt: v.union(v.number(), v.null()),
     })
   ),
 });

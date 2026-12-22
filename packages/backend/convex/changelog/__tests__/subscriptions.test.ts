@@ -4,6 +4,10 @@ import { api, internal } from "../../_generated/api";
 import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
 import type { AuthTestUser } from "../../test.helpers";
 import { setupTest } from "../../test.helpers";
+import {
+  AUDIENCE_START,
+  createAudienceReader,
+} from "../announcements/audience";
 
 const CONFIRMATION_EMAIL = "email/renderer:sendSubscriptionConfirmationEmail";
 const VICTIM = "victim@example.com";
@@ -11,13 +15,19 @@ const VICTIM = "victim@example.com";
 const setup = async (authUsers: AuthTestUser[] = []) => {
   const t = setupTest({ authUsers });
   const organizationId = await t.run((ctx) => seedOrganization(ctx));
-  const notifiedEmails = async () => {
-    const recipients = await t.query(
-      internal.changelog.subscriptions.getRecipientsByOrganization,
-      { organizationId }
+  const recipients = async () => {
+    const page = await t.run((ctx) =>
+      createAudienceReader(ctx, {
+        emailSubscribers: true,
+        organizationId,
+        requestIds: [],
+      })(AUDIENCE_START)
     );
-    return recipients.map((recipient) => recipient.email);
+    return page.members;
   };
+  const notifiedEmails = async () => [
+    ...new Set((await recipients()).map(({ email }) => email)),
+  ];
   const subscriberRow = (email: string) =>
     t.run((ctx) =>
       ctx.db
@@ -35,6 +45,7 @@ const setup = async (authUsers: AuthTestUser[] = []) => {
     confirmationEmailCount,
     notifiedEmails,
     organizationId,
+    recipients,
     subscriberRow,
     t,
   };
@@ -75,16 +86,22 @@ describe("changelog email subscriptions", () => {
     expect(await notifiedEmails()).toEqual([]);
     expect(await confirmationEmailCount()).toBe(1);
 
-    const token = (await subscriberRow(VICTIM))?.confirmationToken;
-    expect(token).toBeDefined();
-    await t.mutation(api.changelog.subscriptions.confirmByToken, {
-      token: token ?? "",
-    });
+    const token = (await subscriberRow(VICTIM))?.confirmationToken ?? "";
+    const open = () =>
+      t.mutation(api.changelog.subscriptions.confirmByToken, { token });
+    const page = {
+      changelogUrl: "/acme/changelog",
+      list: "changelog",
+      organizationName: "Acme",
+      organizationSlug: "acme",
+    };
+    expect(await open()).toEqual({ ...page, alreadyDone: false });
 
     expect(await notifiedEmails()).toEqual([VICTIM]);
+    expect(await open()).toEqual({ ...page, alreadyDone: true });
     await expect(
       t.mutation(api.changelog.subscriptions.confirmByToken, {
-        token: token ?? "",
+        token: "unknown",
       })
     ).rejects.toThrow("Invalid or expired confirmation link");
   });
@@ -179,18 +196,19 @@ describe("changelog email subscriptions", () => {
     expect(await confirmationEmailCount()).toBe(2);
   });
 
-  test("someone subscribed both signed in and by email gets one release email, and its unsubscribe link stops both", async () => {
+  test("the unsubscribe link of somebody subscribed both signed in and by email stops both, and undoing resumes both", async () => {
     const reader = {
       _id: "user_reader",
       email: "reader@example.com",
       emailVerified: true,
     };
-    const { notifiedEmails, organizationId, t } = await setup([reader]);
+    const { notifiedEmails, organizationId, recipients, t } = await setup([
+      reader,
+    ]);
     const asReader = t.withIdentity({
       sessionId: reader._id,
       subject: reader._id,
     });
-
     await asReader.mutation(api.changelog.subscriptions.subscribe, {
       organizationId,
     });
@@ -198,25 +216,77 @@ describe("changelog email subscriptions", () => {
       email: reader.email,
       organizationId,
     });
+    const isSubscribed = () =>
+      asReader.query(api.changelog.subscriptions.isSubscribed, {
+        organizationId,
+      });
+    const token = (await recipients())[0]?.subscriberToken ?? "";
 
-    const recipients = await t.query(
-      internal.changelog.subscriptions.getRecipientsByOrganization,
-      { organizationId }
+    await t.mutation(api.changelog.subscriptions.unsubscribeByToken, { token });
+    expect(await notifiedEmails()).toEqual([]);
+    expect(await isSubscribed()).toBe(false);
+
+    await t.mutation(api.changelog.subscriptions.resubscribeByToken, { token });
+    expect(await recipients()).toHaveLength(2);
+    expect(await isSubscribed()).toBe(true);
+  });
+
+  test("whoever left by link can sign up again, but has to confirm again", async () => {
+    const { notifiedEmails, organizationId, subscriberRow, t } = await setup();
+    await t.run((ctx) =>
+      ctx.db.insert("changelogSubscribers", {
+        email: VICTIM,
+        organizationId,
+        subscribedAt: Date.now(),
+        unsubscribedAt: Date.now(),
+        unsubscribeToken: "left-token",
+      })
     );
-    expect(recipients.map((recipient) => recipient.email)).toEqual([
-      reader.email,
-    ]);
 
-    await t.mutation(api.changelog.subscriptions.unsubscribeByToken, {
-      token: recipients[0]?.unsubscribeToken ?? "",
+    await t.mutation(api.changelog.subscriptions.subscribeByEmail, {
+      email: VICTIM,
+      organizationId,
+    });
+    expect(await notifiedEmails()).toEqual([]);
+
+    await t.mutation(api.changelog.subscriptions.confirmByToken, {
+      token: (await subscriberRow(VICTIM))?.confirmationToken ?? "",
+    });
+    expect(await notifiedEmails()).toEqual([VICTIM]);
+  });
+
+  test("an address is forgotten 30 days after it unsubscribed", async () => {
+    const { organizationId, subscriberRow, t } = await setup();
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    await t.run(async (ctx) => {
+      for (const [email, days] of [
+        ["old@example.com", 31],
+        ["recent@example.com", 29],
+      ] as const) {
+        await ctx.db.insert("changelogSubscribers", {
+          email,
+          organizationId,
+          subscribedAt: 0,
+          unsubscribedAt: Date.now() - days * DAY_MS,
+          unsubscribeToken: email,
+        });
+      }
+      await ctx.db.insert("changelogSubscribers", {
+        email: "active@example.com",
+        organizationId,
+        subscribedAt: 0,
+        unsubscribeToken: "active",
+      });
     });
 
-    expect(await notifiedEmails()).toEqual([]);
-    expect(
-      await asReader.query(api.changelog.subscriptions.isSubscribed, {
-        organizationId,
-      })
-    ).toBe(false);
+    await t.mutation(
+      internal.changelog.subscribers.retention.purgeUnsubscribed,
+      {}
+    );
+
+    expect(await subscriberRow("old@example.com")).toBeNull();
+    expect(await subscriberRow("recent@example.com")).not.toBeNull();
+    expect(await subscriberRow("active@example.com")).not.toBeNull();
   });
 
   test("a mail client's one-click unsubscribe removes the subscription", async () => {

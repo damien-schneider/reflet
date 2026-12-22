@@ -8,6 +8,8 @@ import {
 } from "./categories/visibility";
 import { toPagePathPattern } from "./page_path";
 import { isFeedbackPublishable, publicationState } from "./property_values";
+import { isFollowing } from "./voting/follows";
+import { votesBy } from "./voting/toggle_vote";
 
 const feedbackStatus = v.union(
   v.literal("open"),
@@ -70,13 +72,8 @@ async function hasVotedOn(
   if (!externalUserId) {
     return false;
   }
-  const vote = await ctx.db
-    .query("feedbackVotes")
-    .withIndex("by_feedback_external_user", (q) =>
-      q.eq("feedbackId", feedbackId).eq("externalUserId", externalUserId)
-    )
-    .unique();
-  return vote !== null;
+  const votes = await votesBy(ctx, feedbackId, { externalUserId });
+  return votes.length > 0;
 }
 
 function sortFeedback(
@@ -302,18 +299,10 @@ export async function shapeFeedbackDetail(
     }
   }
 
-  let isSubscribed = false;
-  if (options.externalUserId) {
-    const subscription = await ctx.db
-      .query("feedbackSubscriptions")
-      .withIndex("by_feedback_external_user", (q) =>
-        q
-          .eq("feedbackId", feedback._id)
-          .eq("externalUserId", options.externalUserId)
-      )
-      .unique();
-    isSubscribed = subscription !== null;
-  }
+  const { externalUserId } = options;
+  const isSubscribed = externalUserId
+    ? await isFollowing(ctx, feedback._id, { externalUserId })
+    : false;
 
   return {
     ...(options.includePrivateContext ? privateFeedbackFields(feedback) : {}),

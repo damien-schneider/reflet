@@ -96,6 +96,22 @@ describe("weekly team digest", () => {
     );
   });
 
+  test("continues with the next organizations after a full page", async () => {
+    vi.useFakeTimers();
+    const t = setupTest();
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 201; index++) {
+        await seedOrganization(ctx, { slug: `org-${index}` });
+      }
+    });
+
+    await t.mutation(internal.notifications.weekly_digest.sendAllDigests, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+
+    expect(await scheduledArgs(t, ORG_DIGEST)).toHaveLength(201);
+  });
+
   test("emails every member this week's activity of their organization only", async () => {
     vi.stubEnv("SITE_URL", SITE_URL);
     const t = setupTest({ authUsers: [OWNER, MEMBER] });
@@ -112,18 +128,25 @@ describe("weekly team digest", () => {
       dashboardUrl: `${SITE_URL}/dashboard/acme`,
       newFeedbackCount: 1,
       organizationName: "Acme",
-      statusChanges: [{ from: "Backlog", title: "Dark mode", to: "Planned" }],
+      statusChanges: [
+        {
+          from: "Backlog",
+          title: "Dark mode",
+          to: "Planned",
+          url: `${SITE_URL}/dashboard/acme/feedback/${popular}`,
+        },
+      ],
       topFeedback: [
         {
           status: "open",
           title: "Dark mode",
-          url: `${SITE_URL}/acme/feedback/${popular}`,
+          url: `${SITE_URL}/dashboard/acme/feedback/${popular}`,
           voteCount: 9,
         },
         {
           status: "open",
           title: "Export freezes",
-          url: `${SITE_URL}/acme/feedback/${fresh}`,
+          url: `${SITE_URL}/dashboard/acme/feedback/${fresh}`,
           voteCount: 2,
         },
       ],

@@ -103,11 +103,16 @@ export const feedbackTables = {
   }).index("by_organization", ["organizationId"]),
 
   comments: defineTable({
+    // The coding agent that wrote an official comment through the API.
+    agentName: v.optional(v.string()),
+    attachments: v.optional(v.array(v.string())),
     authorId: v.optional(v.string()),
     body: v.string(),
     createdAt: v.number(),
     externalUserId: v.optional(v.id("externalUsers")),
     feedbackId: v.id("feedback"),
+    // A team note. It never leaves the members of the organization.
+    isInternal: v.optional(v.boolean()),
     isOfficial: v.boolean(),
     parentId: v.optional(v.id("comments")),
     updatedAt: v.number(),
@@ -117,6 +122,8 @@ export const feedbackTables = {
     .index("by_parent", ["parentId"])
     .index("by_external_user", ["externalUserId"]),
   feedback: defineTable({
+    // The member who posted the request on behalf of a customer.
+    addedBy: v.optional(v.string()),
     aiClarification: v.optional(v.string()),
     aiClarificationGeneratedAt: v.optional(v.number()),
     aiDraftReply: v.optional(v.string()),
@@ -146,9 +153,14 @@ export const feedbackTables = {
     context: v.optional(feedbackContextValidator),
     createdAt: v.number(),
     deadline: v.optional(v.number()),
+    decision: v.optional(v.string()),
+    decisionUpdatedAt: v.optional(v.number()),
+    decisionUpdatedBy: v.optional(v.string()),
     deletedAt: v.optional(v.number()),
     description: v.string(),
+    downvoteCount: v.optional(v.number()),
     externalUserId: v.optional(v.id("externalUsers")),
+    firstAnsweredAt: v.optional(v.number()),
     githubHtmlUrl: v.optional(v.string()),
     githubIssueId: v.optional(v.string()),
     githubIssueNumber: v.optional(v.number()),
@@ -156,6 +168,15 @@ export const feedbackTables = {
     isInternal: v.optional(v.boolean()),
     isMerged: v.optional(v.boolean()),
     isPinned: v.boolean(),
+    // The pull request whose text says "fixes reflet:<id>".
+    linkedPullRequest: v.optional(
+      v.object({
+        number: v.number(),
+        state: v.union(v.literal("open"), v.literal("merged")),
+        updatedAt: v.number(),
+        url: v.string(),
+      })
+    ),
     mergedIntoId: v.optional(v.id("feedback")),
     needsClarification: v.optional(v.boolean()),
     newFeedbackAlertPending: v.optional(v.boolean()),
@@ -184,12 +205,24 @@ export const feedbackTables = {
     timeEstimate: v.optional(v.union(v.string(), v.null())),
     title: v.string(),
     updatedAt: v.number(),
+    upvoteCount: v.optional(v.number()),
     voteCount: v.number(),
   })
     .index("by_organization", ["organizationId"])
     .index("by_org_approved", ["organizationId", "isApproved"])
+    .index("by_org_approved_votes", [
+      "organizationId",
+      "isApproved",
+      "voteCount",
+    ])
     .index("by_author", ["authorId"])
+    .index("by_org_author", ["organizationId", "authorId"])
     .index("by_status", ["status"])
+    .index("by_org_status", ["organizationId", "status"])
+    .index("by_org_source", ["organizationId", "source"])
+    .index("by_claimed_at", ["claimedAt"])
+    .index("by_org_claimed_at", ["organizationId", "claimedAt"])
+    .index("by_org_deleted_at", ["organizationId", "deletedAt"])
     .index("by_org_status_id", ["organizationStatusId"])
     .index("by_github_issue", ["organizationId", "githubIssueId"])
     .index("by_external_user", ["externalUserId"])
@@ -199,6 +232,10 @@ export const feedbackTables = {
     .searchIndex("search_title", {
       filterFields: ["organizationId"],
       searchField: "title",
+    })
+    .searchIndex("search_description", {
+      filterFields: ["organizationId"],
+      searchField: "description",
     }),
 
   feedbackScreenshots: defineTable({
@@ -252,7 +289,9 @@ export const feedbackTables = {
   })
     .index("by_feedback", ["feedbackId"])
     .index("by_feedback_created_at", ["feedbackId", "createdAt"])
+    .index("by_feedback_type", ["feedbackId", "voteType"])
     .index("by_user", ["userId"])
+    .index("by_external_user", ["externalUserId"])
     .index("by_feedback_user", ["feedbackId", "userId"])
     .index("by_feedback_external_user", ["feedbackId", "externalUserId"]),
 };

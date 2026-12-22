@@ -254,6 +254,18 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: DAY,
     rate: 200,
   },
+  supportUploadPerOrg: {
+    capacity: 200,
+    kind: "token bucket",
+    period: HOUR,
+    rate: 600,
+  },
+  supportUploadPerSender: {
+    capacity: 20,
+    kind: "token bucket",
+    period: HOUR,
+    rate: 40,
+  },
   surveyLinkAnswerPerResponse: {
     capacity: 60,
     kind: "token bucket",

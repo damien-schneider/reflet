@@ -4,11 +4,15 @@ import { notificationType } from "../shared/validators";
 
 export const notificationTables = {
   notifications: defineTable({
+    conversationId: v.optional(v.id("supportConversations")),
     createdAt: v.number(),
     feedbackId: v.optional(v.id("feedback")),
+    incidentId: v.optional(v.id("statusIncidents")),
     invitationToken: v.optional(v.string()),
     isRead: v.boolean(),
     message: v.string(),
+    organizationId: v.optional(v.id("organizations")),
+    releaseId: v.optional(v.id("releases")),
     title: v.string(),
     type: notificationType,
     userId: v.string(),

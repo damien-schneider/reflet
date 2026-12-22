@@ -1,7 +1,7 @@
 import type { ObjectType } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
@@ -9,25 +9,30 @@ import { PLAN_LIMITS } from "../billing/queries";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH } from "../shared/constants";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
-import {
-  loadLatencyByHour,
-  loadUptimeBarsByMonitor,
-  uptimeBarsValidator,
-} from "./history";
-import { resolveOutageIncident } from "./lib/autoIncidents";
+import { loadLatencyByHour } from "./history";
+import { resolveOutageIncident } from "./lib/incidents/autoIncidents";
+import { listActiveMaintenances } from "./lib/maintenanceWindows";
 import {
   DEFAULT_CHECK_INTERVAL_MINUTES,
   loadCheckIntervalFloor,
-} from "./lib/checkInterval";
-import { listActiveMaintenances } from "./lib/maintenanceWindows";
+} from "./lib/monitors/checkInterval";
 import {
   assertKeywordExpectsSuccess,
   parseBodyKeyword,
   parseExpectedStatusCodes,
   parseGroupName,
-} from "./lib/monitorInput";
-import { sortInDisplayOrder } from "./lib/monitorOrder";
+} from "./lib/monitors/monitorInput";
+import { sortInDisplayOrder } from "./lib/monitors/monitorOrder";
+import { listOrgMonitors } from "./lib/monitors/orgMonitors";
+import {
+  recentCheckValidator,
+  toRecentCheck,
+} from "./lib/monitors/recentChecks";
 import { parseRequiredText } from "./lib/requiredText";
+import {
+  loadUptimeBarsByMonitor,
+  uptimeBarsValidator,
+} from "./lib/uptime/uptime_bars";
 import {
   canViewStatusPage,
   isShownOnStatusPage,
@@ -36,6 +41,9 @@ import {
   withMaintenanceStatus,
 } from "./lib/visibility";
 import { monitorMethod, statusTables } from "./tableFields";
+
+const DEFAULT_CHECKS_LISTED = 20;
+const MAX_CHECKS_LISTED = 100;
 
 const listedMonitor = v.object({
   ...statusTables.statusMonitors.validator.fields,
@@ -46,17 +54,18 @@ const listedMonitor = v.object({
   ),
 });
 
+/** Monitors paused before the date was stored: their last check came just before. */
+const pausedAtOf = (monitor: Doc<"statusMonitors">): number | undefined =>
+  monitor.status === "paused"
+    ? (monitor.pausedAt ?? monitor.lastCheckedAt ?? monitor.updatedAt)
+    : undefined;
+
 export const listMonitors = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     await requireOrgMember(ctx, args.organizationId);
 
-    const monitors = await ctx.db
-      .query("statusMonitors")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
+    const monitors = await listOrgMonitors(ctx, args.organizationId);
     const checkIntervalFloor = await loadCheckIntervalFloor(
       ctx,
       args.organizationId
@@ -75,6 +84,7 @@ export const listMonitors = query({
             monitor.checkIntervalMinutes
           ),
           latencyByHour: await loadLatencyByHour(ctx, monitor._id),
+          pausedAt: pausedAtOf(monitor),
         }))
       ),
       overallStatus: overallStatusOf(
@@ -98,12 +108,7 @@ export const getAggregateStatus = query({
     if (!(organization && (await canViewStatusPage(ctx, organization)))) {
       return { status: "no_monitors" as const };
     }
-    const monitors = await ctx.db
-      .query("statusMonitors")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
+    const monitors = await listOrgMonitors(ctx, args.organizationId);
     const activeMaintenances = await listActiveMaintenances(
       ctx,
       args.organizationId,
@@ -126,16 +131,30 @@ export const getMonitorsUptimeBars = query({
   handler: async (ctx, args) => {
     await requireOrgMember(ctx, args.organizationId);
 
-    const monitors = await ctx.db
-      .query("statusMonitors")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
+    const monitors = await listOrgMonitors(ctx, args.organizationId);
 
     return await loadUptimeBarsByMonitor(ctx, monitors);
   },
   returns: uptimeBarsValidator,
+});
+
+/** Newest first. Single checks are kept for two days; older days only have totals. */
+export const listRecentChecks = query({
+  args: { limit: v.optional(v.number()), monitorId: v.id("statusMonitors") },
+  handler: async (ctx, args) => {
+    const monitor = await ctx.db.get(args.monitorId);
+    if (!monitor) {
+      throw new Error("Monitor not found");
+    }
+    await requireOrgMember(ctx, monitor.organizationId);
+    const checks = await ctx.db
+      .query("statusChecks")
+      .withIndex("by_monitor_time", (q) => q.eq("monitorId", args.monitorId))
+      .order("desc")
+      .take(Math.min(args.limit ?? DEFAULT_CHECKS_LISTED, MAX_CHECKS_LISTED));
+    return checks.map(toRecentCheck);
+  },
+  returns: v.array(recentCheckValidator),
 });
 
 const createMonitorArgs = {
@@ -151,6 +170,22 @@ const createMonitorArgs = {
   url: v.string(),
 };
 
+const assertRoomForMonitor = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">
+): Promise<void> => {
+  const { maxMonitors } = PLAN_LIMITS[await getOrgTier(ctx, organizationId)];
+  const existing = await ctx.db
+    .query("statusMonitors")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .take(maxMonitors);
+  if (existing.length >= maxMonitors) {
+    throw new ConvexError(
+      `Your plan allows up to ${maxMonitors} monitors. Remove one or upgrade to add more.`
+    );
+  }
+};
+
 export const insertMonitor = async (
   ctx: MutationCtx,
   args: ObjectType<typeof createMonitorArgs>
@@ -163,19 +198,7 @@ export const insertMonitor = async (
   );
   assertKeywordExpectsSuccess({ bodyKeyword, expectedStatusCodes });
 
-  const { maxMonitors } =
-    PLAN_LIMITS[await getOrgTier(ctx, args.organizationId)];
-  const existing = await ctx.db
-    .query("statusMonitors")
-    .withIndex("by_organization", (q) =>
-      q.eq("organizationId", args.organizationId)
-    )
-    .take(maxMonitors);
-  if (existing.length >= maxMonitors) {
-    throw new ConvexError(
-      `Your plan allows up to ${maxMonitors} monitors. Remove one or upgrade to add more.`
-    );
-  }
+  await assertRoomForMonitor(ctx, args.organizationId);
 
   const now = Date.now();
   const checkIntervalFloor = await loadCheckIntervalFloor(
@@ -212,63 +235,76 @@ export const createMonitor = mutation({
   returns: v.id("statusMonitors"),
 });
 
+const monitorChangeFields = {
+  alertThreshold: v.optional(v.number()),
+  bodyKeyword: v.optional(v.union(v.string(), v.null())),
+  checkIntervalMinutes: v.optional(v.number()),
+  degradedResponseTimeMs: v.optional(v.union(v.number(), v.null())),
+  expectedStatusCodes: v.optional(v.union(v.array(v.number()), v.null())),
+  groupName: v.optional(v.union(v.string(), v.null())),
+  groupOrder: v.optional(v.number()),
+  isPublic: v.optional(v.boolean()),
+  method: v.optional(monitorMethod),
+  name: v.optional(v.string()),
+  order: v.optional(v.number()),
+  url: v.optional(v.string()),
+};
+
+const responseAssertionChanges = ({
+  bodyKeyword,
+  expectedStatusCodes,
+}: Pick<
+  ObjectType<typeof monitorChangeFields>,
+  "bodyKeyword" | "expectedStatusCodes"
+>): Partial<Doc<"statusMonitors">> => ({
+  ...(bodyKeyword === undefined
+    ? {}
+    : { bodyKeyword: parseBodyKeyword(bodyKeyword) }),
+  ...(expectedStatusCodes === undefined
+    ? {}
+    : { expectedStatusCodes: parseExpectedStatusCodes(expectedStatusCodes) }),
+});
+
+const slowThresholdChange = (
+  degradedResponseTimeMs?: number | null
+): Partial<Doc<"statusMonitors">> => {
+  if (degradedResponseTimeMs === undefined) {
+    return {};
+  }
+  if (degradedResponseTimeMs !== null && !(degradedResponseTimeMs > 0)) {
+    throw new ConvexError(
+      "Slow response threshold must be a positive duration"
+    );
+  }
+  return { degradedResponseTimeMs: degradedResponseTimeMs ?? undefined };
+};
+
 export const updateMonitor = mutation({
-  args: {
-    alertThreshold: v.optional(v.number()),
-    bodyKeyword: v.optional(v.union(v.string(), v.null())),
-    checkIntervalMinutes: v.optional(v.number()),
-    degradedResponseTimeMs: v.optional(v.union(v.number(), v.null())),
-    expectedStatusCodes: v.optional(v.union(v.array(v.number()), v.null())),
-    groupName: v.optional(v.union(v.string(), v.null())),
-    groupOrder: v.optional(v.number()),
-    isPublic: v.optional(v.boolean()),
-    method: v.optional(monitorMethod),
-    monitorId: v.id("statusMonitors"),
-    name: v.optional(v.string()),
-    order: v.optional(v.number()),
-    url: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
+  args: { ...monitorChangeFields, monitorId: v.id("statusMonitors") },
+  handler: async (ctx, { monitorId, ...changes }) => {
     const {
       bodyKeyword,
       checkIntervalMinutes,
       degradedResponseTimeMs,
       expectedStatusCodes,
       groupName,
-      monitorId,
       name,
       ...updates
-    } = args;
-
+    } = changes;
     const monitor = await ctx.db.get(monitorId);
     if (!monitor) {
       throw new Error("Monitor not found");
     }
-
     await requireOrgAdmin(ctx, monitor.organizationId, "update monitors");
 
-    if (args.url !== undefined) {
-      assertPublicHttpUrl(args.url);
+    if (updates.url !== undefined) {
+      assertPublicHttpUrl(updates.url);
     }
-    if (
-      typeof degradedResponseTimeMs === "number" &&
-      !(degradedResponseTimeMs > 0)
-    ) {
-      throw new ConvexError(
-        "Slow response threshold must be a positive duration"
-      );
-    }
-    const responseAssertionChanges = {
-      ...(bodyKeyword === undefined
-        ? {}
-        : { bodyKeyword: parseBodyKeyword(bodyKeyword) }),
-      ...(expectedStatusCodes === undefined
-        ? {}
-        : {
-            expectedStatusCodes: parseExpectedStatusCodes(expectedStatusCodes),
-          }),
-    };
-    assertKeywordExpectsSuccess({ ...monitor, ...responseAssertionChanges });
+    const assertionChanges = responseAssertionChanges({
+      bodyKeyword,
+      expectedStatusCodes,
+    });
+    assertKeywordExpectsSuccess({ ...monitor, ...assertionChanges });
 
     const filtered = Object.fromEntries(
       Object.entries(updates).filter(([, val]) => val !== undefined)
@@ -280,7 +316,7 @@ export const updateMonitor = mutation({
 
     await ctx.db.patch(monitorId, {
       ...filtered,
-      ...responseAssertionChanges,
+      ...assertionChanges,
       ...(name === undefined
         ? {}
         : { name: parseRequiredText(name, MAX_TITLE_LENGTH, "Name") }),
@@ -290,9 +326,7 @@ export const updateMonitor = mutation({
       ...(checkIntervalMinutes === undefined
         ? {}
         : { checkIntervalMinutes: checkIntervalFloor(checkIntervalMinutes) }),
-      ...(degradedResponseTimeMs === undefined
-        ? {}
-        : { degradedResponseTimeMs: degradedResponseTimeMs ?? undefined }),
+      ...slowThresholdChange(degradedResponseTimeMs),
       updatedAt: Date.now(),
     });
     return null;
@@ -309,10 +343,13 @@ export const setMonitorPaused = mutation({
     }
     await requireOrgAdmin(ctx, monitor.organizationId, "pause monitors");
 
+    const now = Date.now();
     await ctx.db.patch(args.monitorId, {
       consecutiveFailures: 0,
-      status: args.paused ? "paused" : "operational",
-      updatedAt: Date.now(),
+      updatedAt: now,
+      ...(args.paused
+        ? { pausedAt: monitor.pausedAt ?? now, status: "paused" }
+        : { pausedAt: undefined, resumedAt: now, status: "operational" }),
     });
     if (args.paused) {
       await resolveOutageIncident(ctx, monitor, "monitoring_paused");

@@ -1,0 +1,185 @@
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
+import { teamIdsOf } from "../feedback/first_answer";
+import { createPersonResolver } from "../feedback/people/person";
+import type { RequestCard } from "../feedback/rows/request_card";
+import { requestCard, requestCardOf } from "../feedback/rows/request_card";
+import { requireOrgMember } from "../shared/access";
+import { planTransfer } from "./merging/transfer";
+import { isMergeable, pairBetween, staying } from "./pairs";
+
+const MAX_RESULTS = 8;
+const MAX_SCANNED = 40;
+
+/** Why the suggested request should stay. */
+export const stayReason = v.union(
+  v.literal("age"),
+  v.literal("stage"),
+  v.literal("votes")
+);
+
+const comparison = v.object({
+  canMerge: v.boolean(),
+  first: requestCard,
+  pairId: v.union(v.id("duplicatePairs"), v.null()),
+  second: requestCard,
+  similarityScore: v.union(v.number(), v.null()),
+  suggestion: v.object({
+    because: stayReason,
+    stays: v.id("feedback"),
+  }),
+});
+
+/** One card builder for a whole answer, so each person is read once. */
+export async function cardReader(
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<(feedback: Doc<"feedback">) => Promise<RequestCard>> {
+  const teamIds = await teamIdsOf(ctx, organizationId);
+  const people = createPersonResolver(ctx, { isMember: true, teamIds });
+  return (feedback) => requestCardOf(ctx, feedback, { people, teamIds });
+}
+
+async function mergeableRequest(
+  ctx: QueryCtx,
+  feedbackId: Id<"feedback">
+): Promise<Doc<"feedback"> | null> {
+  const feedback = await ctx.db.get(feedbackId);
+  return isMergeable(feedback) ? feedback : null;
+}
+
+/**
+ * Any two requests side by side, found as similar or picked by hand. Null when
+ * one of them is gone, already merged, or in another workspace.
+ */
+export const get = query({
+  args: { firstId: v.id("feedback"), secondId: v.id("feedback") },
+  handler: async (ctx, args): Promise<Infer<typeof comparison> | null> => {
+    const first = await mergeableRequest(ctx, args.firstId);
+    if (!first) {
+      return null;
+    }
+    const { isAdmin } = await requireOrgMember(ctx, first.organizationId);
+    const second = await mergeableRequest(ctx, args.secondId);
+    if (
+      second?.organizationId !== first.organizationId ||
+      second._id === first._id
+    ) {
+      return null;
+    }
+    const pair = await pairBetween(ctx, first._id, second._id);
+    const cardOf = await cardReader(ctx, first.organizationId);
+    const { because, stays } = staying(first, second);
+    return {
+      canMerge: isAdmin,
+      first: await cardOf(first),
+      pairId: pair?._id ?? null,
+      second: await cardOf(second),
+      similarityScore: pair?.similarityScore ?? null,
+      suggestion: { because, stays: stays._id },
+    };
+  },
+  returns: v.union(comparison, v.null()),
+});
+
+/** What merging `source` into `target` would do, counted like the merge itself. */
+export const previewMerge = query({
+  args: {
+    sourceFeedbackId: v.id("feedback"),
+    targetFeedbackId: v.id("feedback"),
+  },
+  handler: async (ctx, args) => {
+    const source = await mergeableRequest(ctx, args.sourceFeedbackId);
+    if (!source) {
+      return null;
+    }
+    await requireOrgMember(ctx, source.organizationId);
+    const target = await mergeableRequest(ctx, args.targetFeedbackId);
+    if (
+      target?.organizationId !== source.organizationId ||
+      target._id === source._id
+    ) {
+      return null;
+    }
+    const plan = await planTransfer(ctx, { source, target });
+    const movingFor = plan.votes.filter(
+      (vote) => vote.voteType === "upvote"
+    ).length;
+    const { downvoteCount, upvoteCount } = plan.result;
+    return {
+      followersMoving: plan.follows.length,
+      movingAgainst: plan.votes.length - movingFor,
+      movingFor,
+      overlap: plan.overlap,
+      repliesStaying: source.commentCount,
+      resultVotes: upvoteCount - downvoteCount,
+    };
+  },
+  returns: v.union(
+    v.object({
+      followersMoving: v.number(),
+      movingAgainst: v.number(),
+      movingFor: v.number(),
+      overlap: v.number(),
+      repliesStaying: v.number(),
+      resultVotes: v.number(),
+    }),
+    v.null()
+  ),
+});
+
+async function searchRequests(
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">,
+  text: string
+): Promise<Doc<"feedback">[]> {
+  const [byTitle, byDescription] = await Promise.all([
+    ctx.db
+      .query("feedback")
+      .withSearchIndex("search_title", (q) =>
+        q.search("title", text).eq("organizationId", organizationId)
+      )
+      .take(MAX_SCANNED),
+    ctx.db
+      .query("feedback")
+      .withSearchIndex("search_description", (q) =>
+        q.search("description", text).eq("organizationId", organizationId)
+      )
+      .take(MAX_SCANNED),
+  ]);
+  const found = new Map(
+    [...byTitle, ...byDescription].map((item) => [item._id, item])
+  );
+  return [...found.values()];
+}
+
+/**
+ * Finds requests to compare, or the ones close to a title somebody is typing.
+ * Covers private and waiting requests, so it is for members. Without text it
+ * suggests requests that resemble `similarTo`.
+ */
+export const search = query({
+  args: {
+    organizationId: v.id("organizations"),
+    similarTo: v.optional(v.id("feedback")),
+    text: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await requireOrgMember(ctx, args.organizationId);
+    const reference = args.similarTo ? await ctx.db.get(args.similarTo) : null;
+    const isTheirs = reference?.organizationId === args.organizationId;
+    const text = args.text.trim() || (isTheirs ? reference.title : "");
+    if (!text) {
+      return [];
+    }
+    const found = (await searchRequests(ctx, args.organizationId, text))
+      .filter((item) => isMergeable(item) && item._id !== args.similarTo)
+      .slice(0, MAX_RESULTS);
+    const cardOf = await cardReader(ctx, args.organizationId);
+    return await Promise.all(found.map(cardOf));
+  },
+  returns: v.array(requestCard),
+});

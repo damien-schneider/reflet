@@ -51,9 +51,9 @@ describe("admin_api_members", () => {
     );
 
     expect(invitations).toHaveLength(1);
-    expect(invitations[0].email).toBe("test@example.com");
-    expect(invitations[0].role).toBe("member");
-    expect(invitations[0].status).toBe("pending");
+    expect(invitations[0]?.email).toBe("test@example.com");
+    expect(invitations[0]?.role).toBe("member");
+    expect(invitations[0]?.status).toBe("pending");
   });
 
   test("createInvitation rejects invalid addresses and duplicates", async () => {

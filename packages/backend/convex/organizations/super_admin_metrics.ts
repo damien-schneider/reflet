@@ -5,6 +5,19 @@ import { assertSuperAdmin } from "../shared/access";
 import { nonUserActorName } from "../shared/actors";
 import { feedbackStatus, subscriptionStatus } from "../shared/validators";
 
+interface GrowthCounts {
+  comments: number;
+  feedback: number;
+  organizations: number;
+  subscriptions: number;
+  users: number;
+  votes: number;
+}
+
+/** The UTC calendar day, as YYYY-MM-DD. */
+const dayKey = (timestamp: number): string =>
+  new Date(timestamp).toISOString().slice(0, 10);
+
 export const getTopVotedFeedback = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
@@ -153,21 +166,10 @@ export const getTrends = query({
     );
 
     // Initialize day buckets
-    const buckets = new Map<
-      string,
-      {
-        feedback: number;
-        users: number;
-        organizations: number;
-        votes: number;
-        comments: number;
-        subscriptions: number;
-      }
-    >();
+    const buckets = new Map<string, GrowthCounts>();
 
     for (let i = 0; i < days; i++) {
-      const date = new Date(now - i * 24 * 60 * 60 * 1000);
-      const key = date.toISOString().split("T")[0];
+      const key = dayKey(now - i * 24 * 60 * 60 * 1000);
       buckets.set(key, {
         comments: 0,
         feedback: 0,
@@ -178,36 +180,30 @@ export const getTrends = query({
       });
     }
 
-    const increment = (key: string, field: string) => {
+    const increment = (key: string, field: keyof GrowthCounts) => {
       const bucket = buckets.get(key);
-      if (bucket && field in bucket) {
-        (bucket as Record<string, number>)[field] += 1;
+      if (bucket) {
+        bucket[field] += 1;
       }
     };
 
     for (const f of recentFeedback) {
-      increment(new Date(f.createdAt).toISOString().split("T")[0], "feedback");
+      increment(dayKey(f.createdAt), "feedback");
     }
     for (const m of recentMembers) {
-      increment(new Date(m.createdAt).toISOString().split("T")[0], "users");
+      increment(dayKey(m.createdAt), "users");
     }
     for (const o of recentOrgs) {
-      increment(
-        new Date(o.createdAt).toISOString().split("T")[0],
-        "organizations"
-      );
+      increment(dayKey(o.createdAt), "organizations");
     }
     for (const vote of recentVotes) {
-      increment(new Date(vote.createdAt).toISOString().split("T")[0], "votes");
+      increment(dayKey(vote.createdAt), "votes");
     }
     for (const c of recentComments) {
-      increment(new Date(c.createdAt).toISOString().split("T")[0], "comments");
+      increment(dayKey(c.createdAt), "comments");
     }
     for (const s of recentSubscriptions) {
-      increment(
-        new Date(s.createdAt).toISOString().split("T")[0],
-        "subscriptions"
-      );
+      increment(dayKey(s.createdAt), "subscriptions");
     }
 
     const sortedDays = [...buckets.keys()].sort();

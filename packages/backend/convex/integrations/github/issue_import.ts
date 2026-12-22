@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { statusFieldsFor } from "../../feedback/status_target";
+import { startingVotes } from "../../feedback/voting/vote_counts";
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import type { FeedbackStatusValue } from "../../shared/validators";
 import { emitWebhookEvent } from "../../webhooks/mutations";
@@ -73,7 +74,7 @@ export async function importIssueAsFeedback(
     syncedFromGithub: true,
     title: issue.title,
     updatedAt: now,
-    voteCount: 0,
+    ...startingVotes(0),
   });
 
   if (mapping.targetTagId) {

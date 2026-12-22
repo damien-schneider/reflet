@@ -13,6 +13,7 @@ interface StatusChange {
   from: string;
   title: string;
   to: string;
+  url: string;
 }
 
 interface WeeklyDigestEmailProps {
@@ -56,8 +57,11 @@ export function WeeklyDigestEmail({
             Top feedback
           </Text>
           {topFeedback.map((item) => (
-            <Text key={item.title} style={baseStyles.paragraph}>
-              {item.title} &middot; {item.voteCount}{" "}
+            <Text key={item.url} style={baseStyles.paragraph}>
+              <Link href={item.url} style={baseStyles.link}>
+                {item.title}
+              </Link>{" "}
+              &middot; {item.voteCount}{" "}
               {item.voteCount === 1 ? "vote" : "votes"}
             </Text>
           ))}
@@ -70,8 +74,14 @@ export function WeeklyDigestEmail({
             Status changes
           </Text>
           {statusChanges.map((change) => (
-            <Text key={change.title} style={baseStyles.paragraph}>
-              {change.title}: {change.from} &rarr; {change.to}
+            <Text
+              key={`${change.url} ${change.from} ${change.to}`}
+              style={baseStyles.paragraph}
+            >
+              <Link href={change.url} style={baseStyles.link}>
+                {change.title}
+              </Link>
+              : {change.from} &rarr; {change.to}
             </Text>
           ))}
         </Section>

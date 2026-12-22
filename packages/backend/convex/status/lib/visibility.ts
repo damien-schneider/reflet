@@ -6,7 +6,7 @@ import { isOrgMemberViewer } from "../../shared/access";
 import type { monitorStatus } from "../tableFields";
 import { isUnderMaintenance } from "./maintenanceWindows";
 
-export type MonitorDisplayStatus = Infer<typeof monitorStatus> | "maintenance";
+type MonitorDisplayStatus = Infer<typeof monitorStatus> | "maintenance";
 
 export const overallStatusValidator = v.union(
   v.literal("operational"),
@@ -32,12 +32,14 @@ export const canViewStatusPage = async (
 export const isShownOnStatusPage = (monitor: Doc<"statusMonitors">): boolean =>
   monitor.isPublic && monitor.status !== "paused";
 
+export type ShownMonitor = Omit<Doc<"statusMonitors">, "status"> & {
+  status: MonitorDisplayStatus;
+};
+
 export const withMaintenanceStatus = (
   monitors: Doc<"statusMonitors">[],
   activeMaintenances: Doc<"statusMaintenances">[]
-): (Omit<Doc<"statusMonitors">, "status"> & {
-  status: MonitorDisplayStatus;
-})[] =>
+): ShownMonitor[] =>
   monitors.map((monitor) => ({
     ...monitor,
     status: isUnderMaintenance(activeMaintenances, monitor._id)
@@ -72,3 +74,11 @@ export const affectedMonitorNames = (
   monitors
     .filter((monitor) => notice.affectedMonitorIds.includes(monitor._id))
     .map((monitor) => monitor.name);
+
+export const affectedMonitorIdsIn = (
+  notice: { affectedMonitorIds: Id<"statusMonitors">[] },
+  monitors: { _id: Id<"statusMonitors"> }[]
+): Id<"statusMonitors">[] =>
+  notice.affectedMonitorIds.filter((id) =>
+    monitors.some((monitor) => monitor._id === id)
+  );

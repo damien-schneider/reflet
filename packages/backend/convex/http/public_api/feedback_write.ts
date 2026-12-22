@@ -1,5 +1,6 @@
 import type { httpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
+import type { WidgetConfig } from "../../organizations/widget_config";
 import {
   errorResponse,
   jsonResponse,
@@ -7,6 +8,7 @@ import {
   parseId,
   parseStorageId,
 } from "../helpers";
+import type { ApiAuthContext } from "./auth";
 import { checkWriteQuota, parseOptionalId } from "./auth";
 import { publicApiRoute, readJsonBody } from "./route";
 import {
@@ -18,6 +20,25 @@ import {
 } from "./schemas";
 
 type Router = ReturnType<typeof httpRouter>;
+
+const SCREENSHOTS_OFF = "Screenshots are turned off for this widget.";
+
+/** A user the customer's server vouched for, or the team's own secret key. */
+const isIdentified = (auth: ApiAuthContext): boolean =>
+  auth.hasPrivateAccess || auth.externalUserId !== undefined;
+
+/** The script widget names itself, the React one stamps its version. */
+const isSentByWidget = (
+  auth: ApiAuthContext,
+  body: { context?: { sdkVersion?: string }; source?: string }
+): boolean =>
+  !auth.hasPrivateAccess &&
+  (body.source === "widget" || body.context?.sdkVersion !== undefined);
+
+const acceptsScreenshots = (
+  auth: ApiAuthContext,
+  widget: WidgetConfig
+): boolean => auth.hasPrivateAccess || widget.allowScreenshots;
 
 export function registerFeedbackWriteRoutes(http: Router): void {
   // POST /api/v1/feedback/create - Create new feedback
@@ -42,6 +63,12 @@ export function registerFeedbackWriteRoutes(http: Router): void {
       if (!quota.allowed) {
         return quota.response;
       }
+      if (quota.widget.whoCanPost === "signed" && !isIdentified(auth)) {
+        return errorResponse(
+          "Sign in to send feedback. This team only accepts it from signed in users, so the request needs a signed X-User-Token header.",
+          401
+        );
+      }
 
       const result = await ctx.runMutation(
         internal.feedback.api_public_write.createFeedbackByOrganization,
@@ -52,6 +79,7 @@ export function registerFeedbackWriteRoutes(http: Router): void {
           externalUserId: auth.externalUserId ?? auth.unverifiedExternalUserId,
           isInternal,
           organizationId: auth.organizationId,
+          source: isSentByWidget(auth, body.data) ? "widget" : "api",
           tagId: parseOptionalId<"tags">(tagId),
           title,
         }
@@ -238,6 +266,9 @@ export function registerFeedbackWriteRoutes(http: Router): void {
       if (!quota.allowed) {
         return quota.response;
       }
+      if (!acceptsScreenshots(auth, quota.widget)) {
+        return errorResponse(SCREENSHOTS_OFF, 403);
+      }
 
       const uploadUrl = await ctx.runMutation(
         internal.feedback.screenshots.generatePublicUploadUrl,
@@ -256,6 +287,13 @@ export function registerFeedbackWriteRoutes(http: Router): void {
       const body = await readJsonBody(request, saveScreenshotSchema);
       if (!body.success) {
         return errorResponse("feedbackId and storageId are required", 400);
+      }
+      const org = await ctx.runQuery(
+        internal.organizations.widget_settings.getForPublicKey,
+        { organizationId: auth.organizationId }
+      );
+      if (!(org && acceptsScreenshots(auth, org.widget))) {
+        return errorResponse(SCREENSHOTS_OFF, 403);
       }
 
       const screenshotId = await ctx.runMutation(

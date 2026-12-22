@@ -37,17 +37,23 @@ const groupAnswersByResponse = (
 };
 
 /**
- * Newest responses with all of their answers, read in two bounded index scans.
+ * Newest responses started at or after `since` with all of their answers, read
+ * in two bounded index scans.
  * Relies on every answer being stored after its response started.
  */
 export const loadRecentResponses = async (
   ctx: QueryCtx,
-  surveyId: Id<"surveys">,
-  limits: ReadLimits
+  {
+    limits,
+    since,
+    surveyId,
+  }: { limits: ReadLimits; since: number; surveyId: Id<"surveys"> }
 ): Promise<RecentResponses> => {
   const newest = await ctx.db
     .query("surveyResponses")
-    .withIndex("by_survey", (q) => q.eq("surveyId", surveyId))
+    .withIndex("by_survey_started", (q) =>
+      q.eq("surveyId", surveyId).gte("startedAt", since)
+    )
     .order("desc")
     .take(limits.maxResponses + 1);
   let responses = newest.slice(0, limits.maxResponses);

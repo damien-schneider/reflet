@@ -1,13 +1,18 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
-import { archiveFeedback } from "../feedback/archive_feedback";
+import {
+  archiveFeedback,
+  restoreFromArchive,
+} from "../feedback/archive_feedback";
+import { recordFirstAnswer } from "../feedback/first_answer";
 import {
   changePublication,
   publicationStateValidator,
 } from "../feedback/publication";
 import { changeFeedbackStatus } from "../feedback/status_change";
 import { confirmTag, refuseTag } from "../feedback/tag_decisions";
+import { removeComment } from "../feedback/thread/remove_comment";
 import { API_ACTOR_ID } from "../shared/actors";
 import {
   MAX_COMMENT_LENGTH,
@@ -118,10 +123,7 @@ export const restoreFeedback = internalMutation({
     if (!feedback.deletedAt) {
       throw new Error("Feedback is not deleted");
     }
-    await ctx.db.patch(args.feedbackId, {
-      deletedAt: undefined,
-      updatedAt: Date.now(),
-    });
+    await restoreFromArchive(ctx, args.feedbackId);
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),
@@ -323,22 +325,7 @@ export const deleteComment = internalMutation({
       throw new Error("Comment not found in this organization");
     }
 
-    // Delete replies first
-    const replies = await ctx.db
-      .query("comments")
-      .withIndex("by_parent", (q) => q.eq("parentId", args.commentId))
-      .collect();
-    for (const reply of replies) {
-      await ctx.db.delete(reply._id);
-    }
-
-    await ctx.db.delete(args.commentId);
-
-    // Update comment count
-    await ctx.db.patch(comment.feedbackId, {
-      commentCount: Math.max(0, feedback.commentCount - 1 - replies.length),
-    });
-
+    await removeComment(ctx, feedback, comment);
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),
@@ -365,6 +352,9 @@ export const markCommentOfficial = internalMutation({
       isOfficial: args.isOfficial,
       updatedAt: Date.now(),
     });
+    if (args.isOfficial && !comment.isInternal) {
+      await recordFirstAnswer(ctx, feedback, comment.createdAt);
+    }
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),

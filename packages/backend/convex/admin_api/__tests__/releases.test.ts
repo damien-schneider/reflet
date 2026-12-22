@@ -96,14 +96,14 @@ describe("admin_api_releases", () => {
       status: "published",
     });
     expect(published.items).toHaveLength(1);
-    expect(published.items[0].title).toBe("Published");
+    expect(published.items[0]?.title).toBe("Published");
 
     const drafts = await t.query(internal.admin_api.releases.listReleases, {
       organizationId: orgId,
       status: "draft",
     });
     expect(drafts.items).toHaveLength(1);
-    expect(drafts.items[0].title).toBe("Draft");
+    expect(drafts.items[0]?.title).toBe("Draft");
   });
 
   test("getRelease should return release with linked feedback", async () => {

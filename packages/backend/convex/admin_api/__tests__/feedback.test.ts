@@ -305,7 +305,7 @@ describe("admin_api_feedback - updateFeedbackTags", () => {
         .collect()
     );
     expect(tags).toHaveLength(1);
-    expect(tags[0].tagId).toBe(tag2Id);
+    expect(tags[0]?.tagId).toBe(tag2Id);
   });
 
   test("should not duplicate tags on re-add", async () => {

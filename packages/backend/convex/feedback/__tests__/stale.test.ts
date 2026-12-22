@@ -53,7 +53,7 @@ describe("feedback_stale", () => {
     // Verify the feedback was closed
     await t.run(async (ctx) => {
       const feedback = await ctx.db.query("feedback").collect();
-      expect(feedback[0].status).toBe("closed");
+      expect(feedback[0]?.status).toBe("closed");
     });
   });
 

@@ -2,8 +2,17 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { notifyAuthorOfStatusChange } from "../notifications/status_change";
+import type { StagePosition } from "../roadmap/pending_moves";
+import {
+  holdMove,
+  isSameStage,
+  positionOf,
+  takeAnnouncedStage,
+  takeSettledMove,
+} from "../roadmap/pending_moves";
 import type { FeedbackStatusValue } from "../shared/validators";
 import { emitWebhookEvent } from "../webhooks/mutations";
+import { recordStageAnswer } from "./first_answer";
 import { resolveStatusTarget } from "./status_target";
 import { isFinishedStatus } from "./status_utils";
 
@@ -12,6 +21,8 @@ export type StatusChangeSource =
 
 export interface StatusChange {
   actorId: string;
+  /** Set when the author has already been told about this same move. */
+  authorKnows?: boolean;
   details?: Record<string, unknown>;
   organizationStatusId?: Id<"organizationStatuses"> | null;
   source: StatusChangeSource;
@@ -75,55 +86,156 @@ function completedAtFor(
   return feedback.status === "completed" ? feedback.completedAt : now;
 }
 
-export async function changeFeedbackStatus(
+async function patchStage(
   ctx: MutationCtx,
   feedback: Doc<"feedback">,
   change: StatusChange
-): Promise<boolean> {
+): Promise<StagePosition | null> {
   const target = await resolveStatusTarget(ctx, feedback, change);
-  const statusChanged = target.status !== feedback.status;
-  const organizationStatusChanged =
-    target.organizationStatusId !== feedback.organizationStatusId;
-  if (!(statusChanged || organizationStatusChanged)) {
-    return false;
+  if (
+    target.status === feedback.status &&
+    target.organizationStatusId === feedback.organizationStatusId
+  ) {
+    return null;
   }
-
   const now = Date.now();
-  await ctx.db.patch(feedback._id, {
-    ...(isFinishedStatus(target.status)
-      ? { claimedAt: undefined, claimedBy: undefined }
-      : {}),
+  const stage = {
     completedAt: completedAtFor(feedback, target.status, now),
     organizationStatusId: target.organizationStatusId,
     status: target.status,
-    updatedAt: now,
-  });
+  };
+  await ctx.db.patch(feedback._id, { ...stage, updatedAt: now });
+  return stage;
+}
 
+/** Everything a stage change sets off: history, claim, GitHub, webhooks and the author. */
+async function tellStageChange(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  move: {
+    change: StatusChange;
+    from: StagePosition;
+    movedAt: number;
+    releaseId?: Id<"releases">;
+  }
+): Promise<void> {
+  const { change, from, movedAt } = move;
+  const { organizationStatusId, status } = feedback;
+  if (isFinishedStatus(status)) {
+    await ctx.db.patch(feedback._id, {
+      claimedAt: undefined,
+      claimedBy: undefined,
+    });
+  }
   await ctx.db.insert("activityLogs", {
     action: "status_changed",
     authorId: change.actorId,
-    createdAt: now,
+    createdAt: movedAt,
     details: JSON.stringify({
-      newStatus: target.status,
-      oldStatus: feedback.status,
+      claimedBy: feedback.claimedBy,
+      newStatus: status,
+      oldStatus: from.status,
       source: change.source,
       ...change.details,
     }),
     feedbackId: feedback._id,
     organizationId: feedback.organizationId,
   });
-
-  if (statusChanged) {
-    await scheduleGithubSideEffects(ctx, feedback, target.status);
+  await recordStageAnswer(ctx, feedback, {
+    actorId: change.actorId,
+    at: movedAt,
+  });
+  if (from.status !== status) {
+    await scheduleGithubSideEffects(ctx, feedback, status);
   }
   await emitWebhookEvent(ctx, {
     event: "feedback.status_changed",
     feedbackId: feedback._id,
     organizationId: feedback.organizationId,
   });
-  await notifyAuthorOfStatusChange(ctx, feedback, {
-    actorId: change.actorId,
-    organizationStatusId: target.organizationStatusId,
+  if (organizationStatusId && !change.authorKnows) {
+    await notifyAuthorOfStatusChange(ctx, feedback, {
+      actorId: change.actorId,
+      organizationStatusId,
+      releaseId: move.releaseId,
+    });
+  }
+}
+
+/** Moves a request and tells everybody at once. */
+export async function changeFeedbackStatus(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  change: StatusChange
+): Promise<boolean> {
+  const stage = await patchStage(ctx, feedback, change);
+  if (!stage) {
+    return false;
+  }
+  const from = await takeAnnouncedStage(ctx, feedback);
+  if (!isSameStage(from, stage)) {
+    await tellStageChange(
+      ctx,
+      { ...feedback, ...stage },
+      { change, from, movedAt: Date.now() }
+    );
+  }
+  return true;
+}
+
+/**
+ * Moves a request now and tells everybody after `delayMs`. Moving it back
+ * before then restores it as it was, and nobody hears about either move.
+ */
+export async function moveFeedbackQuietly(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  move: {
+    change: StatusChange;
+    delayMs: number;
+    releaseId?: Id<"releases">;
+  }
+): Promise<boolean> {
+  const stage = await patchStage(ctx, feedback, move.change);
+  if (!stage) {
+    return false;
+  }
+  const from = await takeAnnouncedStage(ctx, feedback);
+  if (isSameStage(from, stage)) {
+    await ctx.db.patch(feedback._id, { completedAt: from.completedAt });
+    return true;
+  }
+  await holdMove(ctx, {
+    actorId: move.change.actorId,
+    delayMs: move.delayMs,
+    feedback,
+    from,
+    releaseId: move.releaseId,
   });
   return true;
+}
+
+/** Tells everybody about a held move, unless it was undone in the meantime. */
+export async function settleQuietMove(
+  ctx: MutationCtx,
+  feedbackId: Id<"feedback">
+): Promise<void> {
+  const move = await takeSettledMove(ctx, feedbackId);
+  const feedback = await ctx.db.get(feedbackId);
+  if (
+    !(move && feedback) ||
+    feedback.deletedAt ||
+    isSameStage(move.from, positionOf(feedback))
+  ) {
+    return;
+  }
+  await tellStageChange(ctx, feedback, {
+    change: {
+      actorId: move.actorId,
+      source: move.releaseId ? "release" : "user",
+    },
+    from: move.from,
+    movedAt: move.movedAt,
+    releaseId: move.releaseId,
+  });
 }

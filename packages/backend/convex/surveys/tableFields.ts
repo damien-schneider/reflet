@@ -190,6 +190,7 @@ export const surveyTables = {
   })
     .index("by_response", ["responseId"])
     .index("by_question", ["questionId"])
+    .index("by_question_date", ["questionId", "answeredAt"])
     .index("by_survey", ["surveyId"])
     .index("by_survey_date", ["surveyId", "answeredAt"]),
 
@@ -226,6 +227,7 @@ export const surveyTables = {
     surveyId: v.id("surveys"),
   })
     .index("by_survey", ["surveyId"])
+    .index("by_survey_started", ["surveyId", "startedAt"])
     .index("by_survey_status", ["surveyId", "status"])
     .index("by_survey_respondent", ["surveyId", "respondentId"])
     .index("by_survey_external_user", ["surveyId", "externalUserId"])
@@ -253,5 +255,9 @@ export const surveyTables = {
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_status", ["organizationId", "status"]),
+    .index("by_organization_status", ["organizationId", "status"])
+    .searchIndex("search_title", {
+      filterFields: ["organizationId"],
+      searchField: "title",
+    }),
 };

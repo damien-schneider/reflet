@@ -64,13 +64,14 @@ export async function scheduleAfterCreate(
     );
   }
 
-  if (options.autoTagging) {
-    await awaitTriageBeforeAlert(ctx, feedbackId);
-    return;
-  }
-
   const feedback = await ctx.db.get(feedbackId);
   if (!feedback) {
+    return;
+  }
+  // Triage decides for requests nobody reviewed. A teammate's own is decided.
+  const isReviewed = feedback.publicationReviewedAt !== undefined;
+  if (options.autoTagging && !isReviewed) {
+    await awaitTriageBeforeAlert(ctx, feedbackId);
     return;
   }
   await notifyTeamOfNewFeedback(ctx, feedback);

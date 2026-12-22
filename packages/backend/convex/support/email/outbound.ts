@@ -12,6 +12,7 @@ import {
   findSupportEmailSettings,
   resolveCustomerDelivery,
 } from "./delivery_policy";
+import { MAX_ATTACHMENTS_PER_EMAIL } from "./inbound/attachments";
 import { outboundSkipReason } from "./tableFields";
 
 const MAX_REFERENCED_MESSAGE_IDS = 10;
@@ -84,7 +85,13 @@ export const getDeliveryContext = internalQuery({
     const author = await resolveAssignedUser(ctx, message.senderId);
     const earlierMessages = await earlierThreadMessages(ctx, message);
 
+    const attachments = await ctx.db
+      .query("supportAttachments")
+      .withIndex("by_message", (q) => q.eq("messageId", message._id))
+      .take(MAX_ATTACHMENTS_PER_EMAIL);
+
     return {
+      attachmentNames: attachments.map((attachment) => attachment.filename),
       authorName: author?.name,
       body: message.body,
       delivery: await resolveCustomerDelivery(ctx, conversation),
@@ -98,6 +105,7 @@ export const getDeliveryContext = internalQuery({
   },
   returns: v.union(
     v.object({
+      attachmentNames: v.array(v.string()),
       authorName: v.optional(v.string()),
       body: v.string(),
       delivery: customerDelivery,

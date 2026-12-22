@@ -62,6 +62,8 @@ export const createFeedbackSchema = z.object({
   context: feedbackContextSchema.optional(),
   description: z.string().optional(),
   internal: z.boolean().optional(),
+  /** The feedback widget names itself. Every other value is ignored. */
+  source: z.string().optional(),
   tagId: z.string().optional(),
   title: z.string().optional(),
 });

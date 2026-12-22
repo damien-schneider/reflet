@@ -9,7 +9,9 @@ export const widgetTables = {
     lastSeenAt: v.number(),
     metadata: v.optional(
       v.object({
+        language: v.optional(v.string()),
         referrer: v.optional(v.string()),
+        timeZone: v.optional(v.string()),
         url: v.optional(v.string()),
         userAgent: v.optional(v.string()),
       })

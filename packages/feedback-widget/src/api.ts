@@ -126,7 +126,10 @@ class FeedbackApi {
     description: string;
   }): Promise<{ feedbackId: string; isApproved: boolean }> {
     return parseResponse(
-      await this.request("POST", "/api/v1/feedback/create", data),
+      await this.request("POST", "/api/v1/feedback/create", {
+        ...data,
+        source: "widget",
+      }),
       isCreatedFeedback
     );
   }

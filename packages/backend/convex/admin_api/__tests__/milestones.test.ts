@@ -35,8 +35,8 @@ describe("admin_api_milestones", () => {
 
     expect(milestones).toHaveLength(2);
     // Sorted by order
-    expect(milestones[0].name).toBe("First");
-    expect(milestones[1].name).toBe("Second");
+    expect(milestones[0]?.name).toBe("First");
+    expect(milestones[1]?.name).toBe("Second");
   });
 
   test("listMilestones should filter by status", async () => {
@@ -70,14 +70,14 @@ describe("admin_api_milestones", () => {
       status: "active",
     });
     expect(active).toHaveLength(1);
-    expect(active[0].name).toBe("Active");
+    expect(active[0]?.name).toBe("Active");
 
     const completed = await t.query(
       internal.admin_api.milestones.listMilestones,
       { organizationId: orgId, status: "completed" }
     );
     expect(completed).toHaveLength(1);
-    expect(completed[0].name).toBe("ToComplete");
+    expect(completed[0]?.name).toBe("ToComplete");
   });
 
   test("getMilestone should return milestone with linked feedback", async () => {

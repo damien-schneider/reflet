@@ -7,6 +7,7 @@ import { setupTest } from "../../test.helpers";
 const DNS_ENDPOINT = "https://cloudflare-dns.com";
 const OWNER = { _id: "user_owner", email: "owner@example.com" };
 const MEMBER = { _id: "user_member", email: "member@example.com" };
+const OUTSIDER = { _id: "user_outsider", email: "outsider@example.com" };
 const SLACK_URL = "https://hooks.slack.com/services/T000/B000/secret";
 const DISCORD_URL = "https://discord.com/api/webhooks/123/token";
 const WEBHOOK_URL = "https://ops.acme.example/status-alerts";
@@ -31,7 +32,7 @@ const stubPublicInternet = (statusFor: (url: string) => number = () => 204) => {
 };
 
 const setup = async () => {
-  const t = setupTest({ authUsers: [OWNER, MEMBER] });
+  const t = setupTest({ authUsers: [OWNER, MEMBER, OUTSIDER] });
   const { monitorId, organizationId } = await t.run(async (ctx) => {
     const orgId = await seedOrganization(ctx);
     const otherOrgId = await seedOrganization(ctx, {
@@ -74,6 +75,11 @@ const setup = async () => {
   });
   const owner = t.withIdentity({ sessionId: OWNER._id, subject: OWNER._id });
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
+
+  const outsider = t.withIdentity({
+    sessionId: OUTSIDER._id,
+    subject: OUTSIDER._id,
+  });
 
   const addChannels = async () => {
     const slackId = await owner.mutation(
@@ -121,6 +127,7 @@ const setup = async () => {
     listChannels,
     member,
     organizationId,
+    outsider,
     owner,
     recordCheck,
   };
@@ -262,6 +269,56 @@ describe("status alert channels", () => {
         url: "https://example.com/services/T000/B000/secret",
       })
     ).rejects.toThrow("hooks.slack.com");
+  });
+
+  test("an admin can rename a channel and replace its URL without adding a new one", async () => {
+    stubPublicInternet(() => 500);
+    const { addChannels, deliverAlerts, listChannels, owner } = await setup();
+    const { slackId } = await addChannels();
+    const update = api.status.alertChannels.updateAlertChannel;
+    const slackChannel = async () =>
+      (await listChannels(owner)).find(({ _id }) => _id === slackId);
+    await owner.mutation(api.status.alertChannels.sendTestAlert, {
+      channelId: slackId,
+    });
+    await deliverAlerts();
+
+    await owner.mutation(update, { channelId: slackId, label: " #incidents " });
+    expect(await slackChannel()).toMatchObject({
+      label: "#incidents",
+      lastDelivery: { error: "HTTP 500" },
+    });
+
+    await owner.mutation(update, {
+      channelId: slackId,
+      label: null,
+      url: "https://hooks.slack.com/services/T1/B1/new1",
+    });
+    const replaced = await slackChannel();
+    expect(replaced?.maskedUrl).toBe("hooks.slack.com/…new1");
+    expect(replaced?.label).toBeUndefined();
+    expect(replaced?.lastDelivery).toBeUndefined();
+    expect(await listChannels(owner)).toHaveLength(3);
+  });
+
+  test("a channel keeps its kind and only admins of its workspace change it", async () => {
+    const { addChannels, listChannels, member, outsider, owner } =
+      await setup();
+    const { slackId } = await addChannels();
+    const update = api.status.alertChannels.updateAlertChannel;
+
+    await expect(
+      owner.mutation(update, { channelId: slackId, url: WEBHOOK_URL })
+    ).rejects.toThrow("Slack webhook URLs start with");
+    await expect(
+      member.mutation(update, { channelId: slackId, label: "Mine" })
+    ).rejects.toThrow("Only admins can manage status alerts");
+    await expect(
+      outsider.mutation(update, { channelId: slackId, label: "Mine" })
+    ).rejects.toThrow("access");
+    expect(
+      (await listChannels(owner)).find(({ _id }) => _id === slackId)
+    ).toMatchObject({ label: "#ops" });
   });
 
   test("members cannot add alert channels", async () => {

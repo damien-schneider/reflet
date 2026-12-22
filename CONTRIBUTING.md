@@ -48,6 +48,13 @@ Open [http://localhost:3003](http://localhost:3003). The web script binds to `12
 
 To run only one part, use `bun run dev:web` or `bun run dev:server`. Restart the web process after changing its environment.
 
+To work with realistic data, sign up in the local app, then run these two commands from `packages/backend`. They create a public workspace named Acme on the Pro plan, with requests, votes, releases, support conversations, uptime history and survey answers. Never set `ALLOW_DEMO_SEED` in production.
+
+```sh
+bunx convex env set ALLOW_DEMO_SEED true
+bunx convex run demo/seed:run '{"ownerEmail":"you@example.com","slug":"acme"}'
+```
+
 To try Reflet Live from your checkout, run `bun run dev:live`. It builds the SDK and CLI, starts the Live hub, and opens its window. Stop it with Ctrl+C and run it again after changing Live code.
 
 ## Find the code

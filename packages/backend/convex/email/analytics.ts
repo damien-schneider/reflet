@@ -1,10 +1,35 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 
 const ANALYTICS_ACTION = "view email analytics";
 
 const MILLISECONDS_PER_DAY = 86_400_000;
+const DEFAULT_DAYS = 30;
+/** Rates over the newest emails when a workspace sent more than one query reads. */
+const MAX_EMAILS_READ = 8000;
+
+const recentLogs = async (
+  ctx: QueryCtx,
+  {
+    days,
+    organizationId,
+  }: { days?: number; organizationId: Id<"organizations"> }
+): Promise<Doc<"emailSendLog">[]> =>
+  await ctx.db
+    .query("emailSendLog")
+    .withIndex("by_organization_sent", (q) =>
+      q
+        .eq("organizationId", organizationId)
+        .gte(
+          "sentAt",
+          Date.now() - (days ?? DEFAULT_DAYS) * MILLISECONDS_PER_DAY
+        )
+    )
+    .order("desc")
+    .take(MAX_EMAILS_READ);
 
 export const getEmailStats = query({
   args: {
@@ -14,32 +39,9 @@ export const getEmailStats = query({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, ANALYTICS_ACTION);
 
-    const days = args.days ?? 30;
-    const since = Date.now() - days * MILLISECONDS_PER_DAY;
-
-    const logs = await ctx.db
-      .query("emailSendLog")
-      .withIndex("by_organization_sent", (q) =>
-        q.eq("organizationId", args.organizationId).gte("sentAt", since)
-      )
-      .collect();
+    const logs = await recentLogs(ctx, args);
 
     const total = logs.length;
-    if (total === 0) {
-      return {
-        bounced: 0,
-        bounceRate: 0,
-        clicked: 0,
-        clickRate: 0,
-        complained: 0,
-        delivered: 0,
-        deliveryRate: 0,
-        opened: 0,
-        openRate: 0,
-        total: 0,
-      };
-    }
-
     let delivered = 0;
     let opened = 0;
     let clicked = 0;
@@ -72,6 +74,7 @@ export const getEmailStats = query({
       complained,
       delivered,
       deliveryRate: total > 0 ? delivered / total : 0,
+      isPartial: total === MAX_EMAILS_READ,
       opened,
       openRate: delivered > 0 ? opened / delivered : 0,
       total,
@@ -85,6 +88,8 @@ export const getEmailStats = query({
     complained: v.number(),
     delivered: v.number(),
     deliveryRate: v.number(),
+    /** The period holds more emails than were read; these are the newest. */
+    isPartial: v.boolean(),
     opened: v.number(),
     openRate: v.number(),
     total: v.number(),
@@ -99,15 +104,7 @@ export const getEmailStatsByType = query({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, ANALYTICS_ACTION);
 
-    const days = args.days ?? 30;
-    const since = Date.now() - days * MILLISECONDS_PER_DAY;
-
-    const logs = await ctx.db
-      .query("emailSendLog")
-      .withIndex("by_organization_sent", (q) =>
-        q.eq("organizationId", args.organizationId).gte("sentAt", since)
-      )
-      .collect();
+    const logs = await recentLogs(ctx, args);
 
     const byType = new Map<
       string,

@@ -5,13 +5,13 @@ import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import { describeFetchFailure } from "../shared/outbound/public_fetch";
 import { fetchPublicUrlPinned } from "../shared/outbound/public_fetch_node";
-import type { DueMonitor, ProbeResult } from "./lib/probe";
+import type { DueMonitor, ProbeResult } from "./lib/monitors/probe";
 import {
   CHECK_TIMEOUT_MS,
   dueMonitor,
   judgeStatusCode,
   probeConfirmingFailure,
-} from "./lib/probe";
+} from "./lib/monitors/probe";
 
 const MAX_KEYWORD_SCAN_BYTES = 1_000_000;
 
@@ -57,6 +57,7 @@ export const checkKeywordMonitors = internalAction({
     const checkKeywordMonitor = async ({
       _id,
       bodyKeyword,
+      checkIntervalMinutes,
       expectedStatusCodes,
       url,
     }: DueMonitor) => {
@@ -69,6 +70,7 @@ export const checkKeywordMonitors = internalAction({
       if (probe) {
         await ctx.runMutation(internal.status.healthCheck.recordCheck, {
           ...probe,
+          checkIntervalMinutes,
           monitorId: _id,
         });
       }

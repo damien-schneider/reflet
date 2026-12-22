@@ -105,7 +105,7 @@ describe("changeFeedbackStatus", () => {
     expect(result.reopened?.completedAt).toBeUndefined();
     expect(result.reopened?.status).toBe("open");
     expect(result.logs).toHaveLength(2);
-    expect(JSON.parse(result.logs[0].details ?? "{}")).toMatchObject({
+    expect(JSON.parse(result.logs[0]?.details ?? "{}")).toMatchObject({
       newStatus: "completed",
       oldStatus: "open",
       source: "user",
@@ -274,7 +274,7 @@ describe("changeFeedbackStatus", () => {
     });
 
     expect(result).toHaveLength(1);
-    expect(result[0].args[0]).toMatchObject({ stateReason: "not_planned" });
+    expect(result[0]?.args[0]).toMatchObject({ stateReason: "not_planned" });
   });
 
   test("queues a webhook delivery for subscribed hooks only", async () => {

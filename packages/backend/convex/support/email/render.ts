@@ -8,6 +8,7 @@ import { SupportReplyNoticeEmail } from "@reflet/email/templates/support-reply-n
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction } from "../../_generated/server";
+import { replyEmailBody } from "../thread/reply_email_body";
 import { SUPPORT_INBOUND_DOMAIN, SUPPORT_NOTIFICATIONS_FROM } from "./client";
 
 const MAX_DISPLAY_NAME_LENGTH = 64;
@@ -95,7 +96,7 @@ export const deliverAdminReply = internalAction({
         ...(await renderBoth(
           SupportReplyEmail({
             authorName: context.authorName,
-            body: context.body,
+            body: replyEmailBody(context),
             organizationName,
             threadUrl,
           })

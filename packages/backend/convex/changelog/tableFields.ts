@@ -50,12 +50,26 @@ export const releaseDraftStatusValidator = v.union(
   v.literal("dismissed")
 );
 
+/** What happens around a publish besides the page itself. Chosen per release. */
+export const announcementValidator = v.object({
+  emailSubscribers: v.boolean(),
+  /** Stage the linked requests move to, or null to leave them where they are. */
+  moveRequestsTo: v.union(v.id("organizationStatuses"), v.null()),
+  notifyVoters: v.boolean(),
+  pushToGithub: v.boolean(),
+});
+export type Announcement = Infer<typeof announcementValidator>;
+
 export const changelogTables = {
   changelogSubscribers: defineTable({
     confirmationToken: v.optional(v.string()),
+    // The spent confirmation token, so opening the link twice still answers.
+    confirmedWithToken: v.optional(v.string()),
     email: v.optional(v.string()),
     organizationId: v.id("organizations"),
     subscribedAt: v.number(),
+    // Set for 30 days after an unsubscribe by link, so it can be undone.
+    unsubscribedAt: v.optional(v.number()),
     unsubscribeToken: v.string(),
     userId: v.optional(v.string()),
   })
@@ -64,7 +78,9 @@ export const changelogTables = {
     .index("by_user_org", ["userId", "organizationId"])
     .index("by_email_org", ["email", "organizationId"])
     .index("by_unsubscribe_token", ["unsubscribeToken"])
-    .index("by_confirmation_token", ["confirmationToken"]),
+    .index("by_confirmation_token", ["confirmationToken"])
+    .index("by_confirmed_with_token", ["confirmedWithToken"])
+    .index("by_unsubscribed", ["unsubscribedAt"]),
 
   releaseCommits: defineTable({
     baseRef: v.optional(v.string()),
@@ -100,7 +116,24 @@ export const changelogTables = {
     .index("by_release", ["releaseId"])
     .index("by_feedback", ["feedbackId"])
     .index("by_release_feedback", ["releaseId", "feedbackId"]),
+  // One row per address a request email went to, with its one-click
+  // unsubscribe token. `unsubscribedAt` stops request emails from this workspace.
+  releaseEmailContacts: defineTable({
+    createdAt: v.number(),
+    email: v.string(),
+    organizationId: v.id("organizations"),
+    token: v.string(),
+    unsubscribedAt: v.optional(v.number()),
+  })
+    .index("by_email_org", ["email", "organizationId"])
+    .index("by_token", ["token"]),
   releases: defineTable({
+    // What was chosen for the last publish or for the pending schedule.
+    announcement: v.optional(announcementValidator),
+    announcementJobId: v.optional(v.id("_scheduled_functions")),
+    // When the emails of a fresh publish leave. Until then it can be undone.
+    announcesAt: v.optional(v.number()),
+    authorId: v.optional(v.string()),
     createdAt: v.number(),
     description: v.optional(v.string()),
     githubHtmlUrl: v.optional(v.string()),
@@ -111,6 +144,7 @@ export const changelogTables = {
     ),
     githubReleaseId: v.optional(v.string()),
     githubSyncedAt: v.optional(v.number()),
+    milestoneId: v.optional(v.id("milestones")),
     notifiedAt: v.optional(v.number()),
     organizationId: v.id("organizations"),
     publishedAt: v.optional(v.number()),
@@ -119,6 +153,8 @@ export const changelogTables = {
     scheduledFeedbackStatus: v.optional(feedbackStatus),
     scheduledJobId: v.optional(v.id("_scheduled_functions")),
     scheduledPublishAt: v.optional(v.number()),
+    // Emails handed to the email provider for this release.
+    sentCount: v.optional(v.number()),
     syncedFromGithub: v.optional(v.boolean()),
     title: v.string(),
     updatedAt: v.number(),
@@ -128,7 +164,11 @@ export const changelogTables = {
     .index("by_published", ["organizationId", "publishedAt"])
     .index("by_github_release", ["organizationId", "githubReleaseId"])
     .index("by_org_version", ["organizationId", "version"])
-    .index("by_scheduled", ["scheduledPublishAt"]),
+    .index("by_scheduled", ["scheduledPublishAt"])
+    .searchIndex("search_title", {
+      filterFields: ["organizationId"],
+      searchField: "title",
+    }),
 
   retroactiveCommits: defineTable({
     commits: v.array(releaseCommitValidator),
@@ -147,6 +187,7 @@ export const changelogTables = {
     // Results
     createdReleaseIds: v.optional(v.array(v.id("releases"))),
     currentStep: v.optional(v.string()),
+    dismissedAt: v.optional(v.number()),
 
     // Error info
     error: v.optional(v.string()),

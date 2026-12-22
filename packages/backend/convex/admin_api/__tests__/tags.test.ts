@@ -25,9 +25,9 @@ describe("admin_api_tags", () => {
     });
 
     expect(tags).toHaveLength(1);
-    expect(tags[0].name).toBe("Bug Report");
-    expect(tags[0].slug).toBe("bug-report");
-    expect(tags[0].color).toBe("red");
+    expect(tags[0]?.name).toBe("Bug Report");
+    expect(tags[0]?.slug).toBe("bug-report");
+    expect(tags[0]?.color).toBe("red");
   });
 
   test("createTag should reject duplicate slugs", async () => {
@@ -63,7 +63,7 @@ describe("admin_api_tags", () => {
     const tags = await t.query(internal.admin_api.tags.listTags, {
       organizationId: orgId,
     });
-    expect(tags[0].isPublic).toBe(true);
+    expect(tags[0]?.isPublic).toBe(true);
   });
 
   test("listTags should return only tags for the given org", async () => {
@@ -95,7 +95,7 @@ describe("admin_api_tags", () => {
       organizationId: orgId,
     });
     expect(tags).toHaveLength(1);
-    expect(tags[0].name).toBe("Our Tag");
+    expect(tags[0]?.name).toBe("Our Tag");
   });
 
   test("updateTag should update name and regenerate slug", async () => {
@@ -117,8 +117,8 @@ describe("admin_api_tags", () => {
     const tags = await t.query(internal.admin_api.tags.listTags, {
       organizationId: orgId,
     });
-    expect(tags[0].name).toBe("New Name");
-    expect(tags[0].slug).toBe("new-name");
+    expect(tags[0]?.name).toBe("New Name");
+    expect(tags[0]?.slug).toBe("new-name");
   });
 
   test("updateTag should reject tag from different org", async () => {

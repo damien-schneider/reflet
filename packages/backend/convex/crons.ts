@@ -18,7 +18,8 @@ crons.daily(
 crons.weekly(
   "send weekly team digest",
   { dayOfWeek: "monday", hourUTC: 9, minuteUTC: 0 },
-  internal.notifications.weekly_digest.sendAllDigests
+  internal.notifications.weekly_digest.sendAllDigests,
+  {}
 );
 
 crons.interval(
@@ -103,6 +104,20 @@ crons.daily(
   "purge deleted sessions",
   { hourUTC: 4, minuteUTC: 15 },
   internal.sessions.lifecycle.removal.purgeTombstones
+);
+
+crons.daily(
+  "release lapsed agent claims",
+  { hourUTC: 4, minuteUTC: 30 },
+  internal.feedback.agent_claim_expiry.releaseLapsed,
+  {}
+);
+
+crons.daily(
+  "forget unsubscribed changelog addresses",
+  { hourUTC: 4, minuteUTC: 45 },
+  internal.changelog.subscribers.retention.purgeUnsubscribed,
+  {}
 );
 
 export default crons;

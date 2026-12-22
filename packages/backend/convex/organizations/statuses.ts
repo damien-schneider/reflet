@@ -1,10 +1,41 @@
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
+import { tagColorValidator } from "../feedback/tag_colors";
 import { isOrgMemberViewer, requireOrgMember } from "../shared/access";
-import type { FeedbackStatusValue } from "../shared/validators";
+import { feedbackStatus } from "../shared/validators";
+import {
+  DEFAULT_STATUSES,
+  MAX_STAGES,
+  sortColumnsByLifecycle,
+} from "./status_definitions";
 
-import { DEFAULT_STATUSES, sortColumnsByLifecycle } from "./status_definitions";
+const stageView = v.object({
+  _creationTime: v.number(),
+  _id: v.id("organizationStatuses"),
+  color: tagColorValidator,
+  createdAt: v.number(),
+  icon: v.optional(v.string()),
+  name: v.string(),
+  order: v.number(),
+  organizationId: v.id("organizations"),
+  semanticStatus: feedbackStatus,
+  updatedAt: v.number(),
+});
+
+const stagesInOrder = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<Doc<"organizationStatuses">[]> =>
+  sortColumnsByLifecycle(
+    await ctx.db
+      .query("organizationStatuses")
+      .withIndex("by_organization", (q) =>
+        q.eq("organizationId", organizationId)
+      )
+      .take(MAX_STAGES)
+  );
 
 export const list = query({
   args: { organizationId: v.id("organizations") },
@@ -16,65 +47,29 @@ export const list = query({
     if (!(org.isPublic || (await isOrgMemberViewer(ctx, org._id)))) {
       return [];
     }
-
-    const statuses = await ctx.db
-      .query("organizationStatuses")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    return sortColumnsByLifecycle(statuses);
+    return await stagesInOrder(ctx, org._id);
   },
+  returns: v.array(stageView),
 });
 
 export const ensureDefaults = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     await requireOrgMember(ctx, args.organizationId);
-
-    const existingStatuses = await ctx.db
-      .query("organizationStatuses")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    if (existingStatuses.length > 0) {
-      return sortColumnsByLifecycle(existingStatuses);
+    const existing = await stagesInOrder(ctx, args.organizationId);
+    if (existing.length > 0) {
+      return existing;
     }
-
     const now = Date.now();
-    const createdStatuses: Array<{
-      _id: Id<"organizationStatuses">;
-      organizationId: Id<"organizations">;
-      semanticStatus: FeedbackStatusValue;
-      name: string;
-      color: string;
-      icon: string;
-      order: number;
-      createdAt: number;
-      updatedAt: number;
-    }> = [];
-
     for (const status of DEFAULT_STATUSES) {
-      const id = await ctx.db.insert("organizationStatuses", {
+      await ctx.db.insert("organizationStatuses", {
         ...status,
         createdAt: now,
-        order: status.order,
-        organizationId: args.organizationId,
-        updatedAt: now,
-      });
-      createdStatuses.push({
-        _id: id,
-        ...status,
-        createdAt: now,
-        order: status.order,
         organizationId: args.organizationId,
         updatedAt: now,
       });
     }
-
-    return createdStatuses;
+    return await stagesInOrder(ctx, args.organizationId);
   },
+  returns: v.array(stageView),
 });
