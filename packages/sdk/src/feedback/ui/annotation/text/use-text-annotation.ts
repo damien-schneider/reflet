@@ -3,6 +3,9 @@ import { normalizeRect } from "../../../core/annotations";
 import type { Annotation, Point } from "../../../types";
 import type { TextDraft } from "./text-editor";
 
+const NEW_TEXT_FONT_SIZE = 18;
+const LINE_HEIGHT = 1.4;
+
 function containsPoint(annotation: Annotation, point: Point) {
   const bounds = normalizeRect(annotation.start, annotation.end);
   return (
@@ -11,6 +14,38 @@ function containsPoint(annotation: Annotation, point: Point) {
     point.y >= bounds.y &&
     point.y <= bounds.y + bounds.height
   );
+}
+
+/** Only the box is stored: editing a text again reads its size back from the height of its lines. */
+function fontSizeOf(text: Annotation): number {
+  const lineCount = text.text?.split("\n").length ?? 1;
+  return (text.end.y - text.start.y) / lineCount / LINE_HEIGHT;
+}
+
+interface TextRuler {
+  font: string;
+  measureText: (text: string) => { width: number };
+}
+
+/** The annotation with its new text and a box that fits it. */
+export function writtenAnnotation(
+  context: TextRuler,
+  { annotation, fontSize }: Pick<TextDraft, "annotation" | "fontSize">,
+  text: string
+): Annotation {
+  context.font = `${fontSize}px ui-sans-serif, system-ui, sans-serif`;
+  const lines = text.split("\n");
+  const width = Math.max(
+    ...lines.map((line) => context.measureText(line).width)
+  );
+  return {
+    ...annotation,
+    end: {
+      x: annotation.start.x + width,
+      y: annotation.start.y + lines.length * fontSize * LINE_HEIGHT,
+    },
+    text,
+  };
 }
 
 export function useTextAnnotation(options: {
@@ -35,10 +70,8 @@ export function useTextAnnotation(options: {
         tool: "text",
       } satisfies Annotation);
     const fontSize = existing
-      ? (existing.end.y - existing.start.y) /
-        (existing.text?.split("\n").length ?? 1) /
-        1.4
-      : (18 * canvas.width) / bounds.width;
+      ? fontSizeOf(existing)
+      : (NEW_TEXT_FONT_SIZE * canvas.width) / bounds.width;
     setTextDraft({
       annotation,
       fontSize,
@@ -59,20 +92,7 @@ export function useTextAnnotation(options: {
       ({ id }) => id !== textDraft.annotation.id
     );
     if (value) {
-      context.font = `${textDraft.fontSize}px ui-sans-serif, system-ui, sans-serif`;
-      const lines = value.split("\n");
-      remaining.push({
-        ...textDraft.annotation,
-        end: {
-          x:
-            textDraft.annotation.start.x +
-            Math.max(...lines.map((line) => context.measureText(line).width)),
-          y:
-            textDraft.annotation.start.y +
-            lines.length * textDraft.fontSize * 1.4,
-        },
-        text: value,
-      });
+      remaining.push(writtenAnnotation(context, textDraft, value));
     }
     options.onChange(remaining);
     setTextDraft(null);

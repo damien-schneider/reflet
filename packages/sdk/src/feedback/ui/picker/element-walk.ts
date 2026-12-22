@@ -27,6 +27,14 @@ export function nearestBoxedElement(element: Element | null): Element | null {
   return candidate;
 }
 
+export function elementUnder(x: number, y: number): Element | null {
+  const element = nearestBoxedElement(document.elementFromPoint(x, y));
+  if (!element || isWidgetOwned(element)) {
+    return null;
+  }
+  return element;
+}
+
 function isPickable(element: Element | null): boolean {
   if (
     !element ||

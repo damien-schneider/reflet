@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { isWidgetOwned } from "../../feedback/ui/floating/element-walk";
+import { isWidgetOwned } from "../../feedback/ui/picker/element-walk";
 
 /** `display: contents` wrappers (common in component libraries) have no box of their own. */
 export function renderedBox(element: Element): Element {

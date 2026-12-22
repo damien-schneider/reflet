@@ -238,18 +238,24 @@ function lineOffset(code: string, line: number): number {
 
 function findTagStart(
   code: string,
-  lineStart: number,
-  lineEnd: number,
+  lineOffsets: { end: number; start: number },
   column: number
 ): number {
-  const origin = Math.min(lineStart + Math.max(column, 0), lineEnd);
+  const origin = Math.min(
+    lineOffsets.start + Math.max(column, 0),
+    lineOffsets.end
+  );
   for (let back = 0; back <= MAX_TAG_LOOKBACK; back += 1) {
     const candidate = origin - back;
-    if (candidate >= lineStart && isTagStart(code, candidate)) {
+    if (candidate >= lineOffsets.start && isTagStart(code, candidate)) {
       return candidate;
     }
   }
-  for (let candidate = origin + 1; candidate < lineEnd; candidate += 1) {
+  for (
+    let candidate = origin + 1;
+    candidate < lineOffsets.end;
+    candidate += 1
+  ) {
     if (isTagStart(code, candidate)) {
       return candidate;
     }
@@ -279,7 +285,11 @@ export function jsxElementLines(
   }
   const newline = code.indexOf("\n", lineStart);
   const lineEnd = newline === -1 ? code.length : newline;
-  const tagStart = findTagStart(code, lineStart, lineEnd, column);
+  const tagStart = findTagStart(
+    code,
+    { end: lineEnd, start: lineStart },
+    column
+  );
   if (tagStart === FAILED) {
     return null;
   }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { drawAnnotations } from "../../core/annotation-renderer";
-import type { Annotation, CapturedImage } from "../../types";
+import { drawAnnotations } from "../../../core/annotation-renderer";
+import type { Annotation, CapturedImage } from "../../../types";
 
 export function useAnnotationCanvas(
   capture: CapturedImage,

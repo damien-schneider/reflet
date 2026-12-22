@@ -98,6 +98,26 @@ export async function startConnect(
   return jsonResponse({ authorizeUrl } satisfies ConnectStartResponse);
 }
 
+/** Null when Reflet could not be reached at all. */
+async function requestToken(
+  apiUrl: string,
+  grant: { code: string; codeVerifier: string; redirectUri: string }
+): Promise<Response | null> {
+  try {
+    return await fetch(`${apiUrl}/api/v1/devtools/token`, {
+      body: JSON.stringify(grant),
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Trades the code Reflet sent back for a token, kept outside the repository. */
 export async function redeemConnectCode(
   settings: ResolvedDevtoolsOptions,
@@ -121,22 +141,12 @@ export async function redeemConnectCode(
       title: "Link expired",
     };
   }
-  let upstream: Response;
-  try {
-    upstream = await fetch(`${settings.apiUrl}/api/v1/devtools/token`, {
-      body: JSON.stringify({
-        code,
-        codeVerifier: pending.codeVerifier,
-        redirectUri,
-      }),
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      method: "POST",
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
+  const upstream = await requestToken(settings.apiUrl, {
+    code,
+    codeVerifier: pending.codeVerifier,
+    redirectUri,
+  });
+  if (!upstream) {
     return {
       message: `Could not reach Reflet at ${settings.apiUrl}.`,
       ok: false,

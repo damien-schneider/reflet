@@ -11,6 +11,12 @@ import type {
 export type FlowStep<Q extends FlowQuestion> =
   { kind: "question"; question: Q } | { kind: "ending"; ending: SurveyEnding };
 
+/** The questions with the endings stored for the survey, when it has its own. */
+export interface SurveyFlow<Q extends FlowQuestion> {
+  endings?: readonly SurveyEnding[];
+  questions: readonly Q[];
+}
+
 export interface FlowPath<Q extends FlowQuestion> {
   ending: SurveyEnding;
   questions: Q[];
@@ -94,10 +100,9 @@ const firstEnding = (endings: readonly SurveyEnding[]): SurveyEnding =>
  * points backward or at a deleted question is ignored and the default path wins.
  */
 const stepForTarget = <Q extends FlowQuestion>(
-  sorted: readonly Q[],
+  { endings, questions }: Required<SurveyFlow<Q>>,
   from: Q,
-  target: FlowTarget,
-  endings: readonly SurveyEnding[]
+  target: FlowTarget
 ): FlowStep<Q> | null => {
   if (target.kind === "ending") {
     const ending =
@@ -105,18 +110,17 @@ const stepForTarget = <Q extends FlowQuestion>(
       firstEnding(endings);
     return { ending, kind: "ending" };
   }
-  const question = sorted.find((q) => q._id === target.questionId);
+  const question = questions.find((q) => q._id === target.questionId);
   return question && question.order > from.order
     ? { kind: "question", question }
     : null;
 };
 
 const defaultStepAfter = <Q extends FlowQuestion>(
-  sorted: readonly Q[],
-  from: Q,
-  endings: readonly SurveyEnding[]
+  { endings, questions }: Required<SurveyFlow<Q>>,
+  from: Q
 ): FlowStep<Q> => {
-  const following = sorted.find((q) => q.order > from.order);
+  const following = questions.find((q) => q.order > from.order);
   return following
     ? { kind: "question", question: following }
     : { ending: firstEnding(endings), kind: "ending" };
@@ -133,45 +137,36 @@ export const firstStep = <Q extends FlowQuestion>(
 };
 
 export const resolveNextStep = <Q extends FlowQuestion>(
-  questions: readonly Q[],
+  flow: SurveyFlow<Q>,
   current: Q,
-  answer: AnswerValue | undefined,
-  storedEndings?: readonly SurveyEnding[]
+  answer: AnswerValue | undefined
 ): FlowStep<Q> => {
-  const sorted = sortByOrder(questions);
-  const endings = endingsOf(storedEndings);
+  const ordered = {
+    endings: endingsOf(flow.endings),
+    questions: sortByOrder(flow.questions),
+  };
   const matchedRule = takesAnswer(current.type)
     ? current.logic?.find((rule) => evaluateRule(rule, answer))
     : undefined;
   const target = matchedRule?.target ?? current.next;
-  const jumped = target
-    ? stepForTarget(sorted, current, target, endings)
-    : null;
-  return jumped ?? defaultStepAfter(sorted, current, endings);
+  const jumped = target ? stepForTarget(ordered, current, target) : null;
+  return jumped ?? defaultStepAfter(ordered, current);
 };
 
 /** Follows the flow from `start` using known answers; unanswered questions take their skipped path. */
 export const walkFrom = <Q extends FlowQuestion>(
-  questions: readonly Q[],
+  flow: SurveyFlow<Q>,
   start: FlowStep<Q>,
-  answers: Answers,
-  storedEndings?: readonly SurveyEnding[]
+  answers: Answers
 ): FlowPath<Q> => {
   const visited: Q[] = [];
   let step = start;
-  while (step.kind === "question" && visited.length <= questions.length) {
+  while (step.kind === "question" && visited.length <= flow.questions.length) {
     visited.push(step.question);
-    step = resolveNextStep(
-      questions,
-      step.question,
-      answers.get(step.question._id),
-      storedEndings
-    );
+    step = resolveNextStep(flow, step.question, answers.get(step.question._id));
   }
   const ending =
-    step.kind === "ending"
-      ? step.ending
-      : firstEnding(endingsOf(storedEndings));
+    step.kind === "ending" ? step.ending : firstEnding(endingsOf(flow.endings));
   return { ending, questions: visited };
 };
 
@@ -181,10 +176,9 @@ export const walkPath = <Q extends FlowQuestion>(
   storedEndings?: readonly SurveyEnding[]
 ): FlowPath<Q> =>
   walkFrom(
-    questions,
+    { endings: storedEndings, questions },
     firstStep(questions, storedEndings),
-    answers,
-    storedEndings
+    answers
   );
 
 /** Required questions on the respondent's actual path that still have no answer. */
@@ -214,9 +208,11 @@ export const flowEdges = <Q extends FlowQuestion>(
   questions: readonly Q[],
   storedEndings?: readonly SurveyEnding[]
 ): FlowEdge[] => {
-  const sorted = sortByOrder(questions);
-  const endings = endingsOf(storedEndings);
-  return sorted.flatMap((question): FlowEdge[] => {
+  const ordered = {
+    endings: endingsOf(storedEndings),
+    questions: sortByOrder(questions),
+  };
+  return ordered.questions.flatMap((question): FlowEdge[] => {
     const ruleEdges: FlowEdge[] = takesAnswer(question.type)
       ? (question.logic ?? []).map((rule) => ({
           from: question._id,
@@ -226,9 +222,8 @@ export const flowEdges = <Q extends FlowQuestion>(
         }))
       : [];
     const defaultStep =
-      (question.next &&
-        stepForTarget(sorted, question, question.next, endings)) ||
-      defaultStepAfter(sorted, question, endings);
+      (question.next && stepForTarget(ordered, question, question.next)) ||
+      defaultStepAfter(ordered, question);
     return [
       ...ruleEdges,
       { from: question._id, kind: "default", target: asTarget(defaultStep) },

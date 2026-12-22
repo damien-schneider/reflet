@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nearestBoxedElement } from "./element-walk";
+import { nearestBoxedElement } from "../element-walk";
 
 it("climbs through nested display: contents wrappers", () => {
   document.body.innerHTML = `<nav><div style="display: contents"><span style="display: contents">Pricing</span></div></nav>`;

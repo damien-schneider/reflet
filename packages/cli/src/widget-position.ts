@@ -8,5 +8,5 @@ export const WIDGET_POSITIONS = [
 export type WidgetPosition = (typeof WIDGET_POSITIONS)[number];
 
 export function isWidgetPosition(value: string): value is WidgetPosition {
-  return (WIDGET_POSITIONS as readonly string[]).includes(value);
+  return WIDGET_POSITIONS.some((position) => position === value);
 }

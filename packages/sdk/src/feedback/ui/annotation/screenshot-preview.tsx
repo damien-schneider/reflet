@@ -1,5 +1,5 @@
 import type { Annotation, CapturedImage } from "../../types";
-import { useAnnotationCanvas } from "./use-annotation-canvas";
+import { useAnnotationCanvas } from "./drawing/use-annotation-canvas";
 
 export function ScreenshotPreview({
   annotations,

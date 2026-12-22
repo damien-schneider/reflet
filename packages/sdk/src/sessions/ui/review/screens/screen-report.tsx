@@ -3,7 +3,7 @@ import { formatClock } from "../../session-format";
 import { pagePath } from "../moment/moment-labels";
 import type { ProposalContext } from "../proposals/proposal-details";
 import { ShotCaption } from "../transcript/evidence-thumb";
-import type { BoxSize } from "./callout-layout";
+import type { BoxSize, CalloutLayout } from "./callout-layout";
 import { layoutCallouts } from "./callout-layout";
 import { CalloutPill } from "./callout-pill";
 import type { Callout, CalloutReport, CalloutScreen } from "./callout-report";
@@ -83,6 +83,71 @@ function CalloutMark({
   );
 }
 
+function CalloutLines({
+  callouts,
+  layout,
+  width,
+}: {
+  callouts: Callout[];
+  layout: CalloutLayout;
+  width: number;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="dt-ses-report-lines"
+      height={layout.height}
+      width={width}
+    >
+      {callouts.map(({ proposal }) => {
+        const line = layout.lines[proposal.id];
+        return (
+          line && (
+            <g data-decision={proposal.decision} key={proposal.id}>
+              <line
+                x1={line.fromX}
+                x2={line.toX}
+                y1={line.fromY}
+                y2={line.toY}
+              />
+              <circle cx={line.toX} cy={line.toY} r={3} />
+            </g>
+          )
+        );
+      })}
+    </svg>
+  );
+}
+
+function CalloutPills({
+  callouts,
+  context,
+  layout,
+  pillRef,
+}: {
+  callouts: Callout[];
+  context: ProposalContext;
+  layout: CalloutLayout | null;
+  pillRef: ReturnType<typeof useMeasuredPills>["pillRef"];
+}) {
+  return (
+    <ol className="dt-ses-callouts">
+      {callouts.map((callout) => {
+        const placed = layout?.pills[callout.proposal.id];
+        return (
+          <CalloutPill
+            callout={callout}
+            context={context}
+            key={callout.proposal.id}
+            pillRef={pillRef(callout.proposal.id)}
+            style={placed && { left: placed.x, top: placed.y }}
+          />
+        );
+      })}
+    </ol>
+  );
+}
+
 function ScreenFigure({
   context,
   newPage,
@@ -143,44 +208,14 @@ function ScreenFigure({
             />
           ))}
         {layout && (
-          <svg
-            aria-hidden="true"
-            className="dt-ses-report-lines"
-            height={layout.height}
-            width={width}
-          >
-            {callouts.map(({ proposal }) => {
-              const line = layout.lines[proposal.id];
-              return (
-                line && (
-                  <g data-decision={proposal.decision} key={proposal.id}>
-                    <line
-                      x1={line.fromX}
-                      x2={line.toX}
-                      y1={line.fromY}
-                      y2={line.toY}
-                    />
-                    <circle cx={line.toX} cy={line.toY} r={3} />
-                  </g>
-                )
-              );
-            })}
-          </svg>
+          <CalloutLines callouts={callouts} layout={layout} width={width} />
         )}
-        <ol className="dt-ses-callouts">
-          {callouts.map((callout) => {
-            const placed = layout?.pills[callout.proposal.id];
-            return (
-              <CalloutPill
-                callout={callout}
-                context={context}
-                key={callout.proposal.id}
-                pillRef={pillRef(callout.proposal.id)}
-                style={placed && { left: placed.x, top: placed.y }}
-              />
-            );
-          })}
-        </ol>
+        <CalloutPills
+          callouts={callouts}
+          context={context}
+          layout={layout}
+          pillRef={pillRef}
+        />
       </div>
     </figure>
   );

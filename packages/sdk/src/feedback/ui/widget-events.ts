@@ -102,9 +102,11 @@ export function stopClicksAtHost(host: Element): void {
 
 export function listenOnPageAndWidget(
   anchor: Node | null,
-  type: string,
-  listener: (event: Event) => void,
-  capture = false
+  {
+    capture = false,
+    listener,
+    type,
+  }: { capture?: boolean; listener: (event: Event) => void; type: string }
 ): () => void {
   const widgetRoot = anchor?.getRootNode();
   const targets: EventTarget[] =
@@ -125,14 +127,13 @@ export function listenToKeydown(
   onKeyDown: (event: KeyboardEvent) => void,
   capture = false
 ): () => void {
-  return listenOnPageAndWidget(
-    anchor,
-    "keydown",
-    (event) => {
+  return listenOnPageAndWidget(anchor, {
+    capture,
+    listener: (event) => {
       if (event instanceof KeyboardEvent) {
         onKeyDown(event);
       }
     },
-    capture
-  );
+    type: "keydown",
+  });
 }

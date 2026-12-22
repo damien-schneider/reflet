@@ -133,7 +133,7 @@ describe("resolveNextStep", () => {
     if (!first) {
       throw new Error("fixture");
     }
-    expect(resolveNextStep(flow, first, "x")).toMatchObject({
+    expect(resolveNextStep({ questions: flow }, first, "x")).toMatchObject({
       ending: { id: "default" },
     });
   });

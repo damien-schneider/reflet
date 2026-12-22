@@ -71,110 +71,127 @@ function sessionUpdate(references: Record<string, string>) {
   };
 }
 
-export function openRealtimeConnection(
-  options: RealtimeConnectionOptions
-): RealtimeConnection {
-  const socket = new WebSocket(options.token.url, [
-    "realtime",
-    options.token.token,
-  ]);
-  let phase: ConnectionPhase = "connecting";
-  let markClosed: () => void = () => undefined;
-  const closed = new Promise<void>((resolve) => {
-    markClosed = resolve;
-  });
+class MistralConnection implements RealtimeConnection {
+  private readonly closed: Promise<void>;
+  private markClosed: () => void = () => undefined;
+  private readonly options: RealtimeConnectionOptions;
+  private phase: ConnectionPhase = "connecting";
+  private readonly socket: WebSocket;
 
-  const shutDown = () => {
-    phase = "closed";
-    socket.close();
-    markClosed();
+  constructor(options: RealtimeConnectionOptions) {
+    this.options = options;
+    this.closed = new Promise<void>((resolve) => {
+      this.markClosed = resolve;
+    });
+    this.socket = new WebSocket(options.token.url, [
+      "realtime",
+      options.token.token,
+    ]);
+    this.socket.addEventListener("message", (event) => this.read(event.data));
+    this.socket.addEventListener("error", () =>
+      this.lose(
+        "The speaker stream failed, or the page's security policy blocked it."
+      )
+    );
+    this.socket.addEventListener("close", (event) =>
+      this.lose(`The speaker stream closed (${event.code}).`)
+    );
+  }
+
+  close = (): void => {
+    this.phase = "closed";
+    this.socket.close();
+    this.markClosed();
   };
-  const fail = (failure: RealtimeFailure) => {
-    if (phase !== "closed") {
-      shutDown();
-      options.onFailure(failure);
+
+  end = (): Promise<void> => {
+    if (this.phase === "streaming") {
+      this.phase = "ending";
+      this.send({ type: "input_audio.end" });
+    } else if (this.phase !== "ending") {
+      this.close();
     }
+    return this.closed;
   };
-  const send = (message: object) => socket.send(JSON.stringify(message));
 
-  const handle = (message: ServerMessage) => {
+  sendAudio = (samples: Float32Array): void => {
+    if (this.phase !== "streaming") {
+      throw new Error("The speaker stream is not ready for audio.");
+    }
+    this.send({
+      audio: bytesToBase64(encodePcm16(samples)),
+      type: "input_audio.append",
+    });
+  };
+
+  private fail(failure: RealtimeFailure): void {
+    if (this.phase !== "closed") {
+      this.close();
+      this.options.onFailure(failure);
+    }
+  }
+
+  private handle(message: ServerMessage): void {
     switch (message.type) {
       case "session.created":
-        phase = "configuring";
-        send(sessionUpdate(options.references));
+        this.phase = "configuring";
+        this.send(sessionUpdate(this.options.references));
         return;
       case "session.updated":
-        phase = "streaming";
-        options.onReady();
+        this.phase = "streaming";
+        this.options.onReady();
         return;
       case "transcription.segment":
         if (message.speaker_id) {
-          options.onSpeaker(message.speaker_id);
+          this.options.onSpeaker(message.speaker_id);
         }
         return;
       case "transcription.done":
-        if (phase === "ending") {
-          shutDown();
-          return;
-        }
-        fail({ kind: "closed", message: "Mistral ended the speaker stream." });
+        this.lose("Mistral ended the speaker stream.");
         return;
       default: {
         const reason = message.error.message;
-        fail({
+        this.fail({
           kind: "error",
           message: typeof reason === "string" ? reason : JSON.stringify(reason),
         });
       }
     }
-  };
+  }
 
-  socket.addEventListener("message", (event) => {
+  /** The stream is over: expected once `end` was called, a failure before. */
+  private lose(message: string): void {
+    if (this.phase === "ending") {
+      this.close();
+      return;
+    }
+    this.fail({ kind: "closed", message });
+  }
+
+  private read(data: unknown): void {
     let message: ServerMessage | null;
     try {
-      message = readServerMessage(event.data);
+      message = readServerMessage(data);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      fail({ kind: "error", message: `Unreadable speaker event: ${reason}` });
-      return;
-    }
-    if (message && phase !== "closed") {
-      handle(message);
-    }
-  });
-  const lose = (message: string) => {
-    if (phase === "ending") {
-      shutDown();
-      return;
-    }
-    fail({ kind: "closed", message });
-  };
-  socket.addEventListener("error", () =>
-    lose("The speaker stream failed, or the page's security policy blocked it.")
-  );
-  socket.addEventListener("close", (event) =>
-    lose(`The speaker stream closed (${event.code}).`)
-  );
-
-  return {
-    close: shutDown,
-    end: () => {
-      if (phase === "streaming") {
-        phase = "ending";
-        send({ type: "input_audio.end" });
-      } else if (phase !== "ending") {
-        shutDown();
-      }
-      return closed;
-    },
-    sendAudio: (samples) => {
-      if (phase !== "streaming") {
-        throw new Error("The speaker stream is not ready for audio.");
-      }
-      send({
-        audio: bytesToBase64(encodePcm16(samples)),
-        type: "input_audio.append",
+      this.fail({
+        kind: "error",
+        message: `Unreadable speaker event: ${reason}`,
       });
-    },
-  };
+      return;
+    }
+    if (message && this.phase !== "closed") {
+      this.handle(message);
+    }
+  }
+
+  private send(message: object): void {
+    this.socket.send(JSON.stringify(message));
+  }
+}
+
+export function openRealtimeConnection(
+  options: RealtimeConnectionOptions
+): RealtimeConnection {
+  return new MistralConnection(options);
 }

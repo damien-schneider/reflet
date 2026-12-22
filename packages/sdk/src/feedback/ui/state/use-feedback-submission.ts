@@ -7,6 +7,24 @@ import {
   submitWidgetFeedback,
 } from "../../core/submit";
 
+/** A report already saved without all its screenshots only needs those, never a second report. */
+function sendReport(
+  client: Reflet,
+  draft: WidgetSubmission,
+  pendingReport: SubmitResult | null
+): Promise<SubmitResult> {
+  const transport = createFeedbackTransport(client);
+  return pendingReport
+    ? attachPreparedScreenshots(transport, pendingReport)
+    : submitWidgetFeedback(transport, draft);
+}
+
+function describeFailure(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
+}
+
 export function useFeedbackSubmission(options: {
   client: Reflet | null;
   onError: (message: string | null) => void;
@@ -54,20 +72,13 @@ export function useFeedbackSubmission(options: {
     setActiveRequest(request);
     options.onError(null);
     try {
-      const transport = createFeedbackTransport(options.client);
-      const result = pendingReport
-        ? await attachPreparedScreenshots(transport, pendingReport)
-        : await submitWidgetFeedback(transport, draft);
+      const result = await sendReport(options.client, draft, pendingReport);
       if (requestRef.current === request) {
         finishSubmission(result);
       }
     } catch (error) {
       if (requestRef.current === request) {
-        options.onError(
-          error instanceof Error
-            ? error.message
-            : "Something went wrong. Please try again."
-        );
+        options.onError(describeFailure(error));
       }
     } finally {
       if (requestRef.current === request) {

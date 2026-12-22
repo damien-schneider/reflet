@@ -6,8 +6,9 @@ import type {
 } from "../../../types";
 import { reportFailure } from "../notices";
 import type { BoardCall } from "../route/dev-route";
-import type { DevNote, StoredImage } from "./note-store";
-import { noteStore } from "./note-store";
+import type { DevNote } from "./store/dev-note";
+import type { StoredImage } from "./store/note-database";
+import { noteStore } from "./store/note-store";
 
 const DEVTOOLS_SOURCE = "reflet-devtools";
 
@@ -19,10 +20,16 @@ function reportContext(note: DevNote): FeedbackContext {
   };
 }
 
+/** A note the board already has. */
+interface FiledNote {
+  boardCall: BoardCall;
+  feedbackId: string;
+  note: DevNote;
+  title: string;
+}
+
 async function attachCloseUp(
-  boardCall: BoardCall,
-  note: DevNote,
-  feedbackId: string,
+  { boardCall, feedbackId, note }: FiledNote,
   closeUp: StoredImage
 ) {
   const { uploadUrl } = await boardCall<{ uploadUrl: string }>(
@@ -45,23 +52,15 @@ async function attachCloseUp(
   });
 }
 
-function uploadCloseUp(
-  boardCall: BoardCall,
-  note: DevNote,
-  feedbackId: string,
-  title: string
-) {
+function uploadCloseUp(filed: FiledNote) {
   noteStore
-    .readCloseUp(note.id)
-    .then(
-      (closeUp) =>
-        closeUp && attachCloseUp(boardCall, note, feedbackId, closeUp)
-    )
+    .readCloseUp(filed.note.id)
+    .then((closeUp) => closeUp && attachCloseUp(filed, closeUp))
     .catch((error: unknown) =>
       reportFailure(
-        `"${title}" is on the board, but its close-up did not upload`,
+        `"${filed.title}" is on the board, but its close-up did not upload`,
         error,
-        () => uploadCloseUp(boardCall, note, feedbackId, title)
+        () => uploadCloseUp(filed)
       )
     );
 }
@@ -120,7 +119,7 @@ async function sendNote(boardCall: BoardCall, noteId: string): Promise<void> {
   }
   markSent(noteId, feedbackId, title);
   noteStore.setActivity(noteId, null);
-  uploadCloseUp(boardCall, note, feedbackId, title);
+  uploadCloseUp({ boardCall, feedbackId, note, title });
 }
 
 /** One by one, oldest first, so the board keeps the order the notes were taken in. */

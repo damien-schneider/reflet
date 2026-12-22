@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SheetPlace } from "../../devtools/client/devtools-sheet";
+import type { SheetPlace } from "../../devtools/client/sheet/sheet-navigation";
 import { useLocalDrafts } from "../local/local-sessions";
 import { SessionReview } from "./review/session-review";
 import { useSessionWorkspace } from "./session-workspace";

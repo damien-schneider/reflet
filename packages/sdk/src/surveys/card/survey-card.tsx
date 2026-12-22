@@ -1,5 +1,5 @@
 import type { AnswerValue } from "@reflet/survey-core";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent, RefObject } from "react";
 import { useEffect, useId, useRef } from "react";
 import type { SurveySessionHandle } from "../use-survey-session";
 import { cardKeyAction } from "./card-keyboard";
@@ -134,6 +134,56 @@ const cardLabel = (
     ? { labelledBy: headingId }
     : { label: session.survey.title };
 
+/** The step the session is on: loading, a failed start, a question or an ending. */
+function CurrentStep({
+  headingId,
+  headingRef,
+  onClose,
+  session,
+}: {
+  headingId: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onClose: () => void;
+  session: SurveySessionHandle;
+}) {
+  const { snapshot } = session;
+  const { ending, phase, question } = snapshot;
+  const pick = (value: AnswerValue) => {
+    session.setAnswer(value);
+    session.next();
+  };
+  return (
+    <>
+      {phase === "starting" && <LoadingStep />}
+      {phase === "start_failed" && (
+        <StartFailedStep
+          message={snapshot.error}
+          onRetry={snapshot.canRetryStart ? () => session.start() : undefined}
+        />
+      )}
+      {ending && (
+        <EndingStep
+          ending={ending}
+          headingId={headingId}
+          headingRef={headingRef}
+          key={ending.id}
+          onClose={onClose}
+        />
+      )}
+      {question && (
+        <QuestionStep
+          headingId={headingId}
+          headingRef={headingRef}
+          key={question._id}
+          onPick={pick}
+          question={question}
+          session={session}
+        />
+      )}
+    </>
+  );
+}
+
 /**
  * Renders any survey session: questions, branching, endings and errors.
  * Ships its own scoped styles, so it works in a shadow root or a page.
@@ -147,11 +197,11 @@ export function SurveyCard({
   variant = "inline",
 }: SurveyCardProps) {
   const { snapshot } = session;
-  const { ending, phase, question } = snapshot;
+  const { phase } = snapshot;
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const hasInteracted = useRef(false);
-  const stepKey = question?._id ?? phase;
+  const stepKey = snapshot.question?._id ?? phase;
 
   useEffect(() => {
     if (stepKey && hasInteracted.current) {
@@ -168,11 +218,6 @@ export function SurveyCard({
     session.dismiss();
     onClose?.();
   };
-  const pick = (value: AnswerValue) => {
-    session.setAnswer(value);
-    session.next();
-  };
-
   const markInteracted = () => {
     hasInteracted.current = true;
   };
@@ -208,32 +253,12 @@ export function SurveyCard({
           <CloseIcon />
         </button>
       )}
-      {phase === "starting" && <LoadingStep />}
-      {phase === "start_failed" && (
-        <StartFailedStep
-          message={snapshot.error}
-          onRetry={snapshot.canRetryStart ? () => session.start() : undefined}
-        />
-      )}
-      {ending && (
-        <EndingStep
-          ending={ending}
-          headingId={headingId}
-          headingRef={headingRef}
-          key={ending.id}
-          onClose={close}
-        />
-      )}
-      {question && (
-        <QuestionStep
-          headingId={headingId}
-          headingRef={headingRef}
-          key={question._id}
-          onPick={pick}
-          question={question}
-          session={session}
-        />
-      )}
+      <CurrentStep
+        headingId={headingId}
+        headingRef={headingRef}
+        onClose={close}
+        session={session}
+      />
     </section>
   );
 }

@@ -125,19 +125,11 @@ function signsOutWhenRefused(
 type BridgeAccountState =
   { kind: "loading" } | { account: TeamToolsAccount | null; kind: "loaded" };
 
-/** A desktop app signs in through the system browser; its privileged process keeps the credential. */
-function BridgeTeamAccount({
-  bridge,
-  placement,
-}: {
-  bridge: TeamToolsBridge;
-  placement: TeamPlacement;
-}) {
+function useBridgeAccount(bridge: TeamToolsBridge) {
   const [accountState, setAccountState] = useState<BridgeAccountState>({
     kind: "loading",
   });
   const [notice, setNotice] = useState<string | null>(null);
-  const transport = useMemo(() => bridgeTransport(bridge), [bridge]);
   useEffect(() => {
     let isCurrent = true;
     bridge.account().then(
@@ -170,6 +162,19 @@ function BridgeTeamAccount({
     },
     [bridge]
   );
+  return { accountState, notice, signIn, signOut };
+}
+
+/** A desktop app signs in through the system browser; its privileged process keeps the credential. */
+function BridgeTeamAccount({
+  bridge,
+  placement,
+}: {
+  bridge: TeamToolsBridge;
+  placement: TeamPlacement;
+}) {
+  const { accountState, notice, signIn, signOut } = useBridgeAccount(bridge);
+  const transport = useMemo(() => bridgeTransport(bridge), [bridge]);
   const boardCall = useMemo(
     () =>
       signsOutWhenRefused(bridgeBoardCall(bridge), () =>

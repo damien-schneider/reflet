@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { SheetTab } from "./devtools-bar";
-import { DevtoolsSheet } from "./devtools-sheet";
+import { DevtoolsSheet } from "./sheet/devtools-sheet";
 
 afterEach(cleanup);
 

@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import {
   useCallback,
   useEffect,
@@ -12,7 +13,7 @@ import {
 } from "../../../feedback/ui/widget-events";
 import type { CodeTarget } from "../code/use-code-lookup";
 import { NoteCard } from "../notes/note-card";
-import type { NotesSnapshot } from "../notes/note-store";
+import type { NotesSnapshot } from "../notes/store/note-store";
 import type { PinAnchor } from "./use-pin-anchors";
 import { usePinAnchors } from "./use-pin-anchors";
 
@@ -34,6 +35,55 @@ function pinPosition(anchor: PinAnchor) {
   };
 }
 
+/** Beside the pin, on its right when the popover fits there. */
+function popoverLeft(pinLeft: number): number {
+  const fitsRight =
+    pinLeft + PIN_SIZE + POPOVER_GAP + POPOVER_WIDTH + EDGE_GAP <
+    window.innerWidth;
+  return fitsRight
+    ? pinLeft + PIN_SIZE + POPOVER_GAP
+    : Math.max(EDGE_GAP, pinLeft - POPOVER_GAP - POPOVER_WIDTH);
+}
+
+/** Closes the note on Escape or a press outside it. Its own pin is left out: pressing that toggles the note. */
+function usePopoverDismissal({
+  noteId,
+  onClose,
+  popoverRef,
+}: {
+  noteId: string;
+  onClose: () => void;
+  popoverRef: RefObject<HTMLDialogElement | null>;
+}) {
+  useEffect(() => {
+    const closeOnOutsidePress = (event: Event) => {
+      const path = event.composedPath();
+      const isInside = path.some(
+        (node) =>
+          node === popoverRef.current ||
+          (node instanceof HTMLElement && node.dataset.pin === noteId)
+      );
+      if (!isInside) {
+        onClose();
+      }
+    };
+    const stopOutsidePress = listenOnPageAndWidget(popoverRef.current, {
+      capture: true,
+      listener: closeOnOutsidePress,
+      type: "pointerdown",
+    });
+    const stopKeys = listenToKeydown(popoverRef.current, (event) => {
+      if (event.key === "Escape" && !event.isComposing) {
+        onClose();
+      }
+    });
+    return () => {
+      stopOutsidePress();
+      stopKeys();
+    };
+  }, [noteId, onClose, popoverRef]);
+}
+
 function NotePopover({
   anchor,
   notes,
@@ -48,12 +98,6 @@ function NotePopover({
   const popoverRef = useRef<HTMLDialogElement>(null);
   const [top, setTop] = useState<number | null>(null);
   const pin = pinPosition(anchor);
-  const fitsRight =
-    pin.left + PIN_SIZE + POPOVER_GAP + POPOVER_WIDTH + EDGE_GAP <
-    window.innerWidth;
-  const left = fitsRight
-    ? pin.left + PIN_SIZE + POPOVER_GAP
-    : Math.max(EDGE_GAP, pin.left - POPOVER_GAP - POPOVER_WIDTH);
 
   useLayoutEffect(() => {
     const height = popoverRef.current?.offsetHeight ?? 0;
@@ -65,34 +109,7 @@ function NotePopover({
     );
   }, [pin.top]);
 
-  useEffect(() => {
-    const closeOnOutsidePress = (event: Event) => {
-      const path = event.composedPath();
-      const isInside = path.some(
-        (node) =>
-          node === popoverRef.current ||
-          (node instanceof HTMLElement && node.dataset.pin === anchor.note.id)
-      );
-      if (!isInside) {
-        onClose();
-      }
-    };
-    const stopOutsidePress = listenOnPageAndWidget(
-      popoverRef.current,
-      "pointerdown",
-      closeOnOutsidePress,
-      true
-    );
-    const stopKeys = listenToKeydown(popoverRef.current, (event) => {
-      if (event.key === "Escape" && !event.isComposing) {
-        onClose();
-      }
-    });
-    return () => {
-      stopOutsidePress();
-      stopKeys();
-    };
-  }, [anchor.note.id, onClose]);
+  usePopoverDismissal({ noteId: anchor.note.id, onClose, popoverRef });
 
   return (
     <dialog
@@ -101,7 +118,7 @@ function NotePopover({
       open
       ref={popoverRef}
       style={{
-        left,
+        left: popoverLeft(pin.left),
         top: top ?? pin.top,
         visibility: top === null ? "hidden" : "visible",
       }}

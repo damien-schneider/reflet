@@ -77,6 +77,7 @@ export function CodeTab({
       </div>
     );
   }
+  const selectedFrame = lookup.trail[lookup.selected];
   return (
     <>
       <div className="dt-code-head">
@@ -85,10 +86,12 @@ export function CodeTab({
           <ComponentPath code={lookup} onSelectFrame={onSelectFrame} />
         )}
       </div>
-      <CodePanel
-        editor={route.status.editor}
-        request={lookup.trail[lookup.selected].request}
-      />
+      {selectedFrame && (
+        <CodePanel
+          editor={route.status.editor}
+          request={selectedFrame.request}
+        />
+      )}
     </>
   );
 }

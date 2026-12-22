@@ -109,7 +109,7 @@ export function CodePanel({
           <a
             className="dt-btn"
             data-variant="primary"
-            href={editorUrl(editor, file.absolutePath, file.line, file.column)}
+            href={editorUrl(editor, file)}
           >
             Open in editor
           </a>

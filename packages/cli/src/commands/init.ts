@@ -55,8 +55,7 @@ function hasDependency(files: FileSystemPort, cwd: string): boolean {
 function mountWidget(
   input: InitInput,
   entryFile: string,
-  anchor: Parameters<typeof injectWidget>[1]["anchor"],
-  snippet: string
+  mount: Pick<Parameters<typeof injectWidget>[1], "anchor" | "snippet">
 ): InitChange {
   const source = input.files.read(entryFile);
   if (source === null) {
@@ -67,11 +66,7 @@ function mountWidget(
     };
   }
 
-  const result = injectWidget(source, {
-    anchor,
-    importLine: IMPORT_LINE,
-    snippet,
-  });
+  const result = injectWidget(source, { ...mount, importLine: IMPORT_LINE });
 
   if (!result.changed) {
     return {
@@ -140,7 +135,10 @@ export function runInit(input: InitInput): InitReport {
 
   if (project.entryFile) {
     changes.push(
-      mountWidget(input, project.entryFile, project.anchor, snippet)
+      mountWidget(input, project.entryFile, {
+        anchor: project.anchor,
+        snippet,
+      })
     );
   } else {
     changes.push({

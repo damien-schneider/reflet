@@ -8,8 +8,8 @@ import { newLocalId } from "../local-id";
 import type { SourceRequest } from "../route/dev-route";
 import { describeSource } from "../source-location";
 import { captureElementSnapshot } from "./element-snapshot";
-import type { DevNote } from "./note-store";
-import { noteStore } from "./note-store";
+import type { DevNote } from "./store/dev-note";
+import { noteStore } from "./store/note-store";
 
 interface LocatedSource {
   source: SourceRequest;

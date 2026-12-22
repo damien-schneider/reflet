@@ -4,7 +4,7 @@ import { Launcher } from "../launcher";
 import { FeedbackPanel } from "../panel";
 import { SelectionOutline } from "../selection-outline";
 import type { WidgetState } from "../use-widget-state";
-import { useFloatingPosition } from "./use-floating-position";
+import { useFloatingPosition } from "./position/use-floating-position";
 import { useFloatingWidgetKeyboard } from "./use-floating-widget-keyboard";
 import type { WidgetLauncher } from "./use-widget-launcher";
 

@@ -88,10 +88,11 @@ function Passage({
 }
 
 function opensPlaceAt(entries: LiveHubEntry[], index: number): boolean {
-  const previous = index > 0 ? entries[index - 1] : undefined;
+  const previous = entries[index - 1];
+  const entry = entries[index];
   return (
-    !previous ||
-    describePlace(previous.place) !== describePlace(entries[index].place)
+    !(previous && entry) ||
+    describePlace(previous.place) !== describePlace(entry.place)
   );
 }
 

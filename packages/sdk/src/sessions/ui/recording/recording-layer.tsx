@@ -2,7 +2,7 @@ import { useState } from "react";
 import { reportFailure } from "../../../devtools/client/notices";
 import type { FeedbackWidgetLabels } from "../../../feedback/types";
 import { DEFAULT_WIDGET_LABELS } from "../../../feedback/types";
-import { ElementPicker } from "../../../feedback/ui/picker";
+import { ElementPicker } from "../../../feedback/ui/picker/element-picker";
 import type { RecorderSnapshot } from "../../recorder/session-recorder";
 import { useRecorderSnapshot } from "../../recorder/use-recorder-snapshot";
 import { useSessionWorkspace } from "../session-workspace";

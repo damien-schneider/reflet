@@ -2,7 +2,7 @@ import { REFLET_Z_INDEX } from "../../z-index";
 import { DEFAULT_WIDGET_OFFSET } from "../types";
 import { ANNOTATOR_STYLES } from "./annotation/styles";
 import { COMPOSER_STYLES } from "./composer/styles";
-import { PICKER_STYLES } from "./floating/picker-styles";
+import { PICKER_STYLES } from "./picker/picker-styles";
 
 export const WIDGET_STYLES = `
 :host {

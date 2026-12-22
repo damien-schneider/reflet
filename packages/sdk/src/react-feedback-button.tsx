@@ -1,9 +1,16 @@
-import type { ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cloneElement, isValidElement, useCallback, useState } from "react";
 import type { FeedbackDialogLabels } from "./react-feedback-dialog";
 import { FeedbackDialog } from "./react-feedback-dialog";
 import { injectFeedbackStyles } from "./react-feedback-styles";
 import type { CreateFeedbackResponse, RefletUser } from "./types";
+
+const accentStyle = (
+  color: string
+): CSSProperties & Record<`--${string}`, string> => ({
+  "--reflet-primary": color,
+  "--reflet-primary-hover": color,
+});
 
 // ============================================
 // Types
@@ -96,8 +103,8 @@ export function FeedbackButton({
   // Render trigger
   let trigger: ReactNode;
 
-  if (asChild && isValidElement(children)) {
-    trigger = cloneElement(children as ReactElement<{ onClick?: () => void }>, {
+  if (asChild && isValidElement<{ onClick?: () => void }>(children)) {
+    trigger = cloneElement(children, {
       onClick: handleClick,
     });
   } else {
@@ -108,14 +115,7 @@ export function FeedbackButton({
           aria-label={triggerLabel}
           className={className ?? "reflet-trigger"}
           onClick={handleClick}
-          style={
-            primaryColor
-              ? ({
-                  "--reflet-primary": primaryColor,
-                  "--reflet-primary-hover": primaryColor,
-                } as React.CSSProperties)
-              : undefined
-          }
+          style={primaryColor ? accentStyle(primaryColor) : undefined}
           type="button"
         >
           <FeedbackIcon />

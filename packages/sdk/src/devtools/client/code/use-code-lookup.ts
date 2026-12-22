@@ -37,7 +37,9 @@ export function inspectedNode(lookup: CodeLookup | null): Element | null {
   if (lookup?.kind === "locating") {
     return lookup.element;
   }
-  return lookup?.kind === "located" ? lookup.trail[lookup.selected].node : null;
+  return lookup?.kind === "located"
+    ? (lookup.trail[lookup.selected]?.node ?? null)
+    : null;
 }
 
 /** The route maps server frames to the file they come from, and refuses library code. */

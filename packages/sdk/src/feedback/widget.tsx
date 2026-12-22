@@ -13,7 +13,7 @@ import {
   useOwnsDevtools,
   useOwnsTeamTools,
 } from "./ui/page-ownership";
-import { ElementPicker } from "./ui/picker";
+import { ElementPicker } from "./ui/picker/element-picker";
 import { ShadowPortal } from "./ui/shadow-portal";
 import type { WidgetState } from "./ui/use-widget-state";
 import { useWidgetState } from "./ui/use-widget-state";

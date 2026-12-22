@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { DevtoolsSheet } from "./devtools-sheet";
 import { Menu } from "./menu";
+import { DevtoolsSheet } from "./sheet/devtools-sheet";
 
 afterEach(cleanup);
 

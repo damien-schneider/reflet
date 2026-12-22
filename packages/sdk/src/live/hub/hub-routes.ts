@@ -239,12 +239,9 @@ async function proxyForWindow(
   );
 }
 
-export function createHubRoutes(
-  state: LiveHubState,
-  secret: string,
-  windowDirectory: string
-): (request: Request) => Promise<HubResponse> {
-  const open: Routes = {
+/** Answered without the hub secret or the caller check: the window page and the health probe. */
+function openRoutes(state: LiveHubState, windowDirectory: string): Routes {
+  return {
     "GET /": async () =>
       new Response(WINDOW_PAGE, {
         headers: {
@@ -271,6 +268,14 @@ export function createHubRoutes(
         windowConnected: state.hasWindow,
       } satisfies LiveHubHealth),
   };
+}
+
+export function createHubRoutes(
+  state: LiveHubState,
+  secret: string,
+  windowDirectory: string
+): (request: Request) => Promise<HubResponse> {
+  const open = openRoutes(state, windowDirectory);
   const forWindow = windowRoutes(state);
   const forApps = appRoutes(state);
 

@@ -64,29 +64,50 @@ export function ScreenshotCard({
           {labels.capturing}
         </div>
       ) : (
-        <div className="attachment-actions glass">
-          <button
-            aria-label={labels.annotateHint}
-            className="icon-btn annotate-action"
-            disabled={disabled}
-            onClick={(event) => openScreenshot(event.currentTarget)}
-            title={labels.annotateHint}
-            type="button"
-          >
-            <PencilIcon />
-          </button>
-          <button
-            aria-label={labels.removeScreenshot}
-            className="icon-btn"
-            disabled={disabled}
-            onClick={() => state.removeCapture(draft.id)}
-            title={labels.removeScreenshot}
-            type="button"
-          >
-            <TrashIcon />
-          </button>
-        </div>
+        <ScreenshotActions
+          disabled={disabled}
+          labels={labels}
+          onAnnotate={openScreenshot}
+          onRemove={() => state.removeCapture(draft.id)}
+        />
       )}
     </fieldset>
+  );
+}
+
+function ScreenshotActions({
+  disabled,
+  labels,
+  onAnnotate,
+  onRemove,
+}: {
+  disabled: boolean;
+  labels: FeedbackWidgetLabels;
+  onAnnotate: (button: HTMLButtonElement) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="attachment-actions glass">
+      <button
+        aria-label={labels.annotateHint}
+        className="icon-btn annotate-action"
+        disabled={disabled}
+        onClick={(event) => onAnnotate(event.currentTarget)}
+        title={labels.annotateHint}
+        type="button"
+      >
+        <PencilIcon />
+      </button>
+      <button
+        aria-label={labels.removeScreenshot}
+        className="icon-btn"
+        disabled={disabled}
+        onClick={onRemove}
+        title={labels.removeScreenshot}
+        type="button"
+      >
+        <TrashIcon />
+      </button>
+    </div>
   );
 }

@@ -58,11 +58,15 @@ function readInteger(value: string | null, minimum: number): number | null {
   return Number.isInteger(parsed) && parsed >= minimum ? parsed : null;
 }
 
+interface RouteContext {
+  projectRoots: () => ProjectRoots;
+  settings: ResolvedDevtoolsOptions;
+  subPath: string | null;
+}
+
 async function routeRequest(
   request: Request,
-  subPath: string | null,
-  settings: ResolvedDevtoolsOptions,
-  projectRoots: () => ProjectRoots
+  { projectRoots, settings, subPath }: RouteContext
 ): Promise<Response> {
   const url = new URL(request.url);
 
@@ -152,7 +156,7 @@ export function createDevtoolsHandler(
       return callerRejection;
     }
     try {
-      return await routeRequest(request, subPath, settings, projectRoots);
+      return await routeRequest(request, { projectRoots, settings, subPath });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       return errorResponse(`Reflet devtools route failed: ${reason}`, 500);

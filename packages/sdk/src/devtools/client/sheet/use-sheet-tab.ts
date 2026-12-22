@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { SheetTab } from "./devtools-bar";
-import { SHEET_TABS } from "./devtools-bar";
+import type { SheetTab } from "../devtools-bar";
+import { SHEET_TABS } from "../devtools-bar";
 
 const TAB_KEY = "reflet-devtools-sheet-tab";
 export const FIRST_SHEET_TAB: SheetTab = "inbox";

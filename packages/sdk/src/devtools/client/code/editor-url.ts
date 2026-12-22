@@ -30,9 +30,11 @@ const EDITOR_LINKS: Record<EditorId, EditorLink> = {
 
 export function editorUrl(
   editor: EditorId,
-  absolutePath: string,
-  line: number | null,
-  column: number | null
+  {
+    absolutePath,
+    column,
+    line,
+  }: { absolutePath: string; column: number | null; line: number | null }
 ): string {
   return EDITOR_LINKS[editor](absolutePath, line ?? 1, (column ?? 0) + 1);
 }

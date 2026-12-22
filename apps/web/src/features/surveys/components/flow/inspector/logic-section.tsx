@@ -64,10 +64,9 @@ export function LogicSection({
   ];
 
   const following = resolveNextStep(
-    questions,
+    { endings, questions },
     { ...question, logic: [], next: undefined },
-    undefined,
-    endings
+    undefined
   );
   const followingLabel =
     following.kind === "question"

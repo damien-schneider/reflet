@@ -7,22 +7,23 @@ import {
   DevtoolsBarButtons,
   SessionsBarButton,
 } from "../../devtools/client/devtools-bar";
-import { DevtoolsSheet } from "../../devtools/client/devtools-sheet";
 import { usePageHighlight } from "../../devtools/client/find-on-page";
 import { InboxPanel } from "../../devtools/client/inbox/inbox-panel";
 import { NotePicker } from "../../devtools/client/notes/note-picker";
+import { NotesPanel } from "../../devtools/client/notes/notes-panel";
+import type { NotesSnapshot } from "../../devtools/client/notes/store/note-store";
 import {
   unsentNoteCount,
   useNotes,
-} from "../../devtools/client/notes/note-store";
-import { NotesPanel } from "../../devtools/client/notes/notes-panel";
+} from "../../devtools/client/notes/store/note-store";
 import { reportFailure } from "../../devtools/client/notices";
 import { NotePins } from "../../devtools/client/pins/note-pins";
 import type { BoardCall } from "../../devtools/client/route/dev-route";
+import { DevtoolsSheet } from "../../devtools/client/sheet/devtools-sheet";
 import {
   FIRST_SHEET_TAB,
   useSheetTab,
-} from "../../devtools/client/use-sheet-tab";
+} from "../../devtools/client/sheet/use-sheet-tab";
 import { SelectionOutline } from "../../feedback/ui/selection-outline";
 import type { SessionTransport } from "../api/session-api";
 import { purgeAccount } from "../local/local-sessions";
@@ -237,6 +238,66 @@ function SessionsTeamTools({
   );
 }
 
+function BoardSheet({
+  account,
+  boardCall,
+  navigation,
+  notes,
+  onClose,
+  onPick,
+  onSelectTab,
+  onShowSelector,
+  side,
+  tab,
+}: {
+  account: TeamAccount;
+  boardCall: BoardCall;
+  navigation: SessionNavigation;
+  notes: NotesSnapshot;
+  onClose: () => void;
+  onPick: () => void;
+  onSelectTab: (tab: SheetTab) => void;
+  onShowSelector: ReturnType<typeof usePageHighlight>["showSelector"];
+  side: TeamPlacement["side"];
+  tab: SheetTab;
+}) {
+  return (
+    <TeamSheet
+      account={account}
+      navigation={navigation}
+      onClose={onClose}
+      onSelectTab={onSelectTab}
+      side={side}
+      tab={tab}
+      tabs={BOARD_TABS}
+    >
+      {tab === "inbox" && (
+        <InboxPanel boardCall={boardCall} onShowSelector={onShowSelector} />
+      )}
+      {tab === "notes" && (
+        <NotesPanel
+          boardCall={boardCall}
+          notes={notes}
+          onPick={onPick}
+          onShowSelector={onShowSelector}
+          sendBlockedReason={null}
+        />
+      )}
+      {tab === "sessions" && (
+        <SessionsBody
+          navigation={navigation}
+          onStarted={onClose}
+          onWriteNote={() => {
+            onClose();
+            onPick();
+          }}
+          state={account.state}
+        />
+      )}
+    </TeamSheet>
+  );
+}
+
 /** The devtools panel minus what needs the source code: no Code tab, no source lookup. */
 function BoardTeamTools({
   boardCall,
@@ -266,46 +327,24 @@ function BoardTeamTools({
       tab ??
         (BOARD_TABS.includes(sheet.lastTab) ? sheet.lastTab : FIRST_SHEET_TAB)
     );
-  const writeNoteFromSession = () => {
-    closeSheet();
-    startPick();
-  };
 
   return (
     <SessionWorkspaceProvider workspace={workspace}>
       <div className="dt" data-recessed={isPicking}>
         <NotePins isVisible={!isPicking} notes={notes} />
         {openTab && (
-          <TeamSheet
+          <BoardSheet
             account={account}
+            boardCall={boardCall}
             navigation={navigation}
+            notes={notes}
             onClose={closeSheet}
+            onPick={startPick}
             onSelectTab={sheet.select}
+            onShowSelector={showSelector}
             side={placement.side}
             tab={openTab}
-            tabs={BOARD_TABS}
-          >
-            {openTab === "inbox" && (
-              <InboxPanel boardCall={boardCall} onShowSelector={showSelector} />
-            )}
-            {openTab === "notes" && (
-              <NotesPanel
-                boardCall={boardCall}
-                notes={notes}
-                onPick={startPick}
-                onShowSelector={showSelector}
-                sendBlockedReason={null}
-              />
-            )}
-            {openTab === "sessions" && (
-              <SessionsBody
-                navigation={navigation}
-                onStarted={closeSheet}
-                onWriteNote={writeNoteFromSession}
-                state={account.state}
-              />
-            )}
-          </TeamSheet>
+          />
         )}
         <TeamBar organizationName={team.organizationName} placement={placement}>
           <DevtoolsBarButtons

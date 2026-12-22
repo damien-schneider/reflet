@@ -1,5 +1,6 @@
 import { answerIssue } from "./answers";
 import { endingsOf, takesAnswer } from "./defaults";
+import type { SurveyFlow } from "./flow";
 import { firstStep, isEmptyAnswer, resolveNextStep, walkFrom } from "./flow";
 import type {
   Answers,
@@ -82,7 +83,7 @@ export class SurveySession {
   readonly survey: PublicSurvey;
   private readonly transport: SurveyTransport;
   private readonly callbacks: SurveySessionCallbacks;
-  private readonly endings: SurveyEnding[];
+  private readonly flow: Required<SurveyFlow<SurveyQuestion>>;
   private readonly listeners = new Set<() => void>();
   private readonly submitted = new Set<string>();
   private history: SurveyQuestion[] = [];
@@ -105,7 +106,10 @@ export class SurveySession {
     this.survey = options.survey;
     this.transport = options.transport;
     this.callbacks = options.callbacks ?? {};
-    this.endings = endingsOf(options.survey.endings);
+    this.flow = {
+      endings: endingsOf(options.survey.endings),
+      questions: options.survey.questions,
+    };
     this.snapshot = this.buildSnapshot();
   }
 
@@ -139,7 +143,7 @@ export class SurveySession {
         return;
       }
       this.callbacks.onStart?.({ responseId, surveyId: this.survey._id });
-      const step = firstStep(this.survey.questions, this.endings);
+      const step = firstStep(this.flow.questions, this.flow.endings);
       if (step.kind === "question") {
         this.current = step.question;
         this.update({ phase: "question" });
@@ -189,12 +193,7 @@ export class SurveySession {
       if (this.isDismissed()) {
         return;
       }
-      const step = resolveNextStep(
-        this.survey.questions,
-        question,
-        value,
-        this.endings
-      );
+      const step = resolveNextStep(this.flow, question, value);
       if (step.kind === "question") {
         this.history = [...this.history, question];
         this.current = step.question;
@@ -330,20 +329,12 @@ export class SurveySession {
     const question = this.phase === "question" ? this.current : null;
     const answered = this.history.length;
     const remaining = question
-      ? walkFrom(
-          this.survey.questions,
-          { kind: "question", question },
-          this.answers,
-          this.endings
-        ).questions.length
+      ? walkFrom(this.flow, { kind: "question", question }, this.answers)
+          .questions.length
       : 0;
     const isLastStep = question
-      ? resolveNextStep(
-          this.survey.questions,
-          question,
-          this.answers.get(question._id),
-          this.endings
-        ).kind === "ending"
+      ? resolveNextStep(this.flow, question, this.answers.get(question._id))
+          .kind === "ending"
       : false;
     return {
       answers: this.answers,

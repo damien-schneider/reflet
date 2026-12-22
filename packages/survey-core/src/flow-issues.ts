@@ -59,8 +59,13 @@ const questionShapeIssues = (question: SurveyQuestion): FlowIssue[] => {
 const targetIssue = (
   question: SurveyQuestion,
   target: FlowTarget,
-  byId: ReadonlyMap<string, SurveyQuestion>,
-  endings: readonly SurveyEnding[]
+  {
+    byId,
+    endings,
+  }: {
+    byId: ReadonlyMap<string, SurveyQuestion>;
+    endings: readonly SurveyEnding[];
+  }
 ): string | null => {
   if (target.kind === "ending") {
     return endings.some((ending) => ending.id === target.endingId)
@@ -158,7 +163,7 @@ export const flowIssues = (
     const ruleIssues = (question.logic ?? []).flatMap((rule) => {
       const message =
         ruleIssue(question, rule) ??
-        targetIssue(question, rule.target, byId, endings);
+        targetIssue(question, rule.target, { byId, endings });
       return message
         ? [
             {
@@ -171,7 +176,7 @@ export const flowIssues = (
         : [];
     });
     const nextMessage =
-      question.next && targetIssue(question, question.next, byId, endings);
+      question.next && targetIssue(question, question.next, { byId, endings });
     const nextIssues: FlowIssue[] = nextMessage
       ? [{ message: nextMessage, questionId: question._id, severity: "error" }]
       : [];

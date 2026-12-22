@@ -26,3 +26,5 @@ export function useWidgetConfig(props: RefletFeedbackProps) {
     publicKey: publicKey ?? null,
   };
 }
+
+export type WidgetConfig = ReturnType<typeof useWidgetConfig>;

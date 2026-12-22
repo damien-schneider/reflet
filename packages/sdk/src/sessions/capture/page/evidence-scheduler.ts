@@ -161,6 +161,38 @@ function startCollectionRun(): CollectionRun {
   };
 }
 
+interface CaptureQueue {
+  /** Screenshots still waiting are reported as missing, and later ones start afresh. */
+  cancelPending: () => void;
+  take: (base: EvidenceBase) => void;
+}
+
+/** One screenshot at a time, in the order they were asked for. */
+function createCaptureQueue(options: EvidenceSchedulerOptions): CaptureQueue {
+  let previousCapture: Promise<unknown> = Promise.resolve();
+  let collectionRun = startCollectionRun();
+  return {
+    cancelPending: () => {
+      collectionRun.stop();
+      collectionRun = startCollectionRun();
+    },
+    take: (base) => {
+      const run = collectionRun;
+      const stopped = withoutImage(base, STOPPED_BEFORE_CAPTURE);
+      const rendered = previousCapture.then(() =>
+        run.hasStopped() ? stopped : shoot(base, options)
+      );
+      const reported = Promise.race([
+        rendered,
+        run.stopped.then(() => stopped),
+      ]).then((evidence) =>
+        options.onEvidence(run.hasStopped() ? stopped : evidence)
+      );
+      previousCapture = Promise.all([rendered, reported]);
+    },
+  };
+}
+
 export function createEvidenceScheduler(
   options: EvidenceSchedulerOptions
 ): EvidenceScheduler {
@@ -170,8 +202,7 @@ export function createEvidenceScheduler(
   let lastCapturedFrame: Frame | null = null;
   let hasClickedSinceCapture = false;
   let navigationTimer: number | undefined;
-  let previousCapture: Promise<unknown> = Promise.resolve();
-  let collectionRun = startCollectionRun();
+  const queue = createCaptureQueue(options);
 
   const take = (
     trigger: EvidenceTrigger,
@@ -185,18 +216,7 @@ export function createEvidenceScheduler(
     lastCaptureAtMs = base.atMs;
     lastCapturedFrame = base.frame;
     hasClickedSinceCapture = false;
-    const run = collectionRun;
-    const stopped = withoutImage(base, STOPPED_BEFORE_CAPTURE);
-    const rendered = previousCapture.then(() =>
-      run.hasStopped() ? stopped : shoot(base, options)
-    );
-    const reported = Promise.race([
-      rendered,
-      run.stopped.then(() => stopped),
-    ]).then((evidence) =>
-      options.onEvidence(run.hasStopped() ? stopped : evidence)
-    );
-    previousCapture = Promise.all([rendered, reported]);
+    queue.take(base);
     return base.clientKey;
   };
 
@@ -212,8 +232,7 @@ export function createEvidenceScheduler(
   return {
     cancelPending: () => {
       window.clearTimeout(navigationTimer);
-      collectionRun.stop();
-      collectionRun = startCollectionRun();
+      queue.cancelPending();
     },
     capture: (request) => take(request.trigger, request),
     clicked: () => {
