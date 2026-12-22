@@ -73,7 +73,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     img: ({ src, alt }) => (
       <Image
         alt={alt ?? ""}
-        className="my-8 rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+        className="outline-line my-8 rounded-lg outline outline-1 -outline-offset-1"
         height={400}
         src={src ?? ""}
         width={800}

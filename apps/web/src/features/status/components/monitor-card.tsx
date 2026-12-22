@@ -40,7 +40,7 @@ import {
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface UptimeData {
-  days: Array<{ date: string; uptimePercentage: number }>;
+  days: Array<{ date: string; uptimePercentage: number | null }>;
   overallUptime: number | null;
 }
 

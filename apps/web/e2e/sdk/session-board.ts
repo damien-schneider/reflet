@@ -238,14 +238,15 @@ function setSegmentContext(state: BoardState, body: Record<string, unknown>) {
   );
   const index =
     session?.segments.findIndex(({ id }) => id === body.segmentId) ?? -1;
-  if (!session || index < 0) {
+  const segment = session?.segments[index];
+  if (!(session && segment)) {
     throw new Error(`No segment ${String(body.segmentId)}`);
   }
   const corrected = {
-    ...session.segments[index],
+    ...segment,
     ...correctedContext(session, body.choice),
     contextCorrectedAt: Date.now(),
-    revision: Number(session.segments[index].revision) + 1,
+    revision: Number(segment.revision) + 1,
   };
   session.segments[index] = corrected;
   return { segment: corrected };
@@ -343,8 +344,8 @@ export async function fakeMicrophone(
     Object.defineProperty(navigator, "clipboard", {
       value: {
         write: async (items: ClipboardItem[]) => {
-          const blob = await items[0].getType("text/plain");
-          copied.text = await blob.text();
+          const blob = await items[0]?.getType("text/plain");
+          copied.text = (await blob?.text()) ?? "";
         },
       },
     });

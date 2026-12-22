@@ -36,7 +36,7 @@ function formatTimeInTimezone(date: Date, timeZone: string): string {
 }
 
 function combineDateAndTime(date: Date, time: string): Date {
-  const [hours, minutes] = time.split(":").map(Number);
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
   const combined = new Date(date);
   combined.setHours(hours, minutes, 0, 0);
   return combined;

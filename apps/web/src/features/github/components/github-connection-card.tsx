@@ -83,7 +83,7 @@ export function GitHubConnectionSection({
           {accountAvatarUrl ? (
             <Image
               alt=""
-              className="size-8 shrink-0 rounded-full outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+              className="outline-line size-8 shrink-0 rounded-full outline outline-1 -outline-offset-1"
               height={32}
               src={accountAvatarUrl}
               width={32}

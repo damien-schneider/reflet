@@ -27,7 +27,7 @@ export function OrgAvatar({ org, size, className }: OrgAvatarProps) {
       <Image
         alt=""
         className={cn(
-          "shrink-0 object-contain outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
+          "outline-line shrink-0 object-contain outline outline-1 -outline-offset-1",
           IMAGE_CLASS[size],
           className
         )}

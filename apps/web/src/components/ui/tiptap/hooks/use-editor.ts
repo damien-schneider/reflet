@@ -6,15 +6,9 @@ import type { Editor } from "@tiptap/react";
 import { useEditor as useTiptapEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
 import { createEditorProps, createExtensions } from "../editor-extensions";
+import { markdownOf } from "../editor-markdown";
 import type { MediaUploadResult } from "../use-media-upload";
 import { useMediaUpload } from "../use-media-upload";
-
-const getMarkdown = (storage: unknown): string => {
-  const storageWithMarkdown = storage as {
-    markdown?: { getMarkdown?: () => string };
-  };
-  return storageWithMarkdown?.markdown?.getMarkdown?.() ?? "";
-};
 
 function useEditorExtensions(options: Parameters<typeof createExtensions>[0]) {
   return createExtensions(options);
@@ -148,7 +142,7 @@ export function useTiptapMarkdownEditor(
     extensions,
     immediatelyRender: false,
     onUpdate: ({ editor: ed }) => {
-      const markdown = getMarkdown(ed.storage);
+      const markdown = markdownOf(ed.storage);
       effectiveOnChange(markdown);
     },
   });
@@ -164,7 +158,7 @@ export function useTiptapMarkdownEditor(
 
     if (!hasInitializedRef.current) {
       hasInitializedRef.current = true;
-      const currentMarkdown = getMarkdown(editor.storage);
+      const currentMarkdown = markdownOf(editor.storage);
       if (initialValueRef.current !== currentMarkdown) {
         editor.commands.setContent(initialValueRef.current, {
           emitUpdate: false,
@@ -177,7 +171,7 @@ export function useTiptapMarkdownEditor(
     if (!editor) {
       return;
     }
-    const currentMarkdown = getMarkdown(editor.storage);
+    const currentMarkdown = markdownOf(editor.storage);
     if (value !== currentMarkdown) {
       editor.commands.setContent(value, { emitUpdate: false });
     }

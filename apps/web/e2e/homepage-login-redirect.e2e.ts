@@ -11,18 +11,17 @@ test.describe("Homepage Login Redirect", () => {
     await context.clearCookies();
   });
 
-  test("should redirect to auth form when clicking Log in from homepage navbar", async ({
+  test("should redirect to auth form when clicking Sign in from homepage navbar", async ({
     page,
   }) => {
     // Start on the homepage
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
 
-    // Wait for animations to complete
-    await page.waitForTimeout(1000);
-
-    // Find and click the "Log in" link in the navbar
-    const loginLink = page.getByRole("link", { name: "Log in" }).first();
+    // Find and click the "Sign in" link in the navbar
+    const loginLink = page
+      .getByRole("link", { exact: true, name: "Sign in" })
+      .first();
     await expect(loginLink).toBeVisible({ timeout: 10_000 });
     await loginLink.click();
 

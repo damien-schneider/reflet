@@ -76,7 +76,7 @@ export function ProfileSection({
         {previewSrc ? (
           <Image
             alt="Avatar preview"
-            className="size-14 shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+            className="outline-line size-14 shrink-0 rounded-full object-cover outline-1 -outline-offset-1"
             height={56}
             src={previewSrc}
             unoptimized

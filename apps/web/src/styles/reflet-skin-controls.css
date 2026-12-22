@@ -1,0 +1,378 @@
+/* What a person presses, fills in and reads: buttons, fields, notices, cards. */
+@layer components {
+  :root[data-theme="reflet"] :where([data-control-family="button"]) {
+    --cui-button-press-scale: 0.98;
+    --cui-button-shadow: 0 0 transparent;
+    --cui-button-background-image: none;
+    --cui-button-icon-padding-inline: calc(
+      var(--cui-button-padding-inline) -
+      2px
+    );
+    transition-property: scale, translate, background-color, color, box-shadow;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="button"][data-size="sm"]) {
+    --cui-button-radius: var(--nest-radius, var(--radius-md));
+    --cui-button-icon: 0.875rem;
+    --cui-button-padding-inline: 0.6875rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="button"][data-size="xs"]) {
+    --cui-button-radius: var(--nest-radius, var(--radius-sm));
+    --cui-button-icon: 0.8125rem;
+    --cui-button-padding-inline: 0.5rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="button"][data-size="lg"]) {
+    --cui-button-icon: 1rem;
+    --cui-button-padding-inline: 1.125rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="button"][data-icon-only="true"]) {
+    --cui-button-icon: 1rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="button"][data-icon-only="true"][data-size="md"]
+    ) {
+    --cui-button-icon: 1.0625rem;
+  }
+
+  /* At rest an icon steps back from its label. 68% of ink is muted ink, and it
+     follows a button that brings its own colour, such as one inside a toast.
+     Mixed in oklab, because oklch(from …) drops the hue of a near neutral. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="button"]:is(
+          [data-variant="surface"],
+          [data-variant="ghost"]
+        ):not(
+          :hover,
+          [data-tone="danger"],
+          [data-tone="primary"],
+          [data-popup-open],
+          [data-active="true"],
+          [aria-pressed="true"]
+        )
+        svg
+    ) {
+    color: color-mix(in oklab, currentcolor 68%, transparent);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="button"][data-variant="solid"]) {
+    --cui-button-shadow: 0 0 transparent;
+    --cui-button-hover-background: color-mix(
+      in oklab,
+      var(--cui-button-background) 88%,
+      var(--cui-button-foreground)
+    );
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="button"][data-variant="surface"]) {
+    --cui-button-background: var(--pill);
+    --cui-button-hover-background: var(--selected);
+    --cui-button-active-background: var(--selected);
+    --cui-button-shadow: 0 0 transparent;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="card"][data-slot="root"],
+      [data-control-family="alert"][data-slot="root"]
+    ) {
+    --cui-card-radius: var(--radius-panel);
+    --cui-card-border-width: 0px;
+    --cui-card-shadow: var(--reflet-raised-shadow);
+    --cui-card-hover-background: var(--card);
+    --cui-alert-radius: var(--radius-control);
+    --cui-alert-background: var(--hover);
+    --cui-alert-foreground: var(--prose);
+    --cui-alert-padding: 0.625rem;
+    --cui-alert-padding-inline: 0.875rem;
+    --cui-alert-icon-gap: 0.625rem;
+    --cui-alert-font-size: var(--text-label);
+    --cui-alert-border-color: transparent;
+    --cui-alert-border-width: 0px;
+    --cui-alert-shadow: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="alert"][data-slot="root"][data-tone="danger"]
+    ) {
+    --cui-alert-background: var(--destructive-subtle);
+    --cui-alert-foreground: var(--destructive-text);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="alert"][data-slot="root"][data-tone="warning"]
+    ) {
+    --cui-alert-background: var(--warning-subtle);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="alert"][data-slot="root"][data-tone="neutral"] > svg
+    ) {
+    color: var(--muted-foreground);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="alert"][data-slot="action"]) {
+    margin-inline-end: -0.25rem;
+  }
+
+  /* Without a description it is one line of plain text and one action. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="alert"][data-slot="root"]:not(
+        :has(> [data-slot="description"])
+      )
+    ) {
+    --cui-alert-title-font-weight: 400;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="alert"][data-slot="title"]) {
+    text-wrap: pretty;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="empty"][data-slot="root"]) {
+    --cui-empty-padding: calc(var(--spacing) * 10);
+    --cui-empty-border-width: 0px;
+    --cui-empty-background: transparent;
+    --cui-empty-media-radius: var(--radius-control);
+    --cui-empty-media-background: var(--pill);
+    --cui-empty-media-foreground: var(--muted-foreground);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="item"][data-slot="root"]) {
+    --cui-item-radius: var(--radius-control);
+    --cui-item-hover-background: var(--hover);
+    --cui-item-current-background: var(--selected);
+    --cui-item-selected-background: var(--selected);
+    --cui-item-border-width: 0px;
+    --cui-item-active-scale: 1;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="field"][data-control="true"]) {
+    --cui-field-background: var(--well);
+    --cui-field-hover-background: var(--hover);
+    --cui-field-border-width: 0px;
+    --cui-field-shadow: 0 0 transparent;
+    --cui-field-padding-inline: 0.875rem;
+    --cui-field-font-size: 1rem;
+  }
+
+  /* The well has no outline, so focus draws the ring the outline would have. */
+  :root[data-theme="reflet"]
+    :where([data-control-family="field"][data-control="true"]:focus-within) {
+    --cui-field-shadow: inset 0 0 0 1.5px
+      color-mix(in oklab, var(--ring) 55%, transparent);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="field"][data-control="true"]:is(
+        [data-invalid],
+        [aria-invalid="true"]
+      )
+    ) {
+    --cui-field-shadow: inset 0 0 0 1px var(--destructive);
+    --_field-ring: 0 0 transparent;
+  }
+
+  /* iOS Safari zooms the viewport when a focused field is under 16px. */
+  @media (width >= 48rem) {
+    :root[data-theme="reflet"]
+      :where([data-control-family="field"][data-control="true"]) {
+      --cui-field-font-size: var(--text-body);
+    }
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="field"][data-control="true"][data-size="sm"]) {
+    --cui-field-radius: var(--nest-radius, var(--radius-md));
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="field"][data-field-kind="field"]) {
+    --cui-field-label-font-size: var(--text-body);
+    --cui-field-label-font-weight: 500;
+    --cui-field-description-font-size: var(--text-caption);
+  }
+
+  :root[data-theme="reflet"] :where([data-control-family="choice"]) {
+    --cui-choice-border-color: var(--faint);
+    --cui-choice-border-width: 1.5px;
+    --cui-choice-background: var(--well);
+    --cui-choice-shadow: 0 0 transparent;
+    --cui-choice-checked-background: var(--primary);
+    --cui-choice-checked-border-color: var(--primary);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="choice"][data-choice-kind="checkbox"][data-slot="root"]
+    ) {
+    --cui-choice-size: 1.125rem;
+    --cui-choice-radius: 0.3125rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="choice"][data-choice-kind="radio-group"][data-slot="item"]
+    ) {
+    --cui-choice-size: 1.25rem;
+    --cui-choice-indicator-size: 0.5rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="switch"][data-slot="root"]) {
+    --cui-switch-inline-size: 2.5rem;
+    --cui-switch-height: 1.5rem;
+    --cui-switch-padding: 0.1875rem;
+    --cui-switch-thumb-inline-size: 1.125rem;
+    --cui-switch-radius: var(--radius-sm);
+    --cui-switch-thumb-radius: 0.3125rem;
+    --cui-switch-background: var(--free);
+    --cui-switch-border-width: 0px;
+    --cui-switch-hover-background: color-mix(
+      in oklab,
+      var(--free) 88%,
+      var(--foreground)
+    );
+    --cui-switch-thumb-background: #ffffff;
+    --cui-switch-thumb-shadow: none;
+    --cui-switch-shadow: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="switch"][data-slot="root"][data-checked]) {
+    --cui-switch-thumb-background: var(--primary-foreground);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="kbd"][data-slot="root"]) {
+    --cui-kbd-radius: 0.3125rem;
+    --cui-kbd-background: transparent;
+    --cui-kbd-border-color: var(--line);
+    --cui-kbd-font-weight: 400;
+    --cui-kbd-foreground: var(--muted-foreground);
+    --cui-kbd-shadow: 0 0 transparent;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="range"][data-slot="root"]) {
+    --cui-range-track-background: var(--pill);
+    --cui-range-indicator-background: var(--olive);
+    --cui-range-thumb-shadow: var(--reflet-raised-shadow);
+  }
+
+  /* Something to drag is graphite. Olive is for progress. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="range"][data-range-kind="slider"][data-slot="root"]
+    ) {
+    --cui-range-indicator-background: var(--input);
+    --cui-range-indicator-dragging-background: var(--input);
+    --cui-range-thumb-background: var(--primary);
+  }
+
+  :root[data-theme="reflet"] :where(.recharts-surface:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="dropzone"][data-slot="root"]) {
+    --cui-dropzone-surface-radius: var(--radius-panel);
+    --cui-dropzone-surface-border-color: var(--input);
+    --cui-dropzone-surface-foreground: var(--muted-foreground);
+    --cui-dropzone-accept-border-color: var(--olive);
+    --cui-dropzone-reject-border-color: var(--destructive);
+    --cui-dropzone-overlay-background: var(--brand-subtle);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="color-picker"][data-slot="root"]) {
+    --cui-color-picker-area-radius: var(--radius-field);
+    --cui-color-picker-trigger-radius: var(--radius-control);
+    --cui-color-picker-trigger-shadow: none;
+    --cui-color-picker-swatch-radius: var(--radius-popup-item);
+    --cui-color-picker-output-swatch-radius: var(--radius-popup-item);
+    --cui-color-picker-slider-thumb-radius: 999px;
+    --cui-color-picker-slider-thumb-background: var(--card);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="badge"][data-slot="root"]) {
+    --badge-neutral: var(--pill);
+    --badge-neutral-foreground: var(--muted-foreground);
+    --badge-green: color-mix(in oklab, var(--olive-soft) 32%, transparent);
+    --badge-green-foreground: var(--brand-text);
+    --badge-yellow: var(--warning-subtle);
+    --badge-yellow-foreground: var(--warning-text);
+    --badge-orange: var(--warning-subtle);
+    --badge-orange-foreground: var(--warning-text);
+    --badge-red: var(--destructive-subtle);
+    --badge-red-foreground: var(--destructive-text);
+    --badge-blue: color-mix(in oklab, var(--tag-blue) 15%, transparent);
+    --badge-blue-foreground: var(--tag-blue-text);
+    --badge-purple: color-mix(in oklab, var(--tag-purple) 15%, transparent);
+    --badge-purple-foreground: var(--tag-purple-text);
+    --badge-pink: color-mix(in oklab, var(--tag-pink) 15%, transparent);
+    --badge-pink-foreground: var(--tag-pink-text);
+    --cui-badge-radius: 0.375rem;
+    --cui-badge-border-width: 0px;
+    --cui-badge-font-weight: 500;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="skeleton"][data-slot="root"]) {
+    --cui-skeleton-background: var(--pill);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="spinner"][data-slot="root"]) {
+    --cui-spinner-foreground: var(--muted-foreground);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="code"][data-slot="root"]) {
+    --cui-code-background: var(--well);
+    --cui-code-shadow: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="avatar"][data-slot="root"]) {
+    --cui-avatar-radius: 999px;
+    --cui-avatar-fallback-background: color-mix(
+      in oklab,
+      var(--card),
+      rgb(var(--tone)) 11%
+    );
+    --cui-avatar-fallback-foreground: var(--muted-foreground);
+    --cui-avatar-group-ring-color: var(--background);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="flow"][data-slot="root"]) {
+    --cui-flow-node-body-background: var(--well);
+    --cui-flow-node-body-radius: var(--radius-lg);
+    --cui-flow-node-body-padding-inline: calc(var(--spacing) * 2.5);
+    --cui-flow-node-body-padding-block: calc(var(--spacing) * 2);
+  }
+}

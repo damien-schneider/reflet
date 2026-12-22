@@ -160,7 +160,7 @@ export function PublicOrgShell({
           {org.logo ? (
             <Image
               alt={org.name}
-              className="h-8 w-auto max-w-30 rounded-sm object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+              className="outline-line h-8 w-auto max-w-30 rounded-sm object-contain outline-1 -outline-offset-1"
               height={32}
               src={org.logo}
               width={120}

@@ -1,27 +1,36 @@
-import { MarketingPricing } from "@/features/homepage/components/experience/marketing-pricing";
-import { MarketingFaq } from "@/features/homepage/components/experience/marketing-sections";
-import { MarketingSubpage } from "@/features/homepage/components/marketing-subpage";
+import type { Metadata } from "next";
+import { JsonLd } from "@/components/json-ld";
+import { MarketingPage } from "@/components/marketing/marketing-page";
+import { PricingFaq } from "@/features/marketing/pricing/pricing-faq";
+import { PricingPlans } from "@/features/marketing/pricing/pricing-plans";
+import { PRICING_QUESTIONS } from "@/features/marketing/pricing/pricing-questions";
+import {
+  pageJsonLd,
+  plansJsonLd,
+  questionsJsonLd,
+} from "@/features/marketing/structured-data/page-json-ld";
 import { generatePageMetadata } from "@/lib/seo-config";
 
-export const metadata = generatePageMetadata({
+const PAGE = {
   description:
-    "Start collecting feedback for free. Upgrade to Pro for more feedback, unlimited team members, custom branding, custom domains, and release emails to your subscribers.",
-  keywords: [
-    "pricing",
-    "free tier",
-    "SaaS pricing",
-    "feedback tool pricing",
-    "open source",
-  ],
+    "Start for free, with no card and no time limit. Pro adds more room, your own domain and branding, and emails to the people who asked.",
   path: "/pricing",
   title: "Pricing",
+};
+
+export const metadata: Metadata = generatePageMetadata({
+  ...PAGE,
+  keywords: ["feedback tool pricing", "free feedback tool", "self-hosted"],
 });
 
 export default function PricingPage() {
   return (
-    <MarketingSubpage>
-      <MarketingPricing standalone />
-      <MarketingFaq />
-    </MarketingSubpage>
+    <MarketingPage>
+      <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
+      <JsonLd data={plansJsonLd()} />
+      <JsonLd data={questionsJsonLd(PRICING_QUESTIONS)} />
+      <PricingPlans />
+      <PricingFaq />
+    </MarketingPage>
   );
 }

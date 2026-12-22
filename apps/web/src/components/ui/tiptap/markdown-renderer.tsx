@@ -7,16 +7,10 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect } from "react";
 import { Markdown } from "tiptap-markdown";
+import { markdownOf } from "./editor-markdown";
 import { ImageExtension } from "./image-extension";
 import { ReadOnlyVideoExtension } from "./video-extension";
 import "./styles.css";
-
-const getMarkdown = (storage: unknown): string => {
-  const storageWithMarkdown = storage as {
-    markdown?: { getMarkdown?: () => string };
-  };
-  return storageWithMarkdown?.markdown?.getMarkdown?.() ?? "";
-};
 
 const alignOf = (node: ProseMirrorNode): string => node.attrs.align || "center";
 
@@ -133,7 +127,7 @@ export function MarkdownRenderer({
       return;
     }
 
-    const currentMarkdown = getMarkdown(editor.storage);
+    const currentMarkdown = markdownOf(editor.storage);
     if (content !== currentMarkdown) {
       editor.commands.setContent(content);
     }

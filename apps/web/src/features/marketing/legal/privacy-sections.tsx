@@ -1,0 +1,268 @@
+import { Heading } from "@ctrl-ui/react/ui/typography";
+import { LegalContact } from "@/features/marketing/legal/legal-contact";
+import type { LegalSection } from "@/features/marketing/legal/legal-section";
+import { LegalTable } from "@/features/marketing/legal/legal-table";
+
+const THIRD_PARTY_SERVICES = [
+  ["Stripe", "Payment processing", "Customer ID, subscription details"],
+  ["Resend", "Email delivery", "Email addresses, notification content"],
+  ["Convex", "Database and backend", "All user and organization data"],
+  ["GitHub", "OAuth and issue sync", "Account info, repository data"],
+  [
+    "Google",
+    "OAuth and AI features",
+    "Account info, feedback content for AI processing",
+  ],
+  ["Anthropic", "AI features", "Feedback content for processing"],
+  [
+    "OpenRouter",
+    "Routing AI requests to model providers",
+    "Feedback content, session audio and transcripts for AI processing. Session audio and transcripts only go to providers that keep nothing (zero data retention).",
+  ],
+  [
+    "ElevenLabs",
+    "Transcribing sessions, through OpenRouter",
+    "Session voice audio, under zero data retention",
+  ],
+  [
+    "Mistral AI",
+    "Telling voices apart, only when “Several people are talking” is ticked",
+    "Session voice audio, streamed live. Kept for up to 30 days, never used for training.",
+  ],
+] as const;
+
+export const PRIVACY_INTRO =
+  "This Privacy Policy describes how Reflet (“we,” “us,” or “our”) collects, uses, and shares information about you when you use our product feedback and roadmap management platform (the “Service”).";
+
+export const PRIVACY_SECTIONS: readonly LegalSection[] = [
+  {
+    body: (
+      <>
+        <Heading level={3} size="heading-4">
+          Account information
+        </Heading>
+        <p>
+          When you create an account, we collect your email address, name
+          (optional), and password (stored in hashed form). If you sign in via
+          GitHub OAuth, we also receive your GitHub username, avatar, and
+          account type. If you sign in via Google OAuth, we receive your Google
+          email address, name, and profile picture.
+        </p>
+
+        <Heading level={3} size="heading-4">
+          Organization data
+        </Heading>
+        <p>
+          When you create or join an organization, we collect the organization
+          name, slug, logo, branding preferences (colors, custom CSS), and team
+          member information including roles and email addresses.
+        </p>
+
+        <Heading level={3} size="heading-4">
+          Feedback and content
+        </Heading>
+        <p>
+          We collect feedback titles, descriptions, status updates, votes,
+          comments, importance ratings, and any other content you submit through
+          the Service.
+        </p>
+
+        <Heading level={3} size="heading-4">
+          Widget and visitor data
+        </Heading>
+        <p>
+          When users interact with embedded Reflet widgets, we collect visitor
+          identifiers (for anonymous users), user agent strings, page URLs,
+          referrer information, and any external user metadata provided by the
+          host application.
+        </p>
+
+        <Heading level={3} size="heading-4">
+          Support conversations
+        </Heading>
+        <p>
+          If you use our support chat feature, we collect conversation messages,
+          status information, and message reactions.
+        </p>
+
+        <Heading level={3} size="heading-4">
+          Sessions
+        </Heading>
+        <p>
+          When you record a session, we collect your voice, the address and
+          title of the page, screenshots of the tab, and what you click, point
+          at or mark. We transcribe the voice and keep the transcript; the audio
+          itself is deleted once transcribed, within 24 hours at most. When
+          several people talk and the person recording ticks “Several people are
+          talking”, the voice is also streamed live to Mistral AI to tell voices
+          apart. A few seconds of each voice stay in the recording browser so a
+          paused session keeps the same labels; they are deleted with the
+          finished session, or after 24 hours without activity.
+        </p>
+
+        <Heading level={3} size="heading-4">
+          Usage and technical data
+        </Heading>
+        <p>
+          We automatically collect API request logs including IP addresses,
+          endpoints accessed, HTTP methods, status codes, and timestamps. We
+          also collect session data to keep you logged in.
+        </p>
+      </>
+    ),
+    title: "1. Information we collect",
+  },
+  {
+    body: (
+      <>
+        <p>We use the information we collect to:</p>
+        <ul>
+          <li>Provide, maintain, and improve the Service</li>
+          <li>Process transactions and send related notifications</li>
+          <li>Send you technical notices, updates, and support messages</li>
+          <li>Respond to your comments, questions, and requests</li>
+          <li>
+            Provide AI-powered features such as feedback clarification, draft
+            replies, and difficulty estimation
+          </li>
+          <li>Monitor and analyze trends, usage, and activities</li>
+          <li>Detect, investigate, and prevent security incidents</li>
+        </ul>
+      </>
+    ),
+    title: "2. How we use your information",
+  },
+  {
+    body: (
+      <>
+        <p>
+          We share your information with the following third-party service
+          providers who assist us in operating the Service:
+        </p>
+
+        <LegalTable
+          columns={["Service", "Purpose", "Data shared"]}
+          rows={THIRD_PARTY_SERVICES}
+        />
+
+        <p>
+          We may also share information when required by law, to protect our
+          rights, or in connection with a business transfer.
+        </p>
+      </>
+    ),
+    title: "3. Information sharing",
+  },
+  {
+    body: (
+      <>
+        <p>
+          We retain your information for as long as your account is active or as
+          needed to provide the Service:
+        </p>
+        <ul>
+          <li>Login session data: 30 days</li>
+          <li>Account data: Until you delete your account</li>
+          <li>
+            Feedback and organization data: For the lifetime of the organization
+          </li>
+          <li>API logs: 90 days</li>
+          <li>Session voice audio: until transcribed, 24 hours at most</li>
+        </ul>
+      </>
+    ),
+    title: "4. Data retention",
+  },
+  {
+    body: (
+      <>
+        <Heading level={3} size="heading-4">
+          For EU residents (GDPR)
+        </Heading>
+        <p>You have the right to:</p>
+        <ul>
+          <li>Access your personal data</li>
+          <li>Rectify inaccurate data</li>
+          <li>Request erasure (“right to be forgotten”)</li>
+          <li>Restrict processing</li>
+          <li>Data portability</li>
+          <li>Object to processing</li>
+          <li>Withdraw consent at any time</li>
+        </ul>
+
+        <Heading level={3} size="heading-4">
+          For California residents (CCPA)
+        </Heading>
+        <p>You have the right to:</p>
+        <ul>
+          <li>Know what personal information we collect</li>
+          <li>Delete your personal information</li>
+          <li>Opt-out of the sale of personal information</li>
+          <li>Non-discrimination for exercising your rights</li>
+        </ul>
+        <p>We do not sell personal information as defined by the CCPA.</p>
+      </>
+    ),
+    title: "5. Your rights",
+  },
+  {
+    body: (
+      <>
+        <p>
+          Your information may be transferred to and processed in countries
+          other than your own, including the United States. We rely on Standard
+          Contractual Clauses and other lawful mechanisms to transfer data
+          outside the European Economic Area.
+        </p>
+      </>
+    ),
+    title: "6. International data transfers",
+  },
+  {
+    body: (
+      <>
+        <p>
+          We implement appropriate technical and organizational measures to
+          protect your information, including encryption in transit (TLS),
+          secure password hashing, role-based access controls, and regular
+          security reviews.
+        </p>
+      </>
+    ),
+    title: "7. Security",
+  },
+  {
+    body: (
+      <>
+        <p>
+          The Service is not intended for children under 16. We do not knowingly
+          collect personal information from children. If you believe we have
+          collected such information, please contact us immediately.
+        </p>
+      </>
+    ),
+    title: "8. Children’s privacy",
+  },
+  {
+    body: (
+      <>
+        <p>
+          We may update this Privacy Policy from time to time. We will notify
+          you of material changes by posting the new policy on this page and
+          updating the effective date. Your continued use of the Service after
+          changes constitutes acceptance of the updated policy.
+        </p>
+      </>
+    ),
+    title: "9. Changes to this policy",
+  },
+  {
+    body: (
+      <LegalContact>
+        If you have questions about this Privacy Policy or wish to exercise your
+        rights, please contact us at:
+      </LegalContact>
+    ),
+    title: "10. Contact us",
+  },
+];

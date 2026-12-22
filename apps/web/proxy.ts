@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
   const hostname = request.headers.get("host") ?? "";
   const { pathname, searchParams } = request.nextUrl;
 
-  const host = hostname.split(":")[0];
+  const [host = ""] = hostname.split(":");
 
   const isMainApp =
     host === `www.${ROOT_DOMAIN}` ||

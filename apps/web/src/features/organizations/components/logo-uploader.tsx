@@ -67,7 +67,7 @@ function DropzoneBody({
       <div className="flex flex-col items-center gap-3">
         <Image
           alt="Organization logo"
-          className="h-16 w-32 object-contain outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+          className="outline-line h-16 w-32 object-contain outline outline-1 -outline-offset-1"
           height={64}
           src={currentLogo}
           width={128}

@@ -25,7 +25,8 @@ import {
 
 interface DayData {
   date: string;
-  uptimePercentage: number;
+  /** Null when the day only has checks made during maintenance. */
+  uptimePercentage: number | null;
 }
 
 interface UptimeBarProps {

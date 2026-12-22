@@ -21,7 +21,7 @@ function AttachmentThumbnail({ src, alt }: { src: string; alt: string }) {
   return (
     <Image
       alt={alt}
-      className="object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+      className="outline-line object-cover outline outline-1 -outline-offset-1"
       fill
       sizes="80px"
       src={src}

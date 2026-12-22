@@ -29,7 +29,8 @@ export function useThemeToggle() {
   );
 
   const currentTheme = mounted ? getTheme(theme) : "system";
-  const nextTheme = themes[(themes.indexOf(currentTheme) + 1) % themes.length];
+  const nextTheme =
+    themes[(themes.indexOf(currentTheme) + 1) % themes.length] ?? "system";
 
   return {
     currentTheme,

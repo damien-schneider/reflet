@@ -333,7 +333,7 @@ export function ChangelogWidgetTab({
         <div className="text-muted-foreground mt-4 flex items-center gap-2 text-sm">
           <div
             aria-hidden
-            className="size-4 rounded-full outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+            className="outline-line size-4 rounded-full outline outline-1 -outline-offset-1"
             style={{ backgroundColor: brandColor }}
           />
           <span>

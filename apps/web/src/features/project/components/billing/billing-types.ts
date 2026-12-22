@@ -40,7 +40,6 @@ export interface UsageData {
 }
 
 export interface LimitsData {
-  apiAccess: boolean;
   customBranding: boolean;
   customDomain: boolean;
   maxFeedback: number;

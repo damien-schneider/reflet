@@ -1,0 +1,58 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
+import { ScrollFade } from "@/components/page/scroll-fade";
+
+interface ScrollPaneProps {
+  /** Floats over the content, 56px tall. The content starts 80px down. */
+  bar?: React.ReactNode;
+  children: React.ReactNode;
+  /** Layout only. */
+  className?: string;
+  contentClassName?: string;
+  /** Stays at the bottom while the content scrolls, e.g. a composer. */
+  footer?: React.ReactNode;
+  viewportRef?: React.Ref<HTMLDivElement>;
+}
+
+/** One column that scrolls on its own, with an optional pinned bar and foot. */
+export function ScrollPane({
+  bar,
+  children,
+  className,
+  contentClassName,
+  footer,
+  viewportRef,
+}: ScrollPaneProps) {
+  return (
+    <div
+      className={cn("relative flex min-h-0 min-w-0 flex-1 flex-col", className)}
+    >
+      <ScrollArea
+        className="min-h-0 flex-1"
+        contentClassName={cn(
+          "flex min-h-full flex-col",
+          bar && "pt-20",
+          contentClassName
+        )}
+        lockAxis="x"
+        mask={false}
+        viewportClassName={cn(bar && "scroll-pt-20", footer && "scroll-pb-10")}
+        viewportRef={viewportRef}
+      >
+        {children}
+      </ScrollArea>
+      {bar ? (
+        <div className="absolute inset-x-0 top-0 z-(--z-sticky)">
+          <ScrollFade edge="top" />
+          <div className="relative flex min-w-0 items-center">{bar}</div>
+        </div>
+      ) : null}
+      {footer ? (
+        <div className="relative shrink-0">
+          <ScrollFade className="bottom-full" edge="bottom" />
+          {footer}
+        </div>
+      ) : null}
+    </div>
+  );
+}

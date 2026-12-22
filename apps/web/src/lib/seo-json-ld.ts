@@ -1,4 +1,4 @@
-import { MARKETING_FAQ } from "@/features/homepage/components/experience/marketing-faq-data";
+import { COMMON_QUESTIONS } from "@/features/homepage/components/questions/questions-data";
 import { BASE_URL, DEFAULT_DESCRIPTION, SITE_NAME } from "./seo-config";
 
 export function getBreadcrumbJsonLd(items: { name: string; path: string }[]) {
@@ -63,18 +63,18 @@ export function getHomePageJsonLd() {
         applicationCategory: "BusinessApplication",
         description: DEFAULT_DESCRIPTION,
         featureList: [
-          "User Feedback Collection",
-          "Feature Request Voting",
-          "Product Roadmap",
-          "Changelog Management",
-          "Real-time Collaboration",
-          "Team Management",
-          "Custom Branding",
+          "In-app feedback widget with screenshots",
+          "Feature request voting",
+          "Public board and roadmap",
+          "Changelog and release notes",
+          "One-question surveys",
+          "Coding agent workflow for Claude Code and Codex",
+          "REST API and webhooks",
         ],
         name: SITE_NAME,
         offers: {
           "@type": "Offer",
-          description: "Free tier available",
+          description: "Free plan, no card and no time limit",
           price: "0",
           priceCurrency: "EUR",
         },
@@ -89,7 +89,7 @@ function getHomePageFaqJsonLd() {
   return {
     "@id": `${BASE_URL}/#faq`,
     "@type": "FAQPage",
-    mainEntity: MARKETING_FAQ.map((item) => ({
+    mainEntity: COMMON_QUESTIONS.map((item) => ({
       "@type": "Question",
       acceptedAnswer: { "@type": "Answer", text: item.answer },
       name: item.question,

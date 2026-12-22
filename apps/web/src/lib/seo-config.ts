@@ -4,10 +4,10 @@ import type { Metadata, Viewport } from "next";
 export const BASE_URL = env.NEXT_PUBLIC_SITE_URL ?? "https://www.reflet.app";
 export const SITE_NAME = "Reflet";
 const DEFAULT_TITLE =
-  "Reflet – The feedback platform for developer-led SaaS teams";
+  "Reflet – Product feedback, votes and a roadmap in your app";
 const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
 export const DEFAULT_DESCRIPTION =
-  "Ship what users actually want. Reflet helps developer-led SaaS teams collect feedback, prioritize with voting, auto-triage with AI, and close the loop with changelogs — from first request to shipped feature.";
+  "Collect feedback, votes and bug reports right inside your app. Decide on a roadmap, let your coding agent fix it, and tell everyone who asked when it ships.";
 
 const DEFAULT_KEYWORDS = [
   "product feedback",
@@ -30,7 +30,7 @@ const DEFAULT_KEYWORDS = [
   "nolt alternative",
   "frill alternative",
   "upvoty alternative",
-  "open source feedback tool",
+  "source-available feedback tool",
   "self-hosted feedback",
   "feature request tool",
   "feedback widget",
@@ -41,8 +41,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { color: "#f8f8f6", media: "(prefers-color-scheme: light)" },
-    { color: "#292724", media: "(prefers-color-scheme: dark)" },
+    { color: "#f5f5f2", media: "(prefers-color-scheme: light)" },
+    { color: "#1f201b", media: "(prefers-color-scheme: dark)" },
   ],
   width: "device-width",
 };
@@ -77,7 +77,7 @@ export const defaultMetadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        alt: "Reflet – Product feedback and roadmap platform",
+        alt: "A thousand users. One place to listen. Reflet",
         height: 630,
         type: "image/png",
         url: DEFAULT_OG_IMAGE,

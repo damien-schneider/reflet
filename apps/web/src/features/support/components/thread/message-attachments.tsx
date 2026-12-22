@@ -70,7 +70,7 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
       >
         <Image
           alt={filename}
-          className="object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+          className="outline-line object-cover outline outline-1 -outline-offset-1"
           fill
           sizes="96px"
           src={url}

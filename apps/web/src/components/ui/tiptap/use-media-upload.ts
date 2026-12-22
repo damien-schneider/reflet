@@ -19,14 +19,11 @@ interface UseMediaUploadOptions {
   onSuccess?: (result: MediaUploadResult) => void;
 }
 
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
-
 function getMediaType(mimeType: string): MediaType | null {
-  if (IMAGE_TYPES.some((t) => mimeType.startsWith(t.split("/")[0]))) {
+  if (mimeType.startsWith("image/")) {
     return "image";
   }
-  if (VIDEO_TYPES.some((t) => mimeType.startsWith(t.split("/")[0]))) {
+  if (mimeType.startsWith("video/")) {
     return "video";
   }
   return null;

@@ -10,7 +10,6 @@ import {
 } from "@ctrl-ui/react/ui/page-layout";
 import { GithubLogo } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { useQuery } from "convex/react";
 import { use, useState } from "react";
@@ -158,7 +157,7 @@ function ChangelogView({
   isAdmin: boolean;
   isGithubConnected: boolean;
   onOpenSetupWizard: () => void;
-  org: Doc<"organizations">;
+  org: MemberOrganization;
   orgSlug: string;
   view: ChangelogTab;
 }) {

@@ -62,21 +62,25 @@
   --brand: var(--olive);
   --brand-foreground: var(--cream);
   --brand-text: #4c6340;
-  --brand-subtle: oklch(from var(--olive) l c h / 0.12);
+  --brand-subtle: color-mix(in oklab, var(--olive) 12%, transparent);
   --success: var(--olive);
   --success-foreground: var(--cream);
   --success-text: var(--brand-text);
-  --success-subtle: oklch(from var(--olive) l c h / 0.12);
+  --success-subtle: color-mix(in oklab, var(--olive) 12%, transparent);
   --warning: var(--ochre-soft);
   --warning-foreground: var(--foreground);
   --warning-text: #7a5b13;
-  --warning-subtle: oklch(from var(--ochre-soft) l c h / 0.18);
+  --warning-subtle: color-mix(in oklab, var(--ochre-soft) 18%, transparent);
   --info: var(--muted-foreground);
   --info-text: var(--prose);
   --destructive: #a8432f;
   --destructive-foreground: #ffffff;
   --destructive-text: #a8432f;
-  --destructive-subtle: oklch(from var(--destructive) l c h / 0.1);
+  --destructive-subtle: color-mix(
+    in oklab,
+    var(--destructive) 10%,
+    transparent
+  );
   --band: #2c2d27;
   --band-foreground: var(--cream);
   --band-muted-foreground: #b9baa8;
@@ -149,17 +153,17 @@
   --shadow-color: #2c2d27;
   --shadow-highlight: transparent;
   --reflet-raised-shadow:
-    0 0 1px oklch(from var(--shadow-color) l c h / 0.12),
-    0 1px 3px oklch(from var(--shadow-color) l c h / 0.07);
+    0 0 1px color-mix(in oklab, var(--shadow-color) 12%, transparent),
+    0 1px 3px color-mix(in oklab, var(--shadow-color) 7%, transparent);
   --reflet-lifted-shadow:
-    0 0 1px oklch(from var(--shadow-color) l c h / 0.14),
-    0 8px 24px oklch(from var(--shadow-color) l c h / 0.1);
+    0 0 1px color-mix(in oklab, var(--shadow-color) 14%, transparent),
+    0 8px 24px color-mix(in oklab, var(--shadow-color) 10%, transparent);
   --reflet-floating-shadow:
-    0 0 1px oklch(from var(--shadow-color) l c h / 0.16),
-    0 12px 32px oklch(from var(--shadow-color) l c h / 0.1);
+    0 0 1px color-mix(in oklab, var(--shadow-color) 16%, transparent),
+    0 12px 32px color-mix(in oklab, var(--shadow-color) 10%, transparent);
   --reflet-modal-shadow:
-    0 0 1px oklch(from var(--shadow-color) l c h / 0.16),
-    0 24px 64px oklch(from var(--shadow-color) l c h / 0.18);
+    0 0 1px color-mix(in oklab, var(--shadow-color) 16%, transparent),
+    0 24px 64px color-mix(in oklab, var(--shadow-color) 18%, transparent);
 
   --chart-1: #59724b;
   --chart-2: #8fa680;

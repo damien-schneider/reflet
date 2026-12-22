@@ -139,7 +139,7 @@ export function AttachmentUpload({
             >
               <NextImage
                 alt={`Attachment ${index + 1}`}
-                className="rounded-md object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                className="outline-line rounded-md object-cover outline outline-1 -outline-offset-1"
                 fill
                 sizes="64px"
                 src={url}

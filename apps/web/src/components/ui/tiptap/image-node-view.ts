@@ -28,7 +28,7 @@ interface ImageNodeViewEditor {
 export interface ImageNodeViewOptions {
   editor: ImageNodeViewEditor;
   getPos: () => number | undefined;
-  node: { attrs: ImageNodeAttrs | Record<string, unknown> };
+  node: { attrs: Record<string, unknown> };
 }
 
 export interface ImageNodeViewResult {
@@ -40,13 +40,16 @@ export interface ImageNodeViewResult {
   }) => boolean;
 }
 
+const textAttr = (value: unknown): string =>
+  typeof value === "string" ? value : "";
+
 function getImageAttrs(attrs: Record<string, unknown>): ImageNodeAttrs {
   return {
-    align: (attrs.align as string) ?? "center",
-    alt: (attrs.alt as string) ?? "",
-    src: (attrs.src as string) ?? "",
-    title: (attrs.title as string) ?? "",
-    width: (attrs.width as number) ?? null,
+    align: textAttr(attrs.align) || "center",
+    alt: textAttr(attrs.alt),
+    src: textAttr(attrs.src),
+    title: textAttr(attrs.title),
+    width: typeof attrs.width === "number" ? attrs.width : null,
   };
 }
 
@@ -179,8 +182,10 @@ function attachResizeHandles(
 
   const onTouchMove = (e: TouchEvent) => {
     e.preventDefault();
-    const touch = e.touches[0];
-    moveResize(touch.clientX, touch.clientY);
+    const [touch] = e.touches;
+    if (touch) {
+      moveResize(touch.clientX, touch.clientY);
+    }
   };
 
   const onTouchEnd = () => {
@@ -193,7 +198,10 @@ function attachResizeHandles(
   const onTouchStart = (e: TouchEvent, handle: ResizeDirection) => {
     e.preventDefault();
     e.stopPropagation();
-    const touch = e.touches[0];
+    const [touch] = e.touches;
+    if (!touch) {
+      return;
+    }
     startResize(touch.clientX, touch.clientY, handle);
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     document.addEventListener("touchend", onTouchEnd);
@@ -229,7 +237,7 @@ export function createImageNodeView({
   editor,
   getPos,
 }: ImageNodeViewOptions): ImageNodeViewResult {
-  const attrs = getImageAttrs(node.attrs as Record<string, unknown>);
+  const attrs = getImageAttrs(node.attrs);
 
   const container = document.createElement("div");
   container.classList.add("tiptap-image-wrapper");
