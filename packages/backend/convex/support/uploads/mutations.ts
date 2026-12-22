@@ -25,7 +25,7 @@ const newConversationSender = async (
 ): Promise<string> => {
   const organization = await ctx.db.get(organizationId);
   if (!organization?.supportEnabled) {
-    throw new ConvexError("Support is not enabled for this organization.");
+    throw new ConvexError("Support is not enabled for this workspace.");
   }
   const user = await authComponent.safeGetAuthUser(ctx);
   if (user) {

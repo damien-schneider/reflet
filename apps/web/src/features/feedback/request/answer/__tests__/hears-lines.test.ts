@@ -35,6 +35,15 @@ describe("who hears about it", () => {
     );
   });
 
+  it("says that nobody outside hears about a request they cannot open", () => {
+    const [move] = textsOf({
+      author: { whyNoStageNotification: "cannot_open" },
+    });
+    expect(move).toBe(
+      "Ada can’t open this request, so nothing tells them about a new stage."
+    );
+  });
+
   it("keeps the count when only the person who asked cannot be reached", () => {
     const [, email] = textsOf({
       author: { whyNoReleaseEmail: "turned_off" },

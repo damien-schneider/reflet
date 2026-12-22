@@ -6,15 +6,12 @@ import { catchError } from "next/error";
 import { FallbackNavigation } from "@/features/dashboard/components/frame/fallback-navigation";
 import { FrameContent } from "@/features/dashboard/components/frame/frame-content";
 
-function FrameError(
-  { pathname }: { pathname: string },
-  { error, retry }: ErrorInfo
-) {
+function FrameError({ pathname }: { pathname: string }, failure: ErrorInfo) {
   return (
     <>
       <FallbackNavigation pathname={pathname} />
       <FrameContent>
-        <DashboardError error={error} retry={retry} />
+        <DashboardError {...failure} />
       </FrameContent>
     </>
   );
@@ -24,8 +21,6 @@ function FrameError(
 export const FrameBoundary = catchError(FrameError);
 
 /** One page failed: everything around it goes on. */
-export const PageBoundary = catchError(
-  (_props: object, { error, retry }: ErrorInfo) => (
-    <DashboardError error={error} retry={retry} />
-  )
-);
+export const PageBoundary = catchError((_props: object, failure: ErrorInfo) => (
+  <DashboardError {...failure} />
+));

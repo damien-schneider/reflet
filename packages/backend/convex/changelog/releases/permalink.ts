@@ -11,6 +11,7 @@ const MAX_SAME_VERSION = 5;
 
 const neighbour = v.object({
   id: v.id("releases"),
+  publishedAt: v.optional(v.number()),
   title: v.string(),
   version: v.optional(v.string()),
 });
@@ -88,6 +89,7 @@ const neighbourRow = (
 ): typeof neighbour.type | null =>
   release && {
     id: release._id,
+    publishedAt: release.publishedAt,
     title: release.title,
     version: release.version,
   };

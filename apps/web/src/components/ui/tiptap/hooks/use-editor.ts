@@ -5,10 +5,11 @@ import { useDebouncedCallback } from "@tanstack/react-pacer";
 import type { Editor } from "@tiptap/react";
 import { useEditor as useTiptapEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
-import { createEditorProps, createExtensions } from "../editor-extensions";
-import { markdownOf } from "../editor-markdown";
-import type { MediaUploadResult } from "../use-media-upload";
-import { useMediaUpload } from "../use-media-upload";
+import { createExtensions } from "@/components/ui/tiptap/editor-extensions";
+import { markdownOf } from "@/components/ui/tiptap/editor-markdown";
+import { createEditorProps } from "@/components/ui/tiptap/editor-props";
+import type { MediaUploadResult } from "@/components/ui/tiptap/media/use-media-upload";
+import { useMediaUpload } from "@/components/ui/tiptap/media/use-media-upload";
 
 interface UseTiptapMarkdownEditorOptions {
   autoFocus?: boolean;

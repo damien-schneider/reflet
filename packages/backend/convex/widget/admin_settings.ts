@@ -1,12 +1,14 @@
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { mutation } from "../_generated/server";
+import { internalMutation, mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { MAX_WIDGET_Z_INDEX } from "../shared/constants";
 import { widgetPosition } from "../shared/validators";
 
+const VISITORS_PER_RUN = 200;
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export const requireWidgetAdmin = async (
@@ -109,6 +111,27 @@ export const updateSettings = mutation({
   returns: v.id("widgetSettings"),
 });
 
+/** The conversations themselves stay in the support inbox. */
+const forgetVisitors = async (
+  ctx: MutationCtx,
+  widgetId: Id<"widgets">
+): Promise<void> => {
+  const visits = await ctx.db
+    .query("widgetConversations")
+    .withIndex("by_widget_visitor", (q) => q.eq("widgetId", widgetId))
+    .take(VISITORS_PER_RUN);
+  for (const visit of visits) {
+    await ctx.db.delete(visit._id);
+  }
+  if (visits.length === VISITORS_PER_RUN) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.widget.admin_settings.continueRemoval,
+      { widgetId }
+    );
+  }
+};
+
 export const remove = mutation({
   args: {
     widgetId: v.id("widgets"),
@@ -125,18 +148,19 @@ export const remove = mutation({
       await ctx.db.delete(settings._id);
     }
 
-    const widgetConversations = await ctx.db
-      .query("widgetConversations")
-      .withIndex("by_widget_visitor", (q) => q.eq("widgetId", args.widgetId))
-      .collect();
-
-    for (const wc of widgetConversations) {
-      await ctx.db.delete(wc._id);
-    }
-
     await ctx.db.delete(args.widgetId);
+    await forgetVisitors(ctx, args.widgetId);
 
     return true;
   },
   returns: v.boolean(),
+});
+
+export const continueRemoval = internalMutation({
+  args: { widgetId: v.id("widgets") },
+  handler: async (ctx, args) => {
+    await forgetVisitors(ctx, args.widgetId);
+    return null;
+  },
+  returns: v.null(),
 });

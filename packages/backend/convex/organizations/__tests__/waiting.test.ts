@@ -53,6 +53,31 @@ const seedMonitor = (
     ...monitor,
   });
 
+const seedSurvey = (ctx: MutationCtx, team: Team) =>
+  ctx.db.insert("surveys", {
+    completionRate: 0,
+    createdAt: Date.now(),
+    createdBy: ADMIN._id,
+    organizationId: team.organizationId,
+    responseCount: 2,
+    status: "active",
+    title: "NPS",
+    triggerConfig: {},
+    triggerType: "manual",
+    updatedAt: Date.now(),
+  });
+
+const seedResponse = (
+  ctx: MutationCtx,
+  team: Team,
+  response: Pick<Doc<"surveyResponses">, "status" | "surveyId">
+) =>
+  ctx.db.insert("surveyResponses", {
+    organizationId: team.organizationId,
+    startedAt: Date.now(),
+    ...response,
+  });
+
 test("a new workspace has nothing waiting and no status to show", async () => {
   const team = await setupSupportTeam();
   expect(await waitingFor(team, OWNER)).toEqual({
@@ -172,29 +197,26 @@ test("names what is slow or down, and ignores paused monitors", async () => {
   });
 });
 
+test("a crowd of unfinished answers does not hide the completed ones", async () => {
+  const team = await setupSupportTeam();
+  await team.t.run(async (ctx) => {
+    const surveyId = await seedSurvey(ctx, team);
+    for (let index = 0; index < 100; index++) {
+      await seedResponse(ctx, team, { status: "abandoned", surveyId });
+    }
+    await seedResponse(ctx, team, { status: "completed", surveyId });
+  });
+  expect((await waitingFor(team, MEMBER))?.surveys).toEqual({
+    responsesThisWeek: 1,
+  });
+});
+
 test("counts survey answers completed this week", async () => {
   const team = await setupSupportTeam();
   await team.t.run(async (ctx) => {
-    const surveyId = await ctx.db.insert("surveys", {
-      completionRate: 0,
-      createdAt: Date.now(),
-      createdBy: ADMIN._id,
-      organizationId: team.organizationId,
-      responseCount: 2,
-      status: "active",
-      title: "NPS",
-      triggerConfig: {},
-      triggerType: "manual",
-      updatedAt: Date.now(),
-    });
-    for (const status of ["completed", "abandoned"] as const) {
-      await ctx.db.insert("surveyResponses", {
-        organizationId: team.organizationId,
-        startedAt: Date.now(),
-        status,
-        surveyId,
-      });
-    }
+    const surveyId = await seedSurvey(ctx, team);
+    await seedResponse(ctx, team, { status: "completed", surveyId });
+    await seedResponse(ctx, team, { status: "abandoned", surveyId });
   });
   expect((await waitingFor(team, MEMBER))?.surveys).toEqual({
     responsesThisWeek: 1,

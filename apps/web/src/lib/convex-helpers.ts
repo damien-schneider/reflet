@@ -1,38 +1,21 @@
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import type {
+  Id,
+  TableNames,
+} from "@reflet/backend/convex/_generated/dataModel";
 
-type ConvexTableName =
-  | "organizations"
-  | "organizationApiKeys"
-  | "organizationStatuses"
-  | "organizationWebhooks"
-  | "feedback"
-  | "githubConnections"
-  | "tags"
-  | "widgets"
-  | "githubLabelMappings"
-  | "milestones"
-  | "comments"
-  | "duplicatePairs"
-  | "organizationMembers"
-  | "releases"
-  | "webhookDeliveries"
-  | "websiteReferences";
+const isId = <T extends TableNames>(value: unknown): value is Id<T> =>
+  typeof value === "string" && value.trim().length > 0;
 
 /**
- * Validates that a value is a non-empty string suitable for use as a Convex ID.
- * Use at boundaries (event handlers, URL params) instead of bare `as Id<...>`.
+ * Turns text from outside (an address, a form, a stored choice) into an id.
+ * Convex checks that it belongs to the table when it is used.
  */
-const validateIdString = (value: unknown, table: string): string => {
-  if (typeof value !== "string" || value.trim().length === 0) {
+export const toId = <T extends TableNames>(table: T, value: unknown): Id<T> => {
+  if (!isId<T>(value)) {
     throw new Error(`Invalid ${table} ID: value must be a non-empty string`);
   }
   return value;
 };
-
-export const toId = <T extends ConvexTableName>(
-  table: T,
-  value: unknown
-): Id<T> => validateIdString(value, table) as unknown as Id<T>;
 
 export const toOrgId = (value: string): Id<"organizations"> =>
   toId("organizations", value);

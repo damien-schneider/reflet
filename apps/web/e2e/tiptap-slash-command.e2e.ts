@@ -4,12 +4,6 @@ const BULLET_LIST_PATTERN = /Bullet List/i;
 
 test.describe("Tiptap Slash Command", () => {
   test.beforeEach(async ({ page }) => {
-    page.on("console", (msg) => {
-      if (msg.text().includes("[SlashCommand]")) {
-        console.log("BROWSER:", msg.text());
-      }
-    });
-
     await page.goto("/test-tiptap");
     await page.waitForLoadState("domcontentloaded");
 

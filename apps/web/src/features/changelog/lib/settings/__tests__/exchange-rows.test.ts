@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ReleaseExchange } from "@/features/changelog/lib/settings/exchange-rows";
 import {
   exchangeRows,
   sameOnBothSides,
@@ -16,8 +17,11 @@ const onGithub = {
   tagName: "v1.0.0",
 };
 
-const inReflet = {
+const inReflet: ReleaseExchange["refletOnly"][number] = {
   _id: toId("releases", "rel_1"),
+  githubPushError: undefined,
+  githubPushErrorType: undefined,
+  githubPushStatus: undefined,
   publishedAt: 20,
   title: "Dark mode",
   version: "4.1",

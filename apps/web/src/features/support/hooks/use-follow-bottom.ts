@@ -3,11 +3,26 @@ import { useEffect, useRef, useState } from "react";
 /** Closer than this to the end counts as reading the newest message. */
 const END_ZONE_PX = 72;
 
+/** How far down the newest message is, for a pane and for a whole page. */
+const endOf = (thread: HTMLElement, isPage: boolean): number =>
+  isPage
+    ? Math.max(
+        0,
+        thread.getBoundingClientRect().bottom +
+          window.scrollY -
+          window.innerHeight
+      )
+    : thread.scrollHeight - thread.clientHeight;
+
 /**
  * Keeps the newest message in view for people who are reading it, and leaves
  * the page alone for people who scrolled up. They get `hasNews` instead.
  */
-export function useFollowBottom(newestId: string | undefined) {
+export function useFollowBottom(
+  newestId: string | undefined,
+  /** The window scrolls, and `viewportRef` goes on the thread inside it. */
+  { isPage = false }: { isPage?: boolean } = {}
+) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const isAtEndRef = useRef(true);
   const [isAtEnd, setIsAtEnd] = useState(true);
@@ -17,45 +32,48 @@ export function useFollowBottom(newestId: string | undefined) {
   }
 
   const scrollToEnd = (behavior: ScrollBehavior = "smooth") => {
-    const viewport = viewportRef.current;
+    const thread = viewportRef.current;
+    if (!thread) {
+      return;
+    }
     const isCalm = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    viewport?.scrollTo({
+    (isPage ? window : thread).scrollTo({
       behavior: isCalm ? "instant" : behavior,
-      top: viewport.scrollHeight,
+      top: endOf(thread, isPage),
     });
   };
 
   useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) {
+    const thread = viewportRef.current;
+    if (!thread) {
       return;
     }
+    const scroller = isPage ? window : thread;
     const follow = () => {
       if (isAtEndRef.current) {
-        viewport.scrollTop = viewport.scrollHeight;
+        scroller.scrollTo({ behavior: "instant", top: endOf(thread, isPage) });
       }
     };
     const watch = () => {
-      const { clientHeight, scrollHeight, scrollTop } = viewport;
-      isAtEndRef.current =
-        scrollHeight - scrollTop - clientHeight < END_ZONE_PX;
+      const top = isPage ? window.scrollY : thread.scrollTop;
+      isAtEndRef.current = endOf(thread, isPage) - top < END_ZONE_PX;
       setIsAtEnd(isAtEndRef.current);
     };
     // a longer thread, an image that loads and a growing composer all count
     const sizes = new ResizeObserver(follow);
-    sizes.observe(viewport);
-    for (const child of viewport.children) {
+    sizes.observe(thread);
+    for (const child of thread.children) {
       sizes.observe(child);
     }
     follow();
-    viewport.addEventListener("scroll", watch, { passive: true });
+    scroller.addEventListener("scroll", watch, { passive: true });
     return () => {
       sizes.disconnect();
-      viewport.removeEventListener("scroll", watch);
+      scroller.removeEventListener("scroll", watch);
     };
-  }, []);
+  }, [isPage]);
 
   return {
     hasNews: !isAtEnd && seenId !== newestId,

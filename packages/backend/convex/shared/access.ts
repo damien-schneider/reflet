@@ -34,7 +34,7 @@ export const requireOrgMember = async (
   const user = await requireAuthUser(ctx);
   const membership = await getOrgMembership(ctx, organizationId, user._id);
   if (!membership) {
-    throw new ConvexError("You don't have access to this organization");
+    throw new ConvexError("You don't have access to this workspace");
   }
   return { isAdmin: isOrgAdmin(membership.role), membership, user };
 };

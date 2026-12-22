@@ -3,10 +3,10 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { EditorContent } from "@tiptap/react";
-import { useTiptapMarkdownEditor } from "./hooks/use-editor";
-import { ImageBubbleMenu } from "./image-bubble-menu";
-import { MediaFileInputs } from "./page/media-file-inputs";
-import "./styles.css";
+import { useTiptapMarkdownEditor } from "@/components/ui/tiptap/hooks/use-editor";
+import { ImageBubbleMenu } from "@/components/ui/tiptap/image/image-bubble-menu";
+import { MediaFileInputs } from "@/components/ui/tiptap/page/media-file-inputs";
+import "@/components/ui/tiptap/styles.css";
 
 interface CharacterCounterProps {
   characterCount: number;

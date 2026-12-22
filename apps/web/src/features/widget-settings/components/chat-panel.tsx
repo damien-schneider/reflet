@@ -17,6 +17,7 @@ import type {
   ChatValues,
   LiveChat,
 } from "@/features/widget-settings/lib/widget-values";
+import { conversationsSentence } from "@/features/widget-settings/lib/widget-values";
 import { BASE_URL } from "@/lib/seo-config";
 
 const FIRST_CHAT_NAME = "Support chat";
@@ -25,9 +26,6 @@ const embedCode = (widgetId: string) => `<script
   src="${BASE_URL}/widget/reflet-widget.v1.js"
   data-widget-id="${widgetId}"
 ></script>`;
-
-const conversations = (count: number): string =>
-  `${count} ${count === 1 ? "conversation" : "conversations"} so far`;
 
 export function NoChat({ onCreated }: { onCreated: (id: ChatId) => void }) {
   const { isAdmin } = useProjectContext();
@@ -119,7 +117,7 @@ function ChatChooser({
         value={selected._id}
       />
       <Text size="label" tone="muted">
-        {conversations(selected.conversationCount)}
+        {conversationsSentence(selected)}
       </Text>
     </div>
   );

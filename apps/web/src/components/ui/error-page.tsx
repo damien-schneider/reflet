@@ -2,6 +2,7 @@
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { env } from "@reflet/env/web";
 import Link from "next/link";
 import { EmptyState } from "@/components/state/empty-state";
 
@@ -9,14 +10,22 @@ interface ErrorPageProps {
   /** Layout only, e.g. "min-h-dvh". */
   className?: string;
   description?: string;
-  error?: (Error & { digest?: string }) | null;
+  /** Whatever was thrown. */
+  error?: unknown;
   homeHref?: string;
   homeLabel?: string;
   onRetry?: () => void;
-  /** The message itself, for whoever is working on the page. */
-  showError?: boolean;
   title?: string;
 }
+
+const isDevelopment = env.NODE_ENV === "development";
+
+const digestOf = (error: unknown): string | null =>
+  error instanceof Error &&
+  "digest" in error &&
+  typeof error.digest === "string"
+    ? error.digest
+    : null;
 
 /** A page that failed: what happened, a way to try again and a way out. */
 export function ErrorPage({
@@ -26,9 +35,9 @@ export function ErrorPage({
   homeHref = "/",
   homeLabel = "Go home",
   onRetry,
-  showError = false,
   title = "Something went wrong",
 }: ErrorPageProps) {
+  const digest = digestOf(error);
   return (
     <div className="flex flex-1 flex-col" role="alert">
       <EmptyState
@@ -50,14 +59,14 @@ export function ErrorPage({
             {homeLabel}
           </ButtonLink>
         </div>
-        {showError && error?.message ? (
+        {isDevelopment && error instanceof Error ? (
           <Text as="p" className="wrap-anywhere" size="caption" tone="muted">
             <code>{error.message}</code>
           </Text>
         ) : null}
-        {error?.digest ? (
+        {digest ? (
           <Text as="p" size="caption" tone="muted">
-            Error reference: <code className="select-all">{error.digest}</code>
+            Error reference: <code className="select-all">{digest}</code>
           </Text>
         ) : null}
       </EmptyState>

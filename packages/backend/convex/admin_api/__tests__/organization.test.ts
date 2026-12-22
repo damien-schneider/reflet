@@ -65,7 +65,7 @@ describe("admin_api_organization", () => {
         name: "Ghost",
         organizationId: orgId,
       })
-    ).rejects.toThrow("Organization not found");
+    ).rejects.toThrow("Workspace not found");
   });
 
   test("updateOrganization keeps custom branding behind the Pro plan", async () => {

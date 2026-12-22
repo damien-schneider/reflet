@@ -20,7 +20,7 @@ export const SATISFACTION_TEMPLATES: SurveyTemplate[] = [
         description:
           "We’re glad it’s working for you. Telling a friend helps us a lot.",
         id: "promoters",
-        title: "Thank you!",
+        title: "Thank you",
       },
     ],
     id: "nps",

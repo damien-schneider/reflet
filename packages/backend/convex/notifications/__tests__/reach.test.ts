@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../_generated/api";
-import type { Doc } from "../../_generated/dataModel";
+import type { Doc, Id } from "../../_generated/dataModel";
 import {
   ADMIN,
   MEMBER,
@@ -74,6 +74,48 @@ describe("who hears about a request", () => {
       whyNoStageNotification: "no_account",
     });
   });
+
+  test.each([
+    ["waits for approval", { isApproved: false }],
+    ["is for the team only", { isInternal: true }],
+  ])(
+    "a customer is not told about a stage while their request %s",
+    async (_what, held) => {
+      const { as, edit, feedbackId, organizationId, reachFor, t } =
+        await setup();
+      await edit({ ...held, authorId: VOTER._id });
+      const stage = (name: string) =>
+        as(ADMIN).mutation(api.organizations.status_mutations.create, {
+          color: "blue",
+          name,
+          organizationId,
+          semanticStatus: "planned",
+        });
+      const moveTo = async (
+        organizationStatusId: Id<"organizationStatuses">
+      ) => {
+        const { notifies } = await as(ADMIN).mutation(
+          api.feedback.roadmap_moves.moveOnRoadmap,
+          { feedbackId, organizationStatusId }
+        );
+        await t.finishAllScheduledFunctions(vi.runAllTimers);
+        return notifies;
+      };
+      const told = async () =>
+        (await as(VOTER).query(api.notifications.queries.list, {})).length;
+
+      expect((await reachFor())?.author.whyNoStageNotification).toBe(
+        "cannot_open"
+      );
+      expect(await moveTo(await stage("Soon"))).toBeNull();
+      expect(await told()).toBe(0);
+
+      await edit({ isApproved: true, isInternal: undefined });
+      expect((await reachFor())?.author.whyNoStageNotification).toBeNull();
+      expect(await moveTo(await stage("Next"))).not.toBeNull();
+      expect(await told()).toBe(1);
+    }
+  );
 
   test("counts the same people the release emails", async () => {
     const {

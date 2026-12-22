@@ -4,7 +4,7 @@ import DashboardLayoutClient from "./layout-client";
 
 export const metadata: Metadata = generatePageMetadata({
   description:
-    "Manage your product feedback, roadmap, and changelog. Access your organization's feedback boards, team settings, and analytics.",
+    "Requests, roadmap, changelog, surveys and status for your workspace.",
   keywords: ["dashboard", "feedback management", "product management"],
   noIndex: true,
   path: "/dashboard",

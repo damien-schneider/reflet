@@ -26,7 +26,7 @@ export function CreateStep({ onStartOver, ...options }: CreateStepProps) {
     resolver: zodResolver(newPasswordSchema),
   });
   const isMismatch = useMismatch(form);
-  const { isSubmitting } = form.formState;
+  const { errors, isSubmitting } = form.formState;
   const { setFocus } = form;
 
   useEffect(() => {
@@ -40,7 +40,13 @@ export function CreateStep({ onStartOver, ...options }: CreateStepProps) {
       onSubmit={form.handleSubmit(({ password }) => createAccount(password))}
     >
       <AccountRow email={options.email} onStartOver={onStartOver} />
-      <NewPasswordFields form={form} label="Password" />
+      <NewPasswordFields
+        confirmError={errors.confirmPassword?.message}
+        control={form.control}
+        label="Password"
+        passwordError={errors.password?.message}
+        register={form.register}
+      />
       <AuthSubmit
         error={error}
         isDisabled={isMismatch}

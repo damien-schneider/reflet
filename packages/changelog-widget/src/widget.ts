@@ -1,348 +1,101 @@
-import { ChangelogApi } from "./api";
-import { DEFAULT_PRIMARY_COLOR } from "./color-utils";
+import type { ApiRequest } from "@reflet/widget-core/api/client";
+import {
+  createRequest,
+  explainLoadFailure,
+  parseResponse,
+} from "@reflet/widget-core/api/client";
+import type { WidgetConfig } from "@reflet/widget-core/api/widget-config";
+import { loadWidgetConfig } from "@reflet/widget-core/api/widget-config";
+import type { WidgetHost } from "@reflet/widget-core/dom/host";
+import { createHost } from "@reflet/widget-core/dom/host";
+import type { Markup } from "@reflet/widget-core/dom/markup";
+import { html } from "@reflet/widget-core/dom/markup";
+import { ModalFocus } from "@reflet/widget-core/dom/modal-focus";
+import { patch } from "@reflet/widget-core/dom/patch";
 import {
   countUnread,
-  latestTimestamp,
+  markSeen,
   readLastSeen,
-  writeLastSeen,
-} from "./read-state";
-import { getChangelogStyles } from "./styles";
-import type {
-  ChangelogEntry,
-  ChangelogWidgetConfig,
-  ChangelogWidgetState,
-} from "./types";
-import { renderCardModeHTML, renderPanelHTML } from "./widget-html";
+} from "@reflet/widget-core/release/read-state";
+import { isReleaseList } from "@reflet/widget-core/release/release";
+import type { ChangelogState } from "./state";
+import { STARTING_STATE } from "./state";
+import { placeNextTo, Triggers } from "./triggers";
+import type { ChangelogWidgetConfig } from "./types";
+import { renderCard } from "./views/card";
+import { renderPanel } from "./views/panel";
+import { CHANGELOG_CSS } from "./views/styles";
 
+declare const __API_URL__: string;
+
+const HOST_ID = "reflet-changelog-widget-root";
 const DEFAULT_MAX_ENTRIES = 10;
 
+/** Release notes on somebody's own site. */
 export class RefletChangelogWidget {
   private readonly config: ChangelogWidgetConfig;
-  private readonly api: ChangelogApi;
-  private container: HTMLDivElement | null = null;
-  private shadowRoot: ShadowRoot | null = null;
-  private triggerElements: Element[] = [];
-  private readonly boundTriggerHandler: (e: Event) => void;
-  private readonly boundEscapeHandler: (e: KeyboardEvent) => void;
-  private previousFocus: HTMLElement | null = null;
-  /** Read position before the panel opened, so "New" marks survive opening it. */
-  private lastSeenAtOpen = 0;
-  private readonly state: ChangelogWidgetState = {
-    entries: [],
-    error: null,
-    isLoading: true,
-    isOpen: false,
-    showBranding: false,
-    unreadCount: 0,
-  };
+  private readonly request: ApiRequest;
+  private focus: ModalFocus | null = null;
+  private host: WidgetHost | null = null;
+  private position: "bottom-left" | "bottom-right" = "bottom-right";
+  private state: ChangelogState = STARTING_STATE;
+  /** What the panel opened from, in `trigger` mode. */
+  private trigger: Element | null = null;
+  private triggers: Triggers | null = null;
 
   constructor(config: ChangelogWidgetConfig) {
-    this.config = {
-      ...config,
-      autoOpenForNew: config.autoOpenForNew ?? false,
-      maxEntries: config.maxEntries ?? DEFAULT_MAX_ENTRIES,
-      mode: config.mode ?? "card",
-      position: config.position ?? "bottom-right",
-      primaryColor: config.primaryColor ?? DEFAULT_PRIMARY_COLOR,
-      theme: config.theme ?? "light",
-      triggerSelector: config.triggerSelector ?? "[data-reflet-changelog]",
-    };
-
-    this.api = new ChangelogApi(config.publicKey);
-    this.boundTriggerHandler = (e: Event) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.toggle();
-    };
-    this.boundEscapeHandler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && this.state.isOpen) {
-        e.preventDefault();
-        this.close();
-      }
-    };
+    this.config = config;
+    this.request = createRequest({
+      baseUrl: __API_URL__,
+      publicKey: config.publicKey,
+    });
   }
 
   async init(): Promise<void> {
-    this.createContainer();
-    this.injectStyles();
-
-    if (this.config.mode === "trigger") {
-      this.bindTriggers();
-    }
-
-    this.render();
-
-    await Promise.all([this.loadBranding(), this.loadEntries()]);
-  }
-
-  private async loadBranding(): Promise<void> {
-    try {
-      this.state.showBranding = !(await this.api.getHideBranding());
-    } catch {
-      this.state.showBranding = true;
-    }
-    if (this.state.isOpen) {
-      this.render();
-    }
-  }
-
-  private async loadEntries(): Promise<void> {
-    try {
-      const entries = await this.api.getChangelog(this.config.maxEntries);
-      this.state.entries = entries;
-      this.state.isLoading = false;
-      this.state.unreadCount = this.computeUnreadCount(entries);
-      this.updateTriggerBadges();
-
-      if (
-        this.config.autoOpenForNew &&
-        this.state.unreadCount > 0 &&
-        this.config.mode !== "trigger"
-      ) {
-        // open() marks the updates as read and binds Escape like a manual open.
-        this.open();
-        return;
-      }
-
-      this.render();
-      this.updateTriggerBadges();
-    } catch (error) {
-      this.state.error =
-        error instanceof Error ? error.message : "Failed to load changelog";
-      this.state.isLoading = false;
-      this.render();
-    }
-  }
-
-  private createContainer(): void {
-    this.container = document.createElement("div");
-    this.container.id = "reflet-changelog-widget-root";
-    this.shadowRoot = this.container.attachShadow({ mode: "closed" });
-    document.body.appendChild(this.container);
-  }
-
-  private injectStyles(): void {
-    if (!this.shadowRoot) {
+    this.host = createHost({ css: CHANGELOG_CSS, id: HOST_ID });
+    this.focus = new ModalFocus(this.host.root, this.host.element, () =>
+      this.close()
+    );
+    this.host.view.addEventListener("click", this.onClick);
+    window.addEventListener("resize", this.place);
+    this.applyTheme();
+    const [answer] = await Promise.all([
+      loadWidgetConfig(this.request),
+      this.loadReleases(),
+    ]);
+    if (!this.host) {
       return;
     }
-
-    const { primaryColor, theme } = this.config;
-    let resolvedTheme: "light" | "dark" = theme === "dark" ? "dark" : "light";
-    if (theme === "auto") {
-      resolvedTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    }
-
-    const style = document.createElement("style");
-    style.textContent = getChangelogStyles(
-      primaryColor ?? DEFAULT_PRIMARY_COLOR,
-      resolvedTheme
-    );
-    this.shadowRoot.appendChild(style);
-  }
-
-  private bindTriggers(): void {
-    const selector = this.config.triggerSelector ?? "[data-reflet-changelog]";
-    const elements = document.querySelectorAll(selector);
-    this.triggerElements = Array.from(elements);
-
-    for (const el of this.triggerElements) {
-      el.addEventListener("click", this.boundTriggerHandler);
-    }
-  }
-
-  private unbindTriggers(): void {
-    for (const el of this.triggerElements) {
-      el.removeEventListener("click", this.boundTriggerHandler);
-    }
-    this.triggerElements = [];
-  }
-
-  private updateTriggerBadges(): void {
-    const { unreadCount } = this.state;
-    for (const el of this.triggerElements) {
-      const badge = el.querySelector("[data-reflet-changelog-badge]");
-      if (badge instanceof HTMLElement) {
-        badge.textContent = unreadCount > 0 ? String(unreadCount) : "";
-        badge.style.display = unreadCount > 0 ? "inline-flex" : "none";
-      }
-    }
-  }
-
-  private computeUnreadCount(entries: ChangelogEntry[]): number {
-    return countUnread(entries, readLastSeen(this.config.publicKey));
-  }
-
-  private markAllAsRead(): void {
-    const latest = latestTimestamp(this.state.entries);
-    if (latest === 0) {
+    if (answer.status === "refused") {
+      console.error(
+        `[Reflet] The changelog widget is off: ${answer.reason}. Check the public key and the allowed sites in your workspace settings.`
+      );
+      this.destroy();
       return;
     }
-    writeLastSeen(this.config.publicKey, latest);
-    this.state.unreadCount = 0;
-    this.updateTriggerBadges();
-  }
-
-  private render(): void {
-    if (!this.shadowRoot) {
-      return;
-    }
-
-    const existingContainer = this.shadowRoot.querySelector(
-      ".reflet-changelog-container"
-    );
-    if (existingContainer) {
-      existingContainer.remove();
-    }
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "reflet-changelog-container";
-    wrapper.innerHTML = this.buildHTML();
-    this.shadowRoot.appendChild(wrapper);
-    this.attachEventListeners();
-  }
-
-  private buildHTML(): string {
-    const { mode, position } = this.config;
-    const { isOpen, isLoading, entries, unreadCount, error, showBranding } =
-      this.state;
-
-    if (isOpen) {
-      return renderPanelHTML({
-        entries,
-        entriesClickable: this.config.onEntryClick !== undefined,
-        error,
-        isLoading,
-        lastSeen: this.lastSeenAtOpen,
-        panelType: mode === "trigger" ? "trigger" : "popup",
-        showBranding,
-      });
-    }
-    if (mode === "card" && !isLoading && !error) {
-      return renderCardModeHTML(entries, unreadCount, position);
-    }
-    return "";
-  }
-
-  private attachEventListeners(): void {
-    if (!this.shadowRoot) {
-      return;
-    }
-
-    const overlay = this.shadowRoot.querySelector(".reflet-changelog-overlay");
-    if (overlay) {
-      overlay.addEventListener("click", (e) => {
-        if (e.target === overlay) {
-          this.close();
-        }
-      });
-    }
-
-    const panel = this.shadowRoot.querySelector(".reflet-changelog-panel");
-    if (panel) {
-      panel.addEventListener("click", (e) => e.stopPropagation());
-    }
-
-    const card = this.shadowRoot.querySelector("[data-action='open-panel']");
-    if (card) {
-      card.addEventListener("click", () => this.open());
-    }
-
-    const actionButtons = Array.from(
-      this.shadowRoot.querySelectorAll("[data-action]")
-    );
-    for (const btn of actionButtons) {
-      const action = btn.getAttribute("data-action");
-      if (action === "close") {
-        btn.addEventListener("click", (e: Event) => {
-          e.stopPropagation();
-          this.close();
-        });
-      } else if (action === "dismiss") {
-        btn.addEventListener("click", (e: Event) => {
-          e.stopPropagation();
-          this.dismiss();
-        });
-      } else if (action === "retry") {
-        btn.addEventListener("click", (e: Event) => {
-          e.stopPropagation();
-          this.retry();
-        });
-      }
-    }
-
-    // Entry clicks
-    const entryElements = Array.from(
-      this.shadowRoot.querySelectorAll(".reflet-changelog-entry")
-    );
-    for (const el of entryElements) {
-      el.addEventListener("click", () => {
-        const entryId = el.getAttribute("data-entry-id");
-        if (entryId && this.config.onEntryClick) {
-          const entry = this.state.entries.find((e) => e.id === entryId);
-          if (entry) {
-            this.config.onEntryClick(entry);
-          }
-        }
-      });
-    }
-  }
-
-  private async retry(): Promise<void> {
-    this.state.error = null;
-    this.state.isLoading = true;
-    this.render();
-
-    try {
-      const entries = await this.api.getChangelog(this.config.maxEntries);
-      this.state.entries = entries;
-      this.state.isLoading = false;
-      this.state.unreadCount = this.computeUnreadCount(entries);
-      this.render();
-      this.updateTriggerBadges();
-    } catch (error) {
-      this.state.error =
-        error instanceof Error ? error.message : "Failed to load changelog";
-      this.state.isLoading = false;
-      this.render();
-    }
-  }
-
-  private dismiss(): void {
-    this.markAllAsRead();
-    this.render();
-  }
-
-  private focusPanel(): void {
-    this.shadowRoot
-      ?.querySelector<HTMLElement>(".reflet-changelog-close-btn")
-      ?.focus();
+    this.start(answer.config);
   }
 
   open(): void {
-    this.previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    this.state.isOpen = true;
-    this.lastSeenAtOpen = readLastSeen(this.config.publicKey);
-    this.markAllAsRead();
+    if (!this.host || this.state.isOpen) {
+      return;
+    }
+    this.set({
+      isOpen: true,
+      lastSeen: readLastSeen(this.config.publicKey),
+    });
+    this.read();
     this.config.onOpen?.();
-    this.render();
-    document.addEventListener("keydown", this.boundEscapeHandler, true);
-    this.focusPanel();
   }
 
   close(): void {
-    this.state.isOpen = false;
-    this.config.onClose?.();
-    this.render();
-    document.removeEventListener("keydown", this.boundEscapeHandler, true);
-    if (this.previousFocus?.isConnected) {
-      this.previousFocus.focus();
+    if (!this.state.isOpen) {
+      return;
     }
-    this.previousFocus = null;
+    this.set({ isOpen: false });
+    this.focus?.release();
+    this.trigger = null;
+    this.config.onClose?.();
   }
 
   toggle(): void {
@@ -358,17 +111,170 @@ export class RefletChangelogWidget {
   }
 
   markAsRead(): void {
-    this.markAllAsRead();
-    this.render();
+    this.read();
   }
 
   destroy(): void {
-    this.unbindTriggers();
-    document.removeEventListener("keydown", this.boundEscapeHandler, true);
-    if (this.container) {
-      this.container.remove();
-      this.container = null;
-      this.shadowRoot = null;
+    this.triggers?.destroy();
+    this.triggers = null;
+    window.removeEventListener("resize", this.place);
+    this.focus?.release();
+    this.focus = null;
+    this.host?.element.remove();
+    this.host = null;
+  }
+
+  private start({
+    hideBranding,
+    isPublic,
+    primaryColor,
+    widget,
+    workspace,
+  }: WidgetConfig): void {
+    // A private board has no public notes: an element of the page keeps its own link.
+    if (!isPublic) {
+      this.destroy();
+      return;
+    }
+    this.applyTheme(primaryColor);
+    this.position = this.config.position ?? widget.position;
+    if (this.config.mode === "trigger") {
+      this.triggers = new Triggers(
+        this.config.triggerSelector ?? "[data-reflet-changelog]",
+        (trigger) => {
+          this.trigger = trigger;
+          this.toggle();
+        }
+      );
+    }
+    this.set({ isBrandingShown: !hideBranding, isStarted: true, workspace });
+    if (
+      this.config.autoOpenForNew &&
+      this.config.mode !== "trigger" &&
+      this.state.unreadCount > 0
+    ) {
+      this.open();
     }
   }
+
+  private applyTheme(workspaceColor?: string | null): void {
+    this.host?.setTheme({
+      color: this.config.primaryColor ?? workspaceColor,
+      theme: this.config.theme ?? "light",
+    });
+  }
+
+  private async loadReleases(): Promise<void> {
+    const limit = this.config.maxEntries ?? DEFAULT_MAX_ENTRIES;
+    this.set({ releases: { status: "loading" } });
+    try {
+      const data = parseResponse(
+        await this.request(`/api/v1/feedback/changelog?limit=${limit}`),
+        isReleaseList
+      );
+      this.set({
+        releases: { data, status: "ready" },
+        unreadCount: countUnread(data, readLastSeen(this.config.publicKey)),
+      });
+      if (this.state.isOpen) {
+        this.read();
+      }
+    } catch {
+      const reason = explainLoadFailure("The release notes didn’t load.");
+      this.set({ releases: { reason, status: "failed" } });
+    }
+  }
+
+  private read(): void {
+    const { releases } = this.state;
+    if (releases.status === "ready") {
+      markSeen(this.config.publicKey, releases.data);
+      this.set({ unreadCount: 0 });
+    }
+  }
+
+  private readonly onClick = ({ target }: Event): void => {
+    const control =
+      target instanceof Element
+        ? target.closest<HTMLElement>("[data-action]")
+        : null;
+    switch (control?.dataset.action) {
+      case "close":
+        this.close();
+        break;
+      case "dismiss":
+        this.markAsRead();
+        break;
+      case "open":
+        this.open();
+        break;
+      case "release":
+        this.pick(control.dataset.id);
+        break;
+      case "retry":
+        this.loadReleases();
+        break;
+      default:
+        // The page around a panel in the middle belongs to our own scrim.
+        if (target instanceof Element && target.matches(".scrim")) {
+          this.close();
+        }
+    }
+  };
+
+  private pick(id: string | undefined): void {
+    const { releases } = this.state;
+    const release =
+      releases.status === "ready" &&
+      releases.data.find((entry) => entry.id === id);
+    if (release) {
+      this.config.onEntryClick?.(release);
+    }
+  }
+
+  private set(changes: Partial<ChangelogState>): void {
+    this.state = { ...this.state, ...changes };
+    this.triggers?.showCount(this.state.unreadCount);
+    this.render();
+  }
+
+  private render(): void {
+    if (!this.host) {
+      return;
+    }
+    const { view } = this.host;
+    const { isOpen } = this.state;
+    const wasOpen = view.querySelector(".panel") !== null;
+    const side = this.position === "bottom-left" ? "left" : "right";
+    patch(
+      view,
+      isOpen
+        ? renderPanel(this.state, {
+            isButton: this.config.onEntryClick !== undefined,
+            place: this.config.mode === "popup" ? "center" : side,
+          })
+        : html`${this.renderCard(side)}`
+    );
+    const panel = view.querySelector<HTMLElement>(".panel");
+    this.place();
+    if (panel && !wasOpen) {
+      this.focus?.attach(panel, panel.querySelector<HTMLElement>("#title"));
+    }
+  }
+
+  private renderCard(side: "left" | "right"): Markup | null {
+    const { isStarted, releases, unreadCount } = this.state;
+    const newest = releases.status === "ready" ? releases.data[0] : undefined;
+    const isCard = (this.config.mode ?? "card") === "card";
+    return isStarted && isCard && newest && unreadCount > 0
+      ? renderCard(newest, { side, unreadCount })
+      : null;
+  }
+
+  private readonly place = (): void => {
+    const panel = this.host?.view.querySelector<HTMLElement>(".panel");
+    if (panel && this.trigger) {
+      placeNextTo(panel, this.trigger);
+    }
+  };
 }

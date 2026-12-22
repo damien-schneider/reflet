@@ -17,6 +17,8 @@ import { MAX_ATTACHMENTS_PER_EMAIL } from "./inbound/attachments";
 import { outboundSkipReason } from "./tableFields";
 
 const MAX_REFERENCED_MESSAGE_IDS = 10;
+/** Chat messages carry no email id, so look further back than ten. */
+const MAX_EARLIER_MESSAGES = 100;
 const NOTICE_THROTTLE_MS = 30 * 60 * 1000;
 
 const customerDelivery = v.union(
@@ -48,6 +50,7 @@ const replyToDeliver = v.object({
 
 export type ReplyToDeliver = Infer<typeof replyToDeliver>;
 
+/** The latest messages before this one, oldest first. */
 const earlierThreadMessages = async (
   ctx: QueryCtx,
   message: Doc<"supportMessages">
@@ -59,10 +62,11 @@ const earlierThreadMessages = async (
         .eq("conversationId", message.conversationId)
         .lte("createdAt", message.createdAt)
     )
-    .collect();
-  return upToMessage.filter(
-    (earlier) => earlier._creationTime < message._creationTime
-  );
+    .order("desc")
+    .take(MAX_EARLIER_MESSAGES);
+  return upToMessage
+    .reverse()
+    .filter((earlier) => earlier._creationTime < message._creationTime);
 };
 
 const threadMessageIds = async (

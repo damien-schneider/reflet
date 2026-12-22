@@ -1,19 +1,16 @@
 /* A page of its own, not a field: the text starts at the edge, in reading size. */
-.tiptap-page .tiptap-minimal-editor,
-.tiptap-page .tiptap-renderer {
+.tiptap-page .tiptap-minimal-editor {
   padding: 0;
   font-size: 1rem;
   line-height: 1.65;
   color: var(--prose);
 }
 
-.tiptap-page .tiptap-minimal-editor > p:not(:first-child),
-.tiptap-page .tiptap-renderer > p:not(:first-child) {
+.tiptap-page .tiptap-minimal-editor > p:not(:first-child) {
   margin-top: 0.75rem;
 }
 
-.tiptap-page .tiptap-minimal-editor > p:not(:last-child),
-.tiptap-page .tiptap-renderer > p:not(:last-child) {
+.tiptap-page .tiptap-minimal-editor > p:not(:last-child) {
   margin-bottom: 0.75rem;
 }
 

@@ -68,7 +68,7 @@ describe("public organization layout", () => {
     renderLayout();
 
     expect(
-      await screen.findByRole("heading", { name: "Organization not found" })
+      await screen.findByRole("heading", { name: "Workspace not found" })
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
   });
@@ -83,7 +83,7 @@ describe("public organization layout", () => {
       "replace"
     );
     expect(
-      screen.queryByRole("heading", { name: "Organization not found" })
+      screen.queryByRole("heading", { name: "Workspace not found" })
     ).toBeNull();
   });
 });

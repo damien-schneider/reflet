@@ -20,7 +20,7 @@ import { useAuthGuard } from "@/hooks/use-auth-guard";
  */
 function OrgNotFound() {
   const { isAuthenticated, guard } = useAuthGuard({
-    message: "Sign in to see this organization’s board",
+    message: "Sign in to see this portal",
   });
 
   return (
@@ -32,7 +32,7 @@ function OrgNotFound() {
       }
       homeHref="/"
       homeLabel="Go to homepage"
-      title="Organization not found"
+      title="Workspace not found"
     >
       {!isAuthenticated && (
         <Button

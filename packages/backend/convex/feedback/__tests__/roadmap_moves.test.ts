@@ -313,7 +313,7 @@ describe("moving a request on the roadmap", () => {
           feedbackId,
           organizationStatusId: done,
         })
-      ).rejects.toThrow("You don't have access to this organization");
+      ).rejects.toThrow("You don't have access to this workspace");
     }
     await expect(
       t.mutation(api.feedback.roadmap_moves.moveOnRoadmap, {
@@ -322,7 +322,7 @@ describe("moving a request on the roadmap", () => {
       })
     ).rejects.toThrow("Not authenticated");
     await expect(move(foreignStage)).rejects.toThrow(
-      "Invalid status for this organization"
+      "Invalid status for this workspace"
     );
   });
 });

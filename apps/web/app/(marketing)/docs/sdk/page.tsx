@@ -1,35 +1,24 @@
-import type { Metadata } from "next";
-import { CodeBlock } from "@/components/docs/code-block";
-import { DocsCardGrid } from "@/components/docs/docs-card-grid";
-import {
-  DocsLink,
-  DocsPage,
-  DocsSection,
-  DocsText,
-} from "@/components/docs/docs-page";
-import { InstallCommand } from "@/components/docs/install-command";
-import { generatePageMetadata } from "@/lib/seo-config";
+import { docsMetadata } from "@/components/docs/catalogue/docs-metadata";
+import { SDK_PAGES } from "@/components/docs/catalogue/sdk-pages";
+import { CodeBlock } from "@/components/docs/code/code-block";
+import { InstallCommand } from "@/components/docs/code/install-command";
+import { DocsPage } from "@/components/docs/page/docs-page";
+import { DocsSection } from "@/components/docs/page/docs-section";
+import { GuideRows } from "@/components/docs/page/guide-rows";
+import { DocsText } from "@/components/docs/prose/docs-prose";
+import { ReferenceTable } from "@/components/docs/reference/reference-table";
 
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Choose a Reflet SDK integration for feedback, React, surveys, or team tools.",
-  path: "/docs/sdk",
-  title: "Reflet SDK",
-});
+const PAGE = SDK_PAGES.overview;
 
-const SECTIONS = [
-  { id: "quick-start", label: "Submit feedback" },
-  { id: "guides", label: "Choose an integration" },
-  { id: "entry-points", label: "Package entry points" },
-] as const;
+export const metadata = docsMetadata(PAGE);
 
 const QUICKSTART = `import { Reflet } from "reflet-sdk";
 
-const reflet = new Reflet({ publicKey: "fb_pub_YOUR_PUBLIC_KEY" });
+const reflet = new Reflet({ publicKey: "fb_pub_xxx" });
 
 const { feedbackId, isApproved } = await reflet.create({
-  title: "Keep filters when returning to the list",
-  description: "Opening an item and going back resets my filters.",
+  title: "Keep my filters",
+  description: "Opening a request and going back resets them.",
 });
 
 const { items, total, hasMore } = await reflet.list({
@@ -39,99 +28,90 @@ const { items, total, hasMore } = await reflet.list({
 
 const GUIDES = [
   {
-    description:
-      "Configure a public key and sign trusted users on your server.",
-    href: "/docs/sdk/installation",
+    description: "Your key, and a token that proves who is signed in.",
+    href: SDK_PAGES.installation.href,
     title: "Installation and identity",
   },
   {
-    description:
-      "Read feedback, submit reports, vote, comment, and handle failures.",
-    href: "/docs/sdk/client",
-    title: "Client methods",
+    description: "Read requests, post, vote, comment and handle errors.",
+    href: SDK_PAGES.client.href,
+    title: "JavaScript client",
   },
   {
-    description:
-      "Use a provider, queries, and mutations in your own interface.",
-    href: "/docs/sdk/react-hooks",
+    description: "The same calls as hooks, for an interface of your own.",
+    href: SDK_PAGES.hooks.href,
     title: "React hooks",
   },
   {
-    description: "Deliver surveys or render a response with your own UI.",
-    href: "/docs/sdk/surveys",
+    description: "Show a survey, or draw its questions yourself.",
+    href: SDK_PAGES.surveys.href,
     title: "Surveys",
   },
   {
-    description: "Connect Next.js or Vite, take notes, and record a review.",
-    href: "/docs/sdk/devtools",
+    description: "Notes, sources and recordings while you develop.",
+    href: SDK_PAGES.devtools.href,
     title: "Devtools and sessions",
   },
   {
-    description: "Bridge desktop team tools or consume the local Live hub.",
-    href: "/docs/sdk/desktop-live",
+    description: "Team tools in a desktop app, and the local Live hub.",
+    href: SDK_PAGES.desktopLive.href,
     title: "Desktop and Live",
   },
 ] as const;
 
+const ENTRY_POINTS = [
+  ["reflet-sdk", "The client, the types and the error classes."],
+  ["reflet-sdk/server", "`signUser` and `verifyUser`. For your server."],
+  [
+    "reflet-sdk/react",
+    "The provider, the hooks, a small form, the changelog and surveys.",
+  ],
+  [
+    "reflet-sdk/feedback",
+    "The [feedback collector](/docs/widget/floating-feedback).",
+  ],
+  ["reflet-sdk/surveys", "Survey rendering, without showing them by itself."],
+  [
+    "reflet-sdk/devtools/next, /devtools/vite",
+    "The route and the plugin for your development server.",
+  ],
+  [
+    "reflet-sdk/desktop, /live-hub",
+    "For Node processes with full access. Never import them in a page.",
+  ],
+] as const;
+
 export default function SdkOverviewPage() {
   return (
-    <DocsPage
-      description="The npm package for feedback clients, React interfaces, surveys, and team tools. Import only the entry point your integration needs."
-      sections={SECTIONS}
-      title="Reflet SDK"
-    >
-      <DocsSection id="quick-start" sections={SECTIONS}>
-        <InstallCommand command="npm install reflet-sdk" />
+    <DocsPage page={PAGE}>
+      <DocsSection id="quick-start" page={PAGE}>
+        <InstallCommand packages="reflet-sdk" />
+        <CodeBlock code={QUICKSTART} language="ts" />
         <DocsText>
-          Create an API key in your organization's settings and allow your app's
-          origin. Replace the public key below. This example can submit
-          anonymously; voting, comments, and subscriptions need a server-signed
-          user token.
+          Take your public key from Developers, Keys. If the key has a list of
+          domains, add your site to it. Posting works without signing in. Votes,
+          comments and following need a [signed
+          user](/docs/sdk/installation#user-signing).
         </DocsText>
-        <CodeBlock code={QUICKSTART} />
         <DocsText>
-          Check <code>isApproved</code> before promising that a report is
-          public. See{" "}
-          <DocsLink href="/docs/sdk/client#errors">error handling</DocsLink> for
-          rejected requests and network failures.
+          `isApproved` is false until your team lets the request onto the
+          portal, so do not tell people it is public yet.
         </DocsText>
       </DocsSection>
-      <DocsSection id="guides" sections={SECTIONS}>
-        <DocsCardGrid headingLevel="h3" items={GUIDES} />
+      <DocsSection id="guides" page={PAGE}>
+        <GuideRows guides={GUIDES} />
       </DocsSection>
-      <DocsSection id="entry-points" sections={SECTIONS}>
-        <DocsText>
-          <code>reflet-sdk</code> exports the client, public types, and error
-          classes. <code>reflet-sdk/server</code> exports token signing and
-          verification. <code>reflet-sdk/react</code> adds the provider, hooks,
-          feedback components, changelog component, and survey delivery.
-        </DocsText>
-        <DocsText>
-          For ready-made UI, use <code>reflet-sdk/feedback</code> for the{" "}
-          <DocsLink href="/docs/widget/floating-feedback">
-            floating widget
-          </DocsLink>
-          , or see the{" "}
-          <DocsLink href="/docs/widget/feedback-widget">
-            feedback components
-          </DocsLink>{" "}
-          and{" "}
-          <DocsLink href="/docs/widget/changelog-widget">
-            changelog widget
-          </DocsLink>
-          . The feedback entry also exports capture helpers and team-bridge
-          types.
-          <code>reflet-sdk/surveys</code> provides survey rendering without
-          automatic delivery.
-        </DocsText>
-        <DocsText>
-          <code>reflet-sdk/devtools/next</code> and{" "}
-          <code>reflet-sdk/devtools/vite</code> run on a development server.
-          <code>reflet-sdk/desktop</code> and <code>reflet-sdk/live-hub</code>{" "}
-          are privileged Node integrations, not browser imports. For operating
-          Live rather than embedding its hub, use the{" "}
-          <DocsLink href="/docs/cli">CLI guide</DocsLink>.
-        </DocsText>
+      <DocsSection id="entry-points" page={PAGE}>
+        <ReferenceTable
+          columns={[
+            { kind: "name", label: "Import" },
+            { kind: "text", label: "What it holds" },
+          ]}
+          rows={ENTRY_POINTS.map(([name, description]) => ({
+            cells: [name, description],
+            key: name,
+          }))}
+        />
       </DocsSection>
     </DocsPage>
   );

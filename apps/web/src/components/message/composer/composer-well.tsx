@@ -35,6 +35,7 @@ interface ComposerWellProps {
   inputRef: Ref<HTMLTextAreaElement>;
   isDisabled: boolean;
   isInline: boolean;
+  isRoomy: boolean;
   label: string;
   onFiles?: (files: File[]) => void;
   sendOnEnter: boolean;
@@ -49,6 +50,7 @@ export function ComposerWell({
   inputRef,
   isDisabled,
   isInline,
+  isRoomy,
   label,
   onFiles,
   sendOnEnter,
@@ -83,7 +85,10 @@ export function ComposerWell({
           <Textarea
             aria-describedby={describedBy}
             aria-label={label}
-            className="block min-h-10 [--cui-field-backdrop-filter:none] [--cui-field-background:transparent] [--cui-field-font-size:var(--text-body-lg)] [--cui-field-padding-inline:0px] [--cui-field-shadow:0_0_transparent]"
+            className={cn(
+              "block [--cui-field-backdrop-filter:none] [--cui-field-background:transparent] [--cui-field-font-size:var(--text-body-lg)] [--cui-field-padding-inline:0px] [--cui-field-shadow:0_0_transparent]",
+              isRoomy ? "min-h-31.5" : "min-h-10"
+            )}
             data-focus-ring="none"
             disabled={isDisabled}
             onChange={(event) => field.onChange(event.currentTarget.value)}

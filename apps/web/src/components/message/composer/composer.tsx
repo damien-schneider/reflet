@@ -34,6 +34,8 @@ interface ComposerProps
   editor?: (field: ComposerField) => ReactNode;
   /** The draft has something to send besides text. */
   hasAttachments?: boolean;
+  /** Starts tall, where somebody has a story to tell. */
+  isRoomy?: boolean;
   /** What the field is called out loud. */
   label?: string;
   /** `inline` puts the button and the paperclip inside the well. */
@@ -126,18 +128,18 @@ function ComposerStatus({ composer, error, id }: ComposerStatusProps) {
 }
 
 export function Composer(props: ComposerProps) {
-  const { layout = "stacked", mode = "reply", sendOnEnter = false } = props;
+  const {
+    layout = "stacked",
+    mode = "reply",
+    placeholder = composerPlaceholder(mode, props.recipientName),
+    sendOnEnter = false,
+  } = props;
   const isNote = mode === "note";
   const isInline = layout === "inline";
   const isDisabled = props.disabledReason !== undefined;
   const footId = useId();
   const { canSend, changeMode, error, field, inputRef, isSending } =
-    useComposer({
-      ...props,
-      mode,
-      placeholder:
-        props.placeholder ?? composerPlaceholder(mode, props.recipientName),
-    });
+    useComposer({ ...props, mode, placeholder });
   const sendButton = (
     <ComposerSend
       canSend={canSend}
@@ -167,6 +169,7 @@ export function Composer(props: ComposerProps) {
         inputRef={inputRef}
         isDisabled={isDisabled}
         isInline={isInline}
+        isRoomy={props.isRoomy ?? false}
         label={props.label ?? (isNote ? "Team note" : "Message")}
         onFiles={props.onFiles}
         sendOnEnter={sendOnEnter}

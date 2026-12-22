@@ -69,7 +69,7 @@ async function checkOrganizationExists(
   if (!org) {
     return {
       allowed: false,
-      response: errorResponse("Organization not found", 404),
+      response: errorResponse("Workspace not found", 404),
     };
   }
 

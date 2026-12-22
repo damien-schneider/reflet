@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildAgentPrompt } from "@/features/feedback/request/agent/agent-prompt";
 import {
   EDITORS,
-  openCopilotWorkspace,
   openEditor,
 } from "@/features/feedback/request/agent/open-agent";
 import { formatReportContext } from "@/features/feedback/request/agent/report-context-format";
@@ -80,19 +79,17 @@ describe("opening an editor", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     openEditor(EDITORS[0], "Fix it & test");
     expect(open).toHaveBeenCalledWith(
-      "cursor://anysphere.cursor-tools/openComposer?prompt=Fix%20it%20%26%20test",
+      "cursor://anysphere.cursor-deeplink/prompt?text=Fix%20it%20%26%20test",
       "_blank",
       "noopener,noreferrer"
     );
   });
 
-  it("shortens what has to fit in the address of a page", () => {
+  it("asks for the clipboard when the prompt does not fit in a link", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    openCopilotWorkspace("acme/app", "a".repeat(900));
-    expect(open).toHaveBeenCalledWith(
-      `https://copilot-workspace.githubnext.com/acme/app?task=${"a".repeat(500)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    openEditor(EDITORS[1], "a".repeat(20_000));
+    const [address] = open.mock.calls[0] ?? [];
+    expect(address).toContain("vscode://agents/new?prompt=");
+    expect(decodeURIComponent(String(address))).toContain("on the clipboard");
   });
 });

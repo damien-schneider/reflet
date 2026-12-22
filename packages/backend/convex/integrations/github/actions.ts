@@ -31,9 +31,7 @@ export const connectInstallation = action({
         { organizationId: args.organizationId, userId: user._id }
       );
       if (!isOrgAdmin(membership?.role)) {
-        throw new ConvexError(
-          "Only admins can connect GitHub to an organization"
-        );
+        throw new ConvexError("Only admins can connect GitHub to a workspace");
       }
     }
 

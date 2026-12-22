@@ -13,6 +13,8 @@ interface RelativeAgeProps {
   at: number;
   /** Layout only. */
   className?: string;
+  /** In a sentence it reads "2 hours ago" instead of "2h". */
+  inSentence?: boolean;
   size?: TypeSize;
   tone?: TypeTone;
 }
@@ -25,6 +27,7 @@ interface RelativeAgeProps {
 export function RelativeAge({
   at,
   className,
+  inSentence = false,
   size = "label",
   tone = "muted",
 }: RelativeAgeProps) {
@@ -45,8 +48,14 @@ export function RelativeAge({
   return (
     <Text className={className} size={size} tone={tone}>
       <time dateTime={new Date(at).toISOString()} title={formatFullDate(at)}>
-        <span aria-hidden="true">{age.short}</span>
-        <span className="sr-only">{age.long}</span>
+        {inSentence ? (
+          age.long
+        ) : (
+          <>
+            <span aria-hidden="true">{age.short}</span>
+            <span className="sr-only">{age.long}</span>
+          </>
+        )}
       </time>
     </Text>
   );

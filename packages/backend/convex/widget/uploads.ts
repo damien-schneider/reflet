@@ -16,7 +16,7 @@ export const generateUploadUrl = mutation({
     const widget = await findActiveWidget(ctx, args.widgetId);
     const organization = widget && (await ctx.db.get(widget.organizationId));
     if (!(args.visitorId && widget && organization?.supportEnabled)) {
-      throw new ConvexError("Live chat is turned off for this organization.");
+      throw new ConvexError("Live chat is turned off for this workspace.");
     }
     await limitCustomerUploads(ctx, {
       key: visitorKey(widget, args.visitorId),

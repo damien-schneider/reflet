@@ -13,16 +13,18 @@ import {
 import { PLAN_LIMITS } from "./plan_limits";
 import { stripeTimestampToMs } from "./stripe_timestamp";
 
-/** Feedback in the trash does not count against the plan limit. */
+/** Counts up to `cap`. Feedback in the trash does not count against the plan limit. */
 export const countActiveFeedback = async (
   ctx: QueryCtx,
-  organizationId: Id<"organizations">
+  organizationId: Id<"organizations">,
+  cap: number
 ): Promise<number> => {
   const feedback = await ctx.db
     .query("feedback")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .filter((q) => q.eq(q.field("deletedAt"), undefined))
-    .take(PLAN_LIMITS.pro.maxFeedback + 1);
+    .withIndex("by_org_deleted_at", (q) =>
+      q.eq("organizationId", organizationId).eq("deletedAt", undefined)
+    )
+    .take(cap);
   return feedback.length;
 };
 
@@ -97,7 +99,11 @@ export const getStatus = query({
         : null,
       tier,
       usage: {
-        feedback: await countActiveFeedback(ctx, args.organizationId),
+        feedback: await countActiveFeedback(
+          ctx,
+          args.organizationId,
+          PLAN_LIMITS.pro.maxFeedback + 1
+        ),
         members: await countMembers(ctx, args.organizationId),
       },
     };

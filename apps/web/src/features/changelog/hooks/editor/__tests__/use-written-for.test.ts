@@ -7,6 +7,7 @@ import { ConvexError } from "convex/values";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { showUndoToast } from "@/components/state/undo-toast";
 import { useWrittenFor } from "@/features/changelog/hooks/editor/use-written-for";
+import type { WrittenForRequest } from "@/features/changelog/lib/editor/announcement";
 import { toId } from "@/lib/convex-helpers";
 
 const { linkFeedback, unlinkFeedback } = vi.hoisted(() => ({
@@ -27,9 +28,12 @@ vi.mock("@/components/state/undo-toast", () => ({ showUndoToast: vi.fn() }));
 const releaseId = toId("releases", "rel_1");
 const darkModeId = toId("feedback", "dark");
 const csvId = toId("feedback", "csv");
-const darkMode = {
+const darkMode: WrittenForRequest = {
   id: darkModeId,
-  statusId: null,
+  isInternal: false,
+  organizationStatusId: undefined,
+  requesterName: null,
+  semanticStatus: "open",
   title: "Dark mode",
   voteCount: 48,
 };

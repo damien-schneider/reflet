@@ -1,0 +1,225 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockGenerateUploadUrl = vi
+  .fn()
+  .mockResolvedValue("https://upload.example.com");
+const mockGetStorageUrl = vi
+  .fn()
+  .mockResolvedValue("https://storage.example.com/media.jpg");
+
+vi.mock("convex/react", () => ({
+  useMutation: vi.fn((apiRef: unknown) => {
+    if (String(apiRef).includes("generateUploadUrl")) {
+      return mockGenerateUploadUrl;
+    }
+    return mockGetStorageUrl;
+  }),
+}));
+
+vi.mock("@reflet/backend/convex/_generated/api", () => ({
+  api: {
+    storage: {
+      generateUploadUrl: "generateUploadUrl",
+      getStorageUrl: "getStorageUrl",
+    },
+  },
+}));
+
+describe("useMediaUpload", () => {
+  let useMediaUpload: typeof import("@/components/ui/tiptap/media/use-media-upload").useMediaUpload;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    global.fetch = vi.fn().mockResolvedValue({
+      json: () => Promise.resolve({ storageId: "storage-id-456" }),
+      ok: true,
+    });
+    const mod = await import("@/components/ui/tiptap/media/use-media-upload");
+    useMediaUpload = mod.useMediaUpload;
+  });
+
+  describe("uploadMedia", () => {
+    it("uploads image successfully", async () => {
+      const onSuccess = vi.fn();
+      const { result } = renderHook(() => useMediaUpload({ onSuccess }));
+
+      const file = new File(["data"], "photo.png", { type: "image/png" });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toEqual({
+        type: "image",
+        url: "https://storage.example.com/media.jpg",
+      });
+      expect(onSuccess).toHaveBeenCalledWith({
+        type: "image",
+        url: "https://storage.example.com/media.jpg",
+      });
+    });
+
+    it("uploads video successfully", async () => {
+      const onSuccess = vi.fn();
+      const { result } = renderHook(() => useMediaUpload({ onSuccess }));
+
+      const file = new File(["data"], "clip.mp4", { type: "video/mp4" });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toEqual({
+        type: "video",
+        url: "https://storage.example.com/media.jpg",
+      });
+    });
+
+    it("rejects unsupported file types", async () => {
+      const onError = vi.fn();
+      const { result } = renderHook(() => useMediaUpload({ onError }));
+
+      const file = new File(["data"], "doc.pdf", {
+        type: "application/pdf",
+      });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toBeNull();
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining("image (JPEG, PNG, GIF, WebP)"),
+        })
+      );
+    });
+
+    it("rejects oversized images", async () => {
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useMediaUpload({ maxImageSizeMB: 2, onError })
+      );
+
+      const largeContent = new ArrayBuffer(3 * 1024 * 1024);
+      const file = new File([largeContent], "big.png", { type: "image/png" });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toBeNull();
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining("smaller than 2 MB"),
+        })
+      );
+    });
+
+    it("rejects oversized videos", async () => {
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useMediaUpload({ maxVideoSizeMB: 10, onError })
+      );
+
+      const largeContent = new ArrayBuffer(11 * 1024 * 1024);
+      const file = new File([largeContent], "big.mp4", { type: "video/mp4" });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toBeNull();
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining("smaller than 10 MB"),
+        })
+      );
+    });
+
+    it("handles upload failure (fetch not ok)", async () => {
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        ok: false,
+      });
+      const onError = vi.fn();
+      const { result } = renderHook(() => useMediaUpload({ onError }));
+
+      const file = new File(["data"], "pic.png", { type: "image/png" });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toBeNull();
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Unable to upload the image. Try again.",
+        })
+      );
+    });
+
+    it("handles getStorageUrl returning null", async () => {
+      mockGetStorageUrl.mockResolvedValueOnce(null);
+      const onError = vi.fn();
+      const { result } = renderHook(() => useMediaUpload({ onError }));
+
+      const file = new File(["data"], "pic.png", { type: "image/png" });
+      let uploadResult: unknown = null;
+      await act(async () => {
+        uploadResult = await result.current.uploadMedia(file);
+      });
+
+      expect(uploadResult).toBeNull();
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Unable to upload the image. Try again.",
+        })
+      );
+    });
+
+    it("handles non-Error exceptions", async () => {
+      mockGenerateUploadUrl.mockRejectedValueOnce("unexpected");
+      const onError = vi.fn();
+      const { result } = renderHook(() => useMediaUpload({ onError }));
+
+      const file = new File(["data"], "pic.png", { type: "image/png" });
+      await act(async () => {
+        await result.current.uploadMedia(file);
+      });
+
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Unable to upload the image. Try again.",
+        })
+      );
+    });
+
+    it("resets uploading state after completion", async () => {
+      const { result } = renderHook(() => useMediaUpload());
+
+      const file = new File(["data"], "pic.png", { type: "image/png" });
+      await act(async () => {
+        await result.current.uploadMedia(file);
+      });
+
+      expect(result.current.isUploading).toBe(false);
+      expect(result.current.uploadProgress).toBeNull();
+    });
+
+    it("resets uploading state after error", async () => {
+      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new Error("network error")
+      );
+      const { result } = renderHook(() => useMediaUpload({ onError: vi.fn() }));
+
+      const file = new File(["data"], "pic.png", { type: "image/png" });
+      await act(async () => {
+        await result.current.uploadMedia(file);
+      });
+
+      expect(result.current.isUploading).toBe(false);
+      expect(result.current.uploadProgress).toBeNull();
+    });
+  });
+});

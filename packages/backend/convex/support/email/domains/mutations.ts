@@ -76,7 +76,7 @@ export const addSendingDomain = mutation({
       .first();
     if (taken) {
       throw new ConvexError(
-        "This domain is already used by another organization."
+        "This domain is already used by another workspace."
       );
     }
 

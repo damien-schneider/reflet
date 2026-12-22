@@ -9,7 +9,7 @@ import type {
 export const DEFAULT_ENDING: SurveyEnding = {
   description: "Your answers have been recorded.",
   id: "default",
-  title: "Thank you!",
+  title: "Thank you",
 };
 
 export const DEFAULT_DISPLAY: SurveyDisplay = {

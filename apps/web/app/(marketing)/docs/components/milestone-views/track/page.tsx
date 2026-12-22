@@ -1,23 +1,22 @@
-import type { Metadata } from "next";
-import { TrackViewPreview } from "@/components/docs/milestone-view-previews";
-import { RegistryDocPage } from "@/components/docs/registry-doc-page";
-import { generatePageMetadata } from "@/lib/seo-config";
+import { COMPONENT_PAGES } from "@/components/docs/catalogue/component-pages";
+import { docsMetadata } from "@/components/docs/catalogue/docs-metadata";
+import { TrackViewPreview } from "@/components/docs/registry/milestone-view-previews";
+import { RegistryDocPage } from "@/components/docs/registry/registry-doc-page";
 
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Install a horizontal milestone track and map exact time-horizon values.",
-  path: "/docs/components/milestone-views/track",
-  title: "Horizontal track",
-});
+const PAGE = COMPONENT_PAGES.track;
+
+export const metadata = docsMetadata(PAGE);
+
 const IMPORT_CODE = `import {
-  MilestoneTrackView,
   type Milestone,
+  MilestoneTrackView,
 } from "@/components/ui/milestone-track-view";`;
+
 const USAGE = `const milestones: Milestone[] = [
   {
     id: "keyboard",
     name: "Keyboard navigation",
-    emoji: "",
+    emoji: "⌨️",
     colorHex: "#0b6e99",
     horizonLabel: "This month",
     horizonShort: "Now",
@@ -29,42 +28,42 @@ const USAGE = `const milestones: Milestone[] = [
 export function Roadmap() {
   return <MilestoneTrackView milestones={milestones} />;
 }`;
+
 const FEATURES = [
-  'horizonShort groups "Now", "3mo" and "6mo" into Now, Next Quarter and 6 Months. Other values are omitted.',
-  "Within each group, input order is preserved. targetDate does not determine position on the track.",
-  "The selected milestone shows its name and completed/total counts below the track.",
+  '`horizonShort` puts a milestone under Now (`"Now"`), Next Quarter (`"3mo"`) or 6 Months (`"6mo"`). Other values are left out.',
+  "Inside a column, your order stays. `targetDate` does not move anything.",
+  "The open milestone shows its name, and how many requests are done, under the track.",
 ] as const;
 
 export default function TrackViewPage() {
   return (
     <RegistryDocPage
-      description="Milestones grouped into three fixed time horizons, with a selectable completion detail. Supply data and empty/loading states from your app."
       features={FEATURES}
       importCode={IMPORT_CODE}
+      page={PAGE}
       preview={<TrackViewPreview />}
       registryName="milestone-track-view"
       subcomponents={[
         {
           description:
-            "Client component with internal selection state. Exports MilestoneTrackViewProps and Milestone types.",
+            "The whole track. It remembers which milestone is open, and starts with `use client`.",
           name: "MilestoneTrackView",
           props: [
             {
               description:
-                "Unique ids, six-digit colors and exact horizonShort keys. See the milestone views overview for the full data contract.",
+                "What to draw. [The milestone shape](/docs/components/milestone-views#data) explains each field.",
               name: "milestones",
               required: true,
               type: "Milestone[]",
             },
             {
-              description: "Classes merged onto the outer wrapper.",
+              description: "Added to the outer element.",
               name: "className",
               type: "string",
             },
           ],
         },
       ]}
-      title="Horizontal track"
       usageCode={USAGE}
     />
   );

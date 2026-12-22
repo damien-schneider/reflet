@@ -46,7 +46,7 @@ function CheckNow({ lastCheckedAt }: { lastCheckedAt: number | undefined }) {
       </Button>
       {lastCheckedAt ? (
         <Text aria-live="polite" size="label" tone="muted">
-          Last checked <RelativeAge at={lastCheckedAt} />
+          Last checked <RelativeAge at={lastCheckedAt} inSentence />
         </Text>
       ) : null}
     </div>

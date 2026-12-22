@@ -1,6 +1,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { findStageOrSuccessor } from "../organizations/stages/successor";
 import type { FeedbackStatusValue } from "../shared/validators";
 
 /** Requests one release can carry; also the most moves one publish makes. */
@@ -117,6 +118,31 @@ export const takeSettledMove = async (
   };
 };
 
+/**
+ * Where a request can go back to. Its stage may have changed phase or may be
+ * gone: then the stage that took over counts, or null when nobody knows one.
+ */
+const wayBackTo = async (
+  ctx: QueryCtx,
+  from: StagePosition
+): Promise<StagePosition | null> => {
+  if (!from.organizationStatusId) {
+    return from;
+  }
+  const stage = await findStageOrSuccessor(ctx, from.organizationStatusId);
+  if (!stage) {
+    return null;
+  }
+  const status = stage.semanticStatus;
+  const finishedAt =
+    status === "completed" ? (from.completedAt ?? Date.now()) : undefined;
+  return {
+    completedAt: status === from.status ? from.completedAt : finishedAt,
+    organizationStatusId: stage._id,
+    status,
+  };
+};
+
 /** Puts the requests a publish moved back where they were. Nobody was told. */
 export const undoReleaseMoves = async (
   ctx: MutationCtx,
@@ -128,11 +154,12 @@ export const undoReleaseMoves = async (
     .take(MAX_REQUESTS_PER_RELEASE);
   for (const pending of moves) {
     await forgetMove(ctx, pending);
-    if (await ctx.db.get(pending.feedbackId)) {
+    const position = await wayBackTo(ctx, originOf(pending));
+    if (position && (await ctx.db.get(pending.feedbackId))) {
       await ctx.db.patch(pending.feedbackId, {
-        completedAt: pending.fromCompletedAt,
-        organizationStatusId: pending.fromStatusId,
-        status: pending.fromStatus,
+        completedAt: position.completedAt,
+        organizationStatusId: position.organizationStatusId,
+        status: position.status,
         updatedAt: Date.now(),
       });
     }

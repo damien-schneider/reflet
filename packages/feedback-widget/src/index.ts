@@ -1,8 +1,7 @@
-import type { WidgetConfig } from "./types";
+import type { WidgetConfig } from "./config";
 import { RefletFeedbackWidget } from "./widget";
 
-export type { WidgetConfig } from "./types";
-// Re-export for consumers
+export type { WidgetConfig } from "./config";
 export { RefletFeedbackWidget } from "./widget";
 
 declare global {
@@ -14,100 +13,66 @@ declare global {
   }
 }
 
-function parseMode(value: string | null): WidgetConfig["mode"] {
-  if (value === "floating" || value === "inline" || value === "portal") {
-    return value;
+const HOW_TO_START = `[Reflet] The feedback widget needs a public key:
+
+  window.Reflet = { publicKey: "fb_pub_…" };`;
+
+const oneOf = <T extends string>(
+  value: string | null,
+  allowed: readonly T[]
+): T | undefined => allowed.find((option) => option === value);
+
+/** The settings a customer writes on the script tag itself. */
+const readScript = (script: Element | null): WidgetConfig | null => {
+  const publicKey = script?.getAttribute("data-public-key");
+  if (!(script && publicKey)) {
+    return null;
   }
-  return "floating";
-}
+  return {
+    mode: oneOf(script.getAttribute("data-mode"), [
+      "floating",
+      "inline",
+      "portal",
+    ]),
+    position: oneOf(script.getAttribute("data-position"), [
+      "bottom-right",
+      "bottom-left",
+    ]),
+    primaryColor: script.getAttribute("data-color") ?? undefined,
+    publicKey,
+    targetId: script.getAttribute("data-target-id") ?? undefined,
+    theme: oneOf(script.getAttribute("data-theme"), ["light", "dark", "auto"]),
+  };
+};
 
-function parsePosition(value: string | null): WidgetConfig["position"] {
-  if (value === "bottom-right" || value === "bottom-left") {
-    return value;
-  }
-  return "bottom-right";
-}
-
-function parseTheme(value: string | null): WidgetConfig["theme"] {
-  if (value === "light" || value === "dark" || value === "auto") {
-    return value;
-  }
-  return "light";
-}
-
-/**
- * Initialize the widget from global config
- */
-function initWidget(): void {
-  // Try to get config from global window.Reflet or window.RefletFeedbackConfig
-  const config = window.Reflet ?? window.RefletFeedbackConfig;
-
-  if (!config?.publicKey) {
-    // Also try data attributes on script tag
-    const currentScript = document.currentScript;
-    const script =
-      currentScript instanceof HTMLScriptElement ? currentScript : null;
-    if (script) {
-      const publicKey = script.getAttribute("data-public-key");
-      if (publicKey) {
-        const widgetConfig: WidgetConfig = {
-          mode: parseMode(script.getAttribute("data-mode")),
-          position: parsePosition(script.getAttribute("data-position")),
-          primaryColor: script.getAttribute("data-color") ?? undefined,
-          publicKey,
-          theme: parseTheme(script.getAttribute("data-theme")),
-        };
-
-        const widget = new RefletFeedbackWidget(widgetConfig);
-        window.__refletFeedbackWidgetInstance = widget;
-        widget.init();
-        return;
-      }
+const readPage = (): WidgetConfig | null => {
+  // The changelog script leaves a function called Reflet, without a key.
+  for (const config of [window.Reflet, window.RefletFeedbackConfig]) {
+    if (config?.publicKey) {
+      return { ...config, publicKey: config.publicKey };
     }
+  }
+  return null;
+};
 
-    console.error(
-      "[Reflet Feedback Widget] Missing publicKey in config. Usage:"
-    );
-    console.error(`
-      window.Reflet = {
-        publicKey: 'fb_pub_xxx',
-        user: { id: 'user_123', email: 'user@example.com', name: 'John' }
-      };
-    `);
+const start = (script: Element | null): void => {
+  const config = readPage() ?? readScript(script);
+  if (!config) {
+    console.error(HOW_TO_START);
     return;
   }
-
-  // Create widget with config
-  const widgetConfig: WidgetConfig = {
-    features: config.features,
-    locale: config.locale,
-    loginUrl: config.loginUrl,
-    mode: config.mode ?? "floating",
-    onClose: config.onClose,
-    onFeedbackCreated: config.onFeedbackCreated,
-    onOpen: config.onOpen,
-    onVote: config.onVote,
-    position: config.position ?? "bottom-right",
-    primaryColor: config.primaryColor,
-    publicKey: config.publicKey,
-    survey: config.survey,
-    targetId: config.targetId,
-    theme: config.theme ?? "light",
-    user: config.user,
-    userToken: config.userToken,
-  };
-
-  const widget = new RefletFeedbackWidget(widgetConfig);
+  const widget = new RefletFeedbackWidget(config);
   window.__refletFeedbackWidgetInstance = widget;
   widget.init();
-}
+};
 
-// Expose the widget class globally
 window.RefletFeedbackWidget = RefletFeedbackWidget;
 
-// Auto-initialize when DOM is ready
+// Only set while this file first runs. A script in <head> starts later.
+const { currentScript } = document;
+
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initWidget);
+  document.addEventListener("DOMContentLoaded", () => start(currentScript));
 } else {
-  initWidget();
+  start(currentScript);
 }

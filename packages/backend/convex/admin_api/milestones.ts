@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
+import { requireLinkable } from "../roadmap/linkable";
 
 // ============================================
 // MILESTONE TIME HORIZON VALIDATOR
@@ -293,6 +294,7 @@ export const linkMilestoneFeedback = internalMutation({
       .unique();
 
     if (args.action === "link") {
+      requireLinkable(feedback);
       if (!existing) {
         await ctx.db.insert("milestoneFeedback", {
           addedAt: Date.now(),

@@ -22,27 +22,32 @@ export function useMismatch({
   return passwordsDiffer({ confirmPassword, password });
 }
 
-interface NewPasswordFieldsProps {
-  form: UseFormReturn<NewPasswordForm>;
+interface NewPasswordFieldsProps
+  extends Pick<UseFormReturn<NewPasswordForm>, "control" | "register"> {
+  /** Messages, not the form: the form keeps its identity when they change, so nothing would render again. */
+  confirmError?: string;
   /** "Password" for a new account, "New password" for a reset. */
   label: string;
+  passwordError?: string;
 }
 
 /** A new password, twice, with what is wrong next to the field it is about. */
-export function NewPasswordFields({ form, label }: NewPasswordFieldsProps) {
-  const {
-    formState: { errors },
-    register,
-  } = form;
-  const isMismatch = useMismatch(form);
+export function NewPasswordFields({
+  confirmError,
+  control,
+  label,
+  passwordError,
+  register,
+}: NewPasswordFieldsProps) {
+  const isMismatch = useMismatch({ control });
 
   return (
     <>
       <PasswordInputField
         autoComplete="new-password"
-        error={errors.password?.message}
+        error={passwordError}
         hint={
-          errors.password ? null : (
+          passwordError ? null : (
             <FieldDescription>{PASSWORD_LENGTH_HINT}</FieldDescription>
           )
         }
@@ -54,7 +59,7 @@ export function NewPasswordFields({ form, label }: NewPasswordFieldsProps) {
       />
       <PasswordInputField
         autoComplete="new-password"
-        error={isMismatch ? PASSWORDS_DIFFER : errors.confirmPassword?.message}
+        error={isMismatch ? PASSWORDS_DIFFER : confirmError}
         id="confirmPassword"
         label="Confirm password"
         register={register("confirmPassword", { deps: "password" })}

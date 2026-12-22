@@ -32,6 +32,7 @@ const ADDRESS = "acme-1234@inbox.reflet.app";
 const DOMAIN: SendingDomain = {
   _id: testId("supportSendingDomains", "domain"),
   domain: "support.acme.com",
+  error: undefined,
   fromLocalPart: "help",
   lastCheckedAt: 0,
   records: [

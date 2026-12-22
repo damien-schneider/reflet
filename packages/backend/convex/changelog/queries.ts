@@ -1,8 +1,10 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { getFeedbackCategories } from "../feedback/categories/visibility";
+import { isFeedbackPublishable } from "../feedback/property_values";
 import { isFeedbackPubliclyVisible } from "../feedback/public_projection";
 import { isOrgMemberViewer } from "../shared/access";
 import { releaseSourceDate } from "./release_lifecycle";
@@ -19,6 +21,7 @@ const linkedFeedback = v.object({
   _id: v.id("feedback"),
   status: v.string(),
   title: v.string(),
+  voteCount: v.number(),
 });
 
 const MAX_PUBLIC_RELEASES = 100;
@@ -43,10 +46,12 @@ async function withLinkedFeedback(
   options: {
     isMember: boolean;
     org: Doc<"organizations">;
+    /** Leaves out what customers cannot open, also for the team. */
+    publicOnly?: boolean;
     releaseId: Id<"releases">;
   }
-): Promise<{ _id: Id<"feedback">; status: string; title: string }[]> {
-  const { isMember, org, releaseId } = options;
+): Promise<Infer<typeof linkedFeedback>[]> {
+  const { isMember, org, publicOnly = false, releaseId } = options;
   const links = await ctx.db
     .query("releaseFeedback")
     .withIndex("by_release", (q) => q.eq("releaseId", releaseId))
@@ -57,9 +62,16 @@ async function withLinkedFeedback(
       const item = await ctx.db.get(link.feedbackId);
       const isVisible =
         item?.organizationId === org._id &&
-        (isMember || isFeedbackPubliclyVisible(org, item));
+        (isMember
+          ? !publicOnly || isFeedbackPublishable(item)
+          : isFeedbackPubliclyVisible(org, item));
       return item && isVisible
-        ? { _id: item._id, status: item.status, title: item.title }
+        ? {
+            _id: item._id,
+            status: item.status,
+            title: item.title,
+            voteCount: item.voteCount,
+          }
         : null;
     })
   );
@@ -146,10 +158,12 @@ export const list = query({
   ),
 });
 
+/** Takes any text: a broken link leads to a page that says so. */
 export const get = query({
-  args: { id: v.id("releases") },
+  args: { id: v.string() },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.id);
+    const releaseId = ctx.db.normalizeId("releases", args.id);
+    const release = releaseId ? await ctx.db.get(releaseId) : null;
     if (!release) {
       return null;
     }
@@ -165,7 +179,7 @@ export const get = query({
 
     const links = await ctx.db
       .query("releaseFeedback")
-      .withIndex("by_release", (q) => q.eq("releaseId", args.id))
+      .withIndex("by_release", (q) => q.eq("releaseId", release._id))
       .collect();
 
     const feedbackItems = await Promise.all(
@@ -190,8 +204,15 @@ export const get = query({
   },
 });
 
+/**
+ * The public changelog. A page made for customers asks for `publicOnly`, so
+ * members see there what visitors see.
+ */
 export const listPublished = query({
-  args: { organizationId: v.id("organizations") },
+  args: {
+    organizationId: v.id("organizations"),
+    publicOnly: v.optional(v.boolean()),
+  },
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
@@ -219,6 +240,7 @@ export const listPublished = query({
         feedback: await withLinkedFeedback(ctx, {
           isMember,
           org,
+          publicOnly: args.publicOnly,
           releaseId: release._id,
         }),
         githubHtmlUrl: release.githubHtmlUrl,

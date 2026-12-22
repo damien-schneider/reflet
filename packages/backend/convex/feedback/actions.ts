@@ -25,7 +25,7 @@ export const createPublicOrg = mutation({
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org?.isPublic) {
-      throw new Error("Organization not found or not public");
+      throw new Error("Workspace not found or not public");
     }
     validateFeedbackSubmission(args);
     validateInputLength(args.email, MAX_EMAIL_LENGTH, "Email");

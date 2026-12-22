@@ -4,7 +4,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { UploadSimple } from "@phosphor-icons/react";
 import { useState } from "react";
-import { useImageUpload } from "@/components/ui/tiptap/use-image-upload";
+import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
 import { useFilePicker } from "@/components/ui/use-file-picker";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 import { OptionRow } from "@/features/project/components/option-row";

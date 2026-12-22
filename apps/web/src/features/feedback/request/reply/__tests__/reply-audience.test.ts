@@ -25,6 +25,16 @@ describe("the line under the reply field", () => {
     );
   });
 
+  it("does not promise anything while the portal is not public", () => {
+    const { author } = reach();
+    const silent = reach({
+      author: { ...author, whyNoStageNotification: "cannot_open" },
+    });
+    expect(replyAudience(detail(), silent)?.text).toBe(
+      "Ada can’t open this request, so nothing tells them."
+    );
+  });
+
   it("says when nobody outside can read it", () => {
     expect(replyAudience(detail({ publication: "pending" }), reach())).toEqual({
       channel: "team",

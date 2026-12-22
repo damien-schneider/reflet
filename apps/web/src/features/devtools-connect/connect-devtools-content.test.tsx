@@ -35,7 +35,7 @@ it("shows the server's reason when approving the connection fails", async () => 
   useAction.mockReturnValue(() =>
     Promise.reject(
       new ConvexError(
-        "You're not a member of the organization that owns this widget."
+        "You're not a member of the workspace that owns this widget."
       )
     )
   );
@@ -53,7 +53,7 @@ it("shows the server's reason when approving the connection fails", async () => 
 
   expect(
     await screen.findByText(
-      "You're not a member of the organization that owns this widget."
+      "You're not a member of the workspace that owns this widget."
     )
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();

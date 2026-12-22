@@ -14,7 +14,6 @@ import { useQuery } from "convex/react";
 import { useState } from "react";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { LiftMark } from "@/components/request/vote/lift-mark";
-import { isAbout } from "@/features/feedback/compare/is-about";
 import type {
   RequestCard,
   RequestId,
@@ -30,7 +29,7 @@ interface FindRequestProps {
   hasCard?: boolean;
   onPick: (request: RequestCard) => void;
   /** Before anybody types: the requests that read like this one. */
-  similarTo?: { _id: RequestId; title: string };
+  similarTo?: { _id: RequestId };
   workspaceId: RequestWorkspace["id"];
 }
 
@@ -62,13 +61,11 @@ export function FindRequest({
 }: FindRequestProps) {
   const [typed, setTyped] = useState("");
   const text = useDebouncedValue(typed.trim(), SEARCH_DELAY_MS);
-  const results = useQuery(api.duplicates.compare.search, {
+  const found = useQuery(api.duplicates.compare.search, {
     organizationId: workspaceId,
     similarTo: similarTo?._id,
     text,
   });
-  const found =
-    text || !similarTo ? results : results?.filter(isAbout(similarTo.title));
   const highlight = useHighlight((found ?? []).map(({ _id }) => _id));
   return (
     <Command

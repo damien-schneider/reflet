@@ -268,7 +268,7 @@ export const inviteToOrganization = async (
 
   const org = await ctx.db.get(options.organizationId);
   if (!org) {
-    throw new ConvexError("Organization not found");
+    throw new ConvexError("Workspace not found");
   }
   await assertInvitationSlotAvailable(ctx, { email, org });
 

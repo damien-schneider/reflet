@@ -1,0 +1,143 @@
+"use client";
+
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { api } from "@reflet/backend/convex/_generated/api";
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { useAtom } from "jotai";
+import { useRef, useState } from "react";
+import { Composer } from "@/components/message/composer/composer";
+import {
+  isEmail,
+  ReplyToField,
+} from "@/features/support/components/desk/reply-to-field";
+import { DraftFiles } from "@/features/support/components/thread/draft-files";
+import { useDraftFiles } from "@/features/support/hooks/use-draft-files";
+import { useGuestSession } from "@/features/support/hooks/use-guest-session";
+import { topicOf } from "@/features/support/lib/customer-words";
+import { ATTACHMENT_ACCEPT } from "@/features/support/lib/draft-files";
+import { contactDraftsAtom } from "@/store/portal";
+
+export interface SupportTeam {
+  _id: Id<"organizations">;
+  name: string;
+  slug: string;
+}
+
+interface ContactFormProps {
+  /** Whoever is signed in, null for a visitor, undefined until we know. */
+  account: string | null | undefined;
+  onStarted: (conversationId: Id<"supportConversations">) => void;
+  team: SupportTeam;
+}
+
+function useReplyAddress({ account, team: { slug } }: ContactFormProps) {
+  const guest = useGuestSession(slug);
+  const [typed, setTyped] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const known = account ?? guest.guestEmail;
+  const value = typed ?? known ?? "";
+  return {
+    /** False when there is nowhere to write back to yet. */
+    check: () => {
+      if (account === undefined) {
+        return false;
+      }
+      if (account !== null || isEmail(value)) {
+        return true;
+      }
+      setProblem("Enter your email so the team can reply.");
+      inputRef.current?.focus();
+      return false;
+    },
+    field: {
+      inputRef,
+      isSettled: account === undefined || (known !== null && typed === null),
+      onChange: (email: string) => {
+        setProblem(null);
+        setTyped(email);
+      },
+      onEdit:
+        account === null
+          ? () => {
+              setTyped(value);
+              inputRef.current?.focus();
+            }
+          : undefined,
+      problem,
+      value,
+    },
+    guest,
+    value,
+  };
+}
+
+/** The first message to a team. No account and no subject line needed. */
+export function ContactForm(props: ContactFormProps) {
+  const { account, onStarted, team } = props;
+  const create = useMutation(api.support.conversations.create);
+  const [drafts, setDrafts] = useAtom(contactDraftsAtom);
+  const address = useReplyAddress(props);
+  const { guest } = address;
+  const files = useDraftFiles({
+    credential:
+      account === null
+        ? () => ({ guestId: guest.ensureGuestId(), kind: "guest" })
+        : undefined,
+    organizationId: team._id,
+  });
+
+  const send = async (text: string) => {
+    if (!address.check()) {
+      return false;
+    }
+    const email = address.value.trim();
+    const conversationId = await create({
+      attachments: await files.finishUploads(),
+      initialMessage: text,
+      organizationId: team._id,
+      subject: topicOf(text) || undefined,
+      ...(account === null
+        ? { guestEmail: email, guestId: guest.ensureGuestId() }
+        : {}),
+    });
+    if (account === null) {
+      guest.saveGuestSession(email);
+    }
+    files.clear();
+    onStarted(conversationId);
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <ReplyToField {...address.field} />
+      <div className="flex flex-col gap-2">
+        <Text aria-hidden="true" as="span" weight="medium">
+          Message
+        </Text>
+        <Composer
+          accept={ATTACHMENT_ACCEPT}
+          attachments={
+            files.files.length > 0 ? (
+              <DraftFiles files={files.files} onRemove={files.remove} />
+            ) : undefined
+          }
+          audience={{
+            channel: "team",
+            text: `Only you and ${team.name}’s team can see this.`,
+          }}
+          hasAttachments={files.files.length > 0}
+          isRoomy
+          label="Message"
+          onFiles={files.add}
+          onSend={({ text }) => send(text)}
+          onValueChange={(text) => setDrafts({ ...drafts, [team._id]: text })}
+          placeholder="What do you need help with?"
+          sendLabel="Send message"
+          value={drafts[team._id] ?? ""}
+        />
+      </div>
+    </div>
+  );
+}

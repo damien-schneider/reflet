@@ -15,7 +15,7 @@ const WIDGET_ENDPOINTS: ApiEndpoint[] = [
       );
       return config
         ? jsonResponse(config)
-        : errorResponse("Organization not found", 404);
+        : errorResponse("Workspace not found", 404);
     }),
     method: "GET",
     path: "/api/v1/widget/config",

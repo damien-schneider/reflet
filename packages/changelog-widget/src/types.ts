@@ -1,57 +1,31 @@
-/**
- * Configuration options for the changelog widget
- */
+import type { Release } from "@reflet/widget-core/release/release";
+import type { WidgetTheme } from "@reflet/widget-core/theme/theme-css";
+
+/** One release, as the API gives it. */
+export type ChangelogEntry = Release;
+
+/** What a page can say in `window.RefletChangelog`. */
 export interface ChangelogWidgetConfig {
-  /** Whether to auto-open when new entries are available */
+  /** Opens the notes by themselves when some are new. */
   autoOpenForNew?: boolean;
-  /** Widget locale */
   locale?: string;
-  /** Maximum number of entries to display */
+  /** How many releases to show. Defaults to 10. */
   maxEntries?: number;
-  /** Display mode: card (floating notification), popup (modal overlay), trigger (dropdown attached to element) */
+  /**
+   * `card` shows a small card when something is new. `popup` shows nothing
+   * until your code opens it. `trigger` opens from an element of your page.
+   */
   mode?: "card" | "popup" | "trigger";
   onClose?: () => void;
+  /** Runs when somebody picks a release, in place of the link to your board. */
   onEntryClick?: (entry: ChangelogEntry) => void;
-  /** Callbacks */
   onOpen?: () => void;
-  /** Position for card/popup mode */
   position?: "bottom-right" | "bottom-left";
-  /** Primary brand color */
+  /** A hex color for the buttons. Defaults to the color of the workspace. */
   primaryColor?: string;
-  /** Board's public API key */
   publicKey: string;
-  /** Color theme */
-  theme?: "light" | "dark" | "auto";
-  /** CSS selector for trigger elements (trigger mode) */
+  /** Defaults to light. `auto` follows the visitor's system. */
+  theme?: WidgetTheme;
+  /** What opens the notes in `trigger` mode. Defaults to `[data-reflet-changelog]`. */
   triggerSelector?: string;
-}
-
-/**
- * Internal widget state
- */
-export interface ChangelogWidgetState {
-  entries: ChangelogEntry[];
-  error: string | null;
-  isLoading: boolean;
-  isOpen: boolean;
-  /** Stays false until the plan is known, so a Pro board never flashes the badge. */
-  showBranding: boolean;
-  unreadCount: number;
-}
-
-/**
- * A single changelog entry from the API
- */
-export interface ChangelogEntry {
-  description?: string;
-  id: string;
-  items: ChangelogLinkedItem[];
-  publishedAt?: number;
-  title: string;
-  version?: string;
-}
-
-export interface ChangelogLinkedItem {
-  id: string;
-  title: string;
 }

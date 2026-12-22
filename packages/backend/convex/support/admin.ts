@@ -127,7 +127,7 @@ export const assign = mutation({
       );
       // only admins and owners can open the inbox, so anyone else would never see the conversation
       if (!isOrgAdmin(assigneeMembership?.role)) {
-        throw new Error("Assignee is not an admin of this organization");
+        throw new Error("Assignee is not an admin of this workspace");
       }
     }
 

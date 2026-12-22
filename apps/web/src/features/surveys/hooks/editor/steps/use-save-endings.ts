@@ -10,7 +10,7 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 export const newEnding = (): SurveyEnding => ({
   description: "Thanks for taking the time to answer.",
   id: createRuleId(),
-  title: "Thank you!",
+  title: "Thank you",
 });
 
 /** Endings are saved as one list, shown at once and taken back if it fails. */

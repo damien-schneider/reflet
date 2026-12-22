@@ -30,16 +30,12 @@ const isTeamReply = ({ comment, teamIds }: Thread): boolean =>
   comment.isOfficial ||
   (comment.authorId !== undefined && teamIds.has(comment.authorId));
 
-/** Notes only ever reach the team, and a private request only who may open it. */
+/** Notes only ever reach the team. For the rest, see `mayHearAbout`. */
 const mayBeTold = (thread: Thread, userId: string): boolean => {
   const { comment, feedback, organization, teamIds } = thread;
-  if (teamIds.has(userId)) {
-    return true;
-  }
   return (
-    !comment.isInternal &&
-    (userId === feedback.authorId ||
-      isFeedbackPubliclyVisible(organization, feedback))
+    teamIds.has(userId) ||
+    (!comment.isInternal && isFeedbackPubliclyVisible(organization, feedback))
   );
 };
 

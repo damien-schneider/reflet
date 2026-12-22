@@ -92,7 +92,7 @@ test.describe("Public support page", () => {
     await page.goto("/definitely-not-an-org-slug/support");
 
     await expect(
-      page.getByRole("heading", { name: "Organization not found" })
+      page.getByRole("heading", { name: "Workspace not found" })
     ).toBeVisible({ timeout: 15_000 });
   });
 

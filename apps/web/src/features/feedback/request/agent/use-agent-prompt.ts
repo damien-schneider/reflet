@@ -5,10 +5,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { buildAgentPrompt } from "@/features/feedback/request/agent/agent-prompt";
 import type { Editor } from "@/features/feedback/request/agent/open-agent";
-import {
-  openCopilotWorkspace,
-  openEditor,
-} from "@/features/feedback/request/agent/open-agent";
+import { openEditor } from "@/features/feedback/request/agent/open-agent";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 
@@ -35,10 +32,6 @@ export function useAgentPrompt(request: RequestDetail) {
     api.feedback.clarification.generateCodingPrompt,
     { feedbackId: request._id }
   )?.prompt;
-  const repository = useQuery(
-    api.integrations.github.queries.getConnectionStatus,
-    { organizationId: request.organizationId }
-  )?.repositoryFullName;
 
   const prompt = () =>
     buildAgentPrompt({
@@ -76,9 +69,6 @@ export function useAgentPrompt(request: RequestDetail) {
       await copyText(text, "The prompt is on your clipboard too.");
       openEditor(editor, text);
     },
-    openWorkspace: repository
-      ? () => openCopilotWorkspace(repository, prompt())
-      : undefined,
   };
 }
 

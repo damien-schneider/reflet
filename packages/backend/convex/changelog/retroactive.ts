@@ -11,6 +11,7 @@ import {
   publishRelease,
   releaseSourceDate,
 } from "./release_lifecycle";
+import { isFinalStatus } from "./retroactive_pipeline/job_status";
 import { changelogTables } from "./tableFields";
 
 async function loadRetroactiveDrafts(
@@ -39,7 +40,7 @@ async function loadRetroactiveDrafts(
 
   for (const draft of drafts) {
     if (draft.organizationId !== firstDraft.organizationId) {
-      throw new Error("All releases must belong to the same organization");
+      throw new Error("All releases must belong to the same workspace");
     }
     if (!draft.retroactivelyGenerated || draft.publishedAt) {
       throw new Error(
@@ -49,12 +50,6 @@ async function loadRetroactiveDrafts(
   }
   return { actorId: user._id, drafts };
 }
-
-const TERMINAL_STATUSES: ReadonlySet<string> = new Set([
-  "completed",
-  "error",
-  "cancelled",
-]);
 
 const latestJob = (
   ctx: QueryCtx,
@@ -89,9 +84,9 @@ export const startRetroactiveChangelog = mutation({
 
     // Only one runs at a time, so an active job is always the latest.
     const latest = await latestJob(ctx, args.organizationId);
-    if (latest && !TERMINAL_STATUSES.has(latest.status)) {
+    if (latest && !isFinalStatus(latest.status)) {
       throw new Error(
-        "A retroactive changelog job is already in progress for this organization"
+        "A retroactive changelog job is already in progress for this workspace"
       );
     }
 
@@ -148,11 +143,17 @@ const requireJobAdmin = async (
 export const cancelRetroactiveChangelog = mutation({
   args: { jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => {
-    await requireJobAdmin(ctx, args.jobId, "cancel retroactive changelog jobs");
-    await ctx.db.patch(args.jobId, {
-      status: "cancelled",
-      updatedAt: Date.now(),
-    });
+    const job = await requireJobAdmin(
+      ctx,
+      args.jobId,
+      "cancel retroactive changelog jobs"
+    );
+    if (!isFinalStatus(job.status)) {
+      await ctx.db.patch(job._id, {
+        status: "cancelled",
+        updatedAt: Date.now(),
+      });
+    }
     return null;
   },
   returns: v.null(),
@@ -167,7 +168,7 @@ export const dismissRetroactiveJob = mutation({
       args.jobId,
       "dismiss retroactive changelog jobs"
     );
-    if (!TERMINAL_STATUSES.has(job.status)) {
+    if (!isFinalStatus(job.status)) {
       throw new ConvexError("Cancel the job before dismissing it");
     }
     await ctx.db.patch(job._id, { dismissedAt: Date.now() });

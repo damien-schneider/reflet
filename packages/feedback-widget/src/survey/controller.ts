@@ -5,27 +5,32 @@ import type {
 } from "@reflet/survey-core/client";
 import {
   createSurveyTriggers,
-  getRespondentId,
   SurveyRejectedError,
   SurveySession,
 } from "@reflet/survey-core/client";
-import type { FeedbackApi } from "../api";
-import { ApiError } from "../api";
-import type { SurveyCallbacks } from "../types";
+import type { ApiRequest } from "@reflet/widget-core/api/client";
+import {
+  SURVEY_CSS,
+  SURVEY_LAYER_CSS,
+} from "@reflet/widget-core/survey/survey-css";
+import type { SurveyCallbacks } from "../config";
+import { readSurveys, SurveyApi } from "./api";
 import { SurveyView } from "./view";
 
-const BAD_REQUEST = 400;
-const NOT_FOUND = 404;
+const REASONED_REFUSALS: readonly unknown[] = [400, 404];
+
+/** The request belongs to the other script of the widget, and so does the class of its errors. */
+const isRefusal = (error: unknown): error is Error =>
+  error instanceof Error &&
+  "status" in error &&
+  REASONED_REFUSALS.includes(error.status);
 
 /** The API's 400/404 messages explain why it refused (the survey closed, the answer doesn't fit); respondents see them as written. */
 const withServerReason = async <T>(call: () => Promise<T>): Promise<T> => {
   try {
     return await call();
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      (error.status === BAD_REQUEST || error.status === NOT_FOUND)
-    ) {
+    if (isRefusal(error)) {
       throw new SurveyRejectedError(error.message);
     }
     throw error;
@@ -37,51 +42,60 @@ interface OpenSurvey {
   view: SurveyView;
 }
 
-const MAX_QUEUED_TRIGGER_CALLS = 50;
+export interface SurveyControllerOptions {
+  callbacks?: SurveyCallbacks;
+  /** From the first script, which remembers the person when storage is off. */
+  getRespondentId: () => string;
+  isBrandingHidden: () => boolean;
+  request: ApiRequest;
+  root: ShadowRoot;
+}
 
 /**
- * Loads the surveys this respondent may see, arms their triggers and shows
- * at most one survey at a time inside the widget's shadow root.
+ * Arms the triggers of the surveys this respondent may see and shows at most
+ * one survey at a time inside the widget's shadow root.
  */
 export class SurveyController {
-  private readonly api: FeedbackApi;
+  private readonly api: SurveyApi;
   private readonly callbacks: SurveyCallbacks;
-  private readonly getRoot: () => ShadowRoot | null;
+  private readonly getRespondentId: () => string;
+  private readonly isBrandingHidden: () => boolean;
+  private readonly root: ShadowRoot;
+  private readonly styles = document.createElement("style");
+  private readonly triggers: SurveyTriggers;
   private surveys: PublicSurvey[] = [];
-  private triggers: SurveyTriggers | null = null;
-  private initialLoad: Promise<void> | null = null;
-  private queuedTriggers: ((triggers: SurveyTriggers) => void)[] = [];
-  private loadSequence = 0;
   private open: OpenSurvey | null = null;
   private isDestroyed = false;
 
-  constructor(options: {
-    api: FeedbackApi;
-    callbacks?: SurveyCallbacks;
-    getRoot: () => ShadowRoot | null;
-  }) {
-    this.api = options.api;
+  constructor(options: SurveyControllerOptions) {
+    this.api = new SurveyApi(options.request);
     this.callbacks = options.callbacks ?? {};
-    this.getRoot = options.getRoot;
+    this.getRespondentId = options.getRespondentId;
+    this.isBrandingHidden = options.isBrandingHidden;
+    this.root = options.root;
+    this.styles.textContent = SURVEY_CSS + SURVEY_LAYER_CSS;
+    this.root.append(this.styles);
+    this.triggers = createSurveyTriggers({
+      onTrigger: (survey) => this.present(survey),
+      surveys: [],
+    });
   }
 
-  /** Fetches eligible surveys and arms their triggers. */
-  start(): Promise<void> {
-    this.initialLoad ??= this.load();
-    return this.initialLoad;
+  /** Arms the triggers of the surveys in an answer of the API. */
+  start(answer: unknown): void {
+    this.arm(readSurveys(answer));
   }
 
   track(eventName: string): void {
-    this.withTriggers((triggers) => triggers.track(eventName));
+    this.triggers.track(eventName);
   }
 
   notifyFeedbackSubmitted(): void {
-    this.withTriggers((triggers) => triggers.notifyFeedbackSubmitted());
+    this.triggers.notifyFeedbackSubmitted();
   }
 
   /** Shows a survey on demand (manual surveys included). Resolves false when nothing was shown. */
   async show(surveyId: string): Promise<boolean> {
-    await this.initialLoad;
     if (this.open) {
       return false;
     }
@@ -89,7 +103,7 @@ export class SurveyController {
     const survey =
       known ??
       (await this.api
-        .getActiveSurvey({ respondentId: getRespondentId(), surveyId })
+        .getActive({ respondentId: this.getRespondentId(), surveyId })
         .catch(() => null));
     return survey ? this.present(survey) : false;
   }
@@ -100,58 +114,23 @@ export class SurveyController {
 
   destroy(): void {
     this.isDestroyed = true;
-    this.triggers?.destroy();
-    this.triggers = null;
-    this.queuedTriggers = [];
+    this.triggers.destroy();
+    this.styles.remove();
     this.open?.view.dismiss();
     this.teardown();
   }
 
-  private withTriggers(run: (triggers: SurveyTriggers) => void): void {
-    if (this.isDestroyed) {
-      return;
-    }
-    if (this.triggers) {
-      run(this.triggers);
-      return;
-    }
-    this.queuedTriggers = [...this.queuedTriggers, run].slice(
-      -MAX_QUEUED_TRIGGER_CALLS
-    );
-  }
-
-  private async load(): Promise<void> {
-    this.loadSequence += 1;
-    const sequence = this.loadSequence;
-    const surveys = await this.api
-      .getEligibleSurveys(getRespondentId())
-      .catch(() => []);
-    if (this.isDestroyed || sequence !== this.loadSequence) {
-      return;
-    }
+  private arm(surveys: PublicSurvey[]): void {
     this.surveys = surveys;
-    if (this.triggers) {
-      this.triggers.setSurveys(surveys);
-      return;
-    }
-    const triggers = createSurveyTriggers({
-      onTrigger: (survey) => this.present(survey),
-      surveys,
-    });
-    this.triggers = triggers;
-    for (const run of this.queuedTriggers) {
-      run(triggers);
-    }
-    this.queuedTriggers = [];
+    this.triggers.setSurveys(surveys);
   }
 
   private present(survey: PublicSurvey): boolean {
-    const root = this.getRoot();
-    if (this.open || !root || this.isDestroyed) {
+    if (this.open || this.isDestroyed) {
       return false;
     }
     const container = document.createElement("div");
-    root.append(container);
+    this.root.append(container);
     const session = new SurveySession({
       callbacks: {
         onAnswer: (event) => this.callbacks.onQuestionAnswer?.(event),
@@ -165,6 +144,7 @@ export class SurveyController {
     });
     const view = new SurveyView({
       container,
+      isBrandingHidden: this.isBrandingHidden(),
       onClose: () => this.closeAndRefresh(),
       session,
     });
@@ -175,16 +155,15 @@ export class SurveyController {
 
   private transport(): SurveyTransport {
     return {
-      answer: (input) =>
-        withServerReason(() => this.api.answerSurveyQuestion(input)),
+      answer: (input) => withServerReason(() => this.api.answer(input)),
       complete: ({ responseId }) =>
-        withServerReason(() => this.api.completeSurveyResponse(responseId)),
-      dismiss: ({ responseId }) => this.api.dismissSurveyResponse(responseId),
+        withServerReason(() => this.api.complete(responseId)),
+      dismiss: ({ responseId }) => this.api.dismiss(responseId),
       start: ({ surveyId }) =>
         withServerReason(() =>
-          this.api.startSurveyResponse({
+          this.api.start({
             pageUrl: window.location.href,
-            respondentId: getRespondentId(),
+            respondentId: this.getRespondentId(),
             surveyId,
             userAgent: navigator.userAgent,
           })
@@ -192,10 +171,15 @@ export class SurveyController {
     };
   }
 
-  private closeAndRefresh(): void {
+  /** An answered survey is no longer for this person, and another may be. */
+  private async closeAndRefresh(): Promise<void> {
     this.teardown();
-    if (this.triggers) {
-      this.load();
+    if (this.isDestroyed) {
+      return;
+    }
+    const surveys = await this.api.getEligible(this.getRespondentId());
+    if (!this.isDestroyed) {
+      this.arm(surveys);
     }
   }
 

@@ -82,7 +82,14 @@ describe("GET /api/v1/widget/config", () => {
     expect(JSON.parse(body)).toMatchObject({
       isPublic: false,
       widget: { enabled: true, position: "bottom-left" },
+      workspace: null,
     });
+  });
+
+  test("names a public organization, for the head of the widget", async () => {
+    const { get } = await setup();
+    const config = await (await get("/api/v1/widget/config")).json();
+    expect(config.workspace).toEqual({ name: "Acme", slug: "acme" });
   });
 
   test("needs a key", async () => {

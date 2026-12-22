@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { EmailStats } from "@/features/changelog/lib/email-report/email-report";
+import type {
+  EmailStats,
+  RecentEmail,
+} from "@/features/changelog/lib/email-report/email-report";
 import {
   hasBounceProblem,
   periodFrom,
@@ -118,9 +121,12 @@ describe("the rows", () => {
   });
 
   it("only lists emails somebody did not get", () => {
-    const email = {
+    const email: RecentEmail = {
       _id: toId("emailSendLog", "mail_1"),
       emailType: "invitation",
+      bouncedAt: undefined,
+      deliveredAt: undefined,
+      openedAt: undefined,
       sentAt: NOW,
       status: "delivered",
       subject: "Join us",

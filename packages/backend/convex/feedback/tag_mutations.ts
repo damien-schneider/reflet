@@ -22,7 +22,7 @@ export const addToFeedback = mutation({
     }
 
     if (tag.organizationId !== feedback.organizationId) {
-      throw new Error("Tag does not belong to this organization");
+      throw new Error("Tag does not belong to this workspace");
     }
 
     const membership = await ctx.db

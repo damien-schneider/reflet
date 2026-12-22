@@ -2,9 +2,9 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { GoogleLogo } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { GithubMark } from "@/components/brand/github-mark";
+import { GoogleMark } from "@/components/brand/google-mark";
 import { Notice } from "@/components/state/notice";
 import { authErrorMessage } from "@/features/auth/lib/auth-errors";
 import { capture } from "@/lib/analytics";
@@ -12,9 +12,7 @@ import { authClient } from "@/lib/auth-client";
 
 const PROVIDERS = [
   {
-    icon: (
-      <GoogleLogo aria-hidden="true" data-icon="inline-start" weight="bold" />
-    ),
+    icon: <GoogleMark />,
     id: "google",
     name: "Google",
   },
@@ -81,10 +79,10 @@ export function SocialProviders({ redirectTo }: { redirectTo?: string }) {
           ) : (
             provider.icon
           )}
-          Continue with {provider.name}
+          {`Continue with ${provider.name}`}
         </Button>
       ))}
-      <div role="alert">
+      <div className="empty:-mt-2" role="alert">
         {error ? <Notice tone="error">{error}</Notice> : null}
       </div>
     </div>

@@ -15,14 +15,20 @@ interface MessageComposerProps {
   };
   /** Leave it out where a message cannot carry files. */
   files?: DraftFilesState;
+  /** A page has room for a button in words, a panel keeps to one line. */
+  isPage?: boolean;
   onSend: (body: string) => Promise<void>;
   ref?: RefObject<HTMLTextAreaElement | null>;
 }
 
-/** What a customer writes with: Enter sends, Shift+Enter starts a line. */
+/**
+ * What a customer writes with. In a panel Enter sends, like any chat. On a page
+ * people write letters, so Enter starts a line and Ctrl or Cmd with it sends.
+ */
 export function MessageComposer({
   field,
   files,
+  isPage = false,
   onSend,
   ref,
 }: MessageComposerProps) {
@@ -40,13 +46,13 @@ export function MessageComposer({
       hasAttachments={attached.length > 0}
       inputRef={ref}
       label={field.label}
-      layout="inline"
+      layout={isPage ? "stacked" : "inline"}
       onFiles={files?.add}
       onSend={({ text }) => onSend(text)}
       onValueChange={setDraft}
       placeholder={field.disabledReason ?? field.placeholder}
-      sendLabel="Send"
-      sendOnEnter
+      sendLabel={isPage ? "Send reply" : "Send"}
+      sendOnEnter={!isPage}
       value={draft}
     />
   );

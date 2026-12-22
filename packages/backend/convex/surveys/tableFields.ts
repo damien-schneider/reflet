@@ -232,6 +232,7 @@ export const surveyTables = {
     .index("by_survey_respondent", ["surveyId", "respondentId"])
     .index("by_survey_external_user", ["surveyId", "externalUserId"])
     .index("by_status_started", ["status", "startedAt"])
+    .index("by_org_status", ["organizationId", "status"])
     .index("by_organization", ["organizationId"]),
 
   surveys: defineTable({

@@ -18,7 +18,7 @@ async function requireDomainAdmin(
   const user = await requireAuthUser(ctx);
   const membership = await getOrgMembership(ctx, organizationId, user._id);
   if (!membership) {
-    throw new ConvexError("You are not a member of this organization.");
+    throw new ConvexError("You are not a member of this workspace.");
   }
   if (!isOrgAdmin(membership.role)) {
     throw new ConvexError("Only admins and owners can manage custom domains.");
@@ -57,7 +57,7 @@ async function requireFreeDomain(
     .unique();
   if (owner && owner._id !== organizationId) {
     throw new ConvexError(
-      "This domain is already in use by another organization."
+      "This domain is already in use by another workspace."
     );
   }
 }
@@ -92,7 +92,7 @@ export const addDomain = mutation({
     await requireDomainAdmin(ctx, organizationId);
     const org = await ctx.db.get(organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found.");
+      throw new ConvexError("Workspace not found.");
     }
     await requireFreeDomain(ctx, domain, organizationId);
 
@@ -119,13 +119,11 @@ export const removeDomain = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found.");
+      throw new ConvexError("Workspace not found.");
     }
 
     if (!org.customDomain) {
-      throw new ConvexError(
-        "No custom domain configured for this organization."
-      );
+      throw new ConvexError("No custom domain configured for this workspace.");
     }
 
     const domain = org.customDomain;
@@ -154,9 +152,7 @@ export const checkVerification = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org?.customDomain) {
-      throw new ConvexError(
-        "No custom domain configured for this organization."
-      );
+      throw new ConvexError("No custom domain configured for this workspace.");
     }
 
     await ctx.scheduler.runAfter(

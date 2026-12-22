@@ -348,6 +348,7 @@ export const setMonitorPaused = mutation({
     const now = Date.now();
     await ctx.db.patch(args.monitorId, {
       consecutiveFailures: 0,
+      outageReportedAt: undefined,
       updatedAt: now,
       ...(args.paused
         ? { pausedAt: monitor.pausedAt ?? now, status: "paused" }

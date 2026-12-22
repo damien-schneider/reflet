@@ -197,7 +197,7 @@ describe("changeFeedbackStatus", () => {
           organizationStatusId: foreignStatusId,
           source: "user",
         })
-      ).rejects.toThrow("Invalid status for this organization");
+      ).rejects.toThrow("Invalid status for this workspace");
     });
   });
 

@@ -5,7 +5,7 @@ interface TagMarkProps {
   tag: { color: string; icon?: string; name: string };
 }
 
-/** The colour or emoji of a tag, then its name. */
+/** The color or emoji of a tag, then its name. */
 export function TagMark({ tag }: TagMarkProps) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">

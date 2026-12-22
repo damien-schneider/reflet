@@ -20,7 +20,10 @@ export const portalName = ({ org, source }: PortalRequest): string =>
 
 interface PortalPageMetadata {
   description: (name: string) => string;
+  /** The address of a feed that follows the page. */
+  feed?: string;
   noIndex?: boolean;
+  ogImage?: string;
   path?: string;
   title: (name: string) => string;
 }
@@ -36,21 +39,28 @@ const onOwnDomain = (metadata: Metadata, domain: string, path: string) => {
 
 export const portalMetadata = async (
   source: PortalRequest["source"],
-  { description, noIndex = false, path = "", title }: PortalPageMetadata
+  { path = "", ...page }: PortalPageMetadata
 ): Promise<Metadata> => {
   const request = await readPortal(source);
   const name = portalName(request);
+  const title = page.title(name);
   const metadata = generatePageMetadata({
-    description: description(name),
-    keywords: [name],
-    noIndex: noIndex || request.org === null,
+    description: page.description(name),
+    noIndex: page.noIndex || request.org === null,
+    ogImage: page.ogImage,
     path: portalUrlPath(request, path),
-    title: title(name),
+    title,
   });
   const named: Metadata = {
     ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      ...(page.feed ? { types: { "application/rss+xml": page.feed } } : {}),
+    },
+    authors: [{ name }],
+    keywords: [name, "ideas", "feedback", "roadmap", "changelog"],
     openGraph: { ...metadata.openGraph, siteName: name },
-    title: { absolute: title(name) },
+    title: { absolute: title },
   };
   return "domain" in source ? onOwnDomain(named, source.domain, path) : named;
 };

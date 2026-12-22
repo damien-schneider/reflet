@@ -2,10 +2,10 @@
 
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { AttachmentList } from "@/components/message/attachment-list";
+import { WrittenText } from "@/components/written/written-text";
 import { AuthorLine } from "@/features/feedback/request/head/author-line";
 import { InShort } from "@/features/feedback/request/head/in-short";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
-import { WrittenText } from "@/features/feedback/request/thread/written-text";
 import type {
   RequestDetail,
   RequestWorkspace,
@@ -25,9 +25,7 @@ export function RequestWords({ request, workspace }: RequestWordsProps) {
     >
       <AuthorLine request={request} workspace={workspace} />
       {request.description.trim() ? (
-        <Text as="div" size="body-lg">
-          <WrittenText text={request.description} />
-        </Text>
+        <WrittenText keepsLines text={request.description} />
       ) : (
         <Text tone="muted">They wrote nothing besides the title.</Text>
       )}

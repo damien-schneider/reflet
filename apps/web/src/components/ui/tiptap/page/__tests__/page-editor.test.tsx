@@ -5,10 +5,10 @@ import { toLinkHref } from "@/components/ui/tiptap/page/link-tool";
 import { PageEditor } from "@/components/ui/tiptap/page/page-editor";
 import { TiptapTitleEditor } from "@/components/ui/tiptap/title-editor";
 
-vi.mock("@/components/ui/tiptap/use-image-upload", () => ({
+vi.mock("@/components/ui/tiptap/media/use-image-upload", () => ({
   useImageUpload: () => ({ isUploading: false, uploadImage: vi.fn() }),
 }));
-vi.mock("@/components/ui/tiptap/use-media-upload", () => ({
+vi.mock("@/components/ui/tiptap/media/use-media-upload", () => ({
   useMediaUpload: () => ({ isUploading: false, uploadMedia: vi.fn() }),
 }));
 
@@ -32,6 +32,7 @@ function Page({ onText, onTitle }: Record<"onText" | "onTitle", () => void>) {
         />
       )}
       onChange={onText}
+      placeholder="Write the notes"
       value={TEXT}
     />
   );

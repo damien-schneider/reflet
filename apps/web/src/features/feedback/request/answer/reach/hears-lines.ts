@@ -44,6 +44,12 @@ const moveLine = ({ name, reach }: HearsInput): HearsLine => {
         isSilent: true,
         text: "You asked for it, so nobody else hears about a new stage.",
       };
+    case "cannot_open":
+      return {
+        channel: "notification",
+        isSilent: true,
+        text: `${who} can’t open this request, so nothing tells them about a new stage.`,
+      };
     default:
       return {
         channel: "notification",

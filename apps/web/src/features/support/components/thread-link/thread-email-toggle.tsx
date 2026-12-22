@@ -3,10 +3,13 @@
 import { Label } from "@ctrl-ui/react/ui/label";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { toast } from "@ctrl-ui/react/ui/toast";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useId, useState } from "react";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
+/** Turns the emails about one conversation on or off. */
 export function ThreadEmailToggle({ token }: { token: string }) {
   const id = useId();
   const descriptionId = `${id}-description`;
@@ -14,7 +17,7 @@ export function ThreadEmailToggle({ token }: { token: string }) {
     api.support.email.contacts.getThreadNotifications,
     { token }
   );
-  const setThreadNotifications = useMutation(
+  const setNotifications = useMutation(
     api.support.email.contacts.setThreadNotifications
   );
   const [isSaving, setIsSaving] = useState(false);
@@ -23,35 +26,43 @@ export function ThreadEmailToggle({ token }: { token: string }) {
     return null;
   }
 
-  const handleChange = async (enabled: boolean) => {
+  const change = async (enabled: boolean) => {
     setIsSaving(true);
     try {
-      await setThreadNotifications({ enabled, token });
-    } catch {
-      toast.error("Couldn’t update email notifications. Try again.");
+      await setNotifications({ enabled, token });
+    } catch (error) {
+      toast.error(
+        convexErrorMessage(
+          error,
+          "Couldn't change the email notifications. Try again."
+        )
+      );
     }
     setIsSaving(false);
   };
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-(--radius-panel) border p-3">
-      <div className="min-w-0">
+    <div className="flex items-center justify-between gap-6">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <Label htmlFor={id}>Email notifications</Label>
-        <p
-          className="text-caption text-muted-foreground break-words"
+        <Text
+          as="p"
+          className="break-words"
           id={descriptionId}
+          size="label"
+          tone="muted"
         >
           {notifications.enabled
             ? `We email ${notifications.email} when the team replies.`
-            : `Replies aren’t emailed to ${notifications.email}.`}
-        </p>
+            : `Replies aren't emailed to ${notifications.email}.`}
+        </Text>
       </div>
       <Switch
         aria-describedby={descriptionId}
         checked={notifications.enabled}
         disabled={isSaving}
         id={id}
-        onCheckedChange={handleChange}
+        onCheckedChange={change}
       />
     </div>
   );

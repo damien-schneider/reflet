@@ -7,7 +7,7 @@ import { PencilSimpleLineIcon } from "@phosphor-icons/react";
 import { useSearchParams } from "next/navigation";
 import type { FormEvent, KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useImageUpload } from "@/components/ui/tiptap/use-image-upload";
+import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
 import { PostedNote } from "@/features/portal/ideas/composer/after-posting";
 import { BARE_FIELD } from "@/features/portal/ideas/composer/bare-field";
 import { IdeaDetails } from "@/features/portal/ideas/composer/idea-details";

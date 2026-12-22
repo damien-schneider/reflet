@@ -8,7 +8,13 @@ import type { Person } from "@/lib/person";
 export type PortalViewer =
   | { kind: "unknown" }
   | { kind: "visitor" }
-  | { isTeam: boolean; kind: "person"; person: Person };
+  | {
+      /** Only a confirmed address can be put on a list without another email. */
+      isEmailVerified: boolean;
+      isTeam: boolean;
+      kind: "person";
+      person: Person;
+    };
 
 /** Who is reading. Unknown until the sign-in is checked, so nothing flashes. */
 export function usePortalViewer({ org }: Pick<Portal, "org">): PortalViewer {
@@ -31,6 +37,7 @@ export function usePortalViewer({ org }: Pick<Portal, "org">): PortalViewer {
     return { kind: "unknown" };
   }
   return {
+    isEmailVerified: user.emailVerified,
     isTeam: membership !== null,
     kind: "person",
     person: { avatarUrl: user.image, email: user.email, name: user.name },

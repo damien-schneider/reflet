@@ -3,20 +3,26 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { CopyButton } from "@/components/copy-button";
 
 interface CodeSnippetProps {
+  /** The same code with colors. Without it the code stays plain. */
+  children?: React.ReactNode;
   /** Layout only. */
   className?: string;
   code: string;
   /** Names the copy button when a page shows several snippets. */
   copyLabel?: string;
+  /** Kept on the code, for people and tools that copy the page. */
+  language?: string;
   /** Where it goes, e.g. "app/layout.tsx". */
   title?: string;
 }
 
 /** A few lines of code. Long lines scroll, so the code stays readable. */
 export function CodeSnippet({
+  children,
   className,
   code,
   copyLabel = "Copy code",
+  language,
   title,
 }: CodeSnippetProps) {
   return (
@@ -31,9 +37,12 @@ export function CodeSnippet({
           </Text>
         </div>
       ) : null}
-      <pre className="overflow-x-auto rounded-[inherit] px-4.5 py-3.5 pe-12">
+      <pre
+        className="overflow-x-auto rounded-[inherit] px-4.5 py-3.5 pe-12"
+        data-language={language}
+      >
         <Text as="code" className="whitespace-pre" mono size="label">
-          {code}
+          {children ?? code}
         </Text>
       </pre>
     </div>

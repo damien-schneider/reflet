@@ -1,4 +1,3 @@
-.tiptap-inline-editor .is-editor-empty:first-child::before,
 .tiptap-markdown-editor .is-editor-empty:first-child::before {
   float: left;
   height: 0;
@@ -99,7 +98,7 @@
 
 .tiptap-image-error-icon::before {
   font-size: 1rem;
-  content: "\26A0";
+  content: "\26A0\FE0E";
 }
 
 .tiptap-resize-handles {
@@ -116,7 +115,7 @@
   opacity: 1;
 }
 
-.tiptap-image-wrapper[data-error="true"] .tiptap-resize-handles {
+.tiptap-image-wrapper[data-error] .tiptap-resize-handles {
   display: none;
 }
 
@@ -125,6 +124,7 @@
   width: 8px;
   height: 8px;
   pointer-events: auto;
+  touch-action: none;
   background: var(--background);
   border: 1.5px solid var(--brand-text);
   border-radius: 2px;
@@ -206,21 +206,11 @@
   color: var(--foreground);
 }
 
-.tiptap-renderer {
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: var(--foreground);
-  text-wrap: pretty;
-}
-
 .tiptap-markdown-editor h1,
 .tiptap-markdown-editor h2,
 .tiptap-markdown-editor h3,
-.tiptap-renderer h1,
 .tiptap-minimal-editor h1,
-.tiptap-renderer h2,
 .tiptap-minimal-editor h2,
-.tiptap-renderer h3,
 .tiptap-minimal-editor h3 {
   font-family: var(--font-display);
   font-variation-settings: var(--font-display--font-variation-settings);
@@ -228,7 +218,6 @@
 }
 
 .tiptap-markdown-editor h1,
-.tiptap-renderer h1,
 .tiptap-minimal-editor h1 {
   margin-top: 1.5rem;
   margin-bottom: 0.75rem;
@@ -239,7 +228,6 @@
 }
 
 .tiptap-markdown-editor h2,
-.tiptap-renderer h2,
 .tiptap-minimal-editor h2 {
   margin-top: 1.25rem;
   margin-bottom: 0.5rem;
@@ -250,7 +238,6 @@
 }
 
 .tiptap-markdown-editor h3,
-.tiptap-renderer h3,
 .tiptap-minimal-editor h3 {
   margin-top: 1rem;
   margin-bottom: 0.5rem;
@@ -263,11 +250,8 @@
 .tiptap-markdown-editor > h1:first-child,
 .tiptap-markdown-editor > h2:first-child,
 .tiptap-markdown-editor > h3:first-child,
-.tiptap-renderer > h1:first-child,
 .tiptap-minimal-editor > h1:first-child,
-.tiptap-renderer > h2:first-child,
 .tiptap-minimal-editor > h2:first-child,
-.tiptap-renderer > h3:first-child,
 .tiptap-minimal-editor > h3:first-child {
   margin-top: 0;
 }
@@ -277,46 +261,39 @@
 }
 
 .tiptap-markdown-editor p,
-.tiptap-renderer p,
 .tiptap-minimal-editor p {
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
 .tiptap-markdown-editor li p,
-.tiptap-renderer li p,
 .tiptap-minimal-editor li p {
   margin-top: 0;
   margin-bottom: 0;
 }
 
 .tiptap-markdown-editor p:first-child,
-.tiptap-renderer p:first-child,
 .tiptap-minimal-editor p:first-child {
   margin-top: 0;
 }
 
 .tiptap-markdown-editor p:last-child,
-.tiptap-renderer p:last-child,
 .tiptap-minimal-editor p:last-child {
   margin-bottom: 0;
 }
 
 .tiptap-markdown-editor strong,
-.tiptap-renderer strong,
 .tiptap-minimal-editor strong {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .tiptap-markdown-editor em,
-.tiptap-renderer em,
 .tiptap-minimal-editor em {
   font-style: italic;
 }
 
 .tiptap-markdown-editor ul,
-.tiptap-renderer ul,
 .tiptap-minimal-editor ul {
   padding-left: 1.5rem;
   margin-top: 0.5rem;
@@ -325,7 +302,6 @@
 }
 
 .tiptap-markdown-editor ol,
-.tiptap-renderer ol,
 .tiptap-minimal-editor ol {
   padding-left: 1.5rem;
   margin-top: 0.5rem;
@@ -334,7 +310,6 @@
 }
 
 .tiptap-markdown-editor li,
-.tiptap-renderer li,
 .tiptap-minimal-editor li {
   margin-top: 0.25rem;
   margin-bottom: 0.25rem;
@@ -342,15 +317,12 @@
 
 .tiptap-markdown-editor ul ul,
 .tiptap-markdown-editor ol ul,
-.tiptap-renderer ul ul,
 .tiptap-minimal-editor ul ul,
-.tiptap-renderer ol ul,
 .tiptap-minimal-editor ol ul {
   list-style-type: circle;
 }
 
 .tiptap-markdown-editor blockquote,
-.tiptap-renderer blockquote,
 .tiptap-minimal-editor blockquote {
   padding-left: 1rem;
   margin-top: 1rem;
@@ -361,7 +333,6 @@
 }
 
 .tiptap-markdown-editor code,
-.tiptap-renderer code,
 .tiptap-minimal-editor code {
   padding: 0.125rem 0.25rem;
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -371,7 +342,6 @@
 }
 
 .tiptap-markdown-editor pre,
-.tiptap-renderer pre,
 .tiptap-minimal-editor pre {
   padding: 0.75rem;
   margin-top: 0.75rem;
@@ -382,7 +352,6 @@
 }
 
 .tiptap-markdown-editor pre code,
-.tiptap-renderer pre code,
 .tiptap-minimal-editor pre code {
   padding: 0;
   font-size: 0.875rem;
@@ -392,7 +361,6 @@
 }
 
 .tiptap-markdown-editor hr,
-.tiptap-renderer hr,
 .tiptap-minimal-editor hr {
   margin-top: 1.5rem;
   margin-bottom: 1.5rem;
@@ -400,14 +368,11 @@
   border-top: 1px solid var(--border);
 }
 
-.tiptap-markdown-editor:focus,
-.tiptap-inline-editor:focus {
+.tiptap-markdown-editor:focus {
   outline: none;
 }
 
 .tiptap-markdown-editor ::selection,
-.tiptap-inline-editor ::selection,
-.tiptap-renderer ::selection,
 .tiptap-minimal-editor ::selection {
   background-color: color-mix(in oklch, var(--primary) 30%, transparent);
 }

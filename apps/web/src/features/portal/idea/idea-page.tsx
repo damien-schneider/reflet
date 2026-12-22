@@ -2,14 +2,13 @@
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import Link from "next/link";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { EmptyState } from "@/components/state/empty-state";
+import { WrittenText } from "@/components/written/written-text";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
-import { WrittenText } from "@/features/feedback/request/thread/written-text";
 import { usePortal } from "@/features/portal/hooks/use-portal";
 import { IdeaDiscussion } from "@/features/portal/idea/comments/idea-discussion";
 import { IdeaHead } from "@/features/portal/idea/idea-head";
@@ -70,9 +69,7 @@ function ReadyIdea({
       <article className="mt-3 flex flex-col gap-5">
         <IdeaHead idea={idea} viewer={viewer} />
         {idea.description.trim() ? (
-          <Text as="div" size="body-lg">
-            <WrittenText text={idea.description} />
-          </Text>
+          <WrittenText keepsLines text={idea.description} />
         ) : null}
         <AttachmentList attachments={picturesOf(idea.attachments)} />
         <IdeaStanding idea={idea} links={links} />

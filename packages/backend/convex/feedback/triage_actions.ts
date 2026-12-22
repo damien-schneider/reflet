@@ -25,7 +25,7 @@ export const updateOrganizationStatus = mutation({
       .unique();
 
     if (!membership) {
-      throw new Error("You are not a member of this organization");
+      throw new Error("You are not a member of this workspace");
     }
 
     await changeFeedbackStatus(ctx, feedback, {
@@ -74,7 +74,7 @@ export const assign = mutation({
         .unique();
 
       if (!assigneeMembership) {
-        throw new Error("Assignee is not a member of this organization");
+        throw new Error("Assignee is not a member of this workspace");
       }
     }
 

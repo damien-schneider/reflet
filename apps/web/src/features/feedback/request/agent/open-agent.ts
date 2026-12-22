@@ -1,39 +1,29 @@
-/** Editors that open with the prompt already written, by their own address. */
+/** Editors that open with the prompt already written, by their documented links. */
 export const EDITORS = [
   {
-    address: "cursor://anysphere.cursor-tools/openComposer?prompt=",
+    address: "cursor://anysphere.cursor-deeplink/prompt?text=",
     id: "cursor",
     label: "Open in Cursor",
   },
   {
-    address: "vscode://GitHub.copilot-chat/openChat?prompt=",
-    id: "vscode-copilot",
+    address: "vscode://agents/new?prompt=",
+    id: "vscode",
     label: "Open in VS Code",
-  },
-  {
-    address: "windsurf://codeium.windsurf/openChat?prompt=",
-    id: "windsurf",
-    label: "Open in Windsurf",
   },
 ] as const;
 
 export type Editor = (typeof EDITORS)[number];
 
+/** Cursor ignores longer links. */
+const LONGEST_LINK = 10_000;
+const PASTE_HINT = "The whole request is on the clipboard. Paste it here.";
+
 export function openEditor({ address }: Editor, prompt: string): void {
+  const link = `${address}${encodeURIComponent(prompt)}`;
   window.open(
-    `${address}${encodeURIComponent(prompt)}`,
-    "_blank",
-    "noopener,noreferrer"
-  );
-}
-
-/** What fits in the address of Copilot Workspace. */
-const MAX_TASK = 500;
-
-export function openCopilotWorkspace(repository: string, prompt: string): void {
-  const task = encodeURIComponent(prompt.slice(0, MAX_TASK));
-  window.open(
-    `https://copilot-workspace.githubnext.com/${repository}?task=${task}`,
+    link.length > LONGEST_LINK
+      ? `${address}${encodeURIComponent(PASTE_HINT)}`
+      : link,
     "_blank",
     "noopener,noreferrer"
   );

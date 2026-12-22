@@ -7,6 +7,7 @@ import {
   publishRelease as publishReleaseNow,
   unpublishRelease as unpublishReleaseNow,
 } from "../changelog/release_lifecycle";
+import { requireLinkable } from "../roadmap/linkable";
 import { API_ACTOR_ID } from "../shared/actors";
 import { MAX_CHANGELOG_VERSION_LENGTH } from "../shared/constants";
 import { feedbackStatus, validateInputLength } from "../shared/validators";
@@ -271,6 +272,7 @@ export const linkReleaseFeedback = internalMutation({
       .unique();
 
     if (args.action === "link") {
+      requireLinkable(feedback);
       if (!existing) {
         await ctx.db.insert("releaseFeedback", {
           createdAt: Date.now(),

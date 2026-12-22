@@ -11,11 +11,13 @@ import {
 import { useAtom } from "jotai";
 import { useRefletDesk } from "@/features/dashboard/hooks/use-reflet-desk";
 import { SupportDesk } from "@/features/support/components/desk/support-desk";
+import { authClient } from "@/lib/auth-client";
 import { refletSupportOpenAtom } from "@/store/dashboard-atoms";
 
 /** Write to the people who make Reflet, from any page of the dashboard. */
 export function RefletSupport() {
   const [isOpen, setIsOpen] = useAtom(refletSupportOpenAtom);
+  const { data: session } = authClient.useSession();
   const { desk } = useRefletDesk();
   if (!desk) {
     return null;
@@ -31,7 +33,7 @@ export function RefletSupport() {
           </SheetDescription>
         </SheetHeader>
         <SheetBody padding="none">
-          <SupportDesk isGuest={false} org={desk} surface="panel" />
+          <SupportDesk account={session?.user.email} team={desk} />
         </SheetBody>
       </SheetContent>
     </Sheet>

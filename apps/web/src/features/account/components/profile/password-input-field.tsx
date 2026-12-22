@@ -38,7 +38,7 @@ export function PasswordInputField({
 
   return (
     <Field>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex w-full items-baseline justify-between gap-3">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {action}
       </div>

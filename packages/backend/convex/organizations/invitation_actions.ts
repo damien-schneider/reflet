@@ -57,7 +57,7 @@ export const accept = mutation({
 
     const org = await ctx.db.get(invitation.organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
 
     const currentMembers = await ctx.db
@@ -71,7 +71,7 @@ export const accept = mutation({
     const limit = PLAN_LIMITS[tier].maxMembers;
     if (currentMembers.length >= limit) {
       throw new ConvexError(
-        `Cannot join: organization has reached its member limit of ${limit}`
+        `Cannot join: workspace has reached its member limit of ${limit}`
       );
     }
 
@@ -157,7 +157,7 @@ export const resend = mutation({
 
     const org = await ctx.db.get(invitation.organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
 
     const now = Date.now();

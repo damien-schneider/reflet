@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { internalQuery } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
@@ -19,6 +21,8 @@ import { publicThread } from "./thread/public_thread";
 
 const DEFAULT_CHANGELOG_LIMIT = 20;
 const MAX_CHANGELOG_LIMIT = 100;
+/** Shared out over the stages. */
+const MAX_ROADMAP_READ = 3000;
 const WHITESPACE_REGEX = /\s+/g;
 
 export const getOrganizationConfig = internalQuery({
@@ -150,6 +154,33 @@ export const listCommentsByOrganization = internalQuery({
   },
 });
 
+/** What a stage shows in public: its newest requests, as the team ordered them. */
+async function laneItems(
+  ctx: QueryCtx,
+  organization: Doc<"organizations">,
+  lane: { perLane: number; statusId: Id<"organizationStatuses"> }
+) {
+  const newest = await ctx.db
+    .query("feedback")
+    .withIndex("by_org_status_id", (q) =>
+      q.eq("organizationStatusId", lane.statusId)
+    )
+    .order("desc")
+    .take(lane.perLane);
+  return newest
+    .reverse()
+    .filter((f) => isFeedbackPubliclyVisible(organization, f) && !f.isMerged)
+    .sort((a, b) => (a.roadmapOrder ?? 0) - (b.roadmapOrder ?? 0))
+    .map((f) => ({
+      commentCount: f.commentCount,
+      excerpt: excerptOf(f.description),
+      id: f._id,
+      status: f.status,
+      title: f.title,
+      voteCount: f.voteCount,
+    }));
+}
+
 export const getRoadmapByOrganization = internalQuery({
   args: {
     organizationId: v.id("organizations"),
@@ -166,38 +197,19 @@ export const getRoadmapByOrganization = internalQuery({
       .query("organizationStatuses")
       .withIndex("by_org_order", (q) => q.eq("organizationId", organizationId))
       .collect();
-
-    const sortedStatuses = sortColumnsByLifecycle(orgStatuses);
-
-    const feedbackItems = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", organizationId)
-      )
-      .collect();
-
-    const approvedFeedback = feedbackItems.filter(
-      (f) => isFeedbackPubliclyVisible(org, f) && !f.isMerged
+    const perLane = Math.floor(
+      MAX_ROADMAP_READ / Math.max(orgStatuses.length, 1)
     );
-
-    const lanes = sortedStatuses.map((status) => ({
-      color: status.color,
-      id: status._id,
-      items: approvedFeedback
-        .filter((f) => f.organizationStatusId === status._id)
-        .sort((a, b) => (a.roadmapOrder ?? 0) - (b.roadmapOrder ?? 0))
-        .map((f) => ({
-          commentCount: f.commentCount,
-          excerpt: excerptOf(f.description),
-          id: f._id,
-          status: f.status,
-          title: f.title,
-          voteCount: f.voteCount,
-        })),
-      name: status.name,
-      semanticStatus: status.semanticStatus,
-      slug: status.name.toLowerCase().replace(WHITESPACE_REGEX, "-"),
-    }));
+    const lanes = await Promise.all(
+      sortColumnsByLifecycle(orgStatuses).map(async (status) => ({
+        color: status.color,
+        id: status._id,
+        items: await laneItems(ctx, org, { perLane, statusId: status._id }),
+        name: status.name,
+        semanticStatus: status.semanticStatus,
+        slug: status.name.toLowerCase().replace(WHITESPACE_REGEX, "-"),
+      }))
+    );
 
     return { lanes };
   },

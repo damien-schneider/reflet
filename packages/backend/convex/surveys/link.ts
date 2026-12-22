@@ -3,6 +3,10 @@ import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
+import {
+  getPortalAppearance,
+  portalAppearanceValidator,
+} from "../organizations/portal_appearance";
 import { rateLimiter } from "../shared/rate_limits";
 import {
   respondentHistory,
@@ -28,8 +32,12 @@ import {
 const MAX_RESPONDENT_ID_LENGTH = 200;
 
 const linkOrganizationValidator = v.object({
+  /** Whether there is a portal to link to. */
+  isPublic: v.boolean(),
   logo: v.optional(v.string()),
   name: v.string(),
+  /** How the workspace dresses its public pages. This is one of them. */
+  portal: portalAppearanceValidator,
   primaryColor: v.optional(v.string()),
   slug: v.string(),
 });
@@ -51,8 +59,10 @@ export const get = query({
       return null;
     }
     const branding = {
+      isPublic: organization.isPublic,
       logo: organization.logo,
       name: organization.name,
+      portal: await getPortalAppearance(ctx, organization),
       primaryColor: (await getEffectiveBranding(ctx, organization))
         .primaryColor,
       slug: organization.slug,

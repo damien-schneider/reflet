@@ -5,12 +5,12 @@ import { useState } from "react";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { Message } from "@/components/message/message";
 import { MessageTime } from "@/components/message/message-time";
+import { WrittenText } from "@/components/written/written-text";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import { isEdited } from "@/features/feedback/request/thread/replies";
 import { ReplyActions } from "@/features/feedback/request/thread/reply-actions";
 import { ReplyEditor } from "@/features/feedback/request/thread/reply-editor";
-import { WrittenText } from "@/features/feedback/request/thread/written-text";
 import { portalPerson } from "@/features/portal/lib/portal-person";
 import { personName } from "@/lib/person";
 
@@ -34,7 +34,9 @@ function CommentWords({
           In reply to {answers}
         </Text>
       ) : null}
-      {comment.body ? <WrittenText text={comment.body} /> : null}
+      {comment.body ? (
+        <WrittenText headingLevel={3} keepsLines text={comment.body} />
+      ) : null}
     </>
   );
 }

@@ -40,11 +40,11 @@ export const enforceFeedbackLimit = async (
   ctx: MutationCtx,
   organizationId: Id<"organizations">
 ): Promise<void> => {
-  const activeCount = await countActiveFeedback(ctx, organizationId);
   const limit = PLAN_LIMITS[await getOrgTier(ctx, organizationId)].maxFeedback;
+  const activeCount = await countActiveFeedback(ctx, organizationId, limit);
   if (activeCount >= limit) {
     throw new Error(
-      `Feedback limit reached. This organization allows ${limit} feedback items.`
+      `Feedback limit reached. This workspace allows ${limit} feedback items.`
     );
   }
 };

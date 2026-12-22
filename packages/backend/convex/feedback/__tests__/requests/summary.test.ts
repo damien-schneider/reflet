@@ -13,7 +13,7 @@ import {
 } from "../workspace.fixtures";
 import { seedPair } from "./linked_records.fixtures";
 
-const NO_ACCESS = "You don't have access to this organization";
+const NO_ACCESS = "You don't have access to this workspace";
 
 const setup = async () => {
   const workspace = await setupWorkspace();

@@ -3,7 +3,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { Streamdown } from "streamdown";
+import { closeMarks } from "@/components/written/close-marks";
+import { WrittenText } from "@/components/written/written-text";
 import type { NotesPhase } from "@/features/changelog/lib/editor/release-notes";
 import { PHASE_LABELS } from "@/features/changelog/lib/editor/release-notes";
 
@@ -25,9 +26,7 @@ export function NotesStream({ onCancel, progress }: NotesStreamProps) {
           Cancel
         </Button>
       </div>
-      <div className="tiptap-renderer text-prose" data-release-notes-stream="">
-        <Streamdown>{progress.text}</Streamdown>
-      </div>
+      <WrittenText text={closeMarks(progress.text)} />
     </div>
   );
 }

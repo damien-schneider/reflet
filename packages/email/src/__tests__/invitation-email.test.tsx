@@ -1,0 +1,70 @@
+import { render } from "@react-email/render";
+import { describe, expect, it } from "vitest";
+import { InvitationEmail } from "../templates/account/invitation-email";
+
+describe("InvitationEmail", () => {
+  it("renders with inviter name", async () => {
+    const html = await render(
+      <InvitationEmail
+        acceptUrl="https://app.reflet.dev/invite/abc123"
+        inviterName="John Doe"
+        organizationName="Acme Corp"
+        role="member"
+      />
+    );
+
+    expect(html).toContain("John Doe");
+  });
+
+  it("renders member role correctly", async () => {
+    const html = await render(
+      <InvitationEmail
+        acceptUrl="https://app.reflet.dev/invite/abc123"
+        inviterName="John Doe"
+        organizationName="Acme Corp"
+        role="member"
+      />
+    );
+
+    expect(html).toContain("a member");
+  });
+
+  it("renders admin role correctly", async () => {
+    const html = await render(
+      <InvitationEmail
+        acceptUrl="https://app.reflet.dev/invite/abc123"
+        inviterName="John Doe"
+        organizationName="Acme Corp"
+        role="admin"
+      />
+    );
+
+    expect(html).toContain("an admin");
+  });
+
+  it("renders accept button with correct URL", async () => {
+    const html = await render(
+      <InvitationEmail
+        acceptUrl="https://app.reflet.dev/invite/abc123"
+        inviterName="John Doe"
+        organizationName="Acme Corp"
+        role="member"
+      />
+    );
+
+    expect(html).toContain("https://app.reflet.dev/invite/abc123");
+  });
+
+  it("previews the invitation to the organization in the inbox", async () => {
+    const html = await render(
+      <InvitationEmail
+        acceptUrl="https://app.reflet.dev/invite/abc123"
+        inviterName="John Doe"
+        organizationName="Acme Corp"
+        role="member"
+      />
+    );
+
+    expect(html).toContain("You’re invited to join Acme Corp on Reflet");
+  });
+});

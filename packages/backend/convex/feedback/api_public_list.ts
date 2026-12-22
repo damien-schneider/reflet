@@ -24,6 +24,8 @@ const feedbackStatus = v.union(
 
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 50;
+/** As many requests as Pro allows. */
+const MAX_REQUESTS_READ = 5000;
 
 interface PublicAuthor {
   avatar: string | undefined;
@@ -112,16 +114,13 @@ async function filterByTag(
   if (!categoryVisibleToViewer(tag, options.isMember)) {
     return [];
   }
-  const matches = await Promise.all(
-    items.map(async (f) => {
-      const tags = await ctx.db
-        .query("feedbackTags")
-        .withIndex("by_feedback", (q) => q.eq("feedbackId", f._id))
-        .collect();
-      return tags.some((t) => t.tagId === options.tagId) ? f : null;
-    })
-  );
-  return matches.filter((f): f is Doc<"feedback"> => f !== null);
+  const links = await ctx.db
+    .query("feedbackTags")
+    .withIndex("by_tag", (q) => q.eq("tagId", options.tagId))
+    .order("desc")
+    .take(MAX_REQUESTS_READ);
+  const tagged = new Set(links.map(({ feedbackId }) => feedbackId));
+  return items.filter(({ _id }) => tagged.has(_id));
 }
 
 function filterByPagePath(
@@ -225,6 +224,7 @@ function matchesFilters(
   const search = args.search?.toLowerCase();
   return (
     canRead &&
+    feedback.organizationId === args.organizationId &&
     !feedback.deletedAt &&
     !feedback.isMerged &&
     (!args.statusId || feedback.organizationStatusId === args.statusId) &&
@@ -235,18 +235,35 @@ function matchesFilters(
   );
 }
 
-/** Everything that matches, sorted: the page is cut from it. */
+/** The newest requests of the stage or status asked for, oldest first. */
+async function readRequests(
+  ctx: QueryCtx,
+  { organizationId, status, statusId }: FeedbackListArgs
+): Promise<Doc<"feedback">[]> {
+  const all = ctx.db.query("feedback");
+  let wanted = all.withIndex("by_organization", (q) =>
+    q.eq("organizationId", organizationId)
+  );
+  if (statusId) {
+    wanted = all.withIndex("by_org_status_id", (q) =>
+      q.eq("organizationStatusId", statusId)
+    );
+  } else if (status) {
+    wanted = all.withIndex("by_org_status", (q) =>
+      q.eq("organizationId", organizationId).eq("status", status)
+    );
+  }
+  const newest = await wanted.order("desc").take(MAX_REQUESTS_READ);
+  return newest.reverse();
+}
+
+/** What matches, sorted: the page is cut from it. */
 async function findFeedback(
   ctx: QueryCtx,
   args: FeedbackListArgs
 ): Promise<Doc<"feedback">[]> {
-  const all = await ctx.db
-    .query("feedback")
-    .withIndex("by_organization", (q) =>
-      q.eq("organizationId", args.organizationId)
-    )
-    .collect();
-  let found = all.filter((feedback) => matchesFilters(feedback, args));
+  const requests = await readRequests(ctx, args);
+  let found = requests.filter((feedback) => matchesFilters(feedback, args));
   if (args.pagePath) {
     found = filterByPagePath(found, args.pagePath);
   }

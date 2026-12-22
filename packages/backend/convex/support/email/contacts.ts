@@ -124,7 +124,7 @@ export const requestContactConfirmation = async (
   }
   const organization = await ctx.db.get(organizationId);
   if (!organization) {
-    throw new Error("Organization not found");
+    throw new Error("Workspace not found");
   }
   if (!(await hasConfirmationEmailBudget(ctx, email, organizationId))) {
     return { confirmationRequired: true };

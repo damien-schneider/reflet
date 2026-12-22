@@ -59,7 +59,7 @@ export async function applyPolicyWithoutVerdict(
   if (isApproved !== feedback.isApproved) {
     await ctx.db.patch(feedback._id, { isApproved, updatedAt: Date.now() });
     if (isApproved) {
-      await afterApproval(ctx, { ...feedback, isApproved });
+      await afterApproval(ctx, feedback._id);
     }
   }
   await settleNewFeedbackAlert(

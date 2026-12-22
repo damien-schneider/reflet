@@ -7,7 +7,6 @@
 @plugin "@tailwindcss/typography";
 @source "../src/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./**/*.{js,ts,jsx,tsx,mdx}";
-@source "../node_modules/streamdown/dist/*.js";
 @source "../node_modules/@ctrl-ui/react/dist";
 @source not "../node_modules/@ctrl-ui/react/dist/docs";
 

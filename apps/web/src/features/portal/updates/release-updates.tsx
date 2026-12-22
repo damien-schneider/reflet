@@ -11,12 +11,12 @@ import {
   RssIcon,
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { env } from "@reflet/env/web";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { EmailSubscribeForm } from "@/components/ui/email-subscribe-form";
 import type { Portal } from "@/features/portal/lib/portal-request";
+import { releaseFeedUrl } from "@/features/portal/lib/release-feed";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { UpdatesPopover } from "@/features/portal/updates/updates-popover";
 import { capture } from "@/lib/analytics";
@@ -27,7 +27,7 @@ type Org = Portal["org"];
 const NOT_SAVED = "That didn't go through. Try it again.";
 
 function FeedAddress({ slug }: { slug: string }) {
-  const address = `${env.NEXT_PUBLIC_CONVEX_SITE_URL}/rss/${encodeURIComponent(slug)}`;
+  const address = releaseFeedUrl(slug);
   return (
     <div className="flex items-center gap-2">
       <ButtonLink

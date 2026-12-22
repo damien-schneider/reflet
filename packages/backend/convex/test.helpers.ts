@@ -31,6 +31,8 @@ export interface AuthTestUser {
 interface TestOptions {
   authUsers?: AuthTestUser[];
   enforceTransactionLimits?: boolean;
+  /** Fails a function that reads more documents than this in one go. */
+  maxDocumentsRead?: number;
   stripeSubscriptionStatus?: string | null;
 }
 
@@ -157,11 +159,14 @@ export const setupTest = ({
   authUsers = [],
   stripeSubscriptionStatus = null,
   enforceTransactionLimits = false,
+  maxDocumentsRead,
 }: TestOptions = {}) => {
   const test = convexTest({
     modules,
     schema,
-    transactionLimits: enforceTransactionLimits,
+    transactionLimits: maxDocumentsRead
+      ? { documentsRead: maxDocumentsRead }
+      : enforceTransactionLimits,
   });
   test.registerComponent(
     "stripe",

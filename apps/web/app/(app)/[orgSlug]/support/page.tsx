@@ -1,17 +1,19 @@
-"use client";
+import type { Metadata } from "next";
+import {
+  SupportRoute,
+  supportMetadata,
+} from "@/features/portal/support/support-route";
 
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { use } from "react";
-import { SupportCenter } from "@/features/support/components/support-center";
-
-export default function PublicSupportPage({
-  params,
-}: {
+interface PageProps {
   params: Promise<{ orgSlug: string }>;
-}) {
-  const { orgSlug } = use(params);
-  const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
+}
 
-  return <SupportCenter backHref={`/${orgSlug}`} org={org} />;
+export const generateMetadata = async ({
+  params,
+}: PageProps): Promise<Metadata> =>
+  await supportMetadata({ slug: (await params).orgSlug });
+
+export default async function PortalSupportPage({ params }: PageProps) {
+  const { orgSlug } = await params;
+  return <SupportRoute source={{ slug: orgSlug }} />;
 }

@@ -47,10 +47,16 @@ export const monitorStateWords = (
   return isSlowNow(monitor) ? "Slow" : "Operational";
 };
 
-const troubleTitle = (
+interface Watched {
+  /** The team says "monitor", its customers read "service". */
+  noun?: "monitor" | "service";
+  total: number;
+}
+
+export const troubleTitle = (
   names: readonly string[],
   verb: string,
-  total: number
+  { noun = "monitor", total }: Watched
 ): string | null => {
   const [first] = names;
   if (first === undefined) {
@@ -60,8 +66,8 @@ const troubleTitle = (
     return `${first} is ${verb}`;
   }
   return names.length === total
-    ? `Every monitor is ${verb}`
-    : `${names.length} monitors are ${verb}`;
+    ? `Every ${noun} is ${verb}`
+    : `${names.length} ${noun}s are ${verb}`;
 };
 
 interface HealthTitleInput extends MonitorList {
@@ -89,14 +95,15 @@ export const healthTitle = ({
   }
   const namesOf = (matches: (monitor: Monitor) => boolean) =>
     watched.filter(matches).map((monitor) => monitor.name);
+  const total = watched.length;
   const trouble =
     troubleTitle(
       namesOf((monitor) => monitor.status === "major_outage"),
       "down",
-      watched.length
+      { total }
     ) ??
-    troubleTitle(namesOf(isFailingNow), "having trouble", watched.length) ??
-    troubleTitle(namesOf(isSlowNow), "slow", watched.length);
+    troubleTitle(namesOf(isFailingNow), "having trouble", { total }) ??
+    troubleTitle(namesOf(isSlowNow), "slow", { total });
   if (trouble) {
     return trouble;
   }

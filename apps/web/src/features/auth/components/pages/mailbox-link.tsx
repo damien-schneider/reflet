@@ -17,7 +17,7 @@ export function MailboxLink({ email }: { email: string }) {
       target="_blank"
       variant="solid"
     >
-      Open {mailbox.name}
+      {`Open ${mailbox.name}`}
       <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
     </ButtonLink>
   );

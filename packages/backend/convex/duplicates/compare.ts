@@ -10,6 +10,7 @@ import { requestCard, requestCardOf } from "../feedback/rows/request_card";
 import { requireOrgMember } from "../shared/access";
 import { planTransfer } from "./merging/transfer";
 import { isMergeable, pairBetween, staying } from "./pairs";
+import { countShared, tellingWords } from "./telling_words";
 
 const MAX_RESULTS = 8;
 const MAX_SCANNED = 40;
@@ -131,11 +132,13 @@ export const previewMerge = query({
   ),
 });
 
+/** The requests that share the most words with the text, then as the search ranks them. */
 async function searchRequests(
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
-  text: string
+  words: string[]
 ): Promise<Doc<"feedback">[]> {
+  const text = words.join(" ");
   const [byTitle, byDescription] = await Promise.all([
     ctx.db
       .query("feedback")
@@ -153,7 +156,13 @@ async function searchRequests(
   const found = new Map(
     [...byTitle, ...byDescription].map((item) => [item._id, item])
   );
-  return [...found.values()];
+  return [...found.values()]
+    .map((item) => ({
+      item,
+      shared: countShared(words, `${item.title} ${item.description}`),
+    }))
+    .sort((a, b) => b.shared - a.shared)
+    .map(({ item }) => item);
 }
 
 /**
@@ -171,11 +180,13 @@ export const search = query({
     await requireOrgMember(ctx, args.organizationId);
     const reference = args.similarTo ? await ctx.db.get(args.similarTo) : null;
     const isTheirs = reference?.organizationId === args.organizationId;
-    const text = args.text.trim() || (isTheirs ? reference.title : "");
-    if (!text) {
+    const words = tellingWords(
+      args.text.trim() || (isTheirs ? reference.title : "")
+    );
+    if (words.length === 0) {
       return [];
     }
-    const found = (await searchRequests(ctx, args.organizationId, text))
+    const found = (await searchRequests(ctx, args.organizationId, words))
       .filter((item) => isMergeable(item) && item._id !== args.similarTo)
       .slice(0, MAX_RESULTS);
     const cardOf = await cardReader(ctx, args.organizationId);

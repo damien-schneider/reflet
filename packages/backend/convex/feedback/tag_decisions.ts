@@ -8,7 +8,7 @@ export async function confirmTag(
 ) {
   const tag = await ctx.db.get(tagId);
   if (tag?.organizationId !== feedback.organizationId) {
-    throw new Error("Tag does not belong to this organization");
+    throw new Error("Tag does not belong to this workspace");
   }
   const link = await ctx.db
     .query("feedbackTags")
@@ -38,7 +38,7 @@ export async function refuseTag(
 ) {
   const tag = await ctx.db.get(tagId);
   if (tag?.organizationId !== feedback.organizationId) {
-    throw new Error("Tag does not belong to this organization");
+    throw new Error("Tag does not belong to this workspace");
   }
   const link = await ctx.db
     .query("feedbackTags")

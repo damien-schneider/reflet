@@ -108,7 +108,7 @@ http.route({
     );
 
     if (!org) {
-      return new Response("Organization not found", { status: 404 });
+      return new Response("Workspace not found", { status: 404 });
     }
 
     if (!org.isPublic) {

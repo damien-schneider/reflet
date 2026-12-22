@@ -139,7 +139,7 @@ describe("roadmap summary", () => {
     const { organizationId, summaryFor, t } = await setup();
 
     await expect(summaryFor(OUTSIDER._id)).rejects.toThrow(
-      "You don't have access to this organization"
+      "You don't have access to this workspace"
     );
     await expect(
       t.query(api.roadmap.summary.get, { organizationId })

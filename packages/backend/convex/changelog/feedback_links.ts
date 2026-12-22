@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { changeFeedbackStatus } from "../feedback/status_change";
+import { requireLinkable } from "../roadmap/linkable";
 import { MAX_REQUESTS_PER_RELEASE } from "../roadmap/pending_moves";
 import { requireOrgAdmin } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
@@ -70,9 +71,10 @@ export const linkFeedback = mutation({
     }
     if (feedback.organizationId !== release.organizationId) {
       throw new ConvexError(
-        "Feedback and release must be in the same organization"
+        "Feedback and release must be in the same workspace"
       );
     }
+    requireLinkable(feedback);
 
     const existing = await linkBetween(ctx, release._id, feedback._id);
     const linkId =

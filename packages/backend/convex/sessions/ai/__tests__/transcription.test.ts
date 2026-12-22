@@ -291,7 +291,7 @@ describe("segment transcription", () => {
     const state = await readState(t, ids);
     expect(state.segment?.transcription).toMatchObject({
       error:
-        "Your organization reached its hourly transcription limit. Retry later or type this passage.",
+        "Your workspace reached its hourly transcription limit. Retry later or type this passage.",
       state: "failed",
     });
     expect(state.scheduled).not.toContain(

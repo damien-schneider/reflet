@@ -53,7 +53,7 @@ function MissingSlug() {
           : "Check the link. If the board is private, sign in with an account that belongs to it."
       }
       headingLevel={1}
-      title="Organization not found"
+      title="Workspace not found"
     >
       <ButtonLink render={<Link href="/" />} size="lg" variant="surface">
         Go to homepage
@@ -70,7 +70,7 @@ export function PortalMissing({ source }: { source: PortalSource }) {
       ) : (
         <EmptyState
           className="flex-1"
-          description="No organization is set up for this domain yet."
+          description="No workspace is set up for this domain yet."
           headingLevel={1}
           title="Site not found"
         >

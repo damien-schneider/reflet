@@ -119,3 +119,16 @@ test("discarding retroactive drafts refuses a release that is already published"
   ).rejects.toThrow("not an unpublished retroactive draft");
   expect(await t.run((ctx) => ctx.db.get(releaseId))).not.toBeNull();
 });
+
+test("a broken link finds no release instead of failing", async () => {
+  const { admin, organizationId } = await setup();
+  const releaseId = await admin.mutation(api.changelog.mutations.create, {
+    organizationId,
+    title: "Faster search",
+  });
+  const get = (id: string) => admin.query(api.changelog.queries.get, { id });
+  expect(await get(releaseId)).toMatchObject({ title: "Faster search" });
+  expect(await get("not-a-release")).toBeNull();
+  // An id of another table is as wrong as any other text.
+  expect(await get(organizationId)).toBeNull();
+});

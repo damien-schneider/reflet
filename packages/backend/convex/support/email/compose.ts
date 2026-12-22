@@ -34,7 +34,7 @@ const COMPOSE_BLOCKER_MESSAGES: Record<ComposeBlocker, string> = {
   no_verified_domain:
     "Verify a sending domain in Settings → Support email before starting an email conversation.",
   not_pro: "Starting email conversations is a Pro feature.",
-  paused: "Email sending is paused for your organization.",
+  paused: "Email sending is paused for your workspace.",
 };
 
 const findComposeBlocker = (

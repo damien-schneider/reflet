@@ -21,13 +21,19 @@ export function makeTestUser(prefix: string): TestUser {
   };
 }
 
-export async function signUpNewUser(page: Page, user: TestUser) {
-  await page.getByTestId("email-input").fill(user.email);
-  await page.getByTestId("email-input").blur();
+/** Step one of the form. The heading says which step two it led to. */
+export async function continueWithEmail(
+  page: Page,
+  email: string,
+  heading: string
+) {
+  await page.getByTestId("email-input").fill(email);
+  await page.getByRole("button", { exact: true, name: "Continue" }).click();
+  await expect(page.locator("h1")).toContainText(heading, { timeout: 10_000 });
+}
 
-  await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-    timeout: 10_000,
-  });
+export async function signUpNewUser(page: Page, user: TestUser) {
+  await continueWithEmail(page, user.email, AUTH_SIGNUP_HEADING);
 
   await page.getByTestId("password-input").fill(user.password);
   await page.getByTestId("confirm-password-input").fill(user.password);
@@ -35,15 +41,10 @@ export async function signUpNewUser(page: Page, user: TestUser) {
 }
 
 export async function signInUser(page: Page, user: TestUser) {
-  await page.getByTestId("email-input").fill(user.email);
-  await page.getByTestId("email-input").blur();
-
-  await expect(page.locator("h1")).toContainText(AUTH_SIGNIN_HEADING, {
-    timeout: 10_000,
-  });
+  await continueWithEmail(page, user.email, AUTH_SIGNIN_HEADING);
 
   await page.getByTestId("password-input").fill(user.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { exact: true, name: "Sign in" }).click();
 }
 
 // sign-up sometimes lands back on the auth form instead of an active session

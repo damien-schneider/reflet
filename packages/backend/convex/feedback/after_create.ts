@@ -1,26 +1,24 @@
 import { internal } from "../_generated/api";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { findGithubConnection } from "../integrations/github/find_connection";
 import {
   awaitTriageBeforeAlert,
   notifyTeamOfNewFeedback,
 } from "../notifications/new_feedback";
-import { emitWebhookEvent } from "../webhooks/mutations";
+import { announceCreated } from "./creation/announce";
 import { isFeedbackPublishable } from "./property_values";
 
+/** Call it once the approval is stored: it reads the request as it is now. */
 export async function afterApproval(
   ctx: MutationCtx,
-  feedback: Doc<"feedback">
+  feedbackId: Id<"feedback">
 ): Promise<void> {
-  if (!isFeedbackPublishable(feedback)) {
+  const feedback = await ctx.db.get(feedbackId);
+  if (!(feedback && isFeedbackPublishable(feedback))) {
     return;
   }
-  await emitWebhookEvent(ctx, {
-    event: "feedback.created",
-    feedbackId: feedback._id,
-    organizationId: feedback.organizationId,
-  });
+  await announceCreated(ctx, feedback);
 
   if (feedback.githubIssueId) {
     return;
@@ -72,6 +70,6 @@ export async function scheduleAfterCreate(
   }
   await notifyTeamOfNewFeedback(ctx, feedback);
   if (feedback.isApproved) {
-    await afterApproval(ctx, feedback);
+    await afterApproval(ctx, feedbackId);
   }
 }

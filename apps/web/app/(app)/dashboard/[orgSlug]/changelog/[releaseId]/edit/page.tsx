@@ -1,7 +1,6 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { use } from "react";
 import { ReleaseEditor } from "@/features/changelog/components/editor/release-editor";
@@ -13,7 +12,7 @@ import { ReleaseReader } from "@/features/changelog/components/editor/release-re
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 
 interface EditReleaseRouteProps {
-  params: Promise<{ orgSlug: string; releaseId: Id<"releases"> }>;
+  params: Promise<{ orgSlug: string; releaseId: string }>;
 }
 
 export default function EditReleaseRoute({ params }: EditReleaseRouteProps) {
@@ -24,7 +23,8 @@ export default function EditReleaseRoute({ params }: EditReleaseRouteProps) {
   if (org === null || org?.role === null) {
     return <OrgNotFound />;
   }
-  if (release === null) {
+  const isElsewhere = org && release && release.organizationId !== org._id;
+  if (release === null || isElsewhere) {
     return <ReleaseNotFound orgSlug={orgSlug} />;
   }
   if (org === undefined || release === undefined) {

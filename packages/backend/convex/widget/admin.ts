@@ -3,11 +3,16 @@ import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireOrgAdmin } from "../shared/access";
+import { countUpTo } from "../shared/capped_count";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { requireWidgetAdmin } from "./admin_settings";
 
 const WIDGET_ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const WIDGET_ID_LENGTH = 9;
+const MAX_WIDGETS = 100;
+/** Per live chat, and over all of them. */
+const MAX_COUNTED_CONVERSATIONS = 1000;
+const MAX_CONVERSATIONS_READ = 10_000;
 
 function generateWidgetId(): string {
   let result = "";
@@ -64,8 +69,13 @@ export const list = query({
       .withIndex("by_organization", (q) =>
         q.eq("organizationId", args.organizationId)
       )
-      .collect();
+      .order("desc")
+      .take(MAX_WIDGETS);
 
+    const mostCounted = Math.min(
+      MAX_COUNTED_CONVERSATIONS,
+      Math.floor(MAX_CONVERSATIONS_READ / widgets.length)
+    );
     const widgetsWithSettings = await Promise.all(
       widgets.map(async (widget) => {
         const settings = await ctx.db
@@ -73,14 +83,20 @@ export const list = query({
           .withIndex("by_widget", (q) => q.eq("widgetId", widget._id))
           .unique();
 
-        const conversations = await ctx.db
-          .query("widgetConversations")
-          .withIndex("by_widget_visitor", (q) => q.eq("widgetId", widget._id))
-          .collect();
+        const { count, isCapped } = await countUpTo(
+          ctx.db
+            .query("widgetConversations")
+            .withIndex("by_widget_visitor", (q) =>
+              q.eq("widgetId", widget._id)
+            ),
+          mostCounted
+        );
 
         return {
           ...widget,
-          conversationCount: conversations.length,
+          conversationCount: count,
+          /** `conversationCount` stopped counting. */
+          hasMoreConversations: isCapped,
           settings,
         };
       })
@@ -103,7 +119,7 @@ export const create = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
 
     const now = Date.now();

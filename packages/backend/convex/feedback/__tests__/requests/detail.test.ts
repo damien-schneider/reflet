@@ -221,5 +221,8 @@ describe("merged requests", () => {
       { _id: feedbackId, title: "Draft lost on save" },
     ]);
     expect((await detailFor(t))?.mergedInto ?? null).toBeNull();
+
+    await t.run((ctx) => ctx.db.patch(feedbackId, { deletedAt: Date.now() }));
+    expect((await detailFor(member, target))?.mergedIn).toEqual([]);
   });
 });

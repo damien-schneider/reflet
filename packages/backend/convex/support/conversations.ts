@@ -1,4 +1,6 @@
 import { ConvexError, v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { normalizeEmail } from "../email/suppression";
@@ -14,13 +16,17 @@ import {
 } from "./conversation_writes";
 import { requestContactConfirmation } from "./email/contacts";
 import type { CustomerDelivery } from "./email/delivery_policy";
-import { resolveCustomerDelivery } from "./email/delivery_policy";
+import {
+  customerRecipient,
+  resolveCustomerDelivery,
+} from "./email/delivery_policy";
 import { resolveAssignedUser, resolveConversationPerson } from "./people";
 import { loadLinkedRequest } from "./requests/linked_request";
 import { messageUpload, requireMessageFiles } from "./uploads/files";
 import type {
   SupportConversationDetail,
   SupportEmailChannel,
+  SupportReplyEmail,
 } from "./validators";
 import {
   supportConversationDetail,
@@ -40,12 +46,38 @@ const toEmailChannel = (delivery: CustomerDelivery): SupportEmailChannel => {
   }
 };
 
+/** Says no more than "off" when it is: why is the team's business. */
+const loadReplyEmail = async (
+  ctx: QueryCtx,
+  conversation: Doc<"supportConversations">
+): Promise<SupportReplyEmail | undefined> => {
+  const recipient = await customerRecipient(ctx, conversation);
+  if (!recipient) {
+    return undefined;
+  }
+  const delivery = await resolveCustomerDelivery(ctx, conversation);
+  if (delivery.kind !== "none") {
+    return { address: recipient.email, state: "on" };
+  }
+  return {
+    address: recipient.email,
+    state: delivery.reason === "unverified_contact" ? "confirm" : "off",
+  };
+};
+
 const byMostRecent = (
   a: { lastMessageAt: number },
   b: { lastMessageAt: number }
 ) => b.lastMessageAt - a.lastMessageAt;
 
 const MAX_CUSTOMER_CONVERSATIONS = 100;
+
+/** Checks the shape only, for an address somebody typed or shared. */
+export const resolveId = query({
+  args: { id: v.string() },
+  handler: (ctx, args) => ctx.db.normalizeId("supportConversations", args.id),
+  returns: v.union(v.id("supportConversations"), v.null()),
+});
 
 export const listForUser = query({
   args: {
@@ -145,6 +177,7 @@ export const get = query({
         ...toCustomerConversation(conversation),
         isAdmin: false,
         linkedRequest,
+        replyEmail: await loadReplyEmail(ctx, conversation),
         user,
       };
     }
@@ -182,10 +215,10 @@ export const create = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     if (!org.supportEnabled) {
-      throw new ConvexError("Support is not enabled for this organization.");
+      throw new ConvexError("Support is not enabled for this workspace.");
     }
 
     await rateLimiter.limit(ctx, "supportConversationPerOrg", {

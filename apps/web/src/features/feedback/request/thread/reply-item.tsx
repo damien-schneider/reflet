@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { Message } from "@/components/message/message";
 import { MessageTime } from "@/components/message/message-time";
+import { WrittenText } from "@/components/written/written-text";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import {
@@ -15,7 +16,6 @@ import {
 } from "@/features/feedback/request/thread/replies";
 import { ReplyActions } from "@/features/feedback/request/thread/reply-actions";
 import { ReplyEditor } from "@/features/feedback/request/thread/reply-editor";
-import { WrittenText } from "@/features/feedback/request/thread/written-text";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { PersonProfileCard } from "@/features/people/person-profile-card";
 import { personName } from "@/lib/person";
@@ -42,7 +42,14 @@ function ReplyWords({
           In reply to {answers}
         </Text>
       ) : null}
-      {reply.body ? <WrittenText text={reply.body} /> : null}
+      {reply.body ? (
+        <WrittenText
+          headingLevel={3}
+          keepsLines
+          size="body"
+          text={reply.body}
+        />
+      ) : null}
     </>
   );
 }

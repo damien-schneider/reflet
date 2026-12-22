@@ -4,9 +4,8 @@ import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { findReleaseByVersion } from "./release_lifecycle";
+import { isFinalStatus } from "./retroactive_pipeline/job_status";
 import { releaseCommitValidator } from "./tableFields";
-
-const TERMINAL_JOB_STATUSES = new Set(["completed", "error", "cancelled"]);
 
 async function deleteJobCommits(
   ctx: MutationCtx,
@@ -105,10 +104,16 @@ const jobProgress = v.object({
 });
 export type JobProgress = Infer<typeof jobProgress>;
 
+/** A phase can report after somebody cancelled the job. That changes nothing. */
 export const updateJobProgress = internalMutation({
   args: { ...jobProgress.fields, jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => {
     const { jobId, ...updates } = args;
+    const job = await ctx.db.get(jobId);
+    if (!job || isFinalStatus(job.status)) {
+      await deleteJobCommits(ctx, jobId);
+      return;
+    }
     const cleanUpdates: Record<string, unknown> = { updatedAt: Date.now() };
 
     for (const [key, value] of Object.entries(updates)) {
@@ -118,7 +123,7 @@ export const updateJobProgress = internalMutation({
     }
 
     await ctx.db.patch(jobId, cleanUpdates);
-    if (updates.status && TERMINAL_JOB_STATUSES.has(updates.status)) {
+    if (updates.status && isFinalStatus(updates.status)) {
       await deleteJobCommits(ctx, jobId);
     }
   },

@@ -5,12 +5,9 @@ import { mutation } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { requireOrgAdmin } from "../shared/access";
 import { feedbackStatus } from "../shared/validators";
+import { removeStage } from "./stages/removal";
 import { MAX_STAGES, sortColumnsByLifecycle } from "./status_definitions";
-import {
-  handOverRequests,
-  movePhaseOfRequests,
-  repointScheduledReleases,
-} from "./status_requests";
+import { movePhaseOfRequests } from "./status_requests";
 
 const requireStatusName = (name: string): string => {
   const trimmed = name.trim();
@@ -160,19 +157,14 @@ export const remove = mutation({
     }
     const target = await ctx.db.get(args.moveToStatusId);
     if (target?.organizationId !== status.organizationId) {
-      throw new Error("Statuses must be from the same organization");
+      throw new Error("Statuses must be from the same workspace");
     }
 
-    await handOverRequests(ctx, {
+    await removeStage(ctx, status, {
       actorId: user._id,
-      fromStatusId: args.id,
+      source: "user",
       toStatusId: args.moveToStatusId,
     });
-    await repointScheduledReleases(ctx, {
-      from: status,
-      toId: args.moveToStatusId,
-    });
-    await ctx.db.delete(args.id);
     return true;
   },
   returns: v.boolean(),

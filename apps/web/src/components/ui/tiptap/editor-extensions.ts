@@ -7,11 +7,10 @@ import Placeholder from "@tiptap/extension-placeholder";
 import Typography from "@tiptap/extension-typography";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
-import { createSlashCommandExtension } from "./command-suggestion";
-import { ImageExtension } from "./image-extension";
-import { createImageNodeView } from "./image-node-view";
-import type { useMediaUpload } from "./use-media-upload";
-import { VideoExtension } from "./video-extension";
+import { createSlashCommandExtension } from "@/components/ui/tiptap/command/command-suggestion";
+import { ImageExtension } from "@/components/ui/tiptap/image/image-extension";
+import { createImageNodeView } from "@/components/ui/tiptap/image/image-node-view";
+import { VideoExtension } from "@/components/ui/tiptap/media/video-extension";
 
 export interface CreateExtensionsOptions {
   maxLength?: number;
@@ -62,8 +61,7 @@ export function createExtensions(options: CreateExtensionsOptions) {
       },
     }).extend({
       addNodeView() {
-        return ({ node, editor, getPos }) =>
-          createImageNodeView({ editor, getPos, node });
+        return createImageNodeView;
       },
     }),
     VideoExtension,
@@ -86,63 +84,4 @@ export function createExtensions(options: CreateExtensionsOptions) {
     }),
     ...(onSubmit ? [createSubmitExtension(onSubmit)] : []),
   ];
-}
-
-export function createEditorProps(
-  options: Pick<ReturnType<typeof useMediaUpload>, "uploadMedia"> & {
-    minimal: boolean;
-  }
-) {
-  const { uploadMedia, minimal } = options;
-
-  return {
-    attributes: {
-      class: minimal
-        ? "outline-none w-full tiptap-minimal-editor min-h-24"
-        : "outline-none w-full tiptap-markdown-editor min-h-32",
-    },
-    handleDrop: (
-      _view: unknown,
-      event: DragEvent,
-      _slice: unknown,
-      moved: boolean
-    ) => {
-      if (moved) {
-        return false;
-      }
-
-      const files = event.dataTransfer?.files;
-      if (!files?.length) {
-        return false;
-      }
-
-      const file = files[0];
-      if (file?.type.startsWith("image/") || file?.type.startsWith("video/")) {
-        event.preventDefault();
-        uploadMedia(file);
-        return true;
-      }
-
-      return false;
-    },
-    handlePaste: (_view: unknown, event: ClipboardEvent) => {
-      const items = event.clipboardData?.items;
-      if (!items) {
-        return false;
-      }
-
-      for (const item of items) {
-        if (item.type.startsWith("image/") || item.type.startsWith("video/")) {
-          const file = item.getAsFile();
-          if (file) {
-            event.preventDefault();
-            uploadMedia(file);
-            return true;
-          }
-        }
-      }
-
-      return false;
-    },
-  };
 }

@@ -59,11 +59,6 @@ export function AgentMenu({ agent }: { agent: AgentPrompt }) {
               {editor.label}
             </DropdownMenuItem>
           ))}
-          {agent.openWorkspace ? (
-            <DropdownMenuItem onClick={agent.openWorkspace}>
-              Open in Copilot Workspace
-            </DropdownMenuItem>
-          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

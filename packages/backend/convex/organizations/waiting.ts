@@ -98,13 +98,14 @@ const countResponsesThisWeek = async (
 ): Promise<number> => {
   const responses = await ctx.db
     .query("surveyResponses")
-    .withIndex("by_organization", (q) =>
+    .withIndex("by_org_status", (q) =>
       q
         .eq("organizationId", organizationId)
+        .eq("status", "completed")
         .gt("_creationTime", Date.now() - WEEK_MS)
     )
     .take(COUNT_LIMIT);
-  return responses.filter((response) => response.status === "completed").length;
+  return responses.length;
 };
 
 const summarizeReleases = async (

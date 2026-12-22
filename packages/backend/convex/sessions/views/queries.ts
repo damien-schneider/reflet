@@ -34,7 +34,7 @@ export const identity = internalQuery({
   handler: async (ctx, { actor }) => {
     const organization = await ctx.db.get(actor.organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     const user = await authComponent.getAnyUserById(ctx, actor.userId);
     return {

@@ -72,3 +72,11 @@ export const toWidgetConfig = (values: WidgetValues): WidgetConfig => {
 /** A chat needs a greeting: an empty one cannot be saved. */
 export const hasInvalidChat = (values: WidgetValues): boolean =>
   Object.values(values.chats).some((chat) => !chat.welcomeMessage.trim());
+
+export const conversationsSentence = ({
+  conversationCount,
+  hasMoreConversations,
+}: Pick<LiveChat, "conversationCount" | "hasMoreConversations">): string => {
+  const count = `${conversationCount.toLocaleString("en")}${hasMoreConversations ? "+" : ""}`;
+  return `${count} ${count === "1" ? "conversation" : "conversations"} so far`;
+};

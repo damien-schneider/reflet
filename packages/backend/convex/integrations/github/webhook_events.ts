@@ -10,6 +10,9 @@ import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import type { FeedbackStatusValue } from "../../shared/validators";
 import { referencedFeedback } from "./pull_request_links";
 
+/** One issue belongs to one request; old imports could leave a copy. */
+const MAX_LINKED_REQUESTS = 20;
+
 interface IssueChange {
   action: string;
   issue: LinkedIssue;
@@ -60,6 +63,27 @@ export async function syncLinkedFeedback(
       details: { issueNumber: issue.number },
       source: "github",
       status,
+    });
+  }
+}
+
+/** The issue left the repository, so its link leads nowhere. */
+async function unlinkFeedback(
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  githubIssueId: string
+): Promise<void> {
+  const linked = await ctx.db
+    .query("feedback")
+    .withIndex("by_github_issue", (q) =>
+      q.eq("organizationId", organizationId).eq("githubIssueId", githubIssueId)
+    )
+    .take(MAX_LINKED_REQUESTS);
+  for (const feedback of linked) {
+    await ctx.db.patch(feedback._id, {
+      githubHtmlUrl: undefined,
+      githubIssueId: undefined,
+      githubIssueNumber: undefined,
     });
   }
 }
@@ -128,6 +152,7 @@ export const processIssueWebhook = internalMutation({
       if (existing) {
         await ctx.db.delete(existing._id);
       }
+      await unlinkFeedback(ctx, organizationId, issue.id);
       return;
     }
 

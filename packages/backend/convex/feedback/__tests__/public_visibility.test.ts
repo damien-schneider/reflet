@@ -204,6 +204,37 @@ test("unapproved linked feedback stays out of public changelog and milestones", 
   expect(memberMilestone?.feedback).toHaveLength(1);
 });
 
+test("the public pages show a member what visitors see", async () => {
+  const t = setupTest({ authUsers: [MEMBER] });
+  const { milestoneId, organizationId } = await linkUnapprovedEverywhere(t);
+  const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
+  const asked = { organizationId, publicOnly: true };
+
+  const [release] = await member.query(
+    api.changelog.queries.listPublished,
+    asked
+  );
+  expect(release?.feedback).toEqual([]);
+  const [milestone] = await member.query(
+    api.organizations.milestones.list,
+    asked
+  );
+  expect(milestone).toMatchObject({
+    feedbackPreview: [],
+    progress: { total: 0 },
+  });
+  const opened = await member.query(api.organizations.milestones.get, {
+    id: milestoneId,
+    publicOnly: true,
+  });
+  expect(opened?.feedback).toEqual([]);
+
+  await t.run((ctx) => ctx.db.patch(milestoneId, { isPublic: false }));
+  expect(await member.query(api.organizations.milestones.list, asked)).toEqual(
+    []
+  );
+});
+
 test("non-members cannot comment on or vote for unapproved feedback", async () => {
   const t = setupTest({ authUsers: [MEMBER, OUTSIDER] });
   const { feedbackId } = await seed(t, true);

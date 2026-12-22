@@ -73,7 +73,7 @@ export const updateOrganization = internalMutation({
     const name = parseOrganizationName(args.name);
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     await assertPlanAllowsBranding(ctx, {
       id: org._id,

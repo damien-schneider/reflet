@@ -1,11 +1,10 @@
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import { LiftMark } from "@/components/request/vote/lift-mark";
-import { MarkdownRenderer } from "@/components/ui/tiptap/markdown-renderer";
+import { WrittenText } from "@/components/written/written-text";
 import { ReleaseMeta } from "@/features/changelog/components/editor/release-meta";
 import type { WrittenForRequest } from "@/features/changelog/lib/editor/announcement";
 import type { ReleaseText } from "@/features/changelog/lib/editor/release-text";
-import "@/components/ui/tiptap/page/page.css";
 
 interface ReleaseArticleProps {
   plannedAt?: number | null;
@@ -36,9 +35,7 @@ export function ReleaseArticle({
         {text.title || "Untitled"}
       </Heading>
       {text.description ? (
-        <div className="tiptap-page">
-          <MarkdownRenderer content={text.description} />
-        </div>
+        <WrittenText text={text.description} />
       ) : (
         <Text as="p" tone="muted">
           No text yet.

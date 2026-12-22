@@ -1,6 +1,6 @@
 "use node";
 
-import { SUPPORT_REPLY_MARKER } from "@reflet/email/templates/support-layout";
+import { SUPPORT_REPLY_MARKER } from "@reflet/email/reply-marker";
 import EmailReplyParser from "email-reply-parser";
 import { convert } from "html-to-text";
 import { MAX_SUPPORT_MESSAGE_LENGTH } from "../../../shared/constants";

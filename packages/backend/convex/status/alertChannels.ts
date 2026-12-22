@@ -200,7 +200,7 @@ export const sendTestAlert = mutation({
     await requireOrgAdmin(ctx, channel.organizationId, MANAGE_ALERTS);
     const organization = await ctx.db.get(channel.organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     await scheduleAlertDelivery(ctx, channel._id, {
       event: "test",

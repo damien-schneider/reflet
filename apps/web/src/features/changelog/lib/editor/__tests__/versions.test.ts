@@ -2,15 +2,18 @@ import { describe, expect, it } from "vitest";
 import type { NextVersions } from "@/features/changelog/lib/editor/versions";
 import { numberingOf } from "@/features/changelog/lib/editor/versions";
 
-const versions = (fields: Partial<NextVersions> = {}): NextVersions => ({
+const VERSIONS: NextVersions = {
   autoVersioning: true,
   current: "4.1",
   defaultIncrement: "minor",
   major: "v5.0.0",
   minor: "v4.2.0",
   patch: "v4.1.1",
-  ...fields,
-});
+};
+
+const versions = (
+  fields: Partial<Pick<NextVersions, "autoVersioning" | "current">> = {}
+): NextVersions => ({ ...VERSIONS, ...fields });
 
 const numbersOf = (...input: Parameters<typeof numberingOf>) =>
   numberingOf(...input).steps.map(({ version }) => version);

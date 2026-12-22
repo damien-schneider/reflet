@@ -40,7 +40,7 @@ function CheckAgain({ domain, organizationId }: DomainStatusProps) {
           {isBusy ? "Checking…" : "Check now"}
         </Button>
         <Text as="span" size="label" tone="muted">
-          Last checked <RelativeAge at={domain.lastCheckedAt} />
+          Last checked <RelativeAge at={domain.lastCheckedAt} inSentence />
         </Text>
       </div>
       <TaskError>{error}</TaskError>

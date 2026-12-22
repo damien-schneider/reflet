@@ -50,7 +50,7 @@ describe("in-app survey delivery", () => {
     await vi.waitFor(() =>
       expect(visibleQuestionTitle(root)).toBe("Is pricing clear?")
     );
-    expect(root.querySelectorAll(".reflet-survey")).toHaveLength(1);
+    expect(root.querySelectorAll(".rf-survey")).toHaveLength(1);
     const respondentId = localStorage.getItem("reflet:respondent-id");
     expect(respondentId).toBeTruthy();
     const eligible = api.calls.find(
@@ -217,7 +217,7 @@ describe("in-app survey delivery", () => {
     await vi.waitFor(() =>
       expect(visibleQuestionTitle(root)).toBe("Is pricing clear?")
     );
-    expect(root.querySelector(".reflet-feedback-container")).toBeNull();
+    expect(root.querySelector(".launcher")).toBeNull();
   });
 
   it("never fetches surveys when surveys are turned off", async () => {
@@ -228,8 +228,7 @@ describe("in-app survey delivery", () => {
     widget.track("checkout_completed");
 
     expect(api.calls.map((call) => call.path)).toEqual([
-      "/api/v1/feedback",
-      "/api/v1/feedback/list",
+      "/api/v1/widget/config",
     ]);
     expect(surveyDialog(root)).toBeNull();
   });

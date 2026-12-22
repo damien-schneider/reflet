@@ -107,6 +107,14 @@ export const supportEmailChannel = v.union(
 
 export type SupportEmailChannel = Infer<typeof supportEmailChannel>;
 
+/** What a customer can count on: answers by email, after a confirmation, or not at all. */
+export const supportReplyEmail = v.object({
+  address: v.string(),
+  state: v.union(v.literal("on"), v.literal("confirm"), v.literal("off")),
+});
+
+export type SupportReplyEmail = Infer<typeof supportReplyEmail>;
+
 /** The optional team fields are present only when `isAdmin` is true. */
 export const supportConversationDetail = v.object({
   ...supportTeamConversation.partial().fields,
@@ -115,6 +123,8 @@ export const supportConversationDetail = v.object({
   emailChannel: v.optional(supportEmailChannel),
   isAdmin: v.boolean(),
   linkedRequest: v.optional(linkedRequest),
+  /** For the customer. The team reads `emailChannel`. */
+  replyEmail: v.optional(supportReplyEmail),
   user: v.optional(supportPersonInfo),
   visitor: v.optional(supportVisitor),
 });

@@ -53,6 +53,8 @@ interface MessageProps {
   /** Files, a linked request, a quote. */
   attached?: ReactNode;
   author: Person;
+  /** Another mark than their picture, e.g. the logo of the team that answers. */
+  avatar?: ReactNode;
   /** Opens from the avatar and the name. Mounted only while it is open. */
   card?: ReactNode;
   children: ReactNode;
@@ -70,6 +72,7 @@ export function Message({
   affiliation,
   attached,
   author,
+  avatar,
   card,
   children,
   className,
@@ -100,7 +103,9 @@ export function Message({
       data-tone={tone}
     >
       {withCard(
-        <PersonAvatar person={author} size={DENSITY[density].avatar} />,
+        avatar ?? (
+          <PersonAvatar person={author} size={DENSITY[density].avatar} />
+        ),
         true
       )}
       <div

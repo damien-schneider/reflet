@@ -1,10 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { readDomainSource } from "@/features/portal/server/read-portal";
+import {
+  SupportRoute,
+  supportMetadata,
+} from "@/features/portal/support/support-route";
 
-import { useCustomDomainOrg } from "@/features/public-org/hooks/use-custom-domain-org";
-import { SupportCenter } from "@/features/support/components/support-center";
+export const generateMetadata = async (): Promise<Metadata> =>
+  await supportMetadata(await readDomainSource());
 
-export default function CustomDomainSupportPage() {
-  const org = useCustomDomainOrg();
-
-  return <SupportCenter backHref="/" org={org} />;
+export default async function DomainSupportPage() {
+  return <SupportRoute source={await readDomainSource()} />;
 }

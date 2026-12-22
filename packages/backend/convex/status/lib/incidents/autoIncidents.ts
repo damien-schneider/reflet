@@ -7,10 +7,11 @@ import {
 } from "../maintenanceWindows";
 import { listActiveIncidents } from "./activeIncidents";
 
+/** Returns whether the outage has an incident now. Maintenance never opens one. */
 export const openOutageIncident = async (
   ctx: MutationCtx,
   monitor: Doc<"statusMonitors">
-): Promise<void> => {
+): Promise<boolean> => {
   const now = Date.now();
   const activeMaintenances = await listActiveMaintenances(
     ctx,
@@ -18,7 +19,7 @@ export const openOutageIncident = async (
     now
   );
   if (isUnderMaintenance(activeMaintenances, monitor._id)) {
-    return;
+    return false;
   }
   const activeIncidents = await listActiveIncidents(
     ctx,
@@ -28,7 +29,7 @@ export const openOutageIncident = async (
     incident.affectedMonitorIds.includes(monitor._id)
   );
   if (alreadyReported) {
-    return;
+    return true;
   }
 
   const incidentId = await ctx.db.insert("statusIncidents", {
@@ -50,6 +51,7 @@ export const openOutageIncident = async (
     status: "investigating",
   });
   await notifyIncidentChange(ctx, { incidentId, updateId });
+  return true;
 };
 
 type OutageResolution =

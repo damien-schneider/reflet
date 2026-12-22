@@ -1,6 +1,16 @@
 import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
-import type { OtherChoice } from "./inputs";
-import { isChoiceSelected } from "./inputs";
+
+export interface OtherChoice {
+  selected: boolean;
+  text: string;
+}
+
+/** Where a question stands when the respondent acts on it. */
+export interface Current {
+  answer: AnswerValue | undefined;
+  other: OtherChoice;
+  question: SurveyQuestion;
+}
 
 export interface Selection {
   answer: AnswerValue | undefined;
@@ -8,7 +18,13 @@ export interface Selection {
   other: OtherChoice;
 }
 
-const NO_OTHER: OtherChoice = { selected: false, text: "" };
+export const NO_OTHER: OtherChoice = { selected: false, text: "" };
+
+export const isChoiceSelected = (
+  answer: AnswerValue | undefined,
+  choice: string
+): boolean =>
+  Array.isArray(answer) ? answer.includes(choice) : answer === choice;
 
 const listedChoices = (question: SurveyQuestion): string[] =>
   question.config?.choices ?? [];
@@ -53,9 +69,7 @@ const pickedChoices = (
   listedChoices(question).filter((choice) => isChoiceSelected(answer, choice));
 
 const toggleChoice = (
-  question: SurveyQuestion,
-  answer: AnswerValue | undefined,
-  other: OtherChoice,
+  { answer, other, question }: Current,
   choice: string
 ): Selection => {
   if (question.type !== "multiple_choice") {
@@ -78,11 +92,7 @@ const toggleChoice = (
   };
 };
 
-const toggleOther = (
-  question: SurveyQuestion,
-  answer: AnswerValue | undefined,
-  other: OtherChoice
-): Selection => {
+const toggleOther = ({ answer, other, question }: Current): Selection => {
   const isMultiple = question.type === "multiple_choice";
   const nextOther = {
     ...other,
@@ -98,11 +108,10 @@ const toggleOther = (
 
 /** Turns a click on an option (`data-select` / `data-value`) into the question's answer. */
 export const selectOption = (
-  question: SurveyQuestion,
-  answer: AnswerValue | undefined,
-  other: OtherChoice,
+  current: Current,
   option: { kind: string; value: string }
 ): Selection | null => {
+  const { other, question } = current;
   switch (option.kind) {
     case "scale":
       return { answer: Number(option.value), autoAdvance: true, other };
@@ -110,12 +119,10 @@ export const selectOption = (
       return { answer: option.value === "true", autoAdvance: true, other };
     case "choice": {
       const choice = listedChoices(question)[Number(option.value)];
-      return choice === undefined
-        ? null
-        : toggleChoice(question, answer, other, choice);
+      return choice === undefined ? null : toggleChoice(current, choice);
     }
     case "other":
-      return toggleOther(question, answer, other);
+      return toggleOther(current);
     default:
       return null;
   }

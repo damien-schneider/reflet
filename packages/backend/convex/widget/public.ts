@@ -154,7 +154,7 @@ export const sendMessage = mutation({
     }
     const org = await ctx.db.get(widget.organizationId);
     if (!org?.supportEnabled) {
-      throw new ConvexError("Live chat is turned off for this organization.");
+      throw new ConvexError("Live chat is turned off for this workspace.");
     }
 
     const rateLimitKey = visitorKey(widget, args.visitorId);

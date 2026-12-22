@@ -150,7 +150,7 @@ export const assignFeedback = internalMutation({
         )
         .unique();
       if (!member) {
-        throw new Error("Assignee is not a member of this organization");
+        throw new Error("Assignee is not a member of this workspace");
       }
     }
 
@@ -297,7 +297,7 @@ export const updateComment = internalMutation({
 
     const feedback = await ctx.db.get(comment.feedbackId);
     if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Comment not found in this organization");
+      throw new Error("Comment not found in this workspace");
     }
 
     await ctx.db.patch(args.commentId, {
@@ -322,7 +322,7 @@ export const deleteComment = internalMutation({
 
     const feedback = await ctx.db.get(comment.feedbackId);
     if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Comment not found in this organization");
+      throw new Error("Comment not found in this workspace");
     }
 
     await removeComment(ctx, feedback, comment);
@@ -345,7 +345,7 @@ export const markCommentOfficial = internalMutation({
 
     const feedback = await ctx.db.get(comment.feedbackId);
     if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Comment not found in this organization");
+      throw new Error("Comment not found in this workspace");
     }
 
     await ctx.db.patch(args.commentId, {

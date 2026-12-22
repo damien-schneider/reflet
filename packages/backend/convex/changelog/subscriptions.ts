@@ -32,7 +32,7 @@ const requireChangelogAudience = async (
   if (
     !(org && (org.isPublic || (await isOrgMemberViewer(ctx, organizationId))))
   ) {
-    throw new Error("Organization not found");
+    throw new Error("Workspace not found");
   }
   return org;
 };

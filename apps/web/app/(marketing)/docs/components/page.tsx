@@ -1,76 +1,55 @@
-import type { Metadata } from "next";
-import { DocsCardGrid } from "@/components/docs/docs-card-grid";
-import {
-  DocsLink,
-  DocsPage,
-  DocsSection,
-  DocsText,
-} from "@/components/docs/docs-page";
-import { SweepCornerPreview } from "@/components/docs/feedback-card-previews";
-import { generatePageMetadata } from "@/lib/seo-config";
+import { COMPONENT_PAGES } from "@/components/docs/catalogue/component-pages";
+import { docsMetadata } from "@/components/docs/catalogue/docs-metadata";
+import { DocsPage } from "@/components/docs/page/docs-page";
+import { DocsSection } from "@/components/docs/page/docs-section";
+import { GuideRows } from "@/components/docs/page/guide-rows";
+import { DocsText } from "@/components/docs/prose/docs-prose";
+import { ComponentPreview } from "@/components/docs/registry/component-preview";
+import { SweepCornerPreview } from "@/components/docs/registry/feedback-card-previews";
+import { TrackViewPreview } from "@/components/docs/registry/milestone-view-previews";
 
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Sweep corner feedback cards and the Horizontal track milestone view for React.",
-  path: "/docs/components",
-  title: "Components",
-});
-const SECTIONS = [
-  { id: "get-started", label: "Get started" },
-  { id: "feedback-cards", label: "Feedback cards" },
-  { id: "milestone-views", label: "Milestone views" },
-] as const;
+const PAGE = COMPONENT_PAGES.overview;
+
+export const metadata = docsMetadata(PAGE);
 
 export default function ComponentsOverviewPage() {
   return (
-    <DocsPage
-      description="Copy React components into your app through the shadcn registry. You own the source, data fetching and persistence. No API key is needed to render them."
-      sections={SECTIONS}
-      title="Components"
-    >
-      <DocsSection id="get-started" sections={SECTIONS}>
-        <DocsCardGrid
-          headingLevel="h3"
-          items={[
+    <DocsPage page={PAGE}>
+      <DocsSection id="get-started" page={PAGE}>
+        <GuideRows
+          guides={[
             {
-              description:
-                "Prerequisites, one install command and a working card.",
-              href: "/docs/components/installation",
-              title: "Installation",
+              description: "What your app needs, one command and a first card.",
+              href: COMPONENT_PAGES.installation.href,
+              title: "Install a component",
             },
             {
-              description:
-                "Theme tokens, colors and accessibility when customizing.",
-              href: "/docs/components/theming",
+              description: "Tokens, tag colors, dark mode and accessibility.",
+              href: COMPONENT_PAGES.theming.href,
               title: "Theming",
             },
           ]}
         />
       </DocsSection>
-      <DocsSection id="feedback-cards" sections={SECTIONS}>
-        <DocsText>
-          The preview uses local vote state; voting does not call Reflet.
-        </DocsText>
-        <div className="border-border bg-background rounded-lg border p-4 sm:p-6">
+      <DocsSection id="feedback-cards" page={PAGE}>
+        <ComponentPreview>
           <SweepCornerPreview />
-        </div>
+        </ComponentPreview>
         <DocsText>
-          <DocsLink href="/docs/components/feedback-cards/sweep-corner">
-            Install Sweep corner
-          </DocsLink>
+          Vote on it: the count lives in the page and nothing is sent to Reflet.
+          [Install the feedback
+          card](/docs/components/feedback-cards/sweep-corner).
         </DocsText>
       </DocsSection>
-      <DocsSection id="milestone-views" sections={SECTIONS}>
-        <DocsCardGrid
-          headingLevel="h3"
-          items={[
-            {
-              description: "Group milestones by time horizon.",
-              href: "/docs/components/milestone-views",
-              title: "Horizontal track",
-            },
-          ]}
-        />
+      <DocsSection id="milestone-views" page={PAGE}>
+        <ComponentPreview>
+          <TrackViewPreview />
+        </ComponentPreview>
+        <DocsText>
+          Pick a milestone to see its count. [Prepare your
+          data](/docs/components/milestone-views), then [install the
+          track](/docs/components/milestone-views/track).
+        </DocsText>
       </DocsSection>
     </DocsPage>
   );

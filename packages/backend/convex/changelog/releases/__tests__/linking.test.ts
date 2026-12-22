@@ -91,7 +91,7 @@ describe("choosing which requests a release was written for", () => {
     );
 
     await expect(link(foreign)).rejects.toThrow(
-      "Feedback and release must be in the same organization"
+      "Feedback and release must be in the same workspace"
     );
     for (const user of [MEMBER, OUTSIDER]) {
       await expect(link(feedbackId, user)).rejects.toThrow();

@@ -27,11 +27,11 @@ export const createCheckoutSession = action({
     );
 
     if (!membership) {
-      throw new ConvexError("You are not a member of this organization");
+      throw new ConvexError("You are not a member of this workspace");
     }
 
     if (membership.role !== "owner") {
-      throw new ConvexError("Only the organization owner can manage billing");
+      throw new ConvexError("Only the workspace owner can manage billing");
     }
 
     const org = await ctx.runQuery(internal.billing.internal.getOrg, {
@@ -39,7 +39,7 @@ export const createCheckoutSession = action({
     });
 
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
 
     const priceId = STRIPE_PRICES[args.priceKey];
@@ -97,7 +97,7 @@ export const createCustomerPortalSession = action({
     );
 
     if (membership?.role !== "owner") {
-      throw new ConvexError("Only the organization owner can manage billing");
+      throw new ConvexError("Only the workspace owner can manage billing");
     }
 
     const org = await ctx.runQuery(internal.billing.internal.getOrg, {

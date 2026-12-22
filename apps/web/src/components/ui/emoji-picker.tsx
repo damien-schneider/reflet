@@ -44,7 +44,9 @@ export function EmojiPicker({ value, onChange }: EmojiPickerProps) {
         }
       >
         {value ? (
-          <span className="text-base">{value}</span>
+          <Text as="span" size="body-lg">
+            {value}
+          </Text>
         ) : (
           <Smiley aria-hidden="true" className="text-muted-foreground" />
         )}
@@ -53,7 +55,10 @@ export function EmojiPicker({ value, onChange }: EmojiPickerProps) {
         {value ? (
           <PopoverHeader className="flex flex-row items-center justify-between gap-2">
             <Text size="label" tone="muted">
-              Current icon <span className="text-base">{value}</span>
+              Current icon{" "}
+              <Text as="span" size="body-lg">
+                {value}
+              </Text>
             </Text>
             <Button onClick={() => choose(undefined)} size="xs" variant="ghost">
               Remove icon

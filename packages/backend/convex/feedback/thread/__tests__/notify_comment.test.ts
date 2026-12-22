@@ -101,6 +101,42 @@ describe("who is told", () => {
     vi.useRealTimers();
   });
 
+  test.each([
+    ["waits for approval", { isApproved: false }],
+    ["is for the team only", { isInternal: true }],
+  ])(
+    "an author outside the team hears nothing while their request %s",
+    async (_what, held) => {
+      const { admin, feedbackId, t } = await setup();
+      await t.run((ctx) => ctx.db.patch(feedbackId, held));
+      const reply = (body: string) =>
+        admin.mutation(api.feedback.comments.create, { body, feedbackId });
+
+      await reply("They cannot open this");
+      expect(await notificationsOf(t, CUSTOMER._id)).toEqual([]);
+
+      await t.run((ctx) =>
+        ctx.db.patch(feedbackId, { isApproved: true, isInternal: undefined })
+      );
+      await reply("Now they can");
+      expect(await notificationsOf(t, CUSTOMER._id)).toEqual([
+        "New comment on your feedback",
+      ]);
+    }
+  );
+
+  test("an author hears nothing from a portal that is not public", async () => {
+    const { admin, feedbackId, organizationId, t } = await setup();
+    await t.run((ctx) => ctx.db.patch(organizationId, { isPublic: false }));
+
+    await admin.mutation(api.feedback.comments.create, {
+      body: "Kept to ourselves",
+      feedbackId,
+    });
+
+    expect(await notificationsOf(t, CUSTOMER._id)).toEqual([]);
+  });
+
   test("a direct reply reaches the person it answers", async () => {
     const { customer, feedbackId, outsider, t } = await setup();
     const parentId = await outsider.mutation(api.feedback.comments.create, {

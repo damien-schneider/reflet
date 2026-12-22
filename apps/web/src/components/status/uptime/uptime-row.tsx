@@ -30,19 +30,20 @@ const readDay = (day: UptimeDay) => {
 };
 
 interface UptimeFigureProps {
+  isTrouble?: boolean;
   meta?: string;
   picked: UptimeDay | undefined;
   uptime: string;
 }
 
-function UptimeFigures({ meta, picked, uptime }: UptimeFigureProps) {
+function UptimeFigures({ isTrouble, meta, picked, uptime }: UptimeFigureProps) {
   const figures = picked ? readDay(picked) : { meta, uptime };
   return (
     <span className="ms-auto flex shrink-0 items-baseline gap-4">
       {figures.meta ? (
         <Text
           as="span"
-          className={cn("text-end", !picked && "max-md:hidden")}
+          className={cn("text-end", !(picked || isTrouble) && "max-md:hidden")}
           numeric
           size="label"
           tone="muted"
@@ -67,11 +68,12 @@ function UptimeFigures({ meta, picked, uptime }: UptimeFigureProps) {
 
 interface UptimeNameProps {
   isMuted: boolean;
+  isOpen?: boolean;
   name: string;
   onOpen?: () => void;
 }
 
-function UptimeName({ isMuted, name, onOpen }: UptimeNameProps) {
+function UptimeName({ isMuted, isOpen, name, onOpen }: UptimeNameProps) {
   const text = (
     <Text
       as="span"
@@ -88,6 +90,7 @@ function UptimeName({ isMuted, name, onOpen }: UptimeNameProps) {
   }
   return (
     <button
+      aria-expanded={isOpen}
       className="focus-visible:outline-ring max-w-full min-w-0 shrink cursor-pointer rounded-sm underline-offset-3 outline-offset-2 hover:underline focus-visible:outline-2"
       onClick={onOpen}
       title={name}
@@ -105,7 +108,11 @@ export interface UptimeRowProps {
   buckets: readonly UptimeBucket[];
   /** "Since Nov 26" is written while the monitor is younger than the window. */
   createdAt: number;
+  /** Set when the name unfolds something under the row, instead of leading away. */
+  isOpen?: boolean;
   isPaused?: boolean;
+  /** `meta` says something is wrong, so a phone finds room for it too. */
+  isTrouble?: boolean;
   /** Sits in the left margin, e.g. a drag handle. */
   leading?: ReactNode;
   /** A short fact at the right, such as the last response time. */
@@ -143,7 +150,12 @@ export function UptimeRow(props: UptimeRowProps) {
       {leading}
       <div className="flex min-h-5 min-w-0 items-baseline gap-4">
         <span className="flex min-w-0 items-baseline gap-2">
-          <UptimeName isMuted={isPaused} name={name} onOpen={props.onOpen} />
+          <UptimeName
+            isMuted={isPaused}
+            isOpen={props.isOpen}
+            name={name}
+            onOpen={props.onOpen}
+          />
           {address ? (
             <Text
               as="span"
@@ -157,6 +169,7 @@ export function UptimeRow(props: UptimeRowProps) {
           {actions}
         </span>
         <UptimeFigures
+          isTrouble={props.isTrouble}
           meta={metaOf(props)}
           picked={picked}
           uptime={formatUptime(uptimeOf(days))}

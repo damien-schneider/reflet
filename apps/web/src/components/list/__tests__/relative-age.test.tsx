@@ -46,6 +46,12 @@ describe("RelativeAge", () => {
     expect(screen.getByText("2 hours ago")).toBeInTheDocument();
   });
 
+  it("says the long age to everyone inside a sentence", () => {
+    render(<RelativeAge at={NOW - 5 * MINUTE} inSentence />);
+    expect(screen.getByText("5 minutes ago")).not.toHaveClass("sr-only");
+    expect(screen.queryByText("5m")).not.toBeInTheDocument();
+  });
+
   it("grows older while the page stays open", () => {
     render(<RelativeAge at={NOW - 5 * MINUTE} />);
 

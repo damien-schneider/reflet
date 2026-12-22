@@ -5,10 +5,10 @@ import { EyeSlashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AttachmentList } from "@/components/message/attachment-list";
+import { WrittenText } from "@/components/written/written-text";
 import { SimilarRequest } from "@/features/feedback/request/answer/similar-request";
 import { AuthorLine } from "@/features/feedback/request/head/author-line";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
-import { WrittenText } from "@/features/feedback/request/thread/written-text";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import {
   isVague,
@@ -62,9 +62,7 @@ function AskedWords({ request, workspace }: RequestPartProps) {
       </Heading>
       <AuthorLine request={request} workspace={workspace} />
       {request.description.trim() ? (
-        <Text as="div" size="body-lg">
-          <WrittenText text={request.description} />
-        </Text>
+        <WrittenText headingLevel={3} keepsLines text={request.description} />
       ) : (
         <Text as="p" tone="muted">
           They wrote nothing besides the title.

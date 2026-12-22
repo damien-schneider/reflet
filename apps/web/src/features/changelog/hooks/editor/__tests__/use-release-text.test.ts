@@ -44,7 +44,7 @@ interface HookProps {
   suggestedVersion: string;
 }
 
-const renderText = ({ initialRelease, suggestedVersion }: HookProps) =>
+const renderText = (initialProps: HookProps) =>
   renderHook(
     (props: HookProps) =>
       useReleaseText({
@@ -52,7 +52,7 @@ const renderText = ({ initialRelease, suggestedVersion }: HookProps) =>
         organizationId,
         suggestedVersion: props.suggestedVersion,
       }),
-    { initialProps: { initialRelease, suggestedVersion } }
+    { initialProps }
   );
 
 const letItSave = () => act(() => vi.advanceTimersByTimeAsync(1000));
@@ -100,8 +100,11 @@ describe("a release that does not exist yet", () => {
   });
 
   it("writes what was typed while the first save was on its way", async () => {
-    const creation = Promise.withResolvers<string>();
-    createRelease.mockReturnValue(creation.promise);
+    let answer: (value: string) => void = () => undefined;
+    const creation = new Promise<string>((resolve) => {
+      answer = resolve;
+    });
+    createRelease.mockReturnValue(creation);
     const { result } = renderText({ suggestedVersion: "" });
 
     act(() => result.current.setTitle("Fast"));
@@ -109,8 +112,8 @@ describe("a release that does not exist yet", () => {
     act(() => result.current.setTitle("Faster search"));
     await letItSave();
     await act(async () => {
-      creation.resolve(existingId);
-      await creation.promise;
+      answer(existingId);
+      await creation;
     });
     await letItSave();
 

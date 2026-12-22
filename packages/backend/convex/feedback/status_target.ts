@@ -49,7 +49,7 @@ export async function resolveStatusTarget(
   if (change.organizationStatusId !== undefined) {
     const column = await ctx.db.get(change.organizationStatusId);
     if (!column || column.organizationId !== feedback.organizationId) {
-      throw new ConvexError("Invalid status for this organization");
+      throw new ConvexError("Invalid status for this workspace");
     }
     if (
       change.status !== undefined &&

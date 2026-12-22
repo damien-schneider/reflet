@@ -33,20 +33,30 @@ export function votesBy(
     .take(MAX_ROWS_PER_VOTER);
 }
 
+const milestoneAt = (voteCount: number): number =>
+  VOTE_MILESTONES.findLast((milestone) => milestone <= voteCount) ?? 0;
+
+/**
+ * The highest milestone the author knows about. Votes come and go, so one the
+ * request stood at before counts too, also from before this was kept.
+ */
+const toldMilestone = (feedback: Doc<"feedback">): number =>
+  Math.max(feedback.voteMilestoneTold ?? 0, milestoneAt(feedback.voteCount));
+
 async function notifyVoteMilestone(
   ctx: MutationCtx,
   feedback: Doc<"feedback">,
-  voteCount: number
+  milestone: number
 ): Promise<void> {
   const { authorId } = feedback;
   const reachesPerson =
     authorId &&
     !authorId.startsWith("anonymous:") &&
     nonUserActorName(authorId) === undefined;
-  if (!(reachesPerson && VOTE_MILESTONES.includes(voteCount))) {
+  if (!reachesPerson) {
     return;
   }
-  const message = `Your feedback "${feedback.title}" has reached ${voteCount} votes!`;
+  const message = `Your feedback "${feedback.title}" has reached ${milestone} votes!`;
   const title = "Vote milestone reached!";
   await ctx.db.insert("notifications", {
     createdAt: Date.now(),
@@ -115,9 +125,15 @@ export async function toggleVote(
   }
 
   const stored = storedVotes(counts);
-  await ctx.db.patch(feedback._id, { ...stored, ...firstAnswer });
-  if (stored.voteCount > feedback.voteCount) {
-    await notifyVoteMilestone(ctx, feedback, stored.voteCount);
+  const told = toldMilestone(feedback);
+  const reached = milestoneAt(stored.voteCount);
+  await ctx.db.patch(feedback._id, {
+    ...stored,
+    ...firstAnswer,
+    voteMilestoneTold: Math.max(told, reached) || undefined,
+  });
+  if (reached > told) {
+    await notifyVoteMilestone(ctx, feedback, reached);
   }
   return { voteCount: stored.voteCount, voted: !takesItBack };
 }

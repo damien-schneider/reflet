@@ -1,9 +1,6 @@
 import type { IncidentView } from "@/components/status/incident/incident-format";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
-import type {
-  Incident,
-  MonitorId,
-} from "@/features/status/lib/health/health-types";
+import type { Incident } from "@/features/status/lib/health/health-types";
 
 const DAY_MS = 86_400_000;
 
@@ -20,20 +17,26 @@ export const toIncidentView = (incident: Incident): IncidentView => ({
   updates: incident.updates,
 });
 
-interface DayLookup {
+interface TimedIncident {
+  affectedMonitorIds: readonly string[];
+  resolvedAt?: number | null;
+  startedAt: number;
+}
+
+interface DayLookup<Kind extends TimedIncident> {
   day: UptimeDay;
-  incidents: readonly Incident[];
-  monitorId: MonitorId;
+  incidents: readonly Kind[];
+  monitorId: string;
   now: number;
 }
 
 /** The incident a bad day belongs to. A slow day only has one if someone wrote it. */
-export const incidentOnDay = ({
+export const incidentOnDay = <Kind extends TimedIncident>({
   day,
   incidents,
   monitorId,
   now,
-}: DayLookup): Incident | undefined => {
+}: DayLookup<Kind>): Kind | undefined => {
   const start = Date.parse(day.date);
   const end = start + DAY_MS;
   return incidents.find(

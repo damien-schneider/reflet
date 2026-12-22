@@ -248,4 +248,10 @@ export const organizationTables = {
   })
     .index("by_organization", ["organizationId"])
     .index("by_org_slug", ["organizationId", "slug"]),
+  /** Which stage took over from a deleted one, for work that still names it. */
+  removedStages: defineTable({
+    organizationId: v.id("organizations"),
+    stageId: v.id("organizationStatuses"),
+    successorId: v.id("organizationStatuses"),
+  }).index("by_stage", ["stageId"]),
 };

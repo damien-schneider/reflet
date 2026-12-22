@@ -4,7 +4,7 @@
   "private": true,
   "description": "Embeddable chat widget for Reflet",
   "type": "module",
-  "main": "dist/widget.js",
+  "main": "dist/reflet-widget.v1.js",
   "scripts": {
     "build": "vite build",
     "check-types": "tsc --noEmit --checkers 2",
@@ -13,6 +13,7 @@
     "test:unit": "vitest run"
   },
   "devDependencies": {
+    "@reflet/widget-core": "workspace:*",
     "@types/node": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",

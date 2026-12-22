@@ -9,14 +9,12 @@ import { SubscriptionConfirmationEmail } from "@reflet/email/templates/subscript
 import { VerificationEmail } from "@reflet/email/templates/verification-email";
 import { WeeklyDigestEmail } from "@reflet/email/templates/weekly-digest-email";
 import { v } from "convex/values";
-import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
-import type { ActionCtx } from "../_generated/server";
 import { internalAction } from "../_generated/server";
 import {
   statusIncidentEmailFields,
   statusMaintenanceEmailFields,
 } from "../status/incidentNotifications";
+import { brandProps } from "./customers/brand_props";
 import { statusOneClickUrl } from "./customers/unsubscribe_routes";
 import {
   deliverEmail,
@@ -136,17 +134,6 @@ export const sendPlatformAlertEmail = internalAction({
   },
   returns: v.null(),
 });
-
-/** What a template needs to look like the workspace its reader knows. */
-const brandProps = async (
-  ctx: ActionCtx,
-  organizationId: Id<"organizations"> | undefined
-): Promise<{ hideBranding?: boolean; organizationLogo?: string }> => {
-  const brand = organizationId
-    ? await ctx.runQuery(internal.email.customers.brand.get, { organizationId })
-    : null;
-  return { hideBranding: brand?.hideBranding, organizationLogo: brand?.logo };
-};
 
 export const sendSubscriptionConfirmationEmail = internalAction({
   args: {

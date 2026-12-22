@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
-import { changeFeedbackStatus } from "../feedback/status_change";
 import { tagColorValidator } from "../feedback/tag_colors";
+import { removeStage } from "../organizations/stages/removal";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
 import { API_ACTOR_ID } from "../shared/actors";
 import { feedbackStatus } from "../shared/validators";
@@ -111,41 +111,20 @@ export const deleteStatus = internalMutation({
         q.eq("organizationId", args.organizationId)
       )
       .collect();
-    if (
-      !columns.some(
-        (column) =>
-          column._id !== args.statusId &&
-          column.semanticStatus === status.semanticStatus
-      )
-    ) {
+    const replacement = columns.find(
+      (column) =>
+        column._id !== args.statusId &&
+        column.semanticStatus === status.semanticStatus
+    );
+    if (!replacement) {
       throw new Error("Keep at least one column for this lifecycle state");
     }
-    const orgFeedback = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
 
-    for (const f of orgFeedback) {
-      if (f.organizationStatusId === args.statusId) {
-        const replacement = columns.find(
-          (column) =>
-            column._id !== args.statusId &&
-            column.semanticStatus === status.semanticStatus
-        );
-        if (!replacement) {
-          throw new Error("No replacement column");
-        }
-        await changeFeedbackStatus(ctx, f, {
-          actorId: API_ACTOR_ID,
-          organizationStatusId: replacement._id,
-          source: "api",
-        });
-      }
-    }
-
-    await ctx.db.delete(args.statusId);
+    await removeStage(ctx, status, {
+      actorId: API_ACTOR_ID,
+      source: "api",
+      toStatusId: replacement._id,
+    });
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),

@@ -122,5 +122,7 @@ export async function mergedInto(
     .withIndex("by_merged_into", (q) => q.eq("mergedIntoId", feedbackId))
     .order("desc")
     .take(MAX_LINKS);
-  return merged.map(({ _id, title }) => ({ _id, title }));
+  return merged
+    .filter((request) => !request.deletedAt)
+    .map(({ _id, title }) => ({ _id, title }));
 }

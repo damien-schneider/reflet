@@ -74,9 +74,15 @@ const milestonesWith = (
     .order("desc")
     .take(MAX_MILESTONES);
 
-/** Active and completed milestones. Visitors see the public ones. */
+/**
+ * Active and completed milestones. Visitors see the public ones. A page made for
+ * customers asks for `publicOnly`, so members see there what visitors see.
+ */
 export const list = query({
-  args: { organizationId: v.id("organizations") },
+  args: {
+    organizationId: v.id("organizations"),
+    publicOnly: v.optional(v.boolean()),
+  },
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
@@ -86,17 +92,18 @@ export const list = query({
     if (!(isMember || org.isPublic)) {
       return [];
     }
+    const seesAll = isMember && !args.publicOnly;
     const milestones = [
       ...(await milestonesWith(ctx, org._id, "active")),
       ...(await milestonesWith(ctx, org._id, "completed")),
     ];
     return await Promise.all(
       milestones
-        .filter((milestone) => isMember || milestone.isPublic)
+        .filter((milestone) => seesAll || milestone.isPublic)
         .sort(byTime)
         .map(async (milestone) => {
           const requests = await requestsOfMilestone(ctx, milestone._id, {
-            isMember,
+            isMember: seesAll,
             org,
           });
           return {
@@ -113,7 +120,7 @@ export const list = query({
 });
 
 export const get = query({
-  args: { id: v.id("milestones") },
+  args: { id: v.id("milestones"), publicOnly: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const milestone = await ctx.db.get(args.id);
     const org = milestone ? await ctx.db.get(milestone.organizationId) : null;
@@ -126,7 +133,7 @@ export const get = query({
     }
 
     const requests = await requestsOfMilestone(ctx, milestone._id, {
-      isMember,
+      isMember: isMember && !args.publicOnly,
       org,
     });
     const feedback = await Promise.all(

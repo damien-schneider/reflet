@@ -7,7 +7,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import type React from "react";
 import { useEffect, useRef } from "react";
-import "./styles.css";
+import "@/components/ui/tiptap/styles.css";
 
 const toTitleDoc = (text: string) => ({
   content: text

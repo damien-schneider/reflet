@@ -12,6 +12,8 @@ type StoredGuestSession = z.infer<typeof guestSessionSchema>;
 
 export interface GuestSession {
   clearGuestSession: () => void;
+  /** Makes the id on first use, so reading a page stores nothing. */
+  ensureGuestId: () => string;
   guestEmail: string | null;
   guestId: string | null;
   saveGuestSession: (email: string) => string;
@@ -77,14 +79,17 @@ export function useGuestSession(orgSlug: string): GuestSession {
     () => null
   );
 
+  const save = (email: string) => {
+    const guestId = readSession(key)?.guestId ?? crypto.randomUUID();
+    writeSession(key, { guestEmail: email, guestId });
+    return guestId;
+  };
+
   return {
     clearGuestSession: () => writeSession(key, null),
-    guestEmail: session?.guestEmail ?? null,
+    ensureGuestId: () => save(readSession(key)?.guestEmail ?? ""),
+    guestEmail: session?.guestEmail || null,
     guestId: session?.guestId ?? null,
-    saveGuestSession: (email: string) => {
-      const guestId = readSession(key)?.guestId ?? crypto.randomUUID();
-      writeSession(key, { guestEmail: email, guestId });
-      return guestId;
-    },
+    saveGuestSession: save,
   };
 }

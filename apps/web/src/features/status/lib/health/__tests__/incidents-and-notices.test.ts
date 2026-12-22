@@ -25,7 +25,7 @@ import {
 } from "@/features/status/lib/health/maintenance-draft";
 
 const dayOf = (date: string): UptimeDay => ({
-  bucket: undefined,
+  bucket: null,
   date,
   kind: "down",
 });

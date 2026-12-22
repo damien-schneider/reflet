@@ -16,17 +16,25 @@ import { draftFilesAtom } from "@/store/inbox-drafts";
 const NO_FILES: DraftFile[] = [];
 
 interface DraftFilesOptions {
-  conversationId: Id<"supportConversations">;
-  /** How a customer without an account proves the conversation is theirs. */
-  credential?: SupportCredential;
+  /** Left out before the first message: there is no conversation yet. */
+  conversationId?: Id<"supportConversations">;
+  /**
+   * How a customer without an account proves the conversation is theirs. A
+   * function where that proof is only made once it is needed.
+   */
+  credential?: SupportCredential | (() => SupportCredential);
   organizationId: Id<"organizations">;
 }
 
-function useUpload(scope: DraftFilesOptions) {
+function useUpload({ credential, ...scope }: DraftFilesOptions) {
   const generateUploadUrl = useMutation(
     api.support.uploads.mutations.generateUploadUrl
   );
-  return async (file: File) => postFile(await generateUploadUrl(scope), file);
+  return async (file: File) => {
+    const proof = typeof credential === "function" ? credential() : credential;
+    const url = await generateUploadUrl({ ...scope, credential: proof });
+    return postFile(url, file);
+  };
 }
 
 const releasePreviews = (files: readonly DraftFile[]) => {
@@ -50,15 +58,15 @@ const uploadAll = (
 
 /** Files wait with the draft: they upload at once and go out with the reply. */
 export function useDraftFiles(scope: DraftFilesOptions) {
-  const { conversationId } = scope;
-  const files = useAtomValue(draftFilesAtom)[conversationId] ?? NO_FILES;
+  const draftKey = scope.conversationId ?? scope.organizationId;
+  const files = useAtomValue(draftFilesAtom)[draftKey] ?? NO_FILES;
   const setDrafts = useSetAtom(draftFilesAtom);
   const upload = useUpload(scope);
 
   const change = (update: (current: DraftFile[]) => DraftFile[]) =>
     setDrafts((drafts) => ({
       ...drafts,
-      [conversationId]: update(drafts[conversationId] ?? NO_FILES),
+      [draftKey]: update(drafts[draftKey] ?? NO_FILES),
     }));
 
   const start = (file: File): DraftFile => {

@@ -39,7 +39,7 @@ const personTold = async (
   feedback: Doc<"feedback">,
   moverId: string
 ): Promise<{ name: string | null } | null> => {
-  const told = accountToldOfMove(feedback, moverId);
+  const told = await accountToldOfMove(ctx, feedback, moverId);
   if (!("userId" in told)) {
     return null;
   }

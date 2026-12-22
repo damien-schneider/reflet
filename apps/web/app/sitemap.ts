@@ -2,134 +2,98 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import type { MetadataRoute } from "next";
 
-import { DOCS_NAVIGATION } from "@/components/docs/navigation";
+import { DOCS_PAGES } from "@/components/docs/catalogue/navigation";
 import { getAllBlogPosts } from "@/lib/blog";
 import { BASE_URL } from "@/lib/seo-config";
 
 export const revalidate = 86_400;
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
+type Frequency = NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
 
-  const staticPages: MetadataRoute.Sitemap = [
-    {
-      changeFrequency: "weekly",
-      lastModified: now,
-      priority: 1,
-      url: BASE_URL,
-    },
-    {
-      changeFrequency: "monthly",
-      lastModified: now,
-      priority: 0.9,
-      url: `${BASE_URL}/features`,
-    },
-    {
-      changeFrequency: "monthly",
-      lastModified: now,
-      priority: 0.9,
-      url: `${BASE_URL}/pricing`,
-    },
-    {
-      changeFrequency: "daily",
-      lastModified: now,
-      priority: 0.9,
-      url: `${BASE_URL}/blog`,
-    },
-    {
-      changeFrequency: "monthly",
-      lastModified: now,
-      priority: 0.8,
-      url: `${BASE_URL}/integrations`,
-    },
-    {
-      changeFrequency: "monthly",
-      lastModified: now,
-      priority: 0.6,
-      url: `${BASE_URL}/security`,
-    },
-  ];
+/** Path, how often it changes, and how much it matters. */
+const STATIC_PAGES: readonly (readonly [string, Frequency, number])[] = [
+  ["", "weekly", 1],
+  ["/features", "monthly", 0.9],
+  ["/pricing", "monthly", 0.9],
+  ["/blog", "daily", 0.9],
+  ["/integrations", "monthly", 0.8],
+  ["/security", "monthly", 0.6],
+  ["/terms", "yearly", 0.3],
+  ["/privacy", "yearly", 0.3],
+  ["/cookies", "yearly", 0.3],
+];
 
-  const docsPaths = DOCS_NAVIGATION.flatMap((section) => [
-    ...section.links,
-    ...(section.groups?.flatMap((group) => group.links) ?? []),
-  ]);
-  const docsPages: MetadataRoute.Sitemap = docsPaths.map(({ href }) => ({
-    changeFrequency: "weekly",
-    lastModified: now,
-    priority: 0.7,
-    url: `${BASE_URL}${href}`,
-  }));
+const postPriority = (category: string): number =>
+  category === "comparison" ? 0.85 : 0.8;
 
-  const legalPages: MetadataRoute.Sitemap = [
-    {
-      changeFrequency: "yearly",
-      lastModified: now,
-      priority: 0.3,
-      url: `${BASE_URL}/terms`,
-    },
-    {
-      changeFrequency: "yearly",
-      lastModified: now,
-      priority: 0.3,
-      url: `${BASE_URL}/privacy`,
-    },
-    {
-      changeFrequency: "yearly",
-      lastModified: now,
-      priority: 0.3,
-      url: `${BASE_URL}/cookies`,
-    },
-  ];
-
+async function blogPages(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllBlogPosts();
-  const blogPages: MetadataRoute.Sitemap = posts.map((post) => ({
-    changeFrequency: "monthly" as const,
-    lastModified: new Date(post.meta.date),
-    priority: post.meta.category === "comparison" ? 0.85 : 0.8,
-    url: `${BASE_URL}/blog/${post.slug}`,
+  return posts.map(({ meta, slug }) => ({
+    changeFrequency: "monthly",
+    lastModified: new Date(meta.date),
+    priority: postPriority(meta.category),
+    url: `${BASE_URL}/blog/${slug}`,
   }));
+}
 
-  let orgPages: MetadataRoute.Sitemap = [];
-  let feedbackPages: MetadataRoute.Sitemap = [];
-
+/** Portals and their requests. Empty when the backend cannot be reached. */
+async function portalPages(): Promise<MetadataRoute.Sitemap> {
   try {
-    const [publicOrgs, publicFeedback] = await Promise.all([
+    const [workspaces, requests] = await Promise.all([
       fetchQuery(api.sitemap_public.getPublicOrgSlugs, {}),
       fetchQuery(api.sitemap_public.getPublicFeedbackForSitemap, {}),
     ]);
-
-    orgPages = publicOrgs.flatMap((org) => [
-      {
-        changeFrequency: "daily" as const,
-        lastModified: new Date(org.updatedAt),
-        priority: 0.7,
-        url: `${BASE_URL}/${org.slug}`,
-      },
-      {
-        changeFrequency: "weekly" as const,
-        lastModified: new Date(org.updatedAt),
-        priority: 0.6,
-        url: `${BASE_URL}/${org.slug}/changelog`,
-      },
-    ]);
-
-    feedbackPages = publicFeedback.map((entry) => ({
-      changeFrequency: "weekly" as const,
-      lastModified: new Date(entry.updatedAt),
-      priority: 0.5,
-      url: `${BASE_URL}/${entry.orgSlug}/feedback/${entry.feedbackId}`,
-    }));
+    return [
+      ...workspaces.flatMap(({ slug, updatedAt }): MetadataRoute.Sitemap => {
+        const lastModified = new Date(updatedAt);
+        return [
+          {
+            changeFrequency: "daily",
+            lastModified,
+            priority: 0.7,
+            url: `${BASE_URL}/${slug}`,
+          },
+          {
+            changeFrequency: "weekly",
+            lastModified,
+            priority: 0.6,
+            url: `${BASE_URL}/${slug}/changelog`,
+          },
+        ];
+      }),
+      ...requests.map(
+        ({ feedbackId, orgSlug, updatedAt }) =>
+          ({
+            changeFrequency: "weekly",
+            lastModified: new Date(updatedAt),
+            priority: 0.5,
+            url: `${BASE_URL}/${orgSlug}/feedback/${feedbackId}`,
+          }) as const
+      ),
+    ];
   } catch {
-    // Convex may be unavailable during static builds.
+    return [];
   }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const lastModified = new Date();
+  const [posts, portals] = await Promise.all([blogPages(), portalPages()]);
 
   return [
-    ...staticPages,
-    ...docsPages,
-    ...legalPages,
-    ...blogPages,
-    ...orgPages,
-    ...feedbackPages,
+    ...STATIC_PAGES.map(([path, changeFrequency, priority]) => ({
+      changeFrequency,
+      lastModified,
+      priority,
+      url: `${BASE_URL}${path}`,
+    })),
+    ...DOCS_PAGES.map(({ href }) => ({
+      changeFrequency: "weekly" as const,
+      lastModified,
+      priority: 0.7,
+      url: `${BASE_URL}${href}`,
+    })),
+    ...posts,
+    ...portals,
   ];
 }

@@ -3,7 +3,7 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { EditorContent } from "@tiptap/react";
 import { useTiptapMarkdownEditor } from "@/components/ui/tiptap/hooks/use-editor";
-import { ImageBubbleMenu } from "@/components/ui/tiptap/image-bubble-menu";
+import { ImageBubbleMenu } from "@/components/ui/tiptap/image/image-bubble-menu";
 import { EditorTools } from "@/components/ui/tiptap/page/editor-tools";
 import { MediaFileInputs } from "@/components/ui/tiptap/page/media-file-inputs";
 import "@/components/ui/tiptap/styles.css";

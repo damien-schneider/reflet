@@ -5,6 +5,7 @@ import { mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { afterApproval } from "./after_create";
 import { archiveFeedback } from "./archive_feedback";
+import { announcedAtOf } from "./creation/announce";
 import type { PublicationState } from "./property_values";
 import { isFeedbackPublishable, publicationState } from "./property_values";
 
@@ -31,6 +32,7 @@ export async function changePublication(
     updatedAt: now,
   };
   await ctx.db.patch(feedback._id, {
+    announcedAt: announcedAtOf(feedback),
     isApproved: updated.isApproved,
     isInternal: updated.isInternal,
     publicationRejectedAt: updated.publicationRejectedAt,
@@ -53,7 +55,7 @@ export async function changePublication(
     organizationId: feedback.organizationId,
   });
   if (isFeedbackPublishable(updated) && !isFeedbackPublishable(feedback)) {
-    await afterApproval(ctx, updated);
+    await afterApproval(ctx, feedback._id);
   }
 }
 

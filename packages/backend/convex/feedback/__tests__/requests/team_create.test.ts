@@ -238,7 +238,7 @@ describe("who may decide what", () => {
         ...draft,
         assigneeId: CUSTOMER._id,
       })
-    ).rejects.toThrow("Assignee must be a member of this organization");
+    ).rejects.toThrow("Assignee must be a member of this workspace");
   });
 
   test("stages and tags of another workspace are refused", async () => {
@@ -252,13 +252,13 @@ describe("who may decide what", () => {
         ...draft,
         organizationStatusId: stage,
       })
-    ).rejects.toThrow("Invalid status for this organization");
+    ).rejects.toThrow("Invalid status for this workspace");
     await expect(
       member.mutation(api.feedback.mutations.create, {
         ...draft,
         tagIds: [tag],
       })
-    ).rejects.toThrow("Tag does not belong to this organization");
+    ).rejects.toThrow("Tag does not belong to this workspace");
   });
 
   test("nobody posts to a private workspace of others", async () => {

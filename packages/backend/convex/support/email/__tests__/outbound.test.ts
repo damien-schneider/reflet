@@ -31,8 +31,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const setup = async () => {
-  const t = setupTest({ authUsers: [ADMIN] });
+const setup = async (options: { maxDocumentsRead?: number } = {}) => {
+  const t = setupTest({ ...options, authUsers: [ADMIN] });
   const organizationId = await t.run(async (ctx) => {
     const orgId = await seedOrganization(ctx, { supportEnabled: true });
     await ctx.db.insert("organizationMembers", {
@@ -170,6 +170,62 @@ describe("admin replies", () => {
     expect(sendLogs).toMatchObject([
       { emailType: "support_reply_notice", to: GUEST.email },
     ]);
+  });
+
+  test("a reply in a very long conversation names the last emails, not the first", async () => {
+    const {
+      adminReply,
+      confirmGuest,
+      openGuestConversation,
+      organizationId,
+      t,
+    } = await setup({ maxDocumentsRead: 250 });
+    const conversationId = await openGuestConversation();
+    await confirmGuest();
+    const contextOf = (messageId: Id<"supportMessages">) =>
+      t.query(internal.support.email.outbound.getDeliveryContext, {
+        messageId,
+      });
+    expect(await contextOf(await adminReply(conversationId))).toMatchObject({
+      opensThread: false,
+      referencedMessageIds: [],
+    });
+    await t.run(async (ctx) => {
+      const sendLogId = await ctx.db.insert("emailSendLog", {
+        emailType: "support_reply",
+        organizationId,
+        sentAt: Date.now(),
+        status: "sent",
+        subject: "Re: Checkout fails",
+        to: GUEST.email,
+      });
+      for (let index = 0; index < 400; index++) {
+        await ctx.db.insert("supportMessages", {
+          body: "Hello",
+          conversationId,
+          createdAt: Date.now(),
+          isRead: true,
+          outboundEmail: {
+            mode: "full",
+            rfcMessageId: `<${index}@inbox.reflet.app>`,
+            sendLogId,
+            status: "sent",
+          },
+          senderId: ADMIN._id,
+          senderType: "admin",
+        });
+      }
+    });
+
+    const context = await contextOf(await adminReply(conversationId));
+
+    expect(context?.opensThread).toBe(false);
+    expect(context?.referencedMessageIds).toEqual(
+      Array.from(
+        { length: 10 },
+        (_, index) => `<${390 + index}@inbox.reflet.app>`
+      )
+    );
   });
 
   test("a suppressed recipient is skipped and the message says why", async () => {

@@ -8,6 +8,7 @@ import { SupportReplyNoticeEmail } from "@reflet/email/templates/support-reply-n
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction } from "../../_generated/server";
+import { brandProps } from "../../email/customers/brand_props";
 import { replyEmailBody } from "../thread/reply_email_body";
 import { SUPPORT_INBOUND_DOMAIN, SUPPORT_NOTIFICATIONS_FROM } from "./client";
 import type { ReplyToDeliver } from "./outbound";
@@ -56,6 +57,7 @@ const unsubscribeHeaders = (token: string) => [
 ];
 
 interface ReplyThread {
+  brand: Awaited<ReturnType<typeof brandProps>>;
   headers: { name: string; value: string }[];
   url: string;
 }
@@ -74,6 +76,7 @@ const replyEmail = async (
   return {
     ...(await renderBoth(
       SupportReplyEmail({
+        ...thread.brand,
         authorName,
         body: replyEmailBody(reply),
         organizationName,
@@ -92,7 +95,11 @@ const replyNoticeEmail = async (reply: ReplyToDeliver, thread: ReplyThread) => {
   const { organizationName, token } = reply;
   return {
     ...(await renderBoth(
-      SupportReplyNoticeEmail({ organizationName, threadUrl: thread.url })
+      SupportReplyNoticeEmail({
+        ...thread.brand,
+        organizationName,
+        threadUrl: thread.url,
+      })
     )),
     emailType: "support_reply_notice" as const,
     from: SUPPORT_NOTIFICATIONS_FROM,
@@ -126,6 +133,7 @@ export const deliverAdminReply = internalAction({
 
     const rfcMessageId = `<m.${messageId}.${token}@${SUPPORT_INBOUND_DOMAIN}>`;
     const thread = {
+      brand: await brandProps(ctx, reply.organizationId),
       headers: threadingHeaders(rfcMessageId, reply.referencedMessageIds),
       url: `${process.env.SITE_URL ?? ""}/support/t/${token}`,
     };
@@ -157,6 +165,7 @@ export const sendContactConfirmation = internalAction({
     await ctx.runMutation(internal.support.email.outbound.sendSupportEmail, {
       ...(await renderBoth(
         SupportContactConfirmationEmail({
+          ...(await brandProps(ctx, args.organizationId)),
           confirmUrl,
           organizationName: args.organizationName,
         })

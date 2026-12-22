@@ -133,6 +133,8 @@ export const feedbackTables = {
     aiTagExclusions: v.optional(v.array(v.id("tags"))),
     aiUsefulness: v.optional(v.number()),
     aiUsefulnessGeneratedAt: v.optional(v.number()),
+    // When webhooks were told that this request exists. They are told once.
+    announcedAt: v.optional(v.number()),
     assigneeId: v.optional(v.string()),
     attachments: v.optional(v.array(v.string())),
     authorId: v.optional(v.string()),
@@ -164,6 +166,13 @@ export const feedbackTables = {
     githubHtmlUrl: v.optional(v.string()),
     githubIssueId: v.optional(v.string()),
     githubIssueNumber: v.optional(v.number()),
+    // Set while its GitHub issue is being created, and kept when that failed.
+    githubPromotion: v.optional(
+      v.object({
+        runningSince: v.optional(v.number()),
+        triedSince: v.number(),
+      })
+    ),
     isApproved: v.boolean(),
     isInternal: v.optional(v.boolean()),
     isMerged: v.optional(v.boolean()),
@@ -207,6 +216,8 @@ export const feedbackTables = {
     updatedAt: v.number(),
     upvoteCount: v.optional(v.number()),
     voteCount: v.number(),
+    // The highest vote count its author was congratulated on.
+    voteMilestoneTold: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
     .index("by_org_approved", ["organizationId", "isApproved"])
@@ -219,10 +230,13 @@ export const feedbackTables = {
     .index("by_org_author", ["organizationId", "authorId"])
     .index("by_status", ["status"])
     .index("by_org_status", ["organizationId", "status"])
+    .index("by_org_status_updated", ["organizationId", "status", "updatedAt"])
     .index("by_org_source", ["organizationId", "source"])
     .index("by_claimed_at", ["claimedAt"])
     .index("by_org_claimed_at", ["organizationId", "claimedAt"])
     .index("by_org_deleted_at", ["organizationId", "deletedAt"])
+    .index("by_deleted_at", ["deletedAt"])
+    .index("by_deleted_votes", ["deletedAt", "voteCount"])
     .index("by_org_status_id", ["organizationStatusId"])
     .index("by_github_issue", ["organizationId", "githubIssueId"])
     .index("by_external_user", ["externalUserId"])

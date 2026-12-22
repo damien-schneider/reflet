@@ -86,7 +86,7 @@ export const createInvitation = internalMutation({
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     const { invitationId } = await inviteToOrganization(ctx, {
       email: args.email,

@@ -8,7 +8,7 @@ import {
 } from "../../feedback/__tests__/workspace.fixtures";
 import { seedFeedback } from "../../test.fixtures";
 
-const NO_ACCESS = "You don't have access to this organization";
+const NO_ACCESS = "You don't have access to this workspace";
 
 const setup = async () => {
   const workspace = await setupWorkspace();

@@ -40,7 +40,7 @@ export const subscribe = mutation({
     const email = normalizeSubscriberEmail(args.email);
     const organization = await ctx.db.get(args.organizationId);
     if (!organization?.isPublic) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     await rateLimiter.limit(ctx, "emailSubscriptionPerOrg", {
       key: args.organizationId,

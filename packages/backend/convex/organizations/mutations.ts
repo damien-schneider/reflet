@@ -202,14 +202,14 @@ export const update = mutation({
     const { user } = await requireOrgAdmin(
       ctx,
       args.id,
-      "update this organization"
+      "update this workspace"
     );
     const name = parseOrganizationName(args.name);
     assertValidGitBranch(args.changelogSettings?.targetBranch);
 
     const org = await ctx.db.get(args.id);
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
     await assertPlanAllowsBranding(ctx, args);
 

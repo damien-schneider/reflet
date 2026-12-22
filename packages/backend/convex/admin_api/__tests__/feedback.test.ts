@@ -151,7 +151,7 @@ describe("admin_api_feedback - assignFeedback", () => {
         feedbackId,
         organizationId: orgId,
       })
-    ).rejects.toThrow("Assignee is not a member of this organization");
+    ).rejects.toThrow("Assignee is not a member of this workspace");
   });
 });
 
@@ -247,7 +247,7 @@ describe("admin_api_feedback - setFeedbackStatus", () => {
         organizationId: orgId,
         statusId: foreignStatusId,
       })
-    ).rejects.toThrow("Invalid status for this organization");
+    ).rejects.toThrow("Invalid status for this workspace");
   });
 });
 
@@ -374,7 +374,7 @@ describe("admin_api_feedback - updateFeedbackTags", () => {
         feedbackId,
         organizationId: orgId,
       })
-    ).rejects.toThrow("this organization");
+    ).rejects.toThrow("this workspace");
   });
 });
 

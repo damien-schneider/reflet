@@ -19,7 +19,7 @@ export interface TagDraft {
 
 export const MAX_TAG_NAME = 40;
 
-/** A new tag gets a colour nobody uses yet, so two tags never look alike. */
+/** A new tag gets a color nobody uses yet, so two tags never look alike. */
 export const freeColor = (tags: readonly EditableTag[]): TagColor => {
   const used = new Set(tags.map(({ color }) => color));
   const vivid = TAG_COLORS.filter(

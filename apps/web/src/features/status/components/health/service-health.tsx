@@ -2,14 +2,13 @@
 
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Page } from "@/components/page/page";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
 import { AlertsSection } from "@/features/status/components/alerts/alerts-section";
 import { HealthActions } from "@/features/status/components/health/health-actions";
 import { HealthSkeleton } from "@/features/status/components/health/health-skeleton";
 import { NoMonitors } from "@/features/status/components/health/no-monitors";
-import { incidentAnchor } from "@/features/status/components/incidents/incident-entry";
 import { OpenIncidents } from "@/features/status/components/incidents/open-incidents";
 import {
   PastIncidents,
@@ -20,6 +19,7 @@ import { MaintenanceSection } from "@/features/status/components/maintenance/mai
 import { MonitorsSection } from "@/features/status/components/monitors/monitors-section";
 import { useHealthParams } from "@/features/status/hooks/use-health-params";
 import { useNow } from "@/features/status/hooks/use-now";
+import { useScrollToIncident } from "@/features/status/hooks/use-scroll-to-incident";
 import type {
   HealthScope,
   Incident,
@@ -31,19 +31,6 @@ import {
   healthTitle,
 } from "@/features/status/lib/health/health-words";
 import { incidentOnDay } from "@/features/status/lib/health/incident-views";
-
-/** Brings the incident a link or a day points at into view, once it is drawn. */
-function useScrollToIncident(incidentId: string | null, isReady: boolean) {
-  useEffect(() => {
-    if (incidentId && isReady) {
-      const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)");
-      document.getElementById(incidentAnchor(incidentId))?.scrollIntoView({
-        behavior: isCalm.matches ? "auto" : "smooth",
-        block: "center",
-      });
-    }
-  }, [incidentId, isReady]);
-}
 
 interface HealthBodyProps {
   monitors: Monitor[];

@@ -9,7 +9,7 @@ const TONE_CLASS = {
   danger: "text-destructive-text",
 } as const;
 
-interface AuthStatusCardProps {
+interface StatusCardProps {
   /** What to do next. */
   actions?: ReactNode;
   children: ReactNode;
@@ -18,26 +18,32 @@ interface AuthStatusCardProps {
   tone?: keyof typeof TONE_CLASS;
 }
 
-/** What happened to a link or an email, on a page of its own. */
-export function AuthStatusCard({
+/** What happened to a link or an email, and what to do next. */
+export function StatusCard({
   actions,
   children,
   icon: StatusIcon,
   title,
   tone = "brand",
-}: AuthStatusCardProps) {
+}: StatusCardProps) {
+  return (
+    <AuthCard>
+      <span className="bg-well flex size-10 items-center justify-center rounded-full">
+        <StatusIcon
+          aria-hidden="true"
+          className={cn("size-5", TONE_CLASS[tone])}
+        />
+      </span>
+      <AuthCardHead title={title}>{children}</AuthCardHead>
+      {actions ? <div className="flex flex-col gap-3">{actions}</div> : null}
+    </AuthCard>
+  );
+}
+
+export function AuthStatusCard(props: StatusCardProps) {
   return (
     <AuthPage>
-      <AuthCard>
-        <span className="bg-well flex size-10 items-center justify-center rounded-full">
-          <StatusIcon
-            aria-hidden="true"
-            className={cn("size-5", TONE_CLASS[tone])}
-          />
-        </span>
-        <AuthCardHead title={title}>{children}</AuthCardHead>
-        {actions ? <div className="flex flex-col gap-3">{actions}</div> : null}
-      </AuthCard>
+      <StatusCard {...props} />
     </AuthPage>
   );
 }

@@ -130,7 +130,7 @@ export const createInboundAlias = mutation({
     await requireOrgAdmin(ctx, organizationId, "manage support email");
     const organization = await ctx.db.get(organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     const settings = await ensureSettings(ctx, organizationId);
     if (settings.inboundAlias) {
@@ -173,7 +173,7 @@ export const sendForwardingTest = mutation({
     await requireOrgAdmin(ctx, organizationId, "manage support email");
     const organization = await ctx.db.get(organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     const settings = await findSupportEmailSettings(ctx, organizationId);
     if (!(settings?.inboundAlias && settings.forwardingAddress)) {

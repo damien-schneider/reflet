@@ -1,115 +1,116 @@
 "use client";
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@ctrl-ui/react/ui/empty";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { EnvelopeSimpleOpenIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { EmptyState } from "@/components/state/empty-state";
+import { LinkShell } from "@/features/support/components/thread-link/link-shell";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
-type ConfirmState =
-  | { status: "loading" }
-  | { orgName: string; orgSlug: string; status: "success" }
-  | { message: string; status: "error" };
+type Confirmation =
+  | { kind: "checking" }
+  | { kind: "confirmed"; orgName: string; orgSlug: string }
+  | { kind: "failed"; message: string };
 
-const INCOMPLETE_LINK_MESSAGE =
+const INCOMPLETE_LINK =
   "This link is incomplete. Use the confirmation link from your email.";
-const EXPIRED_LINK_MESSAGE =
+const EXPIRED_LINK =
   "This link may have expired. Send a new message to get a new one.";
+
+function useConfirmation(token: string | null): Confirmation {
+  const confirm = useMutation(api.support.email.contacts.confirmContact);
+  const [confirmation, setConfirmation] = useState<Confirmation>(
+    token ? { kind: "checking" } : { kind: "failed", message: INCOMPLETE_LINK }
+  );
+  const askedForRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!token || askedForRef.current === token) {
+      return;
+    }
+    askedForRef.current = token;
+    confirm({ token })
+      .then((org) => setConfirmation({ kind: "confirmed", ...org }))
+      .catch((error: unknown) =>
+        setConfirmation({
+          kind: "failed",
+          message: convexErrorMessage(error, EXPIRED_LINK),
+        })
+      );
+  }, [confirm, token]);
+
+  return confirmation;
+}
 
 export function ContactConfirmationPending() {
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
-      <div className="flex flex-col items-center gap-3" role="status">
+    <LinkShell>
+      <div
+        className="flex flex-1 flex-col items-center justify-center gap-3"
+        role="status"
+      >
         <Spinner size="lg" />
-        <p className="text-muted-foreground text-sm">Confirming…</p>
+        <Text as="p" tone="muted">
+          Confirming your email…
+        </Text>
       </div>
-    </main>
+    </LinkShell>
   );
 }
 
-export function ContactConfirmation() {
-  const token = useSearchParams().get("token");
-  const [state, setState] = useState<ConfirmState>(
-    token
-      ? { status: "loading" }
-      : { message: INCOMPLETE_LINK_MESSAGE, status: "error" }
+function Failed({ message }: { message: string }) {
+  return (
+    <LinkShell>
+      <EmptyState
+        action={
+          <ButtonLink render={<Link href="/" />} size="lg" variant="surface">
+            Go to homepage
+          </ButtonLink>
+        }
+        className="flex-1"
+        description={message}
+        headingLevel={1}
+        icon={<LinkBreakIcon aria-hidden="true" />}
+        title="Couldn’t confirm"
+      />
+    </LinkShell>
   );
-  const confirmContact = useMutation(api.support.email.contacts.confirmContact);
-  const requestedTokenRef = useRef<string | null>(null);
+}
 
-  useEffect(() => {
-    if (!token || requestedTokenRef.current === token) {
-      return;
-    }
-    requestedTokenRef.current = token;
-    confirmContact({ token })
-      .then(({ orgName, orgSlug }) =>
-        setState({ orgName, orgSlug, status: "success" })
-      )
-      .catch((error: unknown) =>
-        setState({
-          message: convexErrorMessage(error, EXPIRED_LINK_MESSAGE),
-          status: "error",
-        })
-      );
-  }, [token, confirmContact]);
-
-  if (state.status === "loading") {
+/** Proves an address is theirs, so answers may go there. */
+export function ContactConfirmation() {
+  const confirmation = useConfirmation(useSearchParams().get("token"));
+  if (confirmation.kind === "checking") {
     return <ContactConfirmationPending />;
   }
-
-  const isSuccess = state.status === "success";
+  if (confirmation.kind === "failed") {
+    return <Failed message={confirmation.message} />;
+  }
+  const { orgName, orgSlug } = confirmation;
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
-      <Empty className="max-w-md">
-        <EmptyHeader>
-          <EmptyMedia>
-            {isSuccess ? (
-              <CheckCircle
-                aria-hidden="true"
-                className="text-success-text size-10"
-                weight="duotone"
-              />
-            ) : (
-              <WarningCircle
-                aria-hidden="true"
-                className="text-destructive-text size-10"
-                weight="duotone"
-              />
-            )}
-          </EmptyMedia>
-          <EmptyTitle>
-            <h1>{isSuccess ? "Email confirmed" : "Couldn’t confirm"}</h1>
-          </EmptyTitle>
-          <EmptyDescription className="text-pretty">
-            {isSuccess
-              ? `We’ll email you when ${state.orgName} replies.`
-              : state.message}
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
+    <LinkShell team={{ name: orgName, slug: orgSlug }}>
+      <EmptyState
+        action={
           <ButtonLink
-            render={
-              <Link href={isSuccess ? `/${state.orgSlug}/support` : "/"} />
-            }
-            variant="surface"
+            render={<Link href={`/${orgSlug}/support`} />}
+            size="lg"
+            variant="solid"
           >
-            {isSuccess ? "Go to support" : "Go to homepage"}
+            Go to support
           </ButtonLink>
-        </EmptyContent>
-      </Empty>
-    </main>
+        }
+        className="flex-1"
+        description={`We’ll email you when ${orgName} replies.`}
+        headingLevel={1}
+        icon={<EnvelopeSimpleOpenIcon aria-hidden="true" />}
+        title="Email confirmed"
+      />
+    </LinkShell>
   );
 }

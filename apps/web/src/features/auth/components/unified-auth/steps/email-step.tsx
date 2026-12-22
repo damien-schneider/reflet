@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldSeparator } from "@ctrl-ui/react/ui/field";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -53,7 +53,9 @@ export function EmailStep({
   return (
     <>
       <SocialProviders redirectTo={redirectTo} />
-      <FieldSeparator>Or with your email</FieldSeparator>
+      <Text as="p" size="label" tone="muted">
+        Or with your email
+      </Text>
       <form
         className="flex flex-col gap-4"
         noValidate

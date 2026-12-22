@@ -115,7 +115,7 @@ export const update = mutation({
     await requireOrgAdmin(ctx, organizationId, "change the portal");
     const org = await ctx.db.get(organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
     const trimmedHeadline = headline?.trim();
     validateInputLength(trimmedHeadline, MAX_HEADLINE_LENGTH, "Header");

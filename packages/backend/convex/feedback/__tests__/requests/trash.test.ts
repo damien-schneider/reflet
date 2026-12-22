@@ -135,7 +135,7 @@ describe("the review queue", () => {
     for (const viewer of [customer, outsider]) {
       await expect(
         viewer.query(api.feedback.review.listPendingReview, { organizationId })
-      ).rejects.toThrow("You don't have access to this organization");
+      ).rejects.toThrow("You don't have access to this workspace");
     }
   });
 });

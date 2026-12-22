@@ -18,7 +18,8 @@ export const notificationTables = {
     userId: v.string(),
   })
     .index("by_user", ["userId"])
-    .index("by_user_read", ["userId", "isRead"]),
+    .index("by_user_read", ["userId", "isRead"])
+    .index("by_feedback", ["feedbackId"]),
 
   pushSubscriptions: defineTable({
     auth: v.string(),

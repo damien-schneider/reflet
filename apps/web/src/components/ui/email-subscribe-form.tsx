@@ -17,7 +17,7 @@ interface EmailSubscribeFormProps {
   successMessage?: (email: string) => string;
 }
 
-const CHECK_YOUR_INBOX = (email: string): string =>
+export const CHECK_YOUR_INBOX = (email: string): string =>
   `Open the email we sent to ${email} and confirm. Then you're on the list.`;
 
 /** One address, one button, and the truth about what comes next. */

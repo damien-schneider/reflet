@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { statusGroup } from "../organizations/status_definitions";
@@ -74,11 +75,11 @@ export const getShippedMeta = query({
       .query("releaseFeedback")
       .withIndex("by_feedback", (q) => q.eq("feedbackId", feedback._id))
       .collect();
-    let releaseTitle: string | null = null;
+    let published: Doc<"releases"> | null = null;
     for (const link of releaseLinks) {
       const release = await ctx.db.get(link.releaseId);
       if (release?.publishedAt) {
-        releaseTitle = release.title;
+        published = release;
         break;
       }
     }
@@ -87,7 +88,8 @@ export const getShippedMeta = query({
       description: feedback.description,
       orgName: org.name,
       orgSlug: org.slug,
-      releaseTitle,
+      releaseId: published?._id ?? null,
+      releaseTitle: published?.title ?? null,
       status: feedback.status,
       title: feedback.title,
       voteCount: feedback.voteCount,
@@ -99,6 +101,7 @@ export const getShippedMeta = query({
       description: v.string(),
       orgName: v.string(),
       orgSlug: v.string(),
+      releaseId: v.union(v.id("releases"), v.null()),
       releaseTitle: v.union(v.string(), v.null()),
       status: feedbackStatus,
       title: v.string(),

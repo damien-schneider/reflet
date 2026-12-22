@@ -1,10 +1,10 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
+import { announceCreated } from "../../feedback/creation/announce";
 import { statusFieldsFor } from "../../feedback/status_target";
 import { startingVotes } from "../../feedback/voting/vote_counts";
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import type { FeedbackStatusValue } from "../../shared/validators";
-import { emitWebhookEvent } from "../../webhooks/mutations";
 
 type LabelMapping = Doc<"githubLabelMappings">;
 
@@ -85,10 +85,9 @@ export async function importIssueAsFeedback(
   }
 
   await ctx.db.patch(issue._id, { refletFeedbackId: feedbackId });
-  await emitWebhookEvent(ctx, {
-    event: "feedback.created",
-    feedbackId,
-    organizationId: issue.organizationId,
-  });
+  const feedback = await ctx.db.get(feedbackId);
+  if (feedback) {
+    await announceCreated(ctx, feedback);
+  }
   return feedbackId;
 }

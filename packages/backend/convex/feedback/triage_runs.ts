@@ -253,7 +253,7 @@ async function saveRunVerdict(
     updatedAt: now,
   });
   if (isApproved && !feedback.isApproved) {
-    await afterApproval(ctx, { ...feedback, isApproved });
+    await afterApproval(ctx, feedback._id);
   }
   await settleNewFeedbackAlert(
     ctx,

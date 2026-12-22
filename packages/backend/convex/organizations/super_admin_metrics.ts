@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { assertSuperAdmin } from "../shared/access";
@@ -6,6 +7,9 @@ import { nonUserActorName } from "../shared/actors";
 import { feedbackStatus, subscriptionStatus } from "../shared/validators";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_TOP_FEEDBACK = 100;
+const MAX_TREND_DAYS = 366;
+const MAX_ROWS_PER_TREND = 4000;
 
 /** The UTC calendar day, as YYYY-MM-DD. */
 const dayKey = (timestamp: number): string =>
@@ -32,14 +36,11 @@ export const getTopVotedFeedback = query({
   handler: async (ctx, args) => {
     await assertSuperAdmin(ctx);
 
-    const limit = args.limit ?? 10;
-    const allFeedback = await ctx.db.query("feedback").collect();
-    const activeFeedback = allFeedback.filter((f) => !f.deletedAt);
-
-    // Sort by vote count descending and take top N
-    const topFeedback = activeFeedback
-      .sort((a, b) => b.voteCount - a.voteCount)
-      .slice(0, limit);
+    const topFeedback = await ctx.db
+      .query("feedback")
+      .withIndex("by_deleted_votes", (q) => q.eq("deletedAt", undefined))
+      .order("desc")
+      .take(Math.min(args.limit ?? 10, MAX_TOP_FEEDBACK));
 
     // Batch fetch org names
     const orgIds = [...new Set(topFeedback.map((f) => f.organizationId))];
@@ -138,20 +139,52 @@ export const getRecentActivity = query({
   ),
 });
 
+/** The newest rows made since then. */
+const rowsMadeSince = (ctx: QueryCtx, since: number) =>
+  Promise.all([
+    ctx.db
+      .query("feedback")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", since))
+      .order("desc")
+      .take(MAX_ROWS_PER_TREND),
+    ctx.db
+      .query("organizationMembers")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", since))
+      .order("desc")
+      .take(MAX_ROWS_PER_TREND),
+    ctx.db
+      .query("organizations")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", since))
+      .order("desc")
+      .take(MAX_ROWS_PER_TREND),
+    ctx.db
+      .query("feedbackVotes")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", since))
+      .order("desc")
+      .take(MAX_ROWS_PER_TREND),
+    ctx.db
+      .query("comments")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", since))
+      .order("desc")
+      .take(MAX_ROWS_PER_TREND),
+    ctx.db
+      .query("subscriptions")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", since))
+      .order("desc")
+      .take(MAX_ROWS_PER_TREND),
+  ]);
+
+/** Per table the 4,000 newest rows count, so a very busy month starts too low. */
 export const getTrends = query({
   args: { days: v.optional(v.number()) },
   handler: async (ctx, args) => {
     await assertSuperAdmin(ctx);
 
+    const days = Math.min(args.days ?? 30, MAX_TREND_DAYS);
+    const dates = lastDays(days, Date.now());
+    const since = Date.now() - days * DAY_MS;
     const [feedback, members, organizations, votes, comments, subscriptions] =
-      await Promise.all([
-        ctx.db.query("feedback").collect(),
-        ctx.db.query("organizationMembers").collect(),
-        ctx.db.query("organizations").collect(),
-        ctx.db.query("feedbackVotes").collect(),
-        ctx.db.query("comments").collect(),
-        ctx.db.query("subscriptions").collect(),
-      ]);
+      await rowsMadeSince(ctx, since);
     const on = {
       comments: perDay(comments),
       feedback: perDay(feedback.filter((item) => !item.deletedAt)),
@@ -161,7 +194,7 @@ export const getTrends = query({
       votes: perDay(votes),
     };
 
-    return lastDays(args.days ?? 30, Date.now()).map((date) => ({
+    return dates.map((date) => ({
       comments: on.comments(date),
       date,
       feedback: on.feedback(date),

@@ -21,8 +21,8 @@ export function AuthSubmit({
   testId = "submit-button",
 }: AuthSubmitProps) {
   return (
-    <div className="flex flex-col gap-3">
-      <div data-testid="auth-api-error" role="alert">
+    <div className="flex flex-col">
+      <div className="not-empty:mb-3" data-testid="auth-api-error" role="alert">
         {error ? <Notice tone="error">{error}</Notice> : null}
       </div>
       <Button

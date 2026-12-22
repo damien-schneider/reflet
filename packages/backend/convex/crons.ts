@@ -12,7 +12,8 @@ crons.daily(
 crons.daily(
   "archive stale feedback",
   { hourUTC: 4, minuteUTC: 0 },
-  internal.feedback.stale.archiveStaleFeedback
+  internal.feedback.stale.archiveStaleFeedback,
+  {}
 );
 
 crons.weekly(

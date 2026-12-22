@@ -122,7 +122,7 @@ async function chosenStage(
   }
   const column = await ctx.db.get(columnId);
   if (column?.organizationId !== organization._id) {
-    throw new ConvexError("Invalid status for this organization");
+    throw new ConvexError("Invalid status for this workspace");
   }
   const now = Date.now();
   return {
@@ -146,7 +146,7 @@ async function applyTags(
   for (const tagId of chosen) {
     const tag = await ctx.db.get(tagId);
     if (tag?.organizationId !== feedback.organizationId) {
-      throw new ConvexError("Tag does not belong to this organization");
+      throw new ConvexError("Tag does not belong to this workspace");
     }
     await ctx.db.insert("feedbackTags", {
       appliedByAi: false,
@@ -165,7 +165,7 @@ async function assertAssignable(
     throw new ConvexError("Only admins can assign feedback");
   }
   if (!(await getOrgMembership(ctx, author.organizationId, assigneeId))) {
-    throw new ConvexError("Assignee must be a member of this organization");
+    throw new ConvexError("Assignee must be a member of this workspace");
   }
 }
 

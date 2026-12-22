@@ -99,6 +99,9 @@ export const ideaDraftsAtom = atom<Readonly<Record<string, IdeaDraft>>>({});
 /** Unsent comments, by idea. */
 export const commentDraftsAtom = atom<Readonly<Record<string, string>>>({});
 
+/** The first message to a support team, by workspace, until it is sent. */
+export const contactDraftsAtom = atom<Readonly<Record<string, string>>>({});
+
 /** How many ideas a list shows, so going back finds the same place. */
 export const shownIdeasAtom = atom<Readonly<Record<string, number>>>({});
 

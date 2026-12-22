@@ -1,8 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { EmptyState } from "@/components/state/empty-state";
-import { ErrorState } from "@/components/state/error-state";
 import { Notice } from "@/components/state/notice";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 
@@ -66,20 +64,5 @@ describe("EmptyState", () => {
     expect(
       screen.getByRole("button", { name: "Add a request" })
     ).toBeInTheDocument();
-  });
-});
-
-describe("ErrorState", () => {
-  it("announces what happened and tries again", async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn();
-    render(<ErrorState onRetry={onRetry} title="Couldn’t load the requests" />);
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn’t load the requests"
-    );
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-
-    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

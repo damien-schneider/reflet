@@ -8,6 +8,7 @@ import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { rateLimiter } from "../shared/rate_limits";
 import { feedbackStatus } from "../shared/validators";
 import { afterApproval } from "./after_create";
+import { announcedAtOf } from "./creation/announce";
 import {
   assertNoTeamChoices,
   createCustomerRequest,
@@ -42,7 +43,7 @@ export const create = mutation({
     const { attachments, description, organizationId, tagId, title } = args;
     const organization = await ctx.db.get(organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     const author = await getOrgMembership(ctx, organizationId, user._id);
     if (!(author || organization.isPublic)) {
@@ -107,6 +108,7 @@ async function applyAdminEdit(
     ...(changes.isApproved === undefined
       ? {}
       : {
+          announcedAt: announcedAtOf(feedback),
           publicationRejectedAt: undefined,
           publicationReviewedAt: now,
           publicationReviewedBy: actorId,
@@ -120,7 +122,7 @@ async function applyAdminEdit(
     status,
   });
   if (changes.isApproved && !feedback.isApproved) {
-    await afterApproval(ctx, { ...feedback, isApproved: true });
+    await afterApproval(ctx, feedback._id);
   }
 }
 

@@ -7,7 +7,6 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { StageGlyph } from "@/components/request/stage/stage-glyph";
 import { votesText } from "@/components/request/vote/format-count";
-import { isAbout } from "@/features/feedback/compare/is-about";
 import type { Asker } from "@/features/feedback/new-request/request-draft";
 import { askerName } from "@/features/feedback/new-request/request-draft";
 import { requestHref } from "@/features/feedback/workspace/request-links";
@@ -93,9 +92,7 @@ export function SimilarRequests({
     text.length >= MIN_LENGTH ? { organizationId: workspace.id, text } : "skip"
   );
   const requests =
-    title.trim().length >= MIN_LENGTH
-      ? (found ?? []).filter(isAbout(text)).slice(0, MOST_SHOWN)
-      : [];
+    title.trim().length >= MIN_LENGTH ? (found ?? []).slice(0, MOST_SHOWN) : [];
   return (
     <div aria-live="polite" className="empty:hidden">
       {requests.length > 0 ? (

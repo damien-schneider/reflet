@@ -5,7 +5,7 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Check, UploadSimple } from "@phosphor-icons/react";
 import { useId, useState } from "react";
-import { useImageUpload } from "@/components/ui/tiptap/use-image-upload";
+import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
 import { useFilePicker } from "@/components/ui/use-file-picker";
 import { COVER_CLASS } from "@/features/portal-settings/lib/portal-look";
 import type { PortalValues } from "@/features/portal-settings/lib/portal-values";

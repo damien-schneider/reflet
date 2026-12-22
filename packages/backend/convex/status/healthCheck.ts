@@ -140,8 +140,11 @@ const applyFailedCheck = async (
         : "degraded",
     updatedAt: check.checkedAt,
   });
-  if (consecutiveFailures === monitor.alertThreshold) {
-    await openOutageIncident(ctx, monitor);
+  const needsIncident =
+    consecutiveFailures >= monitor.alertThreshold &&
+    monitor.outageReportedAt === undefined;
+  if (needsIncident && (await openOutageIncident(ctx, monitor))) {
+    await ctx.db.patch(monitor._id, { outageReportedAt: check.checkedAt });
   }
 };
 
@@ -154,6 +157,7 @@ const applyPassedCheck = async (
     consecutiveFailures: 0,
     lastCheckedAt: check.checkedAt,
     lastResponseTimeMs: check.responseTimeMs,
+    outageReportedAt: undefined,
     status: check.isSlow ? "degraded" : "operational",
     updatedAt: check.checkedAt,
   });

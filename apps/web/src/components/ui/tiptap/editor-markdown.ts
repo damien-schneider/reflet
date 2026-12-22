@@ -1,3 +1,12 @@
+import type { Node } from "@tiptap/pm/model";
+
+/** What a node needs to write itself as Markdown. */
+export interface MarkdownWriter {
+  closeBlock: (node: Node) => void;
+  esc: (text: string) => string;
+  write: (text: string) => void;
+}
+
 interface MarkdownStorage {
   markdown: { getMarkdown: () => string };
 }

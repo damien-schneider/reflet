@@ -16,9 +16,9 @@
   },
   "license": "MIT",
   "type": "module",
-  "main": "dist/feedback-widget.js",
+  "main": "dist/reflet-feedback.v1.js",
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.surveys.config.ts",
     "check-types": "tsc --noEmit --checkers 2",
     "dev": "vite build --watch",
     "preview": "vite preview",
@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@reflet/survey-core": "workspace:*",
+    "@reflet/widget-core": "workspace:*",
     "@types/node": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",

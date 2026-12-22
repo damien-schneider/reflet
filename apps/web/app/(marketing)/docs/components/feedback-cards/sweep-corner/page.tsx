@@ -1,70 +1,76 @@
-import type { Metadata } from "next";
-import { SWEEP_CORNER_CODE } from "@/components/docs/feedback-card-codes";
-import { SweepCornerPreview } from "@/components/docs/feedback-card-previews";
-import type { Subcomponent } from "@/components/docs/registry-doc-page";
-import { RegistryDocPage } from "@/components/docs/registry-doc-page";
-import { voteRootProps } from "@/components/docs/vote-root-props";
-import { generatePageMetadata } from "@/lib/seo-config";
+import { COMPONENT_PAGES } from "@/components/docs/catalogue/component-pages";
+import { docsMetadata } from "@/components/docs/catalogue/docs-metadata";
+import { SWEEP_CORNER_CODE } from "@/components/docs/registry/feedback-card-codes";
+import { SweepCornerPreview } from "@/components/docs/registry/feedback-card-previews";
+import type { Subcomponent } from "@/components/docs/registry/registry-doc-page";
+import { RegistryDocPage } from "@/components/docs/registry/registry-doc-page";
+import { voteRootProps } from "@/components/docs/registry/vote-root-props";
 
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Install a feedback card with controlled or local votes, a corner badge and footer totals.",
-  path: "/docs/components/feedback-cards/sweep-corner",
-  title: "Sweep corner",
-});
+const PAGE = COMPONENT_PAGES.feedbackCard;
+
+export const metadata = docsMetadata(PAGE);
+
 const IMPORT_CODE = `import {
-  SweepCorner, SweepCornerBadge, SweepCornerCard, SweepCornerContent,
-  SweepCornerFooter, SweepCornerTag, SweepCornerTags, SweepCornerTitle,
+  SweepCorner,
+  SweepCornerBadge,
+  SweepCornerCard,
+  SweepCornerContent,
+  SweepCornerFooter,
+  SweepCornerTag,
+  SweepCornerTags,
+  SweepCornerTitle,
 } from "@/components/ui/feedback-sweep-corner";`;
+
 const FEATURES = [
-  "The badge shows net votes. The footer shows separate totals and upvote share, with 50% when there are no votes.",
-  "Title onClick creates a card-wide button overlay. Keep additional controls clear of the overlay, and never wrap vote buttons in another button.",
+  "The corner shows votes for minus votes against. The footer shows both, and the share of votes for: 50% while there are none.",
+  "`onClick` on the title makes the whole card a button. Keep other controls out of its way, and never wrap the card in a button of your own.",
 ] as const;
+
 const SUBCOMPONENTS: readonly Subcomponent[] = [
   {
     description:
-      "Required vote context and positioned wrapper. Accepts children and className.",
+      "Holds the votes. Every other part has to be inside it. Takes `children` and `className`.",
     name: "SweepCorner",
     props: voteRootProps({
       description:
-        "Local-mode callback after the vote changes. Not called in controlled mode.",
+        "Called after a vote changes, while the card keeps its own state.",
       name: "onVoteChange",
       type: '(voteType: "upvote" | "downvote" | null) => void',
     }),
   },
   {
-    description: "Card surface. Accepts children and className.",
+    description: "The card itself. Takes `children` and `className`.",
     name: "SweepCornerCard",
   },
   {
     description:
-      "Content region with room reserved for the corner badge. Accepts children and className.",
+      "The text, with room kept for the corner. Takes `children` and `className`.",
     name: "SweepCornerContent",
   },
   {
     description:
-      "h3 heading. Accepts children and className; adjust the installed heading if your page hierarchy needs another level.",
+      "An `h3`. Change the level in the installed file if your page needs another.",
     name: "SweepCornerTitle",
     props: [
       {
         description:
-          "Optional button action covering the card. Without it the title is static.",
+          "Makes the card a button. Without it the title is only text.",
         name: "onClick",
         type: "() => void",
       },
     ],
   },
   {
-    description: "Wrapping tag row. Accepts children and className.",
+    description: "A row of tags that wraps. Takes `children` and `className`.",
     name: "SweepCornerTags",
   },
   {
-    description: "Tag pill. Accepts children and className.",
+    description: "One tag. Takes `children` and `className`.",
     name: "SweepCornerTag",
     props: [
       {
         description:
-          "blue, brown, green, orange, pink, purple, red or yellow. gray, default and unknown strings use neutral styling.",
+          "`blue`, `brown`, `green`, `orange`, `pink`, `purple`, `red` or `yellow`. Anything else is neutral.",
         name: "color",
         required: true,
         type: "string",
@@ -72,22 +78,21 @@ const SUBCOMPONENTS: readonly Subcomponent[] = [
     ],
   },
   {
-    description:
-      "Context-bound vote buttons and net count. Takes no props; must be inside SweepCorner.",
+    description: "The two vote buttons and the count. Takes no props.",
     name: "SweepCornerBadge",
   },
   {
-    description: "Context-bound totals, comments and time. Accepts className.",
+    description: "Votes, comments and age. Takes `className`.",
     name: "SweepCornerFooter",
     props: [
       {
-        description: "Display count; no comment action is attached.",
+        description: "How many comments to show. It is not a link.",
         name: "comments",
         required: true,
         type: "number",
       },
       {
-        description: "Already formatted display text.",
+        description: "The age as text, for example `3 days ago`.",
         name: "time",
         required: true,
         type: "string",
@@ -99,13 +104,12 @@ const SUBCOMPONENTS: readonly Subcomponent[] = [
 export default function SweepCornerPage() {
   return (
     <RegistryDocPage
-      description="A composable feedback card with a corner vote badge. Votes stay in React state until your app persists them."
       features={FEATURES}
       importCode={IMPORT_CODE}
+      page={PAGE}
       preview={<SweepCornerPreview />}
       registryName="feedback-sweep-corner"
       subcomponents={SUBCOMPONENTS}
-      title="Sweep corner"
       usageCode={SWEEP_CORNER_CODE}
     />
   );

@@ -1,3 +1,4 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -6,6 +7,7 @@ import { internalMutation } from "../_generated/server";
 import { changeFeedbackStatus } from "../feedback/status_change";
 import { isFinishedStatus } from "../feedback/status_utils";
 import { feedbackStatus } from "../shared/validators";
+import { findStageOrSuccessor } from "./stages/successor";
 
 const MOVE_BATCH_SIZE = 50;
 const SYNC_BATCH_SIZE = 200;
@@ -71,15 +73,16 @@ export const continuePhaseChange = internalMutation({
   returns: v.null(),
 });
 
-interface StageHandover {
-  actorId: string;
-  fromStatusId: Id<"organizationStatuses">;
-  toStatusId: Id<"organizationStatuses">;
-}
+const stageHandover = v.object({
+  actorId: v.string(),
+  fromStatusId: v.id("organizationStatuses"),
+  source: v.optional(v.union(v.literal("api"), v.literal("user"))),
+  toStatusId: v.id("organizationStatuses"),
+});
 
 export const handOverRequests = async (
   ctx: MutationCtx,
-  handover: StageHandover
+  handover: Infer<typeof stageHandover>
 ): Promise<void> => {
   const requests = await ctx.db
     .query("feedback")
@@ -91,7 +94,7 @@ export const handOverRequests = async (
     await changeFeedbackStatus(ctx, request, {
       actorId: handover.actorId,
       organizationStatusId: handover.toStatusId,
-      source: "user",
+      source: handover.source ?? "user",
     });
   }
   if (requests.length === MOVE_BATCH_SIZE) {
@@ -104,14 +107,12 @@ export const handOverRequests = async (
 };
 
 export const continueHandover = internalMutation({
-  args: {
-    actorId: v.string(),
-    fromStatusId: v.id("organizationStatuses"),
-    toStatusId: v.id("organizationStatuses"),
-  },
+  args: stageHandover.fields,
   handler: async (ctx, args) => {
-    if (await ctx.db.get(args.toStatusId)) {
-      await handOverRequests(ctx, args);
+    // The stage they were on their way to can be deleted between two batches.
+    const target = await findStageOrSuccessor(ctx, args.toStatusId);
+    if (target) {
+      await handOverRequests(ctx, { ...args, toStatusId: target._id });
     }
     return null;
   },

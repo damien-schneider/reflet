@@ -1,20 +1,23 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { feedbackNotificationUrl } from "../feedback/notification_url";
+import { mayHearAbout } from "../feedback/public_projection";
 import { nonUserActorName } from "../shared/actors";
 
 /** Why the author of a request does not hear about a stage change. */
-export type AuthorNotTold = "is_mover" | "no_account" | "request_deleted";
+export type AuthorNotTold =
+  "cannot_open" | "is_mover" | "no_account" | "request_deleted";
 
 /**
  * The account a stage change is told to. The app says beforehand who will hear
  * about a move, so this is the only place that decides it.
  */
-export const accountToldOfMove = (
-  feedback: Pick<Doc<"feedback">, "authorId" | "deletedAt">,
+export const accountToldOfMove = async (
+  ctx: QueryCtx,
+  feedback: Doc<"feedback">,
   moverId: string
-): { userId: string } | { why: AuthorNotTold } => {
+): Promise<{ userId: string } | { why: AuthorNotTold }> => {
   const { authorId, deletedAt } = feedback;
   if (
     !authorId ||
@@ -26,7 +29,12 @@ export const accountToldOfMove = (
   if (authorId === moverId) {
     return { why: "is_mover" };
   }
-  return deletedAt ? { why: "request_deleted" } : { userId: authorId };
+  if (deletedAt) {
+    return { why: "request_deleted" };
+  }
+  return (await mayHearAbout(ctx, feedback, authorId))
+    ? { userId: authorId }
+    : { why: "cannot_open" };
 };
 
 /** Tells the feedback's author, in the app and by push, that someone else moved it to a new status. */
@@ -40,7 +48,7 @@ export const notifyAuthorOfStatusChange = async (
     releaseId?: Id<"releases">;
   }
 ): Promise<void> => {
-  const told = accountToldOfMove(feedback, change.actorId);
+  const told = await accountToldOfMove(ctx, feedback, change.actorId);
   const column = await ctx.db.get(change.organizationStatusId);
   if (!("userId" in told && column)) {
     return;

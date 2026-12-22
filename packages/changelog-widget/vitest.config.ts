@@ -2,7 +2,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   define: {
-    __CONVEX_SITE_URL__: JSON.stringify("https://api.reflet.test"),
+    __API_URL__: JSON.stringify("https://api.reflet.test"),
+    __SITE_URL__: JSON.stringify("https://reflet.test"),
   },
   test: {
     environment: "jsdom",

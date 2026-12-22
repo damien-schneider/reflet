@@ -15,6 +15,7 @@ import { accountToldOfMove } from "./status_change";
 
 /** Why the author gets nothing when the request changes stage. */
 const notToldOfMove = v.union(
+  v.literal("cannot_open"),
   v.literal("is_mover"),
   v.literal("no_account"),
   v.literal("request_deleted")
@@ -97,7 +98,7 @@ export const forRequest = query({
       isMember: true,
       teamIds: await teamIdsOf(ctx, organizationId),
     });
-    const told = accountToldOfMove(feedback, viewer._id);
+    const told = await accountToldOfMove(ctx, feedback, viewer._id);
     return {
       author: {
         name: (await people.authorOf(feedback)).name,

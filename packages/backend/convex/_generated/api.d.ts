@@ -79,6 +79,7 @@ import type * as changelog_retroactive_pipeline_github from "../changelog/retroa
 import type * as changelog_retroactive_pipeline_group_phase from "../changelog/retroactive_pipeline/group_phase.js";
 import type * as changelog_retroactive_pipeline_grouping from "../changelog/retroactive_pipeline/grouping.js";
 import type * as changelog_retroactive_pipeline_job_state from "../changelog/retroactive_pipeline/job_state.js";
+import type * as changelog_retroactive_pipeline_job_status from "../changelog/retroactive_pipeline/job_status.js";
 import type * as changelog_retroactive_pipeline_notes_phase from "../changelog/retroactive_pipeline/notes_phase.js";
 import type * as changelog_rss from "../changelog/rss.js";
 import type * as changelog_scheduling from "../changelog/scheduling.js";
@@ -123,8 +124,10 @@ import type * as duplicates_merging_undo_merge from "../duplicates/merging/undo_
 import type * as duplicates_pairs from "../duplicates/pairs.js";
 import type * as duplicates_queries from "../duplicates/queries.js";
 import type * as duplicates_tableFields from "../duplicates/tableFields.js";
+import type * as duplicates_telling_words from "../duplicates/telling_words.js";
 import type * as email_analytics from "../email/analytics.js";
 import type * as email_customers_brand from "../email/customers/brand.js";
+import type * as email_customers_brand_props from "../email/customers/brand_props.js";
 import type * as email_customers_release_letters from "../email/customers/release_letters.js";
 import type * as email_customers_unsubscribe_routes from "../email/customers/unsubscribe_routes.js";
 import type * as email_deliver from "../email/deliver.js";
@@ -156,6 +159,7 @@ import type * as feedback_categories_visibility from "../feedback/categories/vis
 import type * as feedback_clarification from "../feedback/clarification.js";
 import type * as feedback_cleanup from "../feedback/cleanup.js";
 import type * as feedback_comments from "../feedback/comments.js";
+import type * as feedback_creation_announce from "../feedback/creation/announce.js";
 import type * as feedback_creation_asker from "../feedback/creation/asker.js";
 import type * as feedback_creation_create_request from "../feedback/creation/create_request.js";
 import type * as feedback_decision from "../feedback/decision.js";
@@ -268,6 +272,8 @@ import type * as integrations_github_issue_sync from "../integrations/github/iss
 import type * as integrations_github_issues from "../integrations/github/issues.js";
 import type * as integrations_github_mutations from "../integrations/github/mutations.js";
 import type * as integrations_github_node_actions from "../integrations/github/node_actions.js";
+import type * as integrations_github_promotion_attempt from "../integrations/github/promotion/attempt.js";
+import type * as integrations_github_promotion_remote_issue from "../integrations/github/promotion/remote_issue.js";
 import type * as integrations_github_pull_request_links from "../integrations/github/pull_request_links.js";
 import type * as integrations_github_queries from "../integrations/github/queries.js";
 import type * as integrations_github_release_actions from "../integrations/github/release_actions.js";
@@ -312,6 +318,8 @@ import type * as organizations_portal_settings from "../organizations/portal_set
 import type * as organizations_queries from "../organizations/queries.js";
 import type * as organizations_slug from "../organizations/slug.js";
 import type * as organizations_slug_history from "../organizations/slug_history.js";
+import type * as organizations_stages_removal from "../organizations/stages/removal.js";
+import type * as organizations_stages_successor from "../organizations/stages/successor.js";
 import type * as organizations_status_definitions from "../organizations/status_definitions.js";
 import type * as organizations_status_mutations from "../organizations/status_mutations.js";
 import type * as organizations_status_requests from "../organizations/status_requests.js";
@@ -336,6 +344,7 @@ import type * as people_profile from "../people/profile.js";
 import type * as people_public_name from "../people/public_name.js";
 import type * as people_reach from "../people/reach.js";
 import type * as roadmap_lane_order from "../roadmap/lane_order.js";
+import type * as roadmap_linkable from "../roadmap/linkable.js";
 import type * as roadmap_pending_moves from "../roadmap/pending_moves.js";
 import type * as roadmap_summary from "../roadmap/summary.js";
 import type * as roadmap_tableFields from "../roadmap/tableFields.js";
@@ -635,6 +644,7 @@ declare const fullApi: ApiFromModules<{
   "changelog/retroactive_pipeline/group_phase": typeof changelog_retroactive_pipeline_group_phase;
   "changelog/retroactive_pipeline/grouping": typeof changelog_retroactive_pipeline_grouping;
   "changelog/retroactive_pipeline/job_state": typeof changelog_retroactive_pipeline_job_state;
+  "changelog/retroactive_pipeline/job_status": typeof changelog_retroactive_pipeline_job_status;
   "changelog/retroactive_pipeline/notes_phase": typeof changelog_retroactive_pipeline_notes_phase;
   "changelog/rss": typeof changelog_rss;
   "changelog/scheduling": typeof changelog_scheduling;
@@ -679,8 +689,10 @@ declare const fullApi: ApiFromModules<{
   "duplicates/pairs": typeof duplicates_pairs;
   "duplicates/queries": typeof duplicates_queries;
   "duplicates/tableFields": typeof duplicates_tableFields;
+  "duplicates/telling_words": typeof duplicates_telling_words;
   "email/analytics": typeof email_analytics;
   "email/customers/brand": typeof email_customers_brand;
+  "email/customers/brand_props": typeof email_customers_brand_props;
   "email/customers/release_letters": typeof email_customers_release_letters;
   "email/customers/unsubscribe_routes": typeof email_customers_unsubscribe_routes;
   "email/deliver": typeof email_deliver;
@@ -712,6 +724,7 @@ declare const fullApi: ApiFromModules<{
   "feedback/clarification": typeof feedback_clarification;
   "feedback/cleanup": typeof feedback_cleanup;
   "feedback/comments": typeof feedback_comments;
+  "feedback/creation/announce": typeof feedback_creation_announce;
   "feedback/creation/asker": typeof feedback_creation_asker;
   "feedback/creation/create_request": typeof feedback_creation_create_request;
   "feedback/decision": typeof feedback_decision;
@@ -824,6 +837,8 @@ declare const fullApi: ApiFromModules<{
   "integrations/github/issues": typeof integrations_github_issues;
   "integrations/github/mutations": typeof integrations_github_mutations;
   "integrations/github/node_actions": typeof integrations_github_node_actions;
+  "integrations/github/promotion/attempt": typeof integrations_github_promotion_attempt;
+  "integrations/github/promotion/remote_issue": typeof integrations_github_promotion_remote_issue;
   "integrations/github/pull_request_links": typeof integrations_github_pull_request_links;
   "integrations/github/queries": typeof integrations_github_queries;
   "integrations/github/release_actions": typeof integrations_github_release_actions;
@@ -868,6 +883,8 @@ declare const fullApi: ApiFromModules<{
   "organizations/queries": typeof organizations_queries;
   "organizations/slug": typeof organizations_slug;
   "organizations/slug_history": typeof organizations_slug_history;
+  "organizations/stages/removal": typeof organizations_stages_removal;
+  "organizations/stages/successor": typeof organizations_stages_successor;
   "organizations/status_definitions": typeof organizations_status_definitions;
   "organizations/status_mutations": typeof organizations_status_mutations;
   "organizations/status_requests": typeof organizations_status_requests;
@@ -892,6 +909,7 @@ declare const fullApi: ApiFromModules<{
   "people/public_name": typeof people_public_name;
   "people/reach": typeof people_reach;
   "roadmap/lane_order": typeof roadmap_lane_order;
+  "roadmap/linkable": typeof roadmap_linkable;
   "roadmap/pending_moves": typeof roadmap_pending_moves;
   "roadmap/summary": typeof roadmap_summary;
   "roadmap/tableFields": typeof roadmap_tableFields;

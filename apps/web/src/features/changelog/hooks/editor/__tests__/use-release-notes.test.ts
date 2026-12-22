@@ -133,8 +133,11 @@ describe("writing from commits", () => {
   });
 
   it("stops without a trace on cancel", async () => {
-    const reading = Promise.withResolvers<ReleaseSource>();
-    resolveSource.mockReturnValue(reading.promise);
+    let answer: (value: ReleaseSource) => void = () => undefined;
+    const reading = new Promise<ReleaseSource>((resolve) => {
+      answer = resolve;
+    });
+    resolveSource.mockReturnValue(reading);
     const result = renderNotes();
     let run: Promise<void> | undefined;
     act(() => {
@@ -144,7 +147,7 @@ describe("writing from commits", () => {
     act(() => result.current.cancel());
     expect(result.current.progress).toBeNull();
     await act(async () => {
-      reading.resolve(source);
+      answer(source);
       await run;
     });
     expect(saveDraft).not.toHaveBeenCalled();

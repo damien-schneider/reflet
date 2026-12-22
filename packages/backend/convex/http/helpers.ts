@@ -254,10 +254,11 @@ async function authenticateAdminRequest(
     };
   }
 
-  // Fire-and-forget: non-critical last-used timestamp update
-  ctx.runMutation(internal.feedback.api_keys.updateOrganizationApiKeyLastUsed, {
-    apiKeyId: validation.organizationApiKeyId,
-  });
+  // Awaited: Convex may drop what is still running once a request has answered.
+  await ctx.runMutation(
+    internal.feedback.api_keys.updateOrganizationApiKeyLastUsed,
+    { apiKeyId: validation.organizationApiKeyId }
+  );
 
   return {
     auth: {

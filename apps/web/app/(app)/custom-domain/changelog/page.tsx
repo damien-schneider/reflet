@@ -1,10 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import {
+  ChangelogRoute,
+  changelogMetadata,
+} from "@/features/portal/changelog/changelog-route";
+import { readDomainSource } from "@/features/portal/server/read-portal";
 
-import { PublicChangelogView } from "@/features/changelog/components/public-changelog-view";
-import { useCustomDomainOrg } from "@/features/public-org/hooks/use-custom-domain-org";
+export const generateMetadata = async (): Promise<Metadata> =>
+  await changelogMetadata(await readDomainSource());
 
-export default function CustomDomainChangelogPage() {
-  const org = useCustomDomainOrg();
-
-  return <PublicChangelogView org={org} />;
+export default async function DomainChangelogPage() {
+  return <ChangelogRoute source={await readDomainSource()} />;
 }

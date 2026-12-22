@@ -39,7 +39,7 @@ const FEEDBACK_READ_ENDPOINTS: ApiEndpoint[] = [
       );
 
       if (!config) {
-        return errorResponse("Organization not found", 404);
+        return errorResponse("Workspace not found", 404);
       }
 
       return jsonResponse(config);

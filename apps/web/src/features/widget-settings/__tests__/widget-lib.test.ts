@@ -5,6 +5,7 @@ import type {
 } from "@/features/widget-settings/lib/widget-draft";
 import type { ChatValues } from "@/features/widget-settings/lib/widget-values";
 import {
+  conversationsSentence,
   hasInvalidChat,
   toChatConfig,
   toWidgetConfig,
@@ -105,5 +106,16 @@ describe("the server behind the preview", () => {
 
   it("leaves an empty greeting out of the chat", () => {
     expect(chat.greetingMessage).toBeUndefined();
+  });
+});
+
+describe("how many conversations a chat had", () => {
+  const sentence = (conversationCount: number, hasMoreConversations = false) =>
+    conversationsSentence({ conversationCount, hasMoreConversations });
+
+  it("says so when it stopped counting", () => {
+    expect(sentence(1)).toBe("1 conversation so far");
+    expect(sentence(1000)).toBe("1,000 conversations so far");
+    expect(sentence(1000, true)).toBe("1,000+ conversations so far");
   });
 });

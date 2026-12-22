@@ -1,10 +1,19 @@
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
 import type { ResponsesExport } from "@/features/surveys/lib/responses/responses-csv";
 import { responsesToCsv } from "@/features/surveys/lib/responses/responses-csv";
+import { toId } from "@/lib/convex-helpers";
 
-const questionId = (id: string) => id as Id<"surveyQuestions">;
-const responseId = (id: string) => id as Id<"surveyResponses">;
+const questionId = (id: string) => toId("surveyQuestions", id);
+const responseId = (id: string) => toId("surveyResponses", id);
+
+const unknownRow = {
+  completedAt: undefined,
+  endingId: undefined,
+  pageUrl: undefined,
+  respondentEmail: undefined,
+  respondentId: undefined,
+  respondentName: undefined,
+};
 
 const STARTED_AT = Date.UTC(2026, 8, 1, 10, 0, 0);
 const COMPLETED_AT = Date.UTC(2026, 8, 1, 10, 2, 30);
@@ -23,6 +32,7 @@ const exportResult: ResponsesExport = {
   ],
   rows: [
     {
+      ...unknownRow,
       answers: {
         "q-feature": ["Boards", "Roadmap"],
         "q-recommend": true,
@@ -38,6 +48,7 @@ const exportResult: ResponsesExport = {
       status: "completed",
     },
     {
+      ...unknownRow,
       answers: { "q-recommend": false },
       channel: "in_app",
       responseId: responseId("r-2"),
@@ -84,6 +95,7 @@ describe("responsesToCsv", () => {
         questions: [{ _id: questionId("q-why"), title: "Why?", type: "text" }],
         rows: [
           {
+            ...unknownRow,
             answers: { "q-why": '=HYPERLINK("https://evil.test","Click")' },
             channel: "link",
             respondentId: "@SUM(A1)",

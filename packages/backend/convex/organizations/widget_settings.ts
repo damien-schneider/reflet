@@ -39,7 +39,7 @@ export const update = mutation({
     await requireOrgAdmin(ctx, organizationId, "change the widget");
     const org = await ctx.db.get(organizationId);
     if (!org) {
-      throw new ConvexError("Organization not found");
+      throw new ConvexError("Workspace not found");
     }
     const trimmedLabel = label?.trim();
     validateInputLength(trimmedLabel, MAX_LABEL_LENGTH, "Label");
@@ -60,7 +60,7 @@ export const update = mutation({
 
 /**
  * What a widget may know before anybody uses it, with only a public key. It
- * answers for private organizations too, so it says nothing about who they are.
+ * answers for private organizations too, and never says who those are.
  */
 export const getForPublicKey = internalQuery({
   args: { organizationId: v.id("organizations") },
@@ -75,6 +75,9 @@ export const getForPublicKey = internalQuery({
       isPublic: org.isPublic,
       primaryColor,
       widget: getWidgetConfig(org),
+      workspace: org.isPublic
+        ? { logo: org.logo, name: org.name, slug: org.slug }
+        : null,
     };
   },
   returns: v.union(
@@ -84,6 +87,14 @@ export const getForPublicKey = internalQuery({
       isPublic: v.boolean(),
       primaryColor: v.optional(v.string()),
       widget: widgetConfigValidator,
+      workspace: v.union(
+        v.null(),
+        v.object({
+          logo: v.optional(v.string()),
+          name: v.string(),
+          slug: v.string(),
+        })
+      ),
     })
   ),
 });

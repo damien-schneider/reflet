@@ -153,7 +153,7 @@ export const remove = mutation({
     }
 
     if (memberToRemove.organizationId !== args.organizationId) {
-      throw new ConvexError("Member does not belong to this organization");
+      throw new ConvexError("Member does not belong to this workspace");
     }
 
     // Check current user's permission
@@ -165,7 +165,7 @@ export const remove = mutation({
       .unique();
 
     if (!currentMembership) {
-      throw new ConvexError("You are not a member of this organization");
+      throw new ConvexError("You are not a member of this workspace");
     }
 
     const isLeaving = memberToRemove.userId === user._id;
@@ -229,7 +229,7 @@ export const updateRole = mutation({
       .unique();
 
     if (!currentMembership) {
-      throw new ConvexError("You are not a member of this organization");
+      throw new ConvexError("You are not a member of this workspace");
     }
 
     // Only owner can change roles to/from admin

@@ -2,9 +2,12 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
-import { requireAuthUser, requireOrgMember } from "../shared/access";
+import {
+  isOrgMemberViewer,
+  requireAuthUser,
+  requireOrgMember,
+} from "../shared/access";
 import { inspectFreshUpload, isStorageAttached } from "../shared/fresh_upload";
-import { canViewFeedback } from "./public_projection";
 import {
   captureSourceValidator,
   screenshotAnnotationValidator,
@@ -198,6 +201,10 @@ export const saveScreenshotPublic = internalMutation({
   returns: v.id("feedbackScreenshots"),
 });
 
+/**
+ * For the team only: a captured screen can show a customer's own data, and its
+ * page address is hidden from the public request as well.
+ */
 export const getByFeedback = query({
   args: {
     feedbackId: v.id("feedback"),
@@ -208,7 +215,7 @@ export const getByFeedback = query({
       return [];
     }
 
-    if (!(await canViewFeedback(ctx, feedback))) {
+    if (!(await isOrgMemberViewer(ctx, feedback.organizationId))) {
       return [];
     }
 

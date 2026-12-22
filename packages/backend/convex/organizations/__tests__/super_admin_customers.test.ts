@@ -11,8 +11,9 @@ const CUSTOMER_OWNER = {
   name: "Paying Owner",
 };
 
-const setup = async () => {
+const setup = async (options: { maxDocumentsRead?: number } = {}) => {
   const t = setupTest({
+    ...options,
     authUsers: [CUSTOMER_OWNER],
     stripeSubscriptionStatus: "active",
   });
@@ -212,4 +213,33 @@ test("customer engagement reads the newest member session and the last 30 days o
     lastFeedbackAt: now - 2 * DAY_MS,
     lastTeamSeenAt: now - 3 * DAY_MS,
   });
+});
+
+test("the usage of a customer is counted up to a thousand requests, without the trash", async () => {
+  const { payingOrgId, platformAdmin, t } = await setup({
+    maxDocumentsRead: 1200,
+  });
+  const usage = async () => {
+    const [customer] = await platformAdmin.query(
+      api.organizations.super_admin_customers.listCustomers,
+      {}
+    );
+    return customer?.usage;
+  };
+  const fill = (count: number, deletedAt?: number) =>
+    t.run(async (ctx) => {
+      for (let index = 0; index < count; index++) {
+        await seedFeedback(ctx, payingOrgId, { deletedAt });
+      }
+    });
+  await fill(1300, Date.now());
+  await fill(7);
+  expect(await usage()).toMatchObject({
+    feedback: 7,
+    feedbackLast30Days: 7,
+    isPartial: false,
+  });
+
+  await fill(1300);
+  expect(await usage()).toMatchObject({ feedback: 1000, isPartial: true });
 });

@@ -32,7 +32,7 @@ const SERVICE_UNREACHABLE = "The transcription service could not be reached.";
 const SERVICE_UNREADABLE =
   "The transcription service sent an unreadable answer.";
 const ORGANIZATION_QUOTA_REACHED =
-  "Your organization reached its hourly transcription limit. Retry later or type this passage.";
+  "Your workspace reached its hourly transcription limit. Retry later or type this passage.";
 
 const transcriptionResponseSchema = z.object({
   language: z.string().optional(),

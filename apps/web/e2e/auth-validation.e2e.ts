@@ -1,215 +1,86 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import {
+  AUTH_INITIAL_HEADING,
+  AUTH_SIGNUP_HEADING,
+  continueWithEmail,
+  makeTestUser,
+} from "./helpers/auth";
 
-const AUTH_INITIAL_HEADING = "Sign in or create an account";
-const AUTH_SIGNUP_HEADING = "Create your account";
+const TYPED_ADDRESS = /^password-rules-/;
+const MISMATCH = "Passwords do not match";
 
-test.describe("Auth Form Password Validation", () => {
+const openCreateStep = async (page: Page) => {
+  await page.goto("/dashboard");
+  await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING, {
+    timeout: 20_000,
+  });
+  await continueWithEmail(
+    page,
+    makeTestUser("password-rules").email,
+    AUTH_SIGNUP_HEADING
+  );
+};
+
+const fillPasswords = async (page: Page, password: string, again: string) => {
+  await page.getByTestId("password-input").fill(password);
+  await page.getByTestId("confirm-password-input").fill(again);
+};
+
+test.describe("Sign-in form", () => {
   test.beforeEach(async ({ context }) => {
     await context.clearCookies();
   });
 
-  test("should show error when passwords do not match during sign-up", async ({
+  test("asks for a real address before it goes on", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByTestId("email-input").fill("not-an-address");
+    await page.getByTestId("submit-button").click();
+    await expect(page.getByText("Enter a valid email address")).toBeVisible();
+    await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING);
+  });
+
+  test("goes back to the address with “Not you?”", async ({ page }) => {
+    await openCreateStep(page);
+    await expect(page.getByTestId("password-input")).toBeFocused();
+    await page.getByRole("button", { name: "Not you?" }).click();
+    await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING);
+    await expect(page.getByTestId("email-input")).toBeFocused();
+    await expect(page.getByTestId("email-input")).toHaveValue(TYPED_ADDRESS);
+  });
+
+  test("says why the button is off when the passwords differ", async ({
     page,
   }) => {
-    const timestamp = Date.now();
-    const testEmail = `password-mismatch-${timestamp}@example.com`;
-
-    await page.goto("/dashboard");
-    await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
-    await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
-    await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING);
-
-    // Enter email and blur to trigger email check
-    await page.getByTestId("email-input").fill(testEmail);
-    await page.getByTestId("email-input").blur();
-
-    // Wait for sign-up mode (new user)
-    await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-      timeout: 10_000,
-    });
-
-    // Fill password fields with different values
-    await page.getByTestId("password-input").fill("password123");
-    await page.getByTestId("confirm-password-input").fill("differentpassword");
-
-    // Blur to trigger validation
-    await page.getByTestId("confirm-password-input").blur();
-
-    // Check for password mismatch error
-    await expect(page.getByText("Passwords do not match")).toBeVisible({
-      timeout: 5000,
-    });
-
-    // Submit button should be disabled
+    await openCreateStep(page);
+    await fillPasswords(page, "password123", "differentpassword");
+    await expect(page.getByTestId("confirm-password-error")).toHaveText(
+      MISMATCH
+    );
     await expect(page.getByTestId("submit-button")).toBeDisabled();
   });
 
-  test("should not show error when passwords match during sign-up", async ({
-    page,
-  }) => {
-    const timestamp = Date.now();
-    const testEmail = `password-match-${timestamp}@example.com`;
-
-    await page.goto("/dashboard");
-    await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
-    await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
-    await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING);
-
-    // Enter email and blur to trigger email check
-    await page.getByTestId("email-input").fill(testEmail);
-    await page.getByTestId("email-input").blur();
-
-    // Wait for sign-up mode (new user)
-    await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-      timeout: 10_000,
-    });
-
-    // Fill password fields with same values
-    await page.getByTestId("password-input").fill("password123");
-    await page.getByTestId("confirm-password-input").fill("password123");
-
-    // Blur to trigger validation
-    await page.getByTestId("confirm-password-input").blur();
-
-    // Wait a bit for validation to settle
-    await page.waitForTimeout(500);
-
-    // Should NOT show password mismatch error
-    await expect(page.getByText("Passwords do not match")).not.toBeVisible();
-
-    // Submit button should be enabled
-    await expect(page.getByTestId("submit-button")).not.toBeDisabled();
+  test("lets matching passwords through", async ({ page }) => {
+    await openCreateStep(page);
+    await fillPasswords(page, "password123", "password123");
+    await expect(page.getByText(MISMATCH)).toBeHidden();
+    await expect(page.getByTestId("submit-button")).toBeEnabled();
   });
 
-  test("should disable submit button when passwords do not match", async ({
-    page,
-  }) => {
-    const timestamp = Date.now();
-    const testEmail = `button-disabled-${timestamp}@example.com`;
-
-    await page.goto("/dashboard");
-    await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
-    await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
-
-    // Enter email and blur to trigger email check
-    await page.getByTestId("email-input").fill(testEmail);
-    await page.getByTestId("email-input").blur();
-
-    // Wait for sign-up mode
-    await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-      timeout: 10_000,
-    });
-
-    // Fill password with valid length
-    await page.getByTestId("password-input").fill("password123");
-
-    // Fill confirm password with different value
-    await page.getByTestId("confirm-password-input").fill("password456");
-
-    // Submit button should be disabled
-    await expect(page.getByTestId("submit-button")).toBeDisabled();
-  });
-
-  test("should enable submit button when passwords match", async ({ page }) => {
-    const timestamp = Date.now();
-    const testEmail = `button-enabled-${timestamp}@example.com`;
-
-    await page.goto("/dashboard");
-    await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
-    await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
-
-    // Enter email and blur to trigger email check
-    await page.getByTestId("email-input").fill(testEmail);
-    await page.getByTestId("email-input").blur();
-
-    // Wait for sign-up mode
-    await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-      timeout: 10_000,
-    });
-
-    // Fill password fields with matching values
-    await page.getByTestId("password-input").fill("password123");
-    await page.getByTestId("confirm-password-input").fill("password123");
-
-    // Wait a bit for validation
-    await page.waitForTimeout(500);
-
-    // Submit button should be enabled
-    await expect(page.getByTestId("submit-button")).not.toBeDisabled();
-  });
-
-  test("should revalidate when password field changes after initial match", async ({
-    page,
-  }) => {
-    const timestamp = Date.now();
-    const testEmail = `revalidate-${timestamp}@example.com`;
-
-    await page.goto("/dashboard");
-    await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
-    await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
-
-    // Enter email and blur to trigger email check
-    await page.getByTestId("email-input").fill(testEmail);
-    await page.getByTestId("email-input").blur();
-
-    // Wait for sign-up mode
-    await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-      timeout: 10_000,
-    });
-
-    // Fill matching passwords first
-    await page.getByTestId("password-input").fill("password123");
-    await page.getByTestId("confirm-password-input").fill("password123");
-
-    // Wait a bit for validation
-    await page.waitForTimeout(500);
-
-    // Should NOT show error initially
-    await expect(page.getByText("Passwords do not match")).not.toBeVisible();
-
-    // Now change the password field
+  test("checks again when the first password changes", async ({ page }) => {
+    await openCreateStep(page);
+    await fillPasswords(page, "password123", "password123");
     await page.getByTestId("password-input").fill("newpassword456");
-
-    // Should now show mismatch error
-    await expect(page.getByText("Passwords do not match")).toBeVisible({
-      timeout: 5000,
-    });
-
-    // Submit button should be disabled
+    await expect(page.getByText(MISMATCH)).toBeVisible();
     await expect(page.getByTestId("submit-button")).toBeDisabled();
   });
 
-  test("should always show validation error explaining why submit button is disabled", async ({
-    page,
-  }) => {
-    const timestamp = Date.now();
-    const testEmail = `error-explanation-${timestamp}@example.com`;
-
-    await page.goto("/dashboard");
-    await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
-    await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
-
-    // Enter email and blur to trigger email check
-    await page.getByTestId("email-input").fill(testEmail);
-    await page.getByTestId("email-input").blur();
-
-    // Wait for sign-up mode
-    await expect(page.locator("h1")).toContainText(AUTH_SIGNUP_HEADING, {
-      timeout: 10_000,
-    });
-
-    // Fill password fields with different values immediately (no blur between)
-    await page.getByTestId("password-input").fill("password123");
-    await page.getByTestId("confirm-password-input").fill("differentpassword");
-
-    // Submit button should be disabled
-    await expect(page.getByTestId("submit-button")).toBeDisabled();
-
-    // CRITICAL: When button is disabled due to password mismatch,
-    // user MUST see an error message explaining why
-    // This test ensures the user is never stuck without explanation
-    await expect(page.getByText("Passwords do not match")).toBeVisible({
-      timeout: 5000,
-    });
+  test("asks for 8 characters", async ({ page }) => {
+    await openCreateStep(page);
+    await fillPasswords(page, "short", "short");
+    await page.getByTestId("submit-button").click();
+    await expect(page.getByTestId("password-error")).toHaveText(
+      "Use at least 8 characters"
+    );
   });
 });

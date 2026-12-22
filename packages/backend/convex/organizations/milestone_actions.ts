@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
+import { requireLinkable } from "../roadmap/linkable";
 import type { OrgAccess } from "../shared/access";
 import { requireOrgAdmin } from "../shared/access";
 import {
@@ -61,6 +62,7 @@ export const addFeedback = mutation({
     if (feedback?.organizationId !== milestone.organizationId) {
       throw new ConvexError("Feedback not found");
     }
+    requireLinkable(feedback);
     const existing = await findLink(ctx, args);
     if (existing) {
       return existing._id;

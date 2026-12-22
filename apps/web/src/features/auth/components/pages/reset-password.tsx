@@ -100,7 +100,7 @@ function NewPassword({ token }: { token: string }) {
     resolver: zodResolver(newPasswordSchema),
   });
   const isMismatch = useMismatch(form);
-  const { isSubmitting } = form.formState;
+  const { errors, isSubmitting } = form.formState;
 
   if (outcome) {
     return outcome === "changed" ? <PasswordChanged /> : <DeadLink />;
@@ -117,7 +117,13 @@ function NewPassword({ token }: { token: string }) {
           noValidate
           onSubmit={form.handleSubmit(reset)}
         >
-          <NewPasswordFields form={form} label="New password" />
+          <NewPasswordFields
+            confirmError={errors.confirmPassword?.message}
+            control={form.control}
+            label="New password"
+            passwordError={errors.password?.message}
+            register={form.register}
+          />
           <AuthSubmit
             error={error}
             isDisabled={isMismatch}

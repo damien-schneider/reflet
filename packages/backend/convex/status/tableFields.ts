@@ -130,6 +130,8 @@ export const statusTables = {
     name: v.string(),
     order: v.optional(v.number()),
     organizationId: v.id("organizations"),
+    /** The outage that lasts now has had its incident. Gone once a check passes. */
+    outageReportedAt: v.optional(v.number()),
     pausedAt: v.optional(v.number()),
     resumedAt: v.optional(v.number()),
     status: monitorStatus,

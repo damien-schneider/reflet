@@ -7,6 +7,8 @@ import type { NextConfig } from "next";
 const convexUrl = new URL(env.NEXT_PUBLIC_CONVEX_URL);
 
 const nextConfig: NextConfig = {
+  // The rail of the dashboard and its account menu fill the left side.
+  devIndicators: { position: "bottom-right" },
   // Rust MDX stays serializable under Turbopack
   experimental: {
     mdxRs: {

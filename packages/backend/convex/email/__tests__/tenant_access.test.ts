@@ -86,10 +86,10 @@ test("a signed-in outsider cannot read another org's email analytics", async () 
 
   await expect(
     outsider.query(api.email.analytics.getRecentEmails, { organizationId })
-  ).rejects.toThrow("You don't have access to this organization");
+  ).rejects.toThrow("You don't have access to this workspace");
   await expect(
     outsider.query(api.email.analytics.getEmailStats, { organizationId })
-  ).rejects.toThrow("You don't have access to this organization");
+  ).rejects.toThrow("You don't have access to this workspace");
 
   const owner = as(TENANT_ADMIN._id);
   const recent = await owner.query(api.email.analytics.getRecentEmails, {

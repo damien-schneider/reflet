@@ -3,7 +3,7 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { useState } from "react";
 import type { Attachment } from "@/components/message/attachment-list";
-import { useImageUpload } from "@/components/ui/tiptap/use-image-upload";
+import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
 import type { ReplyDraftState } from "@/features/feedback/request/reply/use-reply-draft";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
 

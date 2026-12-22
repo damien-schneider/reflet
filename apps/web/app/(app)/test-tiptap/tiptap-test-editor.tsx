@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
 import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
 
@@ -7,14 +8,10 @@ export function TiptapTestEditor() {
   const [content, setContent] = useState("");
 
   return (
-    <main className="bg-background mx-auto min-h-dvh max-w-2xl space-y-4 p-8">
-      <h1
-        className="text-2xl font-semibold text-balance"
-        data-testid="page-title"
-      >
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-4 p-8">
+      <Heading data-testid="page-title" level={1}>
         Tiptap editor test page
-      </h1>
-
+      </Heading>
       <div className="rounded-lg border p-4" data-testid="editor-container">
         <TiptapMarkdownEditor
           onChange={setContent}
@@ -22,15 +19,19 @@ export function TiptapTestEditor() {
           value={content}
         />
       </div>
-
-      <section className="bg-muted/30 rounded-lg border p-4">
-        <h2 className="mb-2 text-sm font-medium">Markdown output</h2>
-        <pre
-          className="font-mono text-xs whitespace-pre-wrap"
+      <section className="bg-well flex flex-col gap-2 rounded-lg p-4">
+        <Heading level={2} size="heading-4">
+          Markdown output
+        </Heading>
+        <Text
+          as="p"
+          className="whitespace-pre-wrap"
           data-testid="markdown-output"
+          mono
+          size="caption"
         >
           {content || "(empty)"}
-        </pre>
+        </Text>
       </section>
     </main>
   );
