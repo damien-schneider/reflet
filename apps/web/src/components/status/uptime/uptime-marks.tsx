@@ -4,6 +4,8 @@ import type {
   UptimeDayKind,
 } from "@/components/status/uptime/uptime-days";
 import { markHeightOf } from "@/components/status/uptime/uptime-days";
+import type { UptimeRun } from "@/components/status/uptime/uptime-runs";
+import { percentAt, toQuietRuns } from "@/components/status/uptime/uptime-runs";
 
 const STRIP_HEIGHT = 24;
 const MIDDLE = STRIP_HEIGHT / 2;
@@ -37,33 +39,7 @@ const NOW_CLASS: Record<UptimeNow, string> = {
   up: "fill-olive",
 };
 
-interface Run {
-  end: number;
-  kind: UptimeDayKind;
-  start: number;
-}
-
-/** Neighbouring quiet days become one dotted line, so a year of rows stays light. */
-export const toQuietRuns = (days: readonly UptimeDay[]): Run[] => {
-  const runs: Run[] = [];
-  for (const [index, { kind }] of days.entries()) {
-    if (kind === "down" || kind === "slow") {
-      continue;
-    }
-    const last = runs.at(-1);
-    if (last?.kind === kind && last.end === index - 1) {
-      last.end = index;
-    } else {
-      runs.push({ end: index, kind, start: index });
-    }
-  }
-  return runs;
-};
-
-export const percentAt = (index: number, count: number): string =>
-  `${count > 1 ? (index / (count - 1)) * 100 : 100}%`;
-
-function QuietRun({ count, run }: { count: number; run: Run }) {
+function QuietRun({ count, run }: { count: number; run: UptimeRun }) {
   const className = DOT_CLASS[run.kind];
   if (run.start === run.end) {
     return (

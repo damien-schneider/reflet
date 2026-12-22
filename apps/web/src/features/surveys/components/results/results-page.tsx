@@ -6,7 +6,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { PencilSimple } from "@phosphor-icons/react";
 import Link from "next/link";
 import { TextMenu } from "@/components/list/text-menu";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { ExportResponsesButton } from "@/features/surveys/components/responses/export-responses-button";
 import { EndingsStep } from "@/features/surveys/components/results/endings-step";
 import {
@@ -14,10 +14,7 @@ import {
   QuietPeriod,
 } from "@/features/surveys/components/results/no-responses";
 import { ResultsOverview } from "@/features/surveys/components/results/overview/results-overview";
-import {
-  QuestionStep,
-  stepAnchor,
-} from "@/features/surveys/components/results/question-step";
+import { QuestionStep } from "@/features/surveys/components/results/question-step";
 import { ResultsBodySkeleton } from "@/features/surveys/components/results/results-skeleton";
 import { SurveyBar } from "@/features/surveys/components/shell/survey-bar";
 import type { Results } from "@/features/surveys/hooks/use-results";
@@ -30,7 +27,7 @@ import {
   insightOf,
   responsesSentence,
 } from "@/features/surveys/lib/results/overview-words";
-import { surveyLinks } from "@/features/surveys/lib/survey-links";
+import { stepAnchor, surveyLinks } from "@/features/surveys/lib/survey-links";
 import { useMinute } from "@/hooks/use-minute";
 
 interface ResultsProps {

@@ -10,7 +10,7 @@ import {
 } from "@reflet/survey-core";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import type { ResultQuestion } from "@/features/surveys/lib/results/analytics-types";
-import { orWords } from "@/features/surveys/lib/results/numbers";
+import { orWords } from "@/lib/list-words";
 
 type Flow = Pick<FlowSurvey, "endings" | "questions">;
 

@@ -21,10 +21,8 @@ import { acceptsReplies } from "@/features/support/lib/conversation-status";
 import { ATTACHMENT_ACCEPT } from "@/features/support/lib/draft-files";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useMinute } from "@/hooks/use-minute";
+import { isModEnter } from "@/lib/mod-enter";
 import { personFirstName } from "@/lib/person";
-
-const isEnter = (event: KeyboardEvent) =>
-  event.key === "Enter" && (event.metaKey || event.ctrlKey);
 
 /** Cmd or Ctrl + Shift + Enter sends and closes in one go. Escape steps out. */
 function useComposerKeys() {
@@ -32,7 +30,7 @@ function useComposerKeys() {
   return {
     closesAfterRef,
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => {
-      closesAfterRef.current = isEnter(event) && event.shiftKey;
+      closesAfterRef.current = isModEnter(event) && event.shiftKey;
       if (event.key === "Escape" && event.target instanceof HTMLElement) {
         event.target.blur();
       }

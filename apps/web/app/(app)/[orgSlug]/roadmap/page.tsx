@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  RoadmapRoute,
-  roadmapMetadata,
-} from "@/features/portal/roadmap/roadmap-route";
+import { roadmapMetadata } from "@/features/portal/roadmap/roadmap-metadata";
+import { RoadmapRoute } from "@/features/portal/roadmap/roadmap-route";
 
 interface PageProps {
   params: Promise<{ orgSlug: string }>;

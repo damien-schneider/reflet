@@ -6,21 +6,9 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { Key } from "@phosphor-icons/react";
 import { CommandRow } from "@/components/developer/command-row";
 import type { CliKey } from "@/features/agents/hooks/use-cli-key";
-import { momentLabel } from "@/lib/moment-label";
 
 const COMMAND = "npx reflet-cli login --api-key";
 const PLACEHOLDER = "fb_sec_…";
-
-/** What a person needs to know before asking for one more key. */
-export function connectLine({ count, lastUsedAt }: CliKey): string {
-  if (!count) {
-    return "Generate a key, then run the login command. It stores the key in ~/.reflet/config.json.";
-  }
-  const used = lastUsedAt
-    ? `last used ${momentLabel(lastUsedAt).replace("Today", "today").replace("Yesterday", "yesterday")}`
-    : "not used yet";
-  return `This workspace already has a CLI key, ${used}. A secret shows only once, so generate one more for a new machine.`;
-}
 
 function FreshCommand({ cliKey, secret }: { cliKey: CliKey; secret: string }) {
   return (

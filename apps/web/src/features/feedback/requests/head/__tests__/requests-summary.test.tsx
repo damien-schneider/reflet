@@ -1,10 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Summary } from "@/features/feedback/requests/head/requests-summary";
-import {
-  RequestsWaysIn,
-  summaryText,
-} from "@/features/feedback/requests/head/requests-summary";
+import { RequestsWaysIn } from "@/features/feedback/requests/head/requests-summary";
+import type { Summary } from "@/features/feedback/requests/head/summary-text";
+import { summaryText } from "@/features/feedback/requests/head/summary-text";
 
 const summary = (change: Partial<Summary> = {}): Summary => ({
   isPartial: false,

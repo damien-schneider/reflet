@@ -22,11 +22,22 @@ export async function fetchHubHealth(
         signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
       }
     );
+    if (!response.ok) {
+      return null;
+    }
     const parsed = liveHubHealthSchema.safeParse(await response.json());
-    return response.ok && parsed.success ? parsed.data : null;
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
+}
+
+async function refusalOf(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  const failure = sessionApiErrorSchema.safeParse(body);
+  return failure.success
+    ? failure.data.error
+    : `Reflet Live answered ${response.status}.`;
 }
 
 export async function fetchHubFeed(): Promise<LiveHubFeed | null> {
@@ -46,14 +57,8 @@ export async function fetchHubFeed(): Promise<LiveHubFeed | null> {
   } catch {
     return null;
   }
-  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const failure = sessionApiErrorSchema.safeParse(body);
-    throw new Error(
-      failure.success
-        ? failure.data.error
-        : `Reflet Live answered ${response.status}.`
-    );
+    throw new Error(await refusalOf(response));
   }
-  return liveHubFeedSchema.parse(body);
+  return liveHubFeedSchema.parse(await response.json());
 }

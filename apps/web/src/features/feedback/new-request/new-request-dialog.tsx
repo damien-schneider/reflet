@@ -19,6 +19,7 @@ import { SimilarRequests } from "@/features/feedback/new-request/similar-request
 import { useNewRequest } from "@/features/feedback/new-request/use-new-request";
 import { RequestFields } from "@/features/feedback/workspace/request-fields";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { submitWith } from "@/lib/submit-with";
 
 interface NewRequestDialogProps {
   onOpenChange: (isOpen: boolean) => void;
@@ -33,13 +34,7 @@ function NewRequestForm({
   const request = useNewRequest(workspace, () => onOpenChange(false));
   const { draft, isSaving, save } = request;
   return (
-    <form
-      className="contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
+    <form className="contents" onSubmit={submitWith(save)}>
       <DialogHeader>
         <DialogTitle>New request</DialogTitle>
       </DialogHeader>

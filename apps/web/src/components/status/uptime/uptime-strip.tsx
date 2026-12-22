@@ -18,10 +18,8 @@ import {
   formatUtcDay,
 } from "@/components/status/uptime/uptime-format";
 import type { UptimeNow } from "@/components/status/uptime/uptime-marks";
-import {
-  percentAt,
-  UptimeMarks,
-} from "@/components/status/uptime/uptime-marks";
+import { UptimeMarks } from "@/components/status/uptime/uptime-marks";
+import { percentAt } from "@/components/status/uptime/uptime-runs";
 import type { UptimeScrub } from "@/components/status/uptime/use-uptime-scrub";
 
 const WEEK = 7;

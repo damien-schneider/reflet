@@ -10,13 +10,11 @@ import {
 import { EyeIcon } from "@phosphor-icons/react";
 import { publicationState } from "@reflet/backend/convex/feedback/property_values";
 import {
+  AUDIENCE_CHOICES,
   AUDIENCE_LABELS,
   useChangeAudience,
 } from "@/features/feedback/actions/use-change-audience";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
-
-/** Rejecting sends a request to the trash, so it lives in the review only. */
-export const AUDIENCE_CHOICES = ["approved", "internal", "pending"] as const;
 
 /** Who can see it: a choice of three, inside a menu. */
 function AudienceChoices({ request }: { request: RequestDetail }) {

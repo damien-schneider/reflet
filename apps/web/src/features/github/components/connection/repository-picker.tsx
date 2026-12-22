@@ -22,6 +22,7 @@ import { runOrToast } from "@/features/github/lib/github-settings-errors";
 import type { Repository } from "@/features/github/lib/repository-choice";
 import { isRepositoryMatch } from "@/features/github/lib/repository-choice";
 import { useProjectContext } from "@/features/project/components/project-context";
+import { withPending } from "@/lib/with-pending";
 
 function RepositoryOption({ repository }: { repository: Repository }) {
   const VisibilityIcon = repository.isPrivate ? Lock : Globe;
@@ -105,18 +106,18 @@ function useSelectRepository(onDone: () => void) {
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async ({ defaultBranch, fullName, id }: Repository) => {
-    setIsSaving(true);
-    const isSaved = await runOrToast(
-      () =>
-        select({
-          defaultBranch,
-          organizationId,
-          repositoryFullName: fullName,
-          repositoryId: id,
-        }),
-      "Couldn’t connect the repository."
+    const isSaved = await withPending(setIsSaving, () =>
+      runOrToast(
+        () =>
+          select({
+            defaultBranch,
+            organizationId,
+            repositoryFullName: fullName,
+            repositoryId: id,
+          }),
+        "Couldn’t connect the repository."
+      )
     );
-    setIsSaving(false);
     if (isSaved) {
       onDone();
     }

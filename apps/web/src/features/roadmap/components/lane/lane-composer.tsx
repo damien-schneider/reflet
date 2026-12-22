@@ -10,6 +10,7 @@ import type { BoardAccess } from "@/features/roadmap/components/lane/board-acces
 import { SimilarRequests } from "@/features/roadmap/components/lane/similar-requests";
 import { useNewRequest } from "@/features/roadmap/hooks/use-new-request";
 import type { BoardStage } from "@/features/roadmap/lib/board";
+import { submitWith } from "@/lib/submit-with";
 
 interface LaneComposerProps {
   access: BoardAccess;
@@ -38,10 +39,7 @@ export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
     <form
       aria-label={`New request in ${stage.name}`}
       className="bg-card shadow-raised animate-in fade-in zoom-in-98 mb-2.5 flex flex-col gap-3 rounded-xl p-3 duration-200 motion-reduce:animate-none"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save(stage);
-      }}
+      onSubmit={submitWith(() => save(stage))}
     >
       <Textarea
         aria-label="What do people need?"

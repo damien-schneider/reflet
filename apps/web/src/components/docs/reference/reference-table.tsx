@@ -9,7 +9,7 @@ import {
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { ReactNode } from "react";
 import { INLINE_CODE } from "@/components/docs/prose/docs-prose";
-import { richText } from "@/components/docs/prose/rich-text";
+import { RichText } from "@/components/docs/prose/rich-text";
 
 type ColumnKind = "code" | "name" | "text";
 
@@ -42,7 +42,11 @@ function ReferenceCell({
       >
         <div className="text-prose">
           <Text as="div" size="label">
-            {typeof children === "string" ? richText(children) : children}
+            {typeof children === "string" ? (
+              <RichText text={children} />
+            ) : (
+              children
+            )}
           </Text>
         </div>
       </TableCell>

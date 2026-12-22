@@ -125,6 +125,42 @@ describe("a release that does not exist yet", () => {
   });
 });
 
+describe("a save that fails while an older one is on its way", () => {
+  it("stays failed when the older one arrives, until the next one works", async () => {
+    let finishFirst: (id: Id<"releases">) => void = () => undefined;
+    const first = new Promise<Id<"releases">>((resolve) => {
+      finishFirst = resolve;
+    });
+    answer(update, ({ title }) => {
+      if (title === "Fast") {
+        return first;
+      }
+      throw new ConvexError("You are signed out.");
+    });
+    const { result } = renderText({
+      initialRelease: existingRelease(),
+      suggestedVersion: "",
+    });
+    act(() => result.current.setTitle("Fast"));
+    await letItSave();
+    act(() => result.current.setTitle("Faster"));
+    await letItSave();
+    const failed = { message: "You are signed out.", status: "failed" };
+    expect(result.current.saveState).toEqual(failed);
+
+    await act(async () => {
+      finishFirst(existingId);
+      await first;
+    });
+    expect(result.current.saveState).toEqual(failed);
+
+    answer(update, existingId);
+    act(() => result.current.retrySave());
+    await letItSave();
+    expect(result.current.saveState.status).toBe("saved");
+  });
+});
+
 describe("a release that exists", () => {
   it("writes only the field that changed", async () => {
     const { result } = renderText({

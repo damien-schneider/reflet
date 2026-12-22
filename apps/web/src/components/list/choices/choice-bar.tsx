@@ -24,7 +24,8 @@ export function ChoiceBar<Value extends string>({
       aria-label={label}
       className={className}
       onValueChange={(values: unknown[]) => {
-        const next = options.find((option) => values.includes(option.value));
+        const picked = new Set(values);
+        const next = options.find((option) => picked.has(option.value));
         if (next) {
           onValueChange(next.value);
         }

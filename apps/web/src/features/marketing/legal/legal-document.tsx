@@ -3,7 +3,6 @@ import { TableOfContents } from "@ctrl-ui/react/ui/table-of-contents";
 import { Heading, Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { MarketingContainer } from "@/components/marketing/marketing-container";
 import type { LegalSection } from "@/features/marketing/legal/legal-section";
 import { sectionId } from "@/features/marketing/legal/legal-section";
@@ -93,9 +92,30 @@ function SectionBody({ section }: { section: LegalSection }) {
   );
 }
 
+/** What is different from the version before. */
+export interface LegalChanges {
+  items: readonly string[];
+  /** The effective date of the version before. */
+  since: string;
+}
+
+function Changes({ changes }: { changes: LegalChanges }) {
+  return (
+    <div className={cn("bg-well rounded-xl p-5", PROSE_CLASS)}>
+      <p>
+        <strong>What changed since {changes.since}:</strong>
+      </p>
+      <ul>
+        {changes.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 interface LegalDocumentProps {
-  /** What is different from the version before, if there was one. */
-  changes?: ReactNode;
+  changes: LegalChanges;
   effectiveDate: string;
   intro: string;
   path: LegalPath;
@@ -148,11 +168,7 @@ export function LegalDocument({
             size="body-lg"
           >
             <p>{intro}</p>
-            {changes ? (
-              <div className={cn("bg-well rounded-xl p-5", PROSE_CLASS)}>
-                {changes}
-              </div>
-            ) : null}
+            <Changes changes={changes} />
             {sections.map((section) => (
               <SectionBody key={section.title} section={section} />
             ))}

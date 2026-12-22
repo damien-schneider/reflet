@@ -45,41 +45,30 @@ function usePickedComparison(
   return firstId === null || secondId === null ? null : comparison;
 }
 
-interface Settling {
-  comparison: Comparison;
-  isDone: boolean;
-  /** Only this address waits for its answer. */
+interface FoundComparison {
+  /** Undefined while it loads, null when there is nothing to compare. */
+  comparison: Comparison | null | undefined;
+  /** The address names two requests. */
+  isAsked: boolean;
+  next?: QueuedPair;
+  /** Null for two that were picked by hand. */
+  position: { index: number; total: number } | null;
+  previous?: QueuedPair;
   search: string;
 }
 
-export interface CompareState extends PagerSteps {
-  /** Undefined while it loads, null when there is nothing to compare. */
-  comparison: Comparison | null | undefined;
-  /** To the pair that waits next, or to the empty page. */
-  goOn: () => void;
-  onSettling: (step: "done" | "failed" | "started") => void;
-  /** Changes with the pair, so a new one starts fresh. */
-  pairKey: string;
-  /** Null for two that were picked by hand. */
-  position: { index: number; total: number } | null;
-}
-
-/**
- * The pair in the address, else the first one that waits. A merged pair is gone
- * at once, so it is held on screen until the next one is there.
- */
-export function useComparison(workspace: RequestWorkspace): CompareState {
-  const router = useRouter();
+/** The pair in the address, else the first one that waits. */
+function useFoundComparison({
+  id,
+  isAdmin,
+}: RequestWorkspace): FoundComparison {
   const params = useSearchParams();
-  const search = params.toString();
   const firstParam = params.get("a");
   const secondParam = params.get("b");
   const isAsked = firstParam !== null && secondParam !== null;
   const pairs = useQuery(api.duplicates.merge.getPendingDuplicates, {
-    organizationId: workspace.id,
+    organizationId: id,
   });
-  const [settling, setSettling] = useState<Settling | null>(null);
-
   const index =
     pairs && isAsked ? queueIndex(pairs, firstParam, secondParam) : 0;
   const queued = pairs?.[index];
@@ -88,31 +77,78 @@ export function useComparison(workspace: RequestWorkspace): CompareState {
     isPicked ? firstParam : null,
     isPicked ? secondParam : null
   );
-  const waiting = queued ? fromQueue(queued, workspace.isAdmin) : null;
-  const found = isPicked ? picked : waiting;
-  const current = pairs ? found : undefined;
+  const search = params.toString();
+  if (!(pairs && queued)) {
+    const nothing = pairs ? null : undefined;
+    const comparison = isPicked ? picked : nothing;
+    return { comparison, isAsked, position: null, search };
+  }
+  return {
+    comparison: fromQueue(queued, isAdmin),
+    isAsked,
+    next: pairs[index + 1],
+    position: { index: index + 1, total: pairs.length },
+    previous: pairs[index - 1],
+    search,
+  };
+}
+
+interface Settling {
+  comparison: Comparison;
+  isDone: boolean;
+  /** Only this address waits for its answer. */
+  search: string;
+}
+
+/**
+ * A merged pair is gone at once, so it is held on screen until the next one is
+ * there.
+ */
+function useHeldComparison({
+  comparison: current,
+  isAsked,
+  search,
+}: FoundComparison): Pick<CompareState, "comparison" | "onSettling"> {
+  const [settling, setSettling] = useState<Settling | null>(null);
   const isHeld =
     !current && settling?.search === search && (isAsked || !settling.isDone);
   const comparison = isHeld ? settling?.comparison : current;
-
-  const goTo = (pair: QueuedPair | undefined) =>
-    pair ? () => router.replace(hrefOf(workspace.slug, pair)) : undefined;
-  const next = queued ? pairs?.[index + 1] : undefined;
-  const previous = queued && index > 0 ? pairs?.[index - 1] : undefined;
-
   return {
     comparison,
-    goNext: goTo(next),
-    goOn: () => router.replace(hrefOf(workspace.slug, next ?? previous)),
-    goPrevious: goTo(previous),
-    pairKey: comparison ? keyOf(comparison) : "none",
     onSettling: (step) =>
       setSettling(
         comparison && step !== "failed"
           ? { comparison, isDone: step === "done", search }
           : null
       ),
-    position:
-      queued && pairs ? { index: index + 1, total: pairs.length } : null,
+  };
+}
+
+export interface CompareState
+  extends PagerSteps,
+    Pick<FoundComparison, "comparison" | "position"> {
+  /** To the pair that waits next, or to the empty page. */
+  goOn: () => void;
+  onSettling: (step: "done" | "failed" | "started") => void;
+  /** Changes with the pair, so a new one starts fresh. */
+  pairKey: string;
+}
+
+export function useComparison(workspace: RequestWorkspace): CompareState {
+  const router = useRouter();
+  const found = useFoundComparison(workspace);
+  const { comparison, onSettling } = useHeldComparison(found);
+  const { next, position, previous } = found;
+  const goTo = (pair: QueuedPair | undefined) =>
+    router.replace(hrefOf(workspace.slug, pair));
+
+  return {
+    comparison,
+    goNext: next && (() => goTo(next)),
+    goOn: () => goTo(next ?? previous),
+    goPrevious: previous && (() => goTo(previous)),
+    onSettling,
+    pairKey: comparison ? keyOf(comparison) : "none",
+    position,
   };
 }

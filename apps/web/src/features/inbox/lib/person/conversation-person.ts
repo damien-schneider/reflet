@@ -43,6 +43,8 @@ export const browserLabel = ({ browser, os }: Visitor): string | null => {
   return name ?? os ?? null;
 };
 
+const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
 /** "fr-FR" reads "French". An unknown code stays as it came. */
 export const languageLabel = (language: string | undefined): string | null => {
   const code = language?.split("-")[0];
@@ -50,7 +52,7 @@ export const languageLabel = (language: string | undefined): string | null => {
     return null;
   }
   try {
-    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? null;
+    return LANGUAGE_NAMES.of(code) ?? null;
   } catch {
     return null;
   }

@@ -34,6 +34,9 @@ type WaitingAction = z.infer<typeof waitingAction>;
 /** What a visitor was doing when a sign-in got in the way. */
 export type PortalAction = WaitingAction["action"];
 
+/** Asked for right after the page opened, before we know who it is. */
+export const earlyPortalActionAtom = atom<PortalAction | null>(null);
+
 /** Long enough to find a password or an email, not to surprise anybody later. */
 const WAIT_MS = 20 * 60 * 1000;
 

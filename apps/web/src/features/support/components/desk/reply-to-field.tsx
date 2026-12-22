@@ -12,11 +12,6 @@ import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import type { RefObject } from "react";
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-
-export const isEmail = (value: string): boolean =>
-  EMAIL_PATTERN.test(value.trim());
-
 interface ReplyToFieldProps {
   inputRef: RefObject<HTMLInputElement | null>;
   /** The address of an account, or the one used last time. */

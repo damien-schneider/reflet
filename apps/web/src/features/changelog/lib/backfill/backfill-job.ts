@@ -52,10 +52,15 @@ export function jobPhase({ status }: Pick<BackfillJob, "status">): JobPhase {
 
 type JobGroups = Pick<BackfillJob, "groups">;
 
+const WRITTEN: ReadonlySet<string> = new Set(["created", "generated"]);
+
+const countWritten = ({ groups = [] }: JobGroups): number =>
+  groups.filter(({ status }) => WRITTEN.has(status)).length;
+
 const countGroups = (
   { groups = [] }: JobGroups,
-  statuses: readonly string[]
-): number => groups.filter(({ status }) => statuses.includes(status)).length;
+  wanted: "error" | "skipped"
+): number => groups.filter(({ status }) => status === wanted).length;
 
 export interface JobProgress {
   /** 0 to 100, or null while the number of releases is unknown. */
@@ -78,7 +83,7 @@ export function jobProgress(
   if (totalGroups === 0) {
     return { percent: null, text: `${step}…` };
   }
-  const written = countGroups(job, ["created", "generated"]);
+  const written = countWritten(job);
   return {
     percent: Math.round((written / totalGroups) * 100),
     text: `${step}, ${written} of ${totalGroups} releases`,
@@ -93,9 +98,9 @@ export function jobResult(
   job: JobGroups &
     Pick<BackfillJob, "fetchedCommits" | "skipExistingVersions" | "totalGroups">
 ): string {
-  const created = countGroups(job, ["created", "generated"]);
-  const skipped = countGroups(job, ["skipped"]);
-  const failed = countGroups(job, ["error"]);
+  const created = countWritten(job);
+  const skipped = countGroups(job, "skipped");
+  const failed = countGroups(job, "error");
   if (created > 0) {
     const rest = [
       skipped > 0 ? `skipped ${skipped}` : null,

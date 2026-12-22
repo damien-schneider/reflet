@@ -14,6 +14,7 @@ import { useMutation } from "convex/react";
 import { useId, useState } from "react";
 import { SenderField } from "@/features/support-email/components/domain/sender-field";
 import { useEmailTask } from "@/features/support-email/hooks/use-email-task";
+import { submitWith } from "@/lib/submit-with";
 
 const DEFAULT_SENDER = "support";
 
@@ -32,8 +33,7 @@ export function DomainForm({
   const [domain, setDomain] = useState("");
   const [fromLocalPart, setFromLocalPart] = useState(DEFAULT_SENDER);
 
-  const add = async (event: React.SyntheticEvent) => {
-    event.preventDefault();
+  const add = async () => {
     await run(() => addDomain({ domain, fromLocalPart, organizationId }));
   };
 
@@ -41,7 +41,7 @@ export function DomainForm({
     <form
       className="flex max-w-md flex-col items-start gap-4"
       noValidate
-      onSubmit={add}
+      onSubmit={submitWith(add)}
     >
       <Field>
         <FieldLabel htmlFor={id}>Subdomain</FieldLabel>

@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import type { BoardStage } from "@/features/roadmap/lib/board";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 const SEARCH_DELAY_MS = 250;
 const MIN_SEARCH_LENGTH = 4;
@@ -65,25 +66,24 @@ export function useNewRequest(organizationId: Id<"organizations">) {
     if (!title || isSaving) {
       return false;
     }
-    setIsSaving(true);
     try {
-      await create({
-        description: draft.description.trim(),
-        isInternal: draft.isTeamOnly || undefined,
-        organizationId,
-        organizationStatusId: stage._id,
-        title,
-      });
+      await withPending(setIsSaving, () =>
+        create({
+          description: draft.description.trim(),
+          isInternal: draft.isTeamOnly || undefined,
+          organizationId,
+          organizationStatusId: stage._id,
+          title,
+        })
+      );
+      setDraft({ ...EMPTY_DRAFT, isTeamOnly: draft.isTeamOnly });
+      return true;
     } catch (cause) {
       setError(
         convexErrorMessage(cause, "Couldn’t add this request. Try again.")
       );
-      setIsSaving(false);
       return false;
     }
-    setIsSaving(false);
-    setDraft({ ...EMPTY_DRAFT, isTeamOnly: draft.isTeamOnly });
-    return true;
   };
 
   return {

@@ -1,14 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Attachment } from "@/components/message/attachment-list";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { Message } from "@/components/message/message";
 import { MessageDelivery } from "@/components/message/message-delivery";
 import { MessageList } from "@/components/message/message-list";
-import { formatShortAge } from "@/components/message/short-age";
+import { MessageTime } from "@/components/message/message-time";
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const NOW = new Date(2026, 5, 17, 15, 0).getTime();
 const MAYA = { name: "Maya Chen" };
 
@@ -19,21 +21,27 @@ const file = (attachment: Partial<Attachment>): Attachment => ({
   ...attachment,
 });
 
-describe("formatShortAge", () => {
-  it("picks the biggest whole step", () => {
-    const ages = [0, 59_000, 60_000, 2 * HOUR, 25 * HOUR, 15 * 24 * HOUR];
-    expect(ages.map((age) => formatShortAge(NOW - age, NOW))).toEqual([
-      "now",
-      "now",
-      "1m",
-      "2h",
-      "1d",
-      "2w",
-    ]);
+describe("MessageTime", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it("never shows a time in the future", () => {
-    expect(formatShortAge(NOW + HOUR, NOW)).toBe("now");
+  it("grows older while the page stays open", () => {
+    render(<MessageTime sentAt={NOW - 5 * MINUTE} />);
+    expect(screen.getByText("5m")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(3 * MINUTE);
+    });
+    expect(screen.getByText("8m")).toBeInTheDocument();
+  });
+
+  it("renders the day on the server, which has no clock of the reader", () => {
+    const html = renderToString(<MessageTime sentAt={NOW - 2 * HOUR} />);
+    expect(html).toContain("Jun 17");
+    expect(html).not.toContain("2h");
   });
 });
 

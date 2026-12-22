@@ -12,7 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { EmptyState } from "@/components/state/empty-state";
 import { usePortal } from "@/features/portal/hooks/use-portal";
@@ -21,12 +21,12 @@ import type {
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
 import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
+import { StatusServices } from "@/features/portal/status/services/status-services";
 import {
   OpenIncidents,
   PastIncidents,
 } from "@/features/portal/status/status-incidents";
 import { StatusMaintenance } from "@/features/portal/status/status-maintenance";
-import { StatusServices } from "@/features/portal/status/status-services";
 import { StatusUpdates } from "@/features/portal/status/status-updates";
 import type {
   PastIncident,
@@ -38,8 +38,8 @@ import {
   HISTORY_DAYS,
   statusHeadline,
 } from "@/features/portal/status/status-words";
-import { useNow } from "@/features/status/hooks/use-now";
 import { useScrollToIncident } from "@/features/status/hooks/use-scroll-to-incident";
+import { useMinute } from "@/hooks/use-minute";
 
 const MARK: Record<StatusMark, { className: string; icon: Icon }> = {
   down: { className: "text-down", icon: WarningCircleIcon },
@@ -51,6 +51,8 @@ const MARK: Record<StatusMark, { className: string; icon: Icon }> = {
 
 export interface StatusSeed {
   history: PastIncident[];
+  /** When the server asked, so its text and the first one here are the same. */
+  readAt: number;
   status: PublicStatus | null;
   uptime: PublicUptime | null;
 }
@@ -89,11 +91,11 @@ function StatusHead({
 function StatusBody({
   history,
   portal,
+  readAt,
   status,
   uptime,
 }: StatusSeed & { portal: Portal; status: PublicStatus }) {
-  const now = useNow();
-  const pathname = usePathname();
+  const now = useMinute() ?? readAt;
   const linkedId = useSearchParams().get("incident");
   useScrollToIncident(linkedId, true);
   const { activeIncidents, maintenances } = status;
@@ -109,7 +111,7 @@ function StatusBody({
         incidents={[...activeIncidents, ...history]}
         now={now}
         onOpenIncident={(id) =>
-          window.history.replaceState(null, "", `${pathname}?incident=${id}`)
+          window.history.replaceState(null, "", `?incident=${id}`)
         }
         status={status}
         uptime={uptime ?? undefined}
@@ -179,6 +181,7 @@ function StatusOf({ portal, seed }: { portal: Portal; seed: StatusSeed }) {
     <StatusBody
       history={history}
       portal={portal}
+      readAt={seed.readAt}
       status={status}
       uptime={uptime}
     />

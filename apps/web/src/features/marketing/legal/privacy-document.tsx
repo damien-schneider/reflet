@@ -1,5 +1,7 @@
 import { Heading } from "@ctrl-ui/react/ui/typography";
 import { LegalContact } from "@/features/marketing/legal/legal-contact";
+import type { LegalChanges } from "@/features/marketing/legal/legal-document";
+import { LegalDocument } from "@/features/marketing/legal/legal-document";
 import type { LegalSection } from "@/features/marketing/legal/legal-section";
 import { LegalTable } from "@/features/marketing/legal/legal-table";
 
@@ -31,33 +33,20 @@ const THIRD_PARTY_SERVICES = [
   ],
 ] as const;
 
-export const PRIVACY_INTRO =
+const INTRO =
   "This Privacy Policy describes how Reflet (“we,” “us,” or “our”) collects, uses, and shares information about you when you use our product feedback and roadmap management platform (the “Service”).";
 
-export const PRIVACY_CHANGES = (
-  <>
-    <p>
-      <strong>What changed since October 23, 2026:</strong>
-    </p>
-    <ul>
-      <li>
-        What a report carries is written out: screenshots, page elements,
-        console errors, language and time zone (section 1).
-      </li>
-      <li>
-        API logs hold the user agent, not the IP address, and are kept for 30
-        days, not 90 (sections 1 and 4).
-      </li>
-      <li>
-        The AI providers are listed as they are used today: TypeSafe AI is
-        added, Anthropic is removed, and Google is used for sign-in only
-        (section 3).
-      </li>
-    </ul>
-  </>
-);
+/** Shown under the introduction until the next version replaces it. */
+const CHANGES: LegalChanges = {
+  items: [
+    "What a report carries is written out: screenshots, page elements, console errors, language and time zone (section 1).",
+    "API logs hold the user agent, not the IP address, and are kept for 30 days, not 90 (sections 1 and 4).",
+    "The AI providers are listed as they are used today: TypeSafe AI is added, Anthropic is removed, and Google is used for sign-in only (section 3).",
+  ],
+  since: "October 23, 2026",
+};
 
-export const PRIVACY_SECTIONS: readonly LegalSection[] = [
+const SECTIONS: readonly LegalSection[] = [
   {
     body: (
       <>
@@ -292,3 +281,16 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     title: "10. Contact us",
   },
 ];
+
+export function PrivacyDocument({ title }: { title: string }) {
+  return (
+    <LegalDocument
+      changes={CHANGES}
+      effectiveDate="December 22, 2026"
+      intro={INTRO}
+      path="/privacy"
+      sections={SECTIONS}
+      title={title}
+    />
+  );
+}

@@ -3,7 +3,7 @@ import type {
   QuestionStat,
   ResultQuestion,
 } from "@/features/surveys/lib/results/analytics-types";
-import { orWords } from "@/features/surveys/lib/results/numbers";
+import { orWords } from "@/lib/list-words";
 
 export type ScaleTone = "high" | "low" | "middle";
 

@@ -2,6 +2,7 @@ import {
   formatUtcDay,
   formatUtcTime,
 } from "@/components/status/uptime/uptime-format";
+import { andWords } from "@/lib/list-words";
 
 export type IncidentSeverity = "critical" | "major" | "minor";
 export type IncidentStage =
@@ -67,11 +68,7 @@ export const durationWords = (ms: number): string => {
 
 /** "Public API and Dashboard", "All services". */
 export const affectedWords = (names: readonly string[]): string =>
-  names.length === 0
-    ? "All services"
-    : new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(
-        names
-      );
+  names.length === 0 ? "All services" : andWords(names);
 
 /** "after 9 minutes" once it is over, "for 9 minutes" while it runs. */
 export const incidentSpan = (incident: IncidentView, now: number): string => {

@@ -1,7 +1,6 @@
-import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import { RING_PATH, WORDMARK_PATH } from "@/components/brand/reflet-paths";
-import { loadOgFonts, OG_FONT_FAMILY } from "./og-fonts";
+import { OG_FONT_FAMILY } from "./og-image";
 import { OG_COLORS, OG_SIZE } from "./og-theme";
 
 /** The logo as artwork, so it looks the same as in the navigation. */
@@ -20,15 +19,15 @@ export function OgLockup() {
   );
 }
 
-interface OgFrame {
+interface OgFrameProps {
   children: ReactNode;
   /** An image source from `ogCrowd`. */
   crowd: string;
 }
 
 /** Ground, crowd and type: what every link preview has in common. */
-export async function renderOg({ children, crowd }: OgFrame) {
-  return new ImageResponse(
+export function OgFrame({ children, crowd }: OgFrameProps) {
+  return (
     <div
       style={{
         backgroundColor: OG_COLORS.ground,
@@ -42,7 +41,6 @@ export async function renderOg({ children, crowd }: OgFrame) {
       }}
     >
       {children}
-    </div>,
-    { ...OG_SIZE, fonts: await loadOgFonts() }
+    </div>
   );
 }

@@ -46,7 +46,7 @@ describe("an account with a password", () => {
   it("shows the fields once asked to, and puts them away again", async () => {
     const user = userEvent.setup();
     signInWith("credential", "github");
-    render(<PasswordSection email={EMAIL} isOpenAtFirst={false} />);
+    render(<PasswordSection defaultOpen={false} email={EMAIL} />);
 
     await user.click(
       await screen.findByRole("button", { name: "Change password" })
@@ -59,14 +59,14 @@ describe("an account with a password", () => {
 
   it("is open at once for a link that leads to it", async () => {
     signInWith("credential");
-    render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+    render(<PasswordSection defaultOpen email={EMAIL} />);
     expect(await screen.findByLabelText("Current password")).toBeVisible();
   });
 
   it("sends both passwords, confirms and closes", async () => {
     const user = userEvent.setup();
     signInWith("credential");
-    render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+    render(<PasswordSection defaultOpen email={EMAIL} />);
     await fillForm(user);
 
     expect(authClient.changePassword).toHaveBeenCalledWith({
@@ -83,7 +83,7 @@ describe("an account with a password", () => {
     authClient.changePassword.mockResolvedValue(
       refused({ message: "Invalid password" })
     );
-    render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+    render(<PasswordSection defaultOpen email={EMAIL} />);
     await fillForm(user);
 
     expect(toast.error).toHaveBeenCalledWith("Invalid password");
@@ -94,7 +94,7 @@ describe("an account with a password", () => {
   it("does not send two new passwords that differ", async () => {
     const user = userEvent.setup();
     signInWith("credential");
-    render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+    render(<PasswordSection defaultOpen email={EMAIL} />);
     await user.type(
       await screen.findByLabelText("Current password"),
       "oldpassword1"
@@ -113,7 +113,7 @@ describe("an account with a password", () => {
     authClient.changePassword.mockRejectedValue(
       new TypeError("Failed to fetch")
     );
-    render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+    render(<PasswordSection defaultOpen email={EMAIL} />);
     await fillForm(user);
 
     expect(toast.error).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe("an account with a password", () => {
   it("shows one password at a time", async () => {
     const user = userEvent.setup();
     signInWith("credential");
-    render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+    render(<PasswordSection defaultOpen email={EMAIL} />);
 
     await user.click(
       await screen.findByRole("button", { name: "Show new password" })
@@ -146,7 +146,7 @@ describe("an account with a password", () => {
 it("offers a social-only account a link instead of asking for a password it never had", async () => {
   const user = userEvent.setup();
   signInWith("google");
-  render(<PasswordSection email={EMAIL} isOpenAtFirst />);
+  render(<PasswordSection defaultOpen email={EMAIL} />);
 
   await user.click(
     await screen.findByRole("button", {

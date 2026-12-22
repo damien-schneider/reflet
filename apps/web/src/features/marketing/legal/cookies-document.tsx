@@ -1,6 +1,8 @@
 import { Heading, TextLink } from "@ctrl-ui/react/ui/typography";
 import { CookiePreferences } from "@/components/cookie-preferences";
 import { LegalContact } from "@/features/marketing/legal/legal-contact";
+import type { LegalChanges } from "@/features/marketing/legal/legal-document";
+import { LegalDocument } from "@/features/marketing/legal/legal-document";
 import type { LegalSection } from "@/features/marketing/legal/legal-section";
 import { LegalTable } from "@/features/marketing/legal/legal-table";
 
@@ -37,29 +39,20 @@ const ANALYTICS_SERVICES = [
   ],
 ] as const;
 
-export const COOKIES_INTRO =
+const INTRO =
   "This Cookie Policy explains how Reflet (“we,” “us,” or “our”) uses cookies and similar technologies when you visit our website or use our Service.";
 
-export const COOKIES_CHANGES = (
-  <>
-    <p>
-      <strong>What changed since December 5, 2026:</strong>
-    </p>
-    <ul>
-      <li>
-        The second essential cookie is named as the Service sets it:
-        better-auth.convex_jwt (section 2). There is no csrf_token cookie.
-      </li>
-      <li>The cookie used while you connect GitHub is listed (section 2).</li>
-      <li>
-        The list of what the Service and its widgets keep in the storage of your
-        browser is complete (sections 3 and 5).
-      </li>
-    </ul>
-  </>
-);
+/** Shown under the introduction until the next version replaces it. */
+const CHANGES: LegalChanges = {
+  items: [
+    "The second essential cookie is named as the Service sets it: better-auth.convex_jwt (section 2). There is no csrf_token cookie.",
+    "The cookie used while you connect GitHub is listed (section 2).",
+    "The list of what the Service and its widgets keep in the storage of your browser is complete (sections 3 and 5).",
+  ],
+  since: "December 5, 2026",
+};
 
-export const COOKIES_SECTIONS: readonly LegalSection[] = [
+const SECTIONS: readonly LegalSection[] = [
   {
     body: (
       <>
@@ -333,3 +326,16 @@ export const COOKIES_SECTIONS: readonly LegalSection[] = [
     title: "9. Contact us",
   },
 ];
+
+export function CookiesDocument({ title }: { title: string }) {
+  return (
+    <LegalDocument
+      changes={CHANGES}
+      effectiveDate="December 22, 2026"
+      intro={INTRO}
+      path="/cookies"
+      sections={SECTIONS}
+      title={title}
+    />
+  );
+}

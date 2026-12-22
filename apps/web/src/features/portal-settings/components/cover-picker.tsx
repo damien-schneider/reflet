@@ -84,7 +84,7 @@ export function CoverPicker({ disabled, onEdit, values }: CoverPickerProps) {
   const name = useId();
   const [error, setError] = useState<string>();
   const { isUploading, uploadFile } = useImageUpload({
-    onError: (uploadError) => setError(uploadError.message),
+    onError: setError,
   });
   const picker = useFilePicker({
     accept: COVER_TYPES,

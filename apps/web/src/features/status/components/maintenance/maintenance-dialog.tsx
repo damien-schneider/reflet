@@ -23,7 +23,6 @@ import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useId } from "react";
 import { Notice } from "@/components/state/notice";
-import { submitOnModEnter } from "@/features/status/components/incidents/report-incident-dialog";
 import { ServicesField } from "@/features/status/components/incidents/services-field";
 import type { MaintenanceForm } from "@/features/status/components/maintenance/use-maintenance-form";
 import { useMaintenanceForm } from "@/features/status/components/maintenance/use-maintenance-form";
@@ -36,6 +35,8 @@ import type {
   Maintenance,
   Monitor,
 } from "@/features/status/lib/health/health-types";
+import { submitOnModEnter } from "@/lib/mod-enter";
+import { submitWith } from "@/lib/submit-with";
 
 const MAX_TITLE_CHARS = 100;
 
@@ -173,13 +174,7 @@ function MaintenanceDialogForm({
 }) {
   const form = useMaintenanceForm({ maintenance, monitors, onDone, scope });
   return (
-    <form
-      className="contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.submit();
-      }}
-    >
+    <form className="contents" onSubmit={submitWith(form.submit)}>
       <MaintenanceFields
         form={form}
         maintenance={maintenance}

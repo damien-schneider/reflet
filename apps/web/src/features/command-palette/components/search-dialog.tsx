@@ -20,6 +20,7 @@ import { useSearchState } from "@/features/command-palette/hooks/use-search-stat
 import type { SearchRow } from "@/features/command-palette/lib/rows/search-row";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
 import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
+import { isModEnter } from "@/lib/mod-enter";
 import type { Person } from "@/lib/person";
 import { personName } from "@/lib/person";
 import { commandPaletteOpenAtom } from "@/store/dashboard-atoms";
@@ -72,7 +73,7 @@ function SearchPanel({
   };
 
   const handleKeys = (event: KeyboardEvent) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && active) {
+    if (isModEnter(event) && active) {
       event.preventDefault();
       open(active, true);
     }

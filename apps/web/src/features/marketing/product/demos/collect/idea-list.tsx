@@ -9,7 +9,7 @@ interface IdeaListProps {
   ideas: readonly Idea[];
   onShare: () => void;
   onVotedChange: (id: string, isVoted: boolean) => void;
-  votedIds: readonly string[];
+  votedIds: ReadonlySet<string>;
 }
 
 /** The board as people see it inside an app. */
@@ -31,7 +31,7 @@ export function IdeaList({
       </div>
       <ul className="flex flex-col">
         {ideas.map(({ author, comments, id, title, votes }) => {
-          const isVoted = votedIds.includes(id);
+          const isVoted = votedIds.has(id);
           return (
             <li className="flex items-center gap-3 py-2" key={id}>
               <LiftVote

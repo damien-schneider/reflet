@@ -5,9 +5,10 @@ import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { CheckCircleIcon } from "@phosphor-icons/react";
-import type { FormEvent } from "react";
 import { useState } from "react";
+import { checkYourInbox } from "@/components/ui/email-subscribe/check-your-inbox";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
 
 interface EmailSubscribeFormProps {
   /** The address we already know, when somebody is signed in. */
@@ -17,22 +18,18 @@ interface EmailSubscribeFormProps {
   successMessage?: (email: string) => string;
 }
 
-export const CHECK_YOUR_INBOX = (email: string): string =>
-  `Open the email we sent to ${email} and confirm. Then you’re on the list.`;
-
 /** One address, one button, and the truth about what comes next. */
 export function EmailSubscribeForm({
   defaultEmail = "",
   onSubscribe,
-  successMessage = CHECK_YOUR_INBOX,
+  successMessage = checkYourInbox,
 }: EmailSubscribeFormProps) {
   const [email, setEmail] = useState(defaultEmail);
   const [isSending, setIsSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const subscribe = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const subscribe = async () => {
     const address = email.trim();
     setProblem(null);
     setIsSending(true);
@@ -65,7 +62,7 @@ export function EmailSubscribeForm({
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={subscribe}>
+    <form className="flex flex-col gap-3" onSubmit={submitWith(subscribe)}>
       <Field invalid={problem !== null}>
         <FieldLabel>Your email</FieldLabel>
         <Input

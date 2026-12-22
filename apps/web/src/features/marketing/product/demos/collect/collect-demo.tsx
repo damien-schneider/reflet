@@ -16,14 +16,21 @@ const OWN_IDEA_ID = "yours";
 export function CollectDemo() {
   const input = useRef<HTMLInputElement>(null);
   const [ideas, setIdeas] = useState(IDEAS);
-  const [votedIds, setVotedIds] = useState<readonly string[]>([]);
+  const [votedIds, setVotedIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const [title, setTitle] = useState(FIRST_DRAFT);
   const [announcement, setAnnouncement] = useState("");
   const similar = findSimilarIdea(title, ideas);
 
   const setVoted = (id: string, isVoted: boolean) => {
-    const others = votedIds.filter((votedId) => votedId !== id);
-    setVotedIds(isVoted ? [...others, id] : others);
+    const next = new Set(votedIds);
+    if (isVoted) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    setVotedIds(next);
   };
   const post = () => {
     const author = { name: "You" };
@@ -50,7 +57,7 @@ export function CollectDemo() {
       />
       <IdeaForm
         inputRef={input}
-        isVoted={similar ? votedIds.includes(similar.id) : false}
+        isVoted={similar ? votedIds.has(similar.id) : false}
         onPost={post}
         onTitleChange={setTitle}
         onVotedChange={setVoted}

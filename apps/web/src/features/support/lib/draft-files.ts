@@ -1,4 +1,3 @@
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { FRESH_UPLOAD_WINDOW_MS } from "@reflet/backend/convex/shared/fresh_upload";
 import {
   ATTACHMENT_UPLOAD_POLICY,
@@ -6,7 +5,6 @@ import {
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS_PER_EMAIL,
 } from "@reflet/backend/convex/support/email/inbound/attachments";
-import { z } from "zod";
 import type { DraftFile } from "@/store/inbox-drafts";
 
 export const ATTACHMENT_ACCEPT = Object.keys(
@@ -15,25 +13,6 @@ export const ATTACHMENT_ACCEPT = Object.keys(
 
 /** Uploads are thrown away unless they are sent. Leave a margin for the trip. */
 const REUPLOAD_AFTER_MS = FRESH_UPLOAD_WINDOW_MS - 5 * 60 * 1000;
-
-const uploadAnswer = z.object({
-  storageId: z.custom<Id<"_storage">>((value) => typeof value === "string"),
-});
-
-export const postFile = async (
-  uploadUrl: string,
-  file: File
-): Promise<Id<"_storage">> => {
-  const response = await fetch(uploadUrl, {
-    body: file,
-    headers: { "Content-Type": file.type },
-    method: "POST",
-  });
-  if (!response.ok) {
-    throw new Error(`Upload answered ${response.status}`);
-  }
-  return uploadAnswer.parse(await response.json()).storageId;
-};
 
 export interface FileSelection {
   accepted: File[];

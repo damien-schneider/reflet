@@ -31,14 +31,14 @@ interface AlertsDialogProps {
 }
 
 function AddChannel({
-  isFirst,
+  defaultOpen,
   organizationId,
 }: {
-  isFirst: boolean;
+  defaultOpen: boolean;
   organizationId: Id<"organizations">;
 }) {
   const addChannel = useMutation(api.status.alertChannels.addAlertChannel);
-  const [isAdding, setIsAdding] = useState(isFirst);
+  const [isAdding, setIsAdding] = useState(defaultOpen);
   const save = async ({ kind, label, url }: ChannelValues) => {
     await addChannel({
       kind,
@@ -93,7 +93,7 @@ export function AlertsDialog({
             </Text>
           ) : (
             <AddChannel
-              isFirst={channels.length === 0}
+              defaultOpen={channels.length === 0}
               organizationId={organizationId}
             />
           )}

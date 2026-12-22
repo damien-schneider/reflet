@@ -14,7 +14,6 @@ import {
 import {
   averageWords,
   countWords,
-  orWords,
   percentWords,
   signedWords,
 } from "@/features/surveys/lib/results/numbers";
@@ -23,6 +22,7 @@ import {
   highWords,
   scaleRows,
 } from "@/features/surveys/lib/results/scale-rows";
+import { orWords } from "@/lib/list-words";
 import type { SurveyQuestion } from "@/store/surveys";
 
 type Flow = Pick<FlowSurvey, "endings" | "questions">;

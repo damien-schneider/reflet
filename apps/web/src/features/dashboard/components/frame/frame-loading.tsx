@@ -1,6 +1,6 @@
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 
 /** Stands in for a page while we find out who is here. */
 export function PageLoading() {

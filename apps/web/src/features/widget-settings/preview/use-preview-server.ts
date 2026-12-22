@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { WidgetDraft } from "@/features/widget-settings/lib/widget-draft";
 import { createPreviewServer } from "@/features/widget-settings/preview/preview-server";
 
@@ -9,17 +9,17 @@ const urlOf = (input: RequestInfo | URL): string =>
 
 /**
  * The widgets are the real ones, so they talk to the API. In this frame, and
- * only here, the draft answers instead. True once it does.
+ * only here, the draft answers instead. Layout effects run before the effects
+ * of the widgets inside, so their first request already finds it.
  */
-export function usePreviewServer(draft: WidgetDraft | null): boolean {
+export function usePreviewServer(draft: WidgetDraft | null): void {
   const draftRef = useRef(draft);
-  const [isServing, setIsServing] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     draftRef.current = draft;
   }, [draft]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const realFetch = window.fetch;
     const answer = createPreviewServer();
     window.fetch = (input, init) => {
@@ -32,11 +32,8 @@ export function usePreviewServer(draft: WidgetDraft | null): boolean {
         : null;
       return response ? Promise.resolve(response) : realFetch(input, init);
     };
-    setIsServing(true);
     return () => {
       window.fetch = realFetch;
     };
   }, []);
-
-  return isServing;
 }

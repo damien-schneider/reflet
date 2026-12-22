@@ -14,7 +14,7 @@ const draftFiles = (filename: string): DraftFilesState => ({
       contentType: "application/pdf",
       file: new File(["%PDF"], filename, { type: "application/pdf" }),
       filename,
-      localUrl: `blob:${filename}`,
+      preview: { free: vi.fn(), url: `blob:${filename}` },
       startedAt: 0,
       state: "ready",
       upload: new Promise(() => undefined),

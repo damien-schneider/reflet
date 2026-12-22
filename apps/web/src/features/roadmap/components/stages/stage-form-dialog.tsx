@@ -33,6 +33,8 @@ import { PHASE_MEANINGS, PHASES } from "@/features/roadmap/lib/stage-order";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { StageStatus } from "@/lib/stage";
 import { stageLabel } from "@/lib/stage";
+import { submitWith } from "@/lib/submit-with";
+import { withPending } from "@/lib/with-pending";
 
 function PhaseField({
   hint,
@@ -119,25 +121,22 @@ function StageForm({
   const [isSaving, setIsSaving] = useState(false);
   const name = draft.name.trim();
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async () => {
     if (!name || isSaving) {
       return;
     }
-    setIsSaving(true);
     try {
-      await onSave({ ...draft, name });
+      await withPending(setIsSaving, () => onSave({ ...draft, name }));
       onClose();
     } catch (cause) {
       setError(
         convexErrorMessage(cause, "Couldn’t save this stage. Try again.")
       );
-      setIsSaving(false);
     }
   };
 
   return (
-    <form className="contents" onSubmit={handleSubmit}>
+    <form className="contents" onSubmit={submitWith(handleSubmit)}>
       <ResponsiveDialogBody className="flex flex-col gap-5">
         <Field>
           <FieldLabel>Name</FieldLabel>

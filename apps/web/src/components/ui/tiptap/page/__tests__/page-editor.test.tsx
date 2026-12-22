@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { toLinkHref } from "@/components/ui/tiptap/page/link-tool";
+import { toLinkHref } from "@/components/ui/tiptap/page/link-href";
 import { PageEditor } from "@/components/ui/tiptap/page/page-editor";
 import { TiptapTitleEditor } from "@/components/ui/tiptap/title-editor";
 

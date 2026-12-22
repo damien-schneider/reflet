@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  ShippedRoute,
-  shippedMetadata,
-} from "@/features/portal/shipped/shipped-route";
+import { shippedMetadata } from "@/features/portal/shipped/shipped-metadata";
+import { ShippedRoute } from "@/features/portal/shipped/shipped-route";
 
 interface PageProps {
   params: Promise<{ feedbackId: string; orgSlug: string }>;

@@ -87,12 +87,12 @@ export const timesElsewhere = (
   return CITIES.filter(({ timeZone }) => timeZone !== own).map(
     ({ city, timeZone }) => ({
       city,
-      time: new Intl.DateTimeFormat("en-US", {
+      time: new Date(at).toLocaleString("en-US", {
         hour: "numeric",
         minute: "2-digit",
         timeZone,
         weekday: "short",
-      }).format(at),
+      }),
     })
   );
 };

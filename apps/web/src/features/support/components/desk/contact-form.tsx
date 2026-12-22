@@ -3,14 +3,12 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { isValidEmail } from "@reflet/backend/convex/shared/validators";
 import { useMutation } from "convex/react";
 import { useAtom } from "jotai";
 import { useRef, useState } from "react";
 import { Composer } from "@/components/message/composer/composer";
-import {
-  isEmail,
-  ReplyToField,
-} from "@/features/support/components/desk/reply-to-field";
+import { ReplyToField } from "@/features/support/components/desk/reply-to-field";
 import { DraftFiles } from "@/features/support/components/thread/draft-files";
 import { useDraftFiles } from "@/features/support/hooks/use-draft-files";
 import { useGuestSession } from "@/features/support/hooks/use-guest-session";
@@ -44,7 +42,7 @@ function useReplyAddress({ account, team: { slug } }: ContactFormProps) {
       if (account === undefined) {
         return false;
       }
-      if (account !== null || isEmail(value)) {
+      if (account !== null || isValidEmail(value.trim())) {
         return true;
       }
       setProblem("Enter your email so the team can reply.");

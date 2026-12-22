@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { IdeaRoute, ideaMetadata } from "@/features/portal/idea/idea-route";
+import { ideaMetadata } from "@/features/portal/idea/idea-metadata";
+import { IdeaRoute } from "@/features/portal/idea/idea-route";
 import { readDomainSource } from "@/features/portal/server/read-portal";
 
 interface PageProps {

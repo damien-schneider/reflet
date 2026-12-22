@@ -79,7 +79,7 @@ function WelcomeScroll({ children }: { children: React.ReactNode }) {
 /** The one question of the first visit. Every switch does what it says at once. */
 export function WelcomeDialog({ isOpen, org }: WelcomeDialogProps) {
   const [picked, setPicked] = useState<ReadonlySet<SwitchId>>(
-    new Set(PICKED_AT_FIRST)
+    () => new Set(PICKED_AT_FIRST)
   );
   const { isFinishing, skip, turnOn } = useFinishWelcome(org._id);
   const address = portalAddress(org.slug);

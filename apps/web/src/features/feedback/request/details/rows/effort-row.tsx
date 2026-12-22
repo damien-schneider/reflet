@@ -14,8 +14,11 @@ import {
   DetailRow,
   ValueButton,
 } from "@/features/feedback/request/details/detail-row";
+import type { Effort } from "@/features/feedback/request/details/rows/effort-text";
+import { effortText } from "@/features/feedback/request/details/rows/effort-text";
 import type { DetailsChange } from "@/features/feedback/request/details/use-change-details";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { submitWith } from "@/lib/submit-with";
 
 const LEVELS = [
   "trivial",
@@ -24,14 +27,6 @@ const LEVELS = [
   "complex",
   "very_complex",
 ] as const;
-
-type Effort = Pick<RequestDetail, "complexity" | "timeEstimate">;
-
-/** "Simple, about an hour". */
-export const effortText = ({ complexity, timeEstimate }: Effort): string => {
-  const parts = [complexity && COMPLEXITY_LABELS[complexity], timeEstimate];
-  return parts.filter(Boolean).join(", ") || "Not estimated";
-};
 
 interface EffortEditorProps extends Effort {
   onChange: (change: DetailsChange) => void;
@@ -53,13 +48,7 @@ function EffortEditor({
     onDone();
   };
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        saveTime();
-      }}
-    >
+    <form className="flex flex-col gap-3" onSubmit={submitWith(saveTime)}>
       <fieldset className="flex flex-wrap gap-1">
         <legend className="sr-only">How hard is it?</legend>
         {LEVELS.map((level) => (

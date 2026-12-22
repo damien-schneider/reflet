@@ -18,6 +18,7 @@ import type {
   IdeasView,
   IdeaTag,
 } from "@/features/portal/ideas/list/ideas-view";
+import { chosenOf } from "@/features/portal/ideas/list/ideas-view";
 import type { ChangeView } from "@/features/portal/ideas/list/use-ideas-view";
 import { orderStages } from "@/lib/stage";
 
@@ -40,8 +41,8 @@ const filterLabel = ({
   tags,
   view,
 }: Omit<IdeasFilterProps, "onChange">): string => {
-  const chosenStages = stages.filter(({ _id }) => view.statusIds.includes(_id));
-  const chosenTags = tags.filter(({ _id }) => view.tagIds.includes(_id));
+  const chosenStages = chosenOf(stages, view.statusIds);
+  const chosenTags = chosenOf(tags, view.tagIds);
   const [stage] = chosenStages;
   const [tag] = chosenTags;
   const status =
@@ -55,12 +56,13 @@ const filterLabel = ({
 };
 
 function StageChoices({ onChange, stages, view }: IdeasFilterProps) {
+  const chosen = new Set(view.statusIds);
   return (
     <DropdownMenuGroup>
       <DropdownMenuLabel>Status</DropdownMenuLabel>
       {orderStages(stages).map((stage) => (
         <DropdownMenuCheckboxItem
-          checked={view.statusIds.includes(stage._id)}
+          checked={chosen.has(stage._id)}
           closeOnClick={false}
           key={stage._id}
           onCheckedChange={() =>
@@ -83,12 +85,13 @@ function StageChoices({ onChange, stages, view }: IdeasFilterProps) {
 }
 
 function TagChoices({ onChange, tags, view }: IdeasFilterProps) {
+  const chosen = new Set(view.tagIds);
   return (
     <DropdownMenuGroup>
       <DropdownMenuLabel>Tags</DropdownMenuLabel>
       {tags.map((tag) => (
         <DropdownMenuCheckboxItem
-          checked={view.tagIds.includes(tag._id)}
+          checked={chosen.has(tag._id)}
           closeOnClick={false}
           key={tag._id}
           onCheckedChange={() =>

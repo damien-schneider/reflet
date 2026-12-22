@@ -3,31 +3,15 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { TerminalWindowIcon } from "@phosphor-icons/react";
-import { format } from "date-fns";
 import { useReleaseClaim } from "@/features/agents/hooks/use-release-claim";
 import { leaseProgress } from "@/features/agents/lib/agent-work";
 import { AgentMenu } from "@/features/feedback/request/agent/agent-menu";
+import type { Claim } from "@/features/feedback/request/agent/claim-text";
+import { claimText } from "@/features/feedback/request/agent/claim-text";
 import { useAgentPrompt } from "@/features/feedback/request/agent/use-agent-prompt";
 import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { useMinute } from "@/hooks/use-minute";
-import { momentLabel } from "@/lib/moment-label";
-
-type Claim = NonNullable<RequestDetail["claim"]>;
-
-/** "Claimed at 9:52. Free again at 11:52." */
-export const claimText = (
-  { claimedAt, expiresAt, pullRequest }: Claim,
-  now: number
-): string => {
-  const claimed = `Claimed ${momentLabel(claimedAt, now).toLowerCase()}.`;
-  if (pullRequest) {
-    return `${claimed} It opened a pull request.`;
-  }
-  return expiresAt === null
-    ? claimed
-    : `${claimed} Free again at ${format(expiresAt, "H:mm")}.`;
-};
 
 function PullRequestLink({ pullRequest }: Pick<Claim, "pullRequest">) {
   if (!pullRequest) {

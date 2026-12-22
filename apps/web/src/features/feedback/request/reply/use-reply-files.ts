@@ -6,6 +6,7 @@ import type { Attachment } from "@/components/message/attachment-list";
 import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
 import type { ReplyDraftState } from "@/features/feedback/request/reply/use-reply-draft";
 import { picturesOf } from "@/features/feedback/request/thread/pictures";
+import { previewFile } from "@/lib/file-preview";
 
 const MAX_FILES = 10;
 
@@ -17,12 +18,12 @@ interface PendingFile extends Attachment {
 export function useReplyFiles({ change, draft }: ReplyDraftState) {
   const [pending, setPending] = useState<readonly PendingFile[]>([]);
   const { uploadFile } = useImageUpload({
-    onError: (error) => toast.error(error.message),
+    onError: (problem) => toast.error(problem),
   });
 
   const upload = async (file: File) => {
     const id = crypto.randomUUID();
-    const preview = URL.createObjectURL(file);
+    const preview = previewFile(file);
     setPending((files) => [
       ...files,
       {
@@ -30,12 +31,12 @@ export function useReplyFiles({ change, draft }: ReplyDraftState) {
         filename: file.name,
         id,
         isUploading: true,
-        url: preview,
+        url: preview.url,
       },
     ]);
     const uploaded = await uploadFile(file);
     setPending((files) => files.filter((other) => other.id !== id));
-    URL.revokeObjectURL(preview);
+    preview.free();
     if (uploaded) {
       change((current) => ({ files: [...current.files, uploaded.url] }));
     }

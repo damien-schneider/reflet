@@ -25,6 +25,7 @@ import { TagFields } from "@/features/tags/tag-form";
 import { TagList } from "@/features/tags/tag-list";
 import { useTagForm } from "@/features/tags/use-tag-form";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
 
 interface TagWorkspace {
   id: Id<"organizations">;
@@ -75,14 +76,7 @@ function DeleteTag({ onDone, tag }: { onDone: () => void; tag: EditableTag }) {
 function TagEditor({ onDone, tag, tags, workspace }: TagEditorProps) {
   const form = useTagForm({ tag, tags, workspaceId: workspace.id }, onDone);
   return (
-    <form
-      className="contents"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.save();
-      }}
-    >
+    <form className="contents" noValidate onSubmit={submitWith(form.save)}>
       <DialogHeader>
         <DialogTitle>{tag ? tag.name : "New tag"}</DialogTitle>
       </DialogHeader>

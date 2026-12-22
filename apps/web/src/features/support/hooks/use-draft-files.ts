@@ -7,9 +7,10 @@ import { ConvexError } from "convex/values";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
   needsNewUpload,
-  postFile,
   selectFiles,
 } from "@/features/support/lib/draft-files";
+import { previewFile } from "@/lib/file-preview";
+import { postFile } from "@/lib/post-file";
 import type { DraftFile } from "@/store/inbox-drafts";
 import { draftFilesAtom } from "@/store/inbox-drafts";
 
@@ -37,12 +38,6 @@ function useUpload({ credential, ...scope }: DraftFilesOptions) {
   };
 }
 
-const releasePreviews = (files: readonly DraftFile[]) => {
-  for (const { localUrl } of files) {
-    URL.revokeObjectURL(localUrl);
-  }
-};
-
 const uploadAll = (
   files: readonly DraftFile[],
   upload: (file: File) => DraftFile["upload"]
@@ -69,13 +64,24 @@ export function useDraftFiles(scope: DraftFilesOptions) {
       [draftKey]: update(drafts[draftKey] ?? NO_FILES),
     }));
 
+  /** Takes them off the draft and frees their previews. */
+  const drop = (dropped: readonly DraftFile[]) => {
+    const previews = new Set(dropped.map(({ preview }) => preview));
+    change((current) =>
+      current.filter(({ preview }) => !previews.has(preview))
+    );
+    for (const preview of previews) {
+      preview.free();
+    }
+  };
+
   const start = (file: File): DraftFile => {
-    const localUrl = URL.createObjectURL(file);
+    const preview = previewFile(file);
     const running = upload(file);
     const settle = (state: DraftFile["state"]) => () =>
       change((current) =>
         current.map((entry) =>
-          entry.localUrl === localUrl ? { ...entry, state } : entry
+          entry.preview === preview ? { ...entry, state } : entry
         )
       );
     running.then(settle("ready"), settle("failed"));
@@ -83,7 +89,7 @@ export function useDraftFiles(scope: DraftFilesOptions) {
       contentType: file.type,
       file,
       filename: file.name,
-      localUrl,
+      preview,
       startedAt: Date.now(),
       state: "uploading",
       upload: running,
@@ -99,10 +105,8 @@ export function useDraftFiles(scope: DraftFilesOptions) {
       const started = accepted.map(start);
       change((current) => [...current, ...started]);
     },
-    clear: () => {
-      releasePreviews(files);
-      change(() => []);
-    },
+    /** They were sent. One that was added in the meantime stays. */
+    clear: () => drop(files),
     files,
     /** Waits for what is on its way and sends again what did not make it. */
     finishUploads: async () => {
@@ -115,12 +119,8 @@ export function useDraftFiles(scope: DraftFilesOptions) {
         throw new ConvexError("A file didn’t upload. Remove it or try again.");
       }
     },
-    remove: (localUrl: string) => {
-      releasePreviews(files.filter((entry) => entry.localUrl === localUrl));
-      change((current) =>
-        current.filter((entry) => entry.localUrl !== localUrl)
-      );
-    },
+    remove: (previewUrl: string) =>
+      drop(files.filter(({ preview }) => preview.url === previewUrl)),
   };
 }
 

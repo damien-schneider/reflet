@@ -95,3 +95,15 @@ export function useAddMonitor({ onAdded, organizationId }: AddMonitorOptions) {
 }
 
 export type AddMonitorForm = ReturnType<typeof useAddMonitor>;
+
+/** Says what the press will do, so nothing is saved by surprise. */
+export const submitWords = ({ isSaving, test }: AddMonitorForm): string => {
+  if (isSaving) {
+    return "Adding…";
+  }
+  if (test.state === "running") {
+    return "Testing…";
+  }
+  const hasFailed = test.state === "answered" && !test.result.isUp;
+  return hasFailed || test.state === "unknown" ? "Add anyway" : "Add monitor";
+};

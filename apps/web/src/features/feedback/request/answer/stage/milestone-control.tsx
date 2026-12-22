@@ -19,14 +19,13 @@ import type {
 } from "@/features/feedback/workspace/types";
 import { useMilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
+import { andWords } from "@/lib/list-words";
 import { nearDayLabel } from "@/lib/moment-label";
-
-const AND_LIST = new Intl.ListFormat("en", { type: "conjunction" });
 
 const milestoneText = (milestones: readonly { name: string }[]): string =>
   milestones.length === 0
     ? "No milestone yet"
-    : `In ${AND_LIST.format(milestones.map(({ name }) => name))}`;
+    : `In ${andWords(milestones.map(({ name }) => name))}`;
 
 interface MilestoneItemsProps {
   actions: ReturnType<typeof useMilestoneActions>;

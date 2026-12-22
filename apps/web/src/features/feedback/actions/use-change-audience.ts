@@ -24,6 +24,9 @@ export const AUDIENCE_LABELS: Record<PublicationState, string> = {
   rejected: "Not published",
 };
 
+/** Rejecting sends a request to the trash, so it lives in the review only. */
+export const AUDIENCE_CHOICES = ["approved", "internal", "pending"] as const;
+
 const CHANGED: Record<PublicationState, string> = {
   approved: "Everyone can see it now.",
   internal: "Only your team sees it now.",

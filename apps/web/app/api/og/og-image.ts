@@ -1,10 +1,18 @@
-import type { ImageResponse } from "next/og";
+import { ImageResponse } from "next/og";
+import type { ReactElement } from "react";
+import { OG_SIZE } from "./og-theme";
 
 type OgFonts = NonNullable<
   NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]
 >;
 
-const loadFont = (url: URL) => fetch(url).then((res) => res.arrayBuffer());
+const loadFont = async (url: URL): Promise<ArrayBuffer> => {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Font answered ${response.status}`);
+  }
+  return response.arrayBuffer();
+};
 
 const regularFont = loadFont(
   new URL(
@@ -27,7 +35,7 @@ const semiboldFont = loadFont(
 
 export const OG_FONT_FAMILY = "Instrument Sans";
 
-export async function loadOgFonts(): Promise<OgFonts> {
+async function loadOgFonts(): Promise<OgFonts> {
   const [regular, medium, semibold] = await Promise.all([
     regularFont,
     mediumFont,
@@ -39,3 +47,7 @@ export async function loadOgFonts(): Promise<OgFonts> {
     { data: semibold, name: OG_FONT_FAMILY, style: "normal", weight: 600 },
   ];
 }
+
+/** Draws a link preview as the picture that sites ask for. */
+export const ogImage = async (preview: ReactElement) =>
+  new ImageResponse(preview, { ...OG_SIZE, fonts: await loadOgFonts() });

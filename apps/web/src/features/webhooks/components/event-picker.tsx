@@ -23,13 +23,14 @@ export function EventPicker({ events, onChange }: EventPickerProps) {
       <CheckboxGroup
         aria-labelledby={`${id}-label`}
         className="gap-3"
-        onValueChange={(picked) =>
+        onValueChange={(values) => {
+          const picked = new Set(values);
           onChange(
             EVENT_OPTIONS.map(({ value }) => value).filter((value) =>
-              picked.includes(value)
+              picked.has(value)
             )
-          )
-        }
+          );
+        }}
         value={[...events]}
       >
         {EVENT_OPTIONS.map(({ hint, label, value }) => (

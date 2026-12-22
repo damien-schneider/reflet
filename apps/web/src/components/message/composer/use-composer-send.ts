@@ -3,6 +3,7 @@ import {
   convexErrorMessage,
   isRateLimitedError,
 } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 const whyItFailed = (error: unknown): string => {
   if (isRateLimitedError(error)) {
@@ -28,19 +29,14 @@ export function useComposerSend({ onSend, onSent }: UseComposerSendOptions) {
     if (isSending) {
       return;
     }
-    setIsSending(true);
     setError(null);
-    let answer: unknown;
     try {
-      answer = await onSend();
+      const answer = await withPending(setIsSending, onSend);
+      if (answer !== false) {
+        onSent();
+      }
     } catch (sendError) {
       setError(whyItFailed(sendError));
-      setIsSending(false);
-      return;
-    }
-    setIsSending(false);
-    if (answer !== false) {
-      onSent();
     }
   };
   return { clearError: () => setError(null), error, isSending, send };

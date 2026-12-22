@@ -9,12 +9,12 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowUp } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { QuestionDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_schema";
-import type { FormEvent } from "react";
 import { useId, useState } from "react";
 import {
   MAX_PROMPT_CHARS,
   useAiDraft,
 } from "@/features/surveys/hooks/use-ai-draft";
+import { submitWith } from "@/lib/submit-with";
 
 interface DescribeStepsProps {
   onDrafted: (drafts: QuestionDraft[]) => Promise<void>;
@@ -34,8 +34,7 @@ export function DescribeSteps({
   );
   const canDraft = Boolean(prompt.trim()) && !isDrafting;
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = () => {
     if (canDraft) {
       draft(prompt.trim());
     }
@@ -44,7 +43,7 @@ export function DescribeSteps({
   return (
     <form
       className="border-line mt-1 flex flex-col gap-1.5 border-t px-2 pt-3 pb-1"
-      onSubmit={submit}
+      onSubmit={submitWith(submit)}
     >
       <Label htmlFor={id}>Or describe what to ask</Label>
       <InputGroup>

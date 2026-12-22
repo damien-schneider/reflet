@@ -6,19 +6,17 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ImageIcon } from "@phosphor-icons/react";
-import type { KeyboardEvent, Ref } from "react";
+import type { Ref } from "react";
 import { useRef } from "react";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { BARE_FIELD } from "@/features/portal/ideas/composer/bare-field";
 import type { ChangeDraft } from "@/features/portal/ideas/composer/use-idea-draft";
+import { isModEnter } from "@/lib/mod-enter";
 import type { IdeaDraft } from "@/store/portal";
 
 const MAX_IMAGES = 5;
 const MAX_DETAILS = 10_000;
 const PICTURES = "image/png,image/jpeg,image/gif,image/webp";
-
-const isSendKey = (event: KeyboardEvent): boolean =>
-  event.key === "Enter" && (event.metaKey || event.ctrlKey);
 
 function AddImages({
   isUploading,
@@ -98,8 +96,16 @@ function ReplyAddress({
 }
 
 /** Opens under the title once there is one: why, a picture, where to write to. */
-export function IdeaDetails(props: IdeaDetailsProps) {
-  const { asksForEmail, draft, isUploading, onChange, onFiles } = props;
+export function IdeaDetails({
+  asksForEmail,
+  detailsRef,
+  draft,
+  isUploading,
+  onChange,
+  onFiles,
+  onSend,
+  teamName,
+}: IdeaDetailsProps) {
   const pictures = draft.files.map((url, index) => ({
     contentType: "image/png",
     filename: `Image ${index + 1}`,
@@ -116,13 +122,13 @@ export function IdeaDetails(props: IdeaDetailsProps) {
           onChange({ description: event.currentTarget.value })
         }
         onKeyDown={(event) => {
-          if (isSendKey(event)) {
+          if (isModEnter(event)) {
             event.preventDefault();
-            props.onSend();
+            onSend();
           }
         }}
         placeholder="What are you trying to do, and what gets in the way?"
-        ref={props.detailsRef}
+        ref={detailsRef}
         rows={3}
         value={draft.description}
       />
@@ -145,7 +151,9 @@ export function IdeaDetails(props: IdeaDetailsProps) {
             That’s {MAX_IMAGES} images, the most an idea can carry.
           </Text>
         )}
-        {asksForEmail ? <ReplyAddress {...props} /> : null}
+        {asksForEmail ? (
+          <ReplyAddress draft={draft} onChange={onChange} teamName={teamName} />
+        ) : null}
       </div>
     </div>
   );

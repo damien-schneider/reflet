@@ -11,7 +11,6 @@ import type { IdeasSeed } from "@/features/portal/ideas/list/use-ideas";
 import { portalLinks } from "@/features/portal/lib/portal-links";
 import type { PortalSource } from "@/features/portal/lib/portal-request";
 import { basePathOf } from "@/features/portal/lib/portal-request";
-import { portalMetadata } from "@/features/portal/server/portal-metadata";
 import { readPortal, seedOf } from "@/features/portal/server/read-portal";
 
 export type PageSearch = Promise<Record<string, string | string[] | undefined>>;
@@ -52,13 +51,6 @@ const pageMeant = (
     ? links.roadmap
     : null;
 };
-
-export const ideasMetadata = (source: PortalSource) =>
-  portalMetadata(source, {
-    description: (name) =>
-      `Share an idea for ${name}, vote for the ones you want and see what gets built.`,
-    title: (name) => `Ideas and feedback for ${name}`,
-  });
 
 export async function IdeasRoute({
   search,

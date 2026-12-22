@@ -8,6 +8,7 @@ import { useState } from "react";
 import { showUndoToast } from "@/components/state/undo-toast";
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 export type TrashedRequest = FunctionReturnType<
   typeof api.feedback.trash.listDeleted
@@ -30,15 +31,15 @@ export function useTrashActions() {
     action: () => Promise<unknown>,
     problem: string
   ): Promise<boolean> => {
-    setBusyId(requestId);
     try {
-      await action();
+      await withPending(
+        (isBusy) => setBusyId(isBusy ? requestId : null),
+        action
+      );
       return true;
     } catch (error) {
       toast.error(convexErrorMessage(error, problem));
       return false;
-    } finally {
-      setBusyId(null);
     }
   };
 

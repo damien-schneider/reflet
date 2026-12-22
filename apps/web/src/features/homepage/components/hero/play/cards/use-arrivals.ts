@@ -16,8 +16,8 @@ export function useArrivals(total: number, intervalMs: number) {
     if (!isComing || prefersStill) {
       return;
     }
-    startedAt.current ??= performance.now();
-    const start = startedAt.current;
+    const start = startedAt.current ?? performance.now();
+    startedAt.current = start;
     const timer = setInterval(() => {
       setArrived(1 + Math.floor((performance.now() - start) / intervalMs));
     }, intervalMs);

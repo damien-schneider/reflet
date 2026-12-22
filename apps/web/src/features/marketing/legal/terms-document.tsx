@@ -1,14 +1,26 @@
 import { TextLink } from "@ctrl-ui/react/ui/typography";
 import { PLAN_LIMITS } from "@reflet/backend/convex/billing/plan_limits";
 import { LegalContact } from "@/features/marketing/legal/legal-contact";
+import type { LegalChanges } from "@/features/marketing/legal/legal-document";
+import { LegalDocument } from "@/features/marketing/legal/legal-document";
 import type { LegalSection } from "@/features/marketing/legal/legal-section";
 
 const { free } = PLAN_LIMITS;
 
-export const TERMS_INTRO =
+const INTRO =
   "These Terms of Service (“Terms”) govern your access to and use of Reflet, a product feedback and roadmap management platform operated by Damien Schneider EI (“we,” “us,” or “our”). By using our Service, you agree to these Terms.";
 
-export const TERMS_SECTIONS: readonly LegalSection[] = [
+/** Shown under the introduction until the next version replaces it. */
+const CHANGES: LegalChanges = {
+  items: [
+    "The API is part of every plan (sections 2, 7 and 8). The previous version said it needed Pro.",
+    "The free plan can show your own logo. Custom colors need Pro (section 7).",
+    "Section 9 describes the source code license in full, with its limits on commercial use.",
+  ],
+  since: "February 20, 2026",
+};
+
+const SECTIONS: readonly LegalSection[] = [
   {
     body: (
       <>
@@ -317,25 +329,15 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
   },
 ];
 
-/** Shown under the introduction until the next version replaces it. */
-export const TERMS_CHANGES = (
-  <>
-    <p>
-      <strong>What changed since February 20, 2026:</strong>
-    </p>
-    <ul>
-      <li>
-        The API is part of every plan (sections 2, 7 and 8). The previous
-        version said it needed Pro.
-      </li>
-      <li>
-        The free plan can show your own logo. Custom colors need Pro (section
-        7).
-      </li>
-      <li>
-        Section 9 describes the source code license in full, with its limits on
-        commercial use.
-      </li>
-    </ul>
-  </>
-);
+export function TermsDocument({ title }: { title: string }) {
+  return (
+    <LegalDocument
+      changes={CHANGES}
+      effectiveDate="December 22, 2026"
+      intro={INTRO}
+      path="/terms"
+      sections={SECTIONS}
+      title={title}
+    />
+  );
+}

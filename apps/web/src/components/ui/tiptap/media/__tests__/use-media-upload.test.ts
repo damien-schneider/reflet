@@ -74,19 +74,15 @@ describe("useMediaUpload", () => {
 
       expect(uploadResult).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining("image (JPEG, PNG, GIF, WebP)"),
-        })
+        expect.stringContaining("image (JPEG, PNG, GIF, or WebP)")
       );
     });
 
     it("rejects oversized images", async () => {
       const onError = vi.fn();
-      const { result } = renderHook(() =>
-        useMediaUpload({ maxImageSizeMB: 2, onError })
-      );
+      const { result } = renderHook(() => useMediaUpload({ onError }));
 
-      const largeContent = new ArrayBuffer(3 * 1024 * 1024);
+      const largeContent = new ArrayBuffer(6 * 1024 * 1024);
       const file = new File([largeContent], "big.png", { type: "image/png" });
       let uploadResult: unknown = null;
       await act(async () => {
@@ -95,19 +91,15 @@ describe("useMediaUpload", () => {
 
       expect(uploadResult).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining("smaller than 2 MB"),
-        })
+        expect.stringContaining("smaller than 5 MB")
       );
     });
 
     it("rejects oversized videos", async () => {
       const onError = vi.fn();
-      const { result } = renderHook(() =>
-        useMediaUpload({ maxVideoSizeMB: 10, onError })
-      );
+      const { result } = renderHook(() => useMediaUpload({ onError }));
 
-      const largeContent = new ArrayBuffer(11 * 1024 * 1024);
+      const largeContent = new ArrayBuffer(51 * 1024 * 1024);
       const file = new File([largeContent], "big.mp4", { type: "video/mp4" });
       let uploadResult: unknown = null;
       await act(async () => {
@@ -116,9 +108,7 @@ describe("useMediaUpload", () => {
 
       expect(uploadResult).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining("smaller than 10 MB"),
-        })
+        expect.stringContaining("smaller than 50 MB")
       );
     });
 
@@ -137,9 +127,7 @@ describe("useMediaUpload", () => {
 
       expect(uploadResult).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: "Unable to upload the image. Try again.",
-        })
+        "Couldn’t upload the image. Try again."
       );
     });
 
@@ -156,9 +144,7 @@ describe("useMediaUpload", () => {
 
       expect(uploadResult).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: "Unable to upload the image. Try again.",
-        })
+        "Couldn’t upload the image. Try again."
       );
     });
 
@@ -173,9 +159,7 @@ describe("useMediaUpload", () => {
       });
 
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: "Unable to upload the image. Try again.",
-        })
+        "Couldn’t upload the image. Try again."
       );
     });
 

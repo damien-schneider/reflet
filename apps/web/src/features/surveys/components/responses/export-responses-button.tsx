@@ -21,6 +21,8 @@ import { countWords } from "@/features/surveys/lib/results/numbers";
 import { withPending } from "@/lib/with-pending";
 
 const UTF8_BYTE_ORDER_MARK = "\uFEFF";
+/** What the link holds until there are responses to save. */
+const EMPTY_CSV = "data:text/csv,";
 
 interface ExportResponsesButtonProps {
   period: ResultsPeriod;
@@ -94,7 +96,7 @@ export function ExportResponsesButton({
         />
         <TooltipContent>Export CSV</TooltipContent>
       </Tooltip>
-      <a download hidden href="#export" ref={linkRef}>
+      <a download hidden href={EMPTY_CSV} ref={linkRef}>
         Export CSV
       </a>
     </>

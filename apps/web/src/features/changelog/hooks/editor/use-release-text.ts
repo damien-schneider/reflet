@@ -3,7 +3,7 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useReleaseWriter } from "@/features/changelog/hooks/editor/use-release-writer";
 import type {
   FieldEdits,
@@ -109,6 +109,42 @@ function useReleaseVersion(
   return { setVersion, version };
 }
 
+/**
+ * Runs the saves and keeps why the last one failed. Saves overlap while
+ * somebody types: one that worked says nothing about those sent after it.
+ */
+function useSaves() {
+  const [isSaving, setIsSaving] = useState(false);
+  const [failure, setFailure] = useState<{
+    message: string;
+    save: number;
+  } | null>(null);
+  const lastSave = useRef(0);
+
+  const run = async <Result>(save: () => Promise<Result>): Promise<Result> => {
+    lastSave.current += 1;
+    const thisSave = lastSave.current;
+    try {
+      const result = await withPending(setIsSaving, save);
+      setFailure((current) =>
+        current && current.save > thisSave ? current : null
+      );
+      return result;
+    } catch (error) {
+      setFailure({
+        message: convexErrorMessage(
+          error,
+          "Check your connection and try again."
+        ),
+        save: thisSave,
+      });
+      throw error;
+    }
+  };
+
+  return { isSaving, problem: failure?.message ?? null, run };
+}
+
 function saveStateOf({
   isUnsaved,
   problem,
@@ -142,8 +178,7 @@ export function useReleaseText({
   const write = useReleaseWriter(organizationId, handleCreated);
   const { setVersion, version } = useReleaseVersion(release, suggestedVersion);
   const [edits, setEdits] = useState<FieldEdits>({});
-  const [isSaving, setIsSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { isSaving, problem, run } = useSaves();
   const text = shownText(edits, storedText(release), release !== undefined);
   const unsaved = unsavedEdits(edits);
   const hasSomething = releaseId !== null || !isBlank(text);
@@ -152,19 +187,11 @@ export function useReleaseText({
     if (releaseId && !hasEdits(unsaved)) {
       return releaseId;
     }
-    try {
-      const id = await withPending(setIsSaving, () =>
-        write({ edits: unsaved, releaseId, text, version })
-      );
+    return await run(async () => {
+      const id = await write({ edits: unsaved, releaseId, text, version });
       setEdits((current) => markSaved(current, unsaved));
-      setProblem(null);
       return id;
-    } catch (error) {
-      setProblem(
-        convexErrorMessage(error, "Check your connection and try again.")
-      );
-      throw error;
-    }
+    });
   };
 
   /** For saves nobody waits for: the state in the top bar tells the outcome. */

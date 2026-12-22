@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BlogIndex } from "@/features/blog/components/index/blog-index";
 import type { BlogPost, BlogPostMeta } from "@/lib/blog";
+import { BASE_URL } from "@/lib/seo-config";
 import { visit } from "@/testing/fake-navigation";
 
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
@@ -88,7 +89,7 @@ describe("the blog", () => {
   it("has a feed", () => {
     render(<BlogIndex posts={POSTS} />);
     expect(screen.getByRole("link", { name: "RSS" }).getAttribute("href")).toBe(
-      "/feed.xml"
+      `${BASE_URL}/feed.xml`
     );
   });
 });

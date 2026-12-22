@@ -8,6 +8,7 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { useId, useState } from "react";
 import { useEmailTask } from "@/features/support-email/hooks/use-email-task";
+import { submitWith } from "@/lib/submit-with";
 
 interface ForwardingFormProps {
   current: string | undefined;
@@ -31,8 +32,7 @@ export function ForwardingForm({
   const address = (edit ?? current ?? "").trim();
   const isUnchanged = address.toLowerCase() === (current ?? "");
 
-  const save = async (event: React.SyntheticEvent) => {
-    event.preventDefault();
+  const save = async () => {
     if (isUnchanged || isBusy) {
       return;
     }
@@ -43,7 +43,7 @@ export function ForwardingForm({
   };
 
   return (
-    <form noValidate onSubmit={save}>
+    <form noValidate onSubmit={submitWith(save)}>
       <Field>
         <FieldLabel htmlFor={id}>Address your customers write to</FieldLabel>
         <div className="flex max-w-md flex-col gap-2 sm:flex-row">

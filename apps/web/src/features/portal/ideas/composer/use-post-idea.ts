@@ -49,7 +49,8 @@ export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
     problem: string | null;
   }>({ isPosting: false, postedId: null, problem: null });
 
-  const isTeam = viewer.kind === "person" && viewer.isTeam;
+  const source =
+    viewer.kind === "person" && viewer.isTeam ? "admin" : "public_board";
 
   const send = (draft: IdeaDraft): Promise<Id<"feedback">> => {
     const content = {
@@ -75,9 +76,7 @@ export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
     setState({ isPosting: true, postedId: null, problem: null });
     try {
       const postedId = await send(draft);
-      capture("feedback_created", {
-        source: isTeam ? "admin" : "public_board",
-      });
+      capture("feedback_created", { source });
       setState({ isPosting: false, postedId, problem: null });
       onPosted();
     } catch (error) {

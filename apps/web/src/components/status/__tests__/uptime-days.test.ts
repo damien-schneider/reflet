@@ -13,7 +13,7 @@ import {
   formatUptime,
   formatUtcRange,
 } from "@/components/status/uptime/uptime-format";
-import { toQuietRuns } from "@/components/status/uptime/uptime-marks";
+import { toQuietRuns } from "@/components/status/uptime/uptime-runs";
 
 const MINUTE = 60_000;
 const DATES = lastUtcDays("2026-03-02", 5);

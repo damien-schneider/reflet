@@ -4,7 +4,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Plus } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { BoardSkeleton } from "@/features/roadmap/components/board/board-skeleton";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
 import { AddRequestDialog } from "@/features/roadmap/components/page/add-request-dialog";

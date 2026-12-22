@@ -4,7 +4,7 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { SectionMenu } from "@/components/page/section-menu";
 import { TopBar } from "@/components/page/top-bar";
 import { DevtoolsConnectionsSection } from "@/features/account/components/access/devtools-connections-section";
@@ -46,8 +46,8 @@ function ProfilePage({ tab }: { tab: string | null }) {
       <ProfileSection user={user} />
       <EmailSection email={user.email} />
       <PasswordSection
+        defaultOpen={tab === "password"}
         email={user.email ?? undefined}
-        isOpenAtFirst={tab === "password"}
       />
     </>
   );

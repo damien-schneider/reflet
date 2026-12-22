@@ -35,13 +35,4 @@ describe("createExtensions", () => {
     unlimited.commands.insertContent("123456789");
     expect(unlimited.getText()).toBe("123456789");
   });
-
-  it("submits on Mod-Enter instead of inserting a line break", () => {
-    const onSubmit = vi.fn();
-    const editor = createEditor({ onSubmit });
-    editor.commands.insertContent("Ship it");
-    editor.commands.keyboardShortcut("Mod-Enter");
-    expect(onSubmit).toHaveBeenCalledOnce();
-    expect(editor.getHTML()).toBe("<p>Ship it</p>");
-  });
 });

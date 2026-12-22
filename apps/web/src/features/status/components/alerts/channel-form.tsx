@@ -10,6 +10,7 @@ import { CHANNEL_NAME } from "@/features/status/lib/health/audience-words";
 import { kindFromUrl } from "@/features/status/lib/health/channel-words";
 import type { AlertChannel } from "@/features/status/lib/health/health-types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
 import { withPending } from "@/lib/with-pending";
 
 export interface ChannelValues {
@@ -74,13 +75,7 @@ export function ChannelForm(props: ChannelFormProps) {
   const urlId = useId();
   const labelId = useId();
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.submit();
-      }}
-    >
+    <form className="flex flex-col gap-4" onSubmit={submitWith(form.submit)}>
       <Field>
         <FieldLabel htmlFor={urlId}>Webhook address</FieldLabel>
         <Input

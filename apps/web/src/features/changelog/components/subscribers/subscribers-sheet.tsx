@@ -22,6 +22,7 @@ import type { SubscriberCount } from "@/features/changelog/lib/releases/release-
 import { peopleText } from "@/features/changelog/lib/releases/release-copy";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { BASE_URL } from "@/lib/seo-config";
 
 const SEARCH_DELAY_MS = 250;
 
@@ -63,7 +64,7 @@ function SheetContents({
           </Text>
           <CommandRow
             className="self-stretch"
-            command={`${window.location.origin}${links.public}`}
+            command={`${BASE_URL}${links.public}`}
             copyLabel="Copy the link to your changelog"
           />
           <ArrowLink href={links.embed}>Put it inside your product</ArrowLink>

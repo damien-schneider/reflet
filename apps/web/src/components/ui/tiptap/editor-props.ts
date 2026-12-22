@@ -1,10 +1,12 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { Editor } from "@tiptap/core";
+import { keydownHandler } from "@tiptap/pm/keymap";
 
 type EditorProps = Editor["options"]["editorProps"];
 
 interface CreateEditorPropsOptions {
   minimal: boolean;
+  onSubmit?: () => void;
   uploadMedia: (file: File) => void;
 }
 
@@ -21,9 +23,21 @@ const droppedMedia = (event: DragEvent): File | null => {
   return file && isMedia(file) ? file : null;
 };
 
-/** Pictures and videos that are pasted or dropped are uploaded. */
+const submitWith = (onSubmit: () => void) =>
+  keydownHandler({
+    "Mod-Enter": () => {
+      onSubmit();
+      return true;
+    },
+  });
+
+/**
+ * Pictures and videos that are pasted or dropped are uploaded. Mod-Enter sends
+ * the text where somebody waits for it.
+ */
 export function createEditorProps({
   minimal,
+  onSubmit,
   uploadMedia,
 }: CreateEditorPropsOptions) {
   const take = (event: Event, file: File | null): boolean => {
@@ -46,6 +60,7 @@ export function createEditorProps({
     },
     handleDrop: (...[, event, , isMovedInside]) =>
       !isMovedInside && take(event, droppedMedia(event)),
+    handleKeyDown: onSubmit && submitWith(onSubmit),
     handlePaste: (_view, event) => take(event, pastedMedia(event)),
   } satisfies EditorProps;
 }

@@ -5,7 +5,6 @@ import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
-import type { FormEvent } from "react";
 import { useState } from "react";
 import { Notice } from "@/components/state/notice";
 import {
@@ -24,6 +23,7 @@ import {
   monitorChanges,
 } from "@/features/status/lib/health/monitor-draft";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
 import { withPending } from "@/lib/with-pending";
 
 export interface MonitorSettingsProps {
@@ -41,8 +41,7 @@ function useSettingsForm(monitor: Monitor) {
   const [isSaving, setIsSaving] = useState(false);
   const changes = monitorChanges(monitor, draft);
 
-  const save = (event: FormEvent) => {
-    event.preventDefault();
+  const save = () => {
     if (isSaving) {
       return;
     }
@@ -85,7 +84,7 @@ export function MonitorSettings({
   const form = useSettingsForm(monitor);
   const fields = { draft: form.draft, onChange: form.change };
   return (
-    <form className="flex flex-col gap-5" onSubmit={form.save}>
+    <form className="flex flex-col gap-5" onSubmit={submitWith(form.save)}>
       <div className="grid gap-4 sm:grid-cols-2">
         <NameField {...fields} />
         <GroupField {...fields} groupNames={groupNames} />

@@ -64,20 +64,21 @@ function WidgetOnPage({ draft }: { draft: WidgetDraft }) {
 /** The page inside the frame of the Widgets settings. */
 export function WidgetPreviewFrame() {
   const draft = useDeferredValue(usePreviewDraft("widget"));
-  const isServing = usePreviewServer(draft);
+  usePreviewServer(draft);
   useQuietFocus();
 
   return (
     <main className="bg-background min-h-svh">
       <PageBehind />
-      {draft ? null : (
+      {draft ? (
+        <WidgetOnPage draft={draft} />
+      ) : (
         <div className="flex justify-center p-6">
           <Text as="p" tone="muted">
             Previews of a widget open here, from Settings, Widgets.
           </Text>
         </div>
       )}
-      {draft && isServing ? <WidgetOnPage draft={draft} /> : null}
     </main>
   );
 }

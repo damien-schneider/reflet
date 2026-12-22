@@ -7,11 +7,11 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import Link from "next/link";
-import type { FormEvent } from "react";
 import { useId } from "react";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import { useFirstRequest } from "@/features/onboarding/hooks/use-first-request";
 import type { SetupFacts } from "@/features/onboarding/lib/setup-steps";
+import { submitWith } from "@/lib/submit-with";
 
 interface FirstRequestStepProps {
   first: SetupFacts["firstRequest"];
@@ -26,13 +26,16 @@ export function FirstRequestStep({ first, org }: FirstRequestStepProps) {
   );
   const shown = added ?? first;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSubmit = () => {
     add();
   };
 
   return (
-    <form className="flex flex-col gap-3" noValidate onSubmit={handleSubmit}>
+    <form
+      className="flex flex-col gap-3"
+      noValidate
+      onSubmit={submitWith(handleSubmit)}
+    >
       <Field className="w-full max-w-none" invalid={Boolean(problem)}>
         <FieldLabel htmlFor={inputId}>
           {shown

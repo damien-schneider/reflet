@@ -28,7 +28,8 @@ export function ShownPeople({
 }: ShownPeopleProps) {
   const id = useId();
   const { error, run } = useEmailTask("Couldn’t save who is shown. Try again.");
-  const isFull = shownIds.length >= max;
+  const shown = new Set(shownIds);
+  const isFull = shown.size >= max;
   return (
     <div className="flex flex-col gap-2">
       <Text id={`${id}-label`} weight="medium">
@@ -42,7 +43,7 @@ export function ShownPeople({
         value={[...shownIds]}
       >
         {people.map(({ isNamed, person, userId }) => {
-          const isShown = shownIds.includes(userId);
+          const isShown = shown.has(userId);
           return (
             <CheckboxGroupItem
               className="items-center"

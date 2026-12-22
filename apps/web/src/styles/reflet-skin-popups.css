@@ -61,6 +61,14 @@
     --cui-popup-close-inset: 1rem;
   }
 
+  /* What fades out has done its job: a second click must not save twice. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-part="surface"][data-ending-style]
+    ) {
+    pointer-events: none;
+  }
+
   :root[data-theme="reflet"]
     :where([data-control-family="popup"][data-popup-kind="tooltip"]) {
     --cui-popup-background: #3c3c30;

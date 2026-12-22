@@ -2,7 +2,7 @@
 
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { use } from "react";
+import { Suspense, use } from "react";
 import { ReleaseEditor } from "@/features/changelog/components/editor/release-editor";
 import {
   ReleaseNotFound,
@@ -33,5 +33,9 @@ export default function EditReleaseRoute({ params }: EditReleaseRouteProps) {
   if (org.role === "member") {
     return <ReleaseReader orgSlug={orgSlug} release={release} />;
   }
-  return <ReleaseEditor key={release._id} org={org} release={release} />;
+  return (
+    <Suspense fallback={<ReleaseSkeleton orgSlug={orgSlug} />}>
+      <ReleaseEditor key={release._id} org={org} release={release} />
+    </Suspense>
+  );
 }

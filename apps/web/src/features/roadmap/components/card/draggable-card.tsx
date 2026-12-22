@@ -63,7 +63,8 @@ export function DraggableCard({
           action={
             canMove ? (
               <MoveMenu
-                drag={{ attributes, setActivatorNodeRef }}
+                dragAttributes={attributes}
+                handleRef={setActivatorNodeRef}
                 onMove={(stage) => onMove(request, stage)}
                 request={request}
                 stages={stages}

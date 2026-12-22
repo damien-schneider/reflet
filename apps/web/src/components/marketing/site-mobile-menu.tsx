@@ -17,10 +17,10 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   GITHUB_URL,
+  isCurrentPath,
   NAVIGATION_LINKS,
   START_HREF,
 } from "@/components/marketing/site-links";
-import { isCurrentPath } from "@/components/marketing/site-nav-links";
 
 const LINK_CLASS =
   "hover:bg-hover focus-visible:outline-ring aria-[current=page]:bg-selected flex min-h-12 items-center justify-between rounded-lg px-3 focus-visible:outline-2";

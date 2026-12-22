@@ -1,6 +1,7 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { PortalIdea } from "@reflet/backend/convex/feedback/portal_idea";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -62,17 +63,36 @@ const useSteadyOrder = (
   return steady;
 };
 
+/** What a list can be narrowed to. */
+const useChoices = (
+  organizationId: Id<"organizations">,
+  seed: IdeasSeed | null
+) => {
+  const stages = useQuery(api.organizations.statuses.list, { organizationId });
+  const tags = useQuery(api.feedback.tags.list, { organizationId });
+  return { stages: stages ?? seed?.stages, tags: tags ?? seed?.tags };
+};
+
+/** One answer of the server, starting with the one that came with the page. */
+const usePage = (args: IdeasArgs | undefined, seed: IdeasSeed | null) => {
+  const live = useQuery(api.feedback.portal.listIdeas, args ?? "skip");
+  const seeded =
+    seed && keyOf(seed.args) === keyOf(args) ? seed.ideas : undefined;
+  const answer = live ?? seeded;
+  const page = useKept(answer);
+  return {
+    isRefreshing: page !== undefined && answer === undefined,
+    page,
+  };
+};
+
 export function useIdeas(
   { org }: Pick<Portal, "org">,
   view: IdeasView,
   seed: IdeasSeed | null
 ) {
   const organizationId = org._id;
-  const stages =
-    useQuery(api.organizations.statuses.list, { organizationId }) ??
-    seed?.stages;
-  const tags =
-    useQuery(api.feedback.tags.list, { organizationId }) ?? seed?.tags;
+  const { stages, tags } = useChoices(organizationId, seed);
   const viewKey = `${organizationId}:${JSON.stringify(view)}`;
   const [shown, setShown] = useAtom(shownIdeasAtom);
   const limit = shown[viewKey] ?? PAGE_OF_IDEAS;
@@ -81,16 +101,13 @@ export function useIdeas(
     stages && tags
       ? ideasArgs(view, { limit, organizationId, stages, tags })
       : undefined;
-  const live = useQuery(api.feedback.portal.listIdeas, args ?? "skip");
-  const seeded =
-    seed && keyOf(seed.args) === keyOf(args) ? seed.ideas : undefined;
-  const page = useKept(live ?? seeded);
+  const { isRefreshing, page } = usePage(args, seed);
   const items = useSteadyOrder(viewKey, page?.items);
 
   return {
     hasMore: page?.hasMore ?? false,
     isAtEnd: limit >= MAX_IDEAS,
-    isRefreshing: page !== undefined && live === undefined && !seeded,
+    isRefreshing,
     items,
     showMore: () =>
       setShown((current) => ({

@@ -11,6 +11,7 @@ import { PostRows } from "@/features/blog/components/index/post-rows";
 import type { BlogCategory } from "@/features/blog/lib/blog-labels";
 import { BLOG_CATEGORIES, readCategory } from "@/features/blog/lib/blog-labels";
 import type { BlogPost } from "@/lib/blog";
+import { BASE_URL } from "@/lib/seo-config";
 
 interface BlogPostsProps {
   posts: readonly BlogPost[];
@@ -54,7 +55,7 @@ export function BlogList({ category, posts }: BlogListProps) {
         <ButtonLink
           className="-me-2 shrink-0 self-start"
           render={
-            <a href="/feed.xml">
+            <a href={`${BASE_URL}/feed.xml`}>
               <Rss aria-hidden="true" />
               RSS
             </a>

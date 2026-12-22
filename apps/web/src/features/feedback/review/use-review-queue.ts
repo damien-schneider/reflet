@@ -4,10 +4,8 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { useRef } from "react";
-import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import type { ReviewAnswer } from "@/features/feedback/review/use-review-answers";
 import { useReviewAnswers } from "@/features/feedback/review/use-review-answers";
-import type { PagerSteps } from "@/features/feedback/workspace/pager";
 import { reviewHref } from "@/features/feedback/workspace/request-links";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 
@@ -34,12 +32,8 @@ export function useReviewQueue({ id, slug }: RequestWorkspace) {
   const current = waiting?.[index];
   const next = waiting?.[index + 1];
   const previous = index > 0 ? waiting?.[index - 1] : undefined;
-  const step = (request: PendingRequest | undefined) =>
-    request ? () => goTo(request._id) : undefined;
-  const steps: PagerSteps = { goNext: step(next), goPrevious: step(previous) };
 
   return {
-    ...steps,
     answerCurrent: (state: ReviewAnswer) => {
       if (current) {
         goTo((next ?? previous)?._id);
@@ -49,6 +43,8 @@ export function useReviewQueue({ id, slug }: RequestWorkspace) {
     approveAll,
     canAnswer: queue?.canApprove ?? false,
     current,
+    goNext: next && (() => goTo(next._id)),
+    goPrevious: previous && (() => goTo(previous._id)),
     goTo,
     index,
     viewportRef,

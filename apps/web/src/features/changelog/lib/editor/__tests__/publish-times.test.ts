@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   combineDayAndTime,
   suggestedTimes,
+  timesElsewhere,
 } from "@/features/changelog/lib/editor/publish-times";
 
 const at = (day: number, hour: number) =>
@@ -12,6 +13,8 @@ const NOW = at(7, 15);
 
 const labelsOf = (...input: Parameters<typeof suggestedTimes>) =>
   suggestedTimes(...input).map(({ label }) => label);
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("suggestedTimes", () => {
   it("offers tomorrow and next Monday, in the morning", () => {
@@ -42,5 +45,17 @@ describe("combineDayAndTime", () => {
     );
     expect(combineDayAndTime(undefined, "09:30")).toBeUndefined();
     expect(combineDayAndTime(new Date(2026, 0, 8), "")).toBeUndefined();
+  });
+});
+
+describe("timesElsewhere", () => {
+  it("tells the time in the other cities, and the day when it differs", () => {
+    vi.stubEnv("TZ", "Europe/Paris");
+    expect(timesElsewhere(Date.UTC(2026, 0, 7, 15))).toEqual([
+      { city: "San Francisco", time: "Wed 7:00 AM" },
+      { city: "New York", time: "Wed 10:00 AM" },
+      { city: "London", time: "Wed 3:00 PM" },
+      { city: "Tokyo", time: "Thu 12:00 AM" },
+    ]);
   });
 });

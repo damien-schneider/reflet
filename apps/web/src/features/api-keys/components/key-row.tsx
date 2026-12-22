@@ -4,6 +4,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { CopyButton } from "@/components/copy-button";
 import { DisclosureRow } from "@/components/list/rows/disclosure-row";
 import { RowCell, RowTitle } from "@/components/list/rows/row-card";
+import { KEY_GRID } from "@/features/api-keys/components/key-columns";
 import { KeyDetail } from "@/features/api-keys/components/key-detail";
 import type { KeyActions } from "@/features/api-keys/hooks/use-keys";
 import { summarizeDomains } from "@/features/api-keys/lib/key-domains";
@@ -13,17 +14,6 @@ import {
   keyLastUsed,
   keyOrigin,
 } from "@/features/api-keys/lib/key-facts";
-
-export const KEY_COLUMNS = [
-  "Key",
-  "Public key",
-  "Allowed domains",
-  "Last used",
-  "Active",
-] as const;
-
-export const KEY_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,12.5rem)_7.5rem_2.5rem]";
 
 function KeyDomains({ apiKey }: { apiKey: WorkspaceKey }) {
   const domains = apiKey.allowedDomains ?? [];

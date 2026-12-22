@@ -129,8 +129,10 @@ const isOwnedAs = (
   return assigneeId === (owner === OWNER_ME ? viewerId : owner);
 };
 
-const mentions = (request: FilterableRequest, query: string): boolean => {
-  const words = query.toLowerCase().split(" ").filter(Boolean);
+const mentions = (
+  request: FilterableRequest,
+  words: readonly string[]
+): boolean => {
   const text = [
     request.title,
     request.description,
@@ -143,18 +145,22 @@ const mentions = (request: FilterableRequest, query: string): boolean => {
   return words.every((word) => text.includes(word));
 };
 
-export const matchesFilters = (
-  request: FilterableRequest,
+/** Reads the filters once, then says of each request whether it stays. */
+export const requestMatcher = (
   filters: Omit<RequestFilters, "sort" | "showsDone">,
   viewerId: string | undefined
-): boolean =>
-  IS_IN_AUDIENCE[filters.audience](request) &&
-  (filters.owner === null || isOwnedAs(request, filters.owner, viewerId)) &&
-  (filters.stageIds.length === 0 ||
-    filters.stageIds.includes(request.organizationStatusId ?? "")) &&
-  (filters.tagIds.length === 0 ||
-    request.tags.some((tag) => filters.tagIds.includes(tag._id))) &&
-  mentions(request, filters.query);
+): ((request: FilterableRequest) => boolean) => {
+  const { audience, owner } = filters;
+  const stageIds = new Set(filters.stageIds);
+  const tagIds = new Set(filters.tagIds);
+  const words = filters.query.toLowerCase().split(" ").filter(Boolean);
+  return (request) =>
+    IS_IN_AUDIENCE[audience](request) &&
+    (owner === null || isOwnedAs(request, owner, viewerId)) &&
+    (stageIds.size === 0 || stageIds.has(request.organizationStatusId ?? "")) &&
+    (tagIds.size === 0 || request.tags.some(({ _id }) => tagIds.has(_id))) &&
+    mentions(request, words);
+};
 
 /** The list is narrower than "everything", so an empty one is a miss. */
 export const isNarrowed = ({

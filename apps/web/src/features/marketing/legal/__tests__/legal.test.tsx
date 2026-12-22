@@ -2,47 +2,54 @@ import { PLAN_LIMITS } from "@reflet/backend/convex/billing/plan_limits";
 import { render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { stubViewport } from "@/features/marketing/__tests__/browser-stubs";
-import { COOKIES_SECTIONS } from "@/features/marketing/legal/cookies-sections";
-import { LegalDocument } from "@/features/marketing/legal/legal-document";
-import { sectionId } from "@/features/marketing/legal/legal-section";
-import { PRIVACY_SECTIONS } from "@/features/marketing/legal/privacy-sections";
-import {
-  TERMS_CHANGES,
-  TERMS_INTRO,
-  TERMS_SECTIONS,
-} from "@/features/marketing/legal/terms-sections";
+import { CookiesDocument } from "@/features/marketing/legal/cookies-document";
+import { PrivacyDocument } from "@/features/marketing/legal/privacy-document";
+import { TermsDocument } from "@/features/marketing/legal/terms-document";
 
 beforeAll(stubViewport);
 
-const renderTerms = () =>
-  render(
-    <LegalDocument
-      changes={TERMS_CHANGES}
-      effectiveDate="December 22, 2026"
-      intro={TERMS_INTRO}
-      path="/terms"
-      sections={TERMS_SECTIONS}
-      title="Terms of service"
-    />
-  );
+const sectionTitles = () =>
+  screen
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => heading.textContent);
 
 describe("legal documents", () => {
   it.each([
-    ["terms", TERMS_SECTIONS, 19],
-    ["privacy", PRIVACY_SECTIONS, 10],
-    ["cookies", COOKIES_SECTIONS, 9],
-  ] as const)("numbers every section of %s once", (_name, sections, count) => {
-    expect(sections).toHaveLength(count);
-    for (const [index, section] of sections.entries()) {
-      expect(section.title.startsWith(`${index + 1}. `), section.title).toBe(
-        true
-      );
+    ["terms", TermsDocument, 19],
+    ["privacy", PrivacyDocument, 10],
+    ["cookies", CookiesDocument, 9],
+  ] as const)("numbers every section of %s once", (_name, Document, count) => {
+    render(<Document title="Document" />);
+    expect(sectionTitles().map((title) => Number.parseInt(title, 10))).toEqual(
+      Array.from({ length: count }, (_, index) => index + 1)
+    );
+  });
+
+  it.each([
+    ["terms", TermsDocument],
+    ["privacy", PrivacyDocument],
+    ["cookies", CookiesDocument],
+  ] as const)("has every section of the contents of %s", (_name, Document) => {
+    const { container } = render(<Document title="Document" />);
+    const contents = within(
+      screen.getByRole("navigation", { name: "Contents" })
+    ).getAllByRole("link");
+    expect(contents.map((link) => link.textContent)).toEqual(sectionTitles());
+    for (const link of contents) {
+      const id = link.getAttribute("href")?.slice(1);
+      expect(container.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);
     }
-    expect(new Set(sections.map(sectionId)).size).toBe(count);
+  });
+
+  it("says what changed since the version before", () => {
+    render(<TermsDocument title="Terms of service" />);
+    expect(
+      screen.getByText("What changed since February 20, 2026:")
+    ).toBeInTheDocument();
   });
 
   it("states the limits of Free that the backend enforces", () => {
-    renderTerms();
+    render(<TermsDocument title="Terms of service" />);
     const { maxFeedback, maxMembers } = PLAN_LIMITS.free;
     expect(
       screen.getByText(`Maximum ${maxMembers} team members per organization`)
@@ -54,7 +61,7 @@ describe("legal documents", () => {
   });
 
   it("links the three documents and marks the one you read", () => {
-    renderTerms();
+    render(<TermsDocument title="Terms of service" />);
     const documents = screen.getByRole("navigation", {
       name: "Legal documents",
     });
@@ -67,17 +74,5 @@ describe("legal documents", () => {
       ["Privacy", null],
       ["Cookies", null],
     ]);
-  });
-
-  it("has every section of the contents on the page", () => {
-    const { container } = renderTerms();
-    for (const section of TERMS_SECTIONS) {
-      const id = sectionId(section);
-      expect(container.querySelector(`[id="${id}"]`), id).not.toBeNull();
-      expect(
-        container.querySelector(`a[href="#${id}"]`),
-        section.title
-      ).not.toBeNull();
-    }
   });
 });

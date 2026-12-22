@@ -132,9 +132,11 @@ export function MultipleChoiceField({
   value,
 }: FieldProps) {
   const choices = question.config?.choices ?? [];
+  const known = new Set(choices);
   const picked = Array.isArray(value) ? value : [];
-  const listed = picked.filter((choice) => choices.includes(choice));
-  const other = picked.find((choice) => !choices.includes(choice)) ?? "";
+  const chosen = new Set(picked);
+  const listed = picked.filter((choice) => known.has(choice));
+  const other = picked.find((choice) => !known.has(choice)) ?? "";
   const [isOther, setIsOther] = useState(other !== "");
   const commit = (next: string[]) =>
     onChange(next.length > 0 ? next : undefined);
@@ -143,7 +145,7 @@ export function MultipleChoiceField({
       {choices.map((choice, index) => (
         <ChoiceRow
           isMultiple
-          isPicked={listed.includes(choice)}
+          isPicked={chosen.has(choice)}
           key={choice}
           label={choice}
           onSelect={() => commit(toggledChoice(choices, picked, choice))}

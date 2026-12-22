@@ -49,9 +49,9 @@ function RequestSteps({
         </DialogHeader>
         <NewRequestForm
           conversationId={conversation._id}
-          description={source.body}
+          initialDescription={source.body}
+          initialTitle={newTitle}
           onDone={onClose}
-          title={newTitle}
         />
       </>
     );

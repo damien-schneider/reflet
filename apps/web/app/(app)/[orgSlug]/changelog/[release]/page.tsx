@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  ReleaseRoute,
-  releaseMetadata,
-} from "@/features/portal/changelog/changelog-route";
+import { releaseMetadata } from "@/features/portal/changelog/changelog-metadata";
+import { ReleaseRoute } from "@/features/portal/changelog/changelog-route";
 
 interface PageProps {
   params: Promise<{ orgSlug: string; release: string }>;

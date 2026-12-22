@@ -12,6 +12,13 @@ interface ScriptWidgetProps {
   src: string;
 }
 
+/** A script cannot be called back: this settles after its tag is gone, too. */
+const loadScript = (script: HTMLScriptElement): Promise<void> =>
+  new Promise((resolve) => {
+    script.addEventListener("load", () => resolve(), { once: true });
+    document.body.append(script);
+  });
+
 /**
  * The tag a customer pastes, on this page. A new key loads it again: the
  * scripts read their settings once.
@@ -37,7 +44,7 @@ export function ScriptWidget({
     let isRemoved = false;
     let instance: WidgetInstance | undefined;
     const script = createScript();
-    script.addEventListener("load", () => {
+    loadScript(script).then(() => {
       instance = readInstance();
       if (isRemoved) {
         instance?.destroy();
@@ -45,7 +52,6 @@ export function ScriptWidget({
       }
       instance?.open();
     });
-    document.body.append(script);
 
     return () => {
       isRemoved = true;

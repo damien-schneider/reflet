@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { ideasMetadata } from "@/features/portal/ideas/ideas-metadata";
 import type { PageSearch } from "@/features/portal/ideas/ideas-route";
-import { IdeasRoute, ideasMetadata } from "@/features/portal/ideas/ideas-route";
+import { IdeasRoute } from "@/features/portal/ideas/ideas-route";
 import { readDomainSource } from "@/features/portal/server/read-portal";
 
 export const generateMetadata = async (): Promise<Metadata> =>

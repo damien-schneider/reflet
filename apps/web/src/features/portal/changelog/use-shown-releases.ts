@@ -24,7 +24,9 @@ export function useShownReleases(ids: readonly string[]) {
       }
       setCount((current) => Math.max(current, place + 1));
       requestAnimationFrame(() => {
-        document.querySelector(window.location.hash)?.scrollIntoView();
+        document
+          .getElementById(window.location.hash.slice(1))
+          ?.scrollIntoView();
       });
     };
     showLinked();

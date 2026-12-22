@@ -13,7 +13,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { BackfillStatus } from "@/features/changelog/components/backfill/backfill-status";
 import { NoReleases } from "@/features/changelog/components/releases/no-releases";
 import { ReleaseGroups } from "@/features/changelog/components/releases/release-groups";

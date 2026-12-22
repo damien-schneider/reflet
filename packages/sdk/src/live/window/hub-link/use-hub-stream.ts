@@ -142,12 +142,13 @@ export function useHubStream(): HubStream {
 
   useEffect(() => {
     const controller = new AbortController();
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
     const reconnectLater = () => {
       if (controller.signal.aborted) {
         return;
       }
       setLink("lost");
-      setTimeout(connect, RECONNECT_DELAY_MS);
+      reconnect = setTimeout(connect, RECONNECT_DELAY_MS);
     };
     const connect = () => {
       if (controller.signal.aborted) {
@@ -174,7 +175,10 @@ export function useHubStream(): HubStream {
       }, reconnectLater);
     };
     connect();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      clearTimeout(reconnect);
+    };
   }, [commands]);
 
   return { activity, commands, epoch, link };

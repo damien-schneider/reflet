@@ -14,24 +14,24 @@ const MAX_TITLE_LENGTH = 100;
 
 interface NewRequestFormProps {
   conversationId: ConversationId;
-  description: string;
+  initialDescription: string;
+  initialTitle: string;
   onDone: () => void;
-  title: string;
 }
 
 /** Filled from what they wrote. Rewriting it keeps private words private. */
 export function NewRequestForm({
   conversationId,
-  description: firstDescription,
+  initialDescription,
+  initialTitle,
   onDone,
-  title: firstTitle,
 }: NewRequestFormProps) {
   const id = useId();
   const create = useMutation(
     api.support.requests.mutations.createFromConversation
   );
-  const [title, setTitle] = useState(firstTitle);
-  const [description, setDescription] = useState(firstDescription);
+  const [title, setTitle] = useState(initialTitle);
+  const [description, setDescription] = useState(initialDescription);
 
   return (
     <DialogForm

@@ -29,13 +29,9 @@ const settleAll = async (
   run: (requestId: RequestId) => Promise<unknown>
 ) => {
   const results = await Promise.allSettled(requestIds.map(run));
-  const approved = requestIds.filter(
-    (_, index) => results[index]?.status === "fulfilled"
-  );
-  return {
-    approved,
-    failed: requestIds.filter((id) => !approved.includes(id)),
-  };
+  const endedAs = (status: "fulfilled" | "rejected") =>
+    requestIds.filter((_, index) => results[index]?.status === status);
+  return { approved: endedAs("fulfilled"), failed: endedAs("rejected") };
 };
 
 interface ReviewAnswersOptions {
@@ -57,9 +53,10 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
   const hide = (requestIds: readonly RequestId[]) =>
     setAnsweredIds((ids) => new Set([...ids, ...requestIds]));
   const show = (requestIds: readonly RequestId[]) =>
-    setAnsweredIds(
-      (ids) => new Set([...ids].filter((id) => !requestIds.includes(id)))
-    );
+    setAnsweredIds((ids) => {
+      const shown = new Set(requestIds);
+      return new Set([...ids].filter((id) => !shown.has(id)));
+    });
 
   const takeBack = async (requestId: RequestId, answer: ReviewAnswer) => {
     await (answer === "rejected"

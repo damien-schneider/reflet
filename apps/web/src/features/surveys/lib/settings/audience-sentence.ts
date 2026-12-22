@@ -5,10 +5,10 @@ import {
   takesPageUrl,
   takesRecontactDays,
 } from "@/features/surveys/lib/settings/settings-draft";
+import { orWords } from "@/lib/list-words";
 
 const EVERYONE_PERCENT = 100;
 const PATTERN_SEPARATOR = /[,\n]/;
-
 const formatDay = (at: number): string => format(at, "MMM d, yyyy");
 
 const numberFrom = (text: string): number | null => {
@@ -27,9 +27,7 @@ const pagesOf = (draft: SettingsDraft): string | null => {
         .map((page) => page.trim())
         .filter(Boolean)
     : [];
-  return pages.length > 0
-    ? new Intl.ListFormat("en-US", { type: "disjunction" }).format(pages)
-    : null;
+  return pages.length > 0 ? orWords(pages) : null;
 };
 
 const TRIGGER_SENTENCE: Record<

@@ -1,34 +1,16 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { releaseExcerpt } from "@reflet/backend/convex/changelog/release_text";
 import { fetchQuery } from "convex/nextjs";
-import { cache } from "react";
 import { JsonLd } from "@/components/json-ld";
+import { CHANGELOG } from "@/features/portal/changelog/changelog-metadata";
 import { ChangelogPage } from "@/features/portal/changelog/changelog-page";
-import type { ReleaseDetail } from "@/features/portal/changelog/release-page";
 import { ReleasePage } from "@/features/portal/changelog/release-page";
 import {
   breadcrumbJsonLd,
   releaseJsonLd,
 } from "@/features/portal/lib/portal-json-ld";
 import type { PortalSource } from "@/features/portal/lib/portal-request";
-import { releaseFeedUrl } from "@/features/portal/lib/release-feed";
-import { portalMetadata } from "@/features/portal/server/portal-metadata";
 import { readPortal, seedOf } from "@/features/portal/server/read-portal";
-
-const CHANGELOG = { name: "Changelog", path: "/changelog" };
-const MAX_DESCRIPTION = 160;
-
-export const changelogMetadata = async (source: PortalSource) => {
-  const { org } = await readPortal(source);
-  return await portalMetadata(source, {
-    description: (name) =>
-      `New features, improvements and fixes in ${name}, newest first.`,
-    feed: org ? releaseFeedUrl(org.slug) : undefined,
-    path: CHANGELOG.path,
-    title: (name) => `Changelog – ${name}`,
-  });
-};
+import { releaseOn } from "@/features/portal/server/read-release";
 
 export async function ChangelogRoute({ source }: { source: PortalSource }) {
   const request = await readPortal(source);
@@ -55,40 +37,6 @@ export async function ChangelogRoute({ source }: { source: PortalSource }) {
     </>
   );
 }
-
-/** Read once per request, as a visitor: metadata and page share it. */
-const readRelease = cache(
-  async (
-    organizationId: Id<"organizations">,
-    release: string
-  ): Promise<ReleaseDetail | null> =>
-    await seedOf(
-      fetchQuery(api.changelog.releases.permalink.getPublished, {
-        organizationId,
-        release,
-      })
-    )
-);
-
-const releaseOn = async (source: PortalSource, name: string) => {
-  const request = await readPortal(source);
-  const release = request.org ? await readRelease(request.org._id, name) : null;
-  return { release, request };
-};
-
-export const releaseMetadata = async (source: PortalSource, name: string) => {
-  const { release } = await releaseOn(source, name);
-  return await portalMetadata(source, {
-    description: (org) =>
-      release?.description
-        ? releaseExcerpt(release.description, MAX_DESCRIPTION)
-        : `What changed in ${org}, and why.`,
-    noIndex: release === null,
-    path: `${CHANGELOG.path}/${encodeURIComponent(release?.id ?? name)}`,
-    title: (org) =>
-      release ? `${release.title} – ${org}` : `Changelog – ${org}`,
-  });
-};
 
 export async function ReleaseRoute({
   name,

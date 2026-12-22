@@ -40,6 +40,8 @@ import type {
   HealthScope,
   Monitor,
 } from "@/features/status/lib/health/health-types";
+import { submitOnModEnter } from "@/lib/mod-enter";
+import { submitWith } from "@/lib/submit-with";
 
 const SEVERITIES: readonly { detail: string; value: IncidentSeverity }[] = [
   { detail: "Slow or odd, but people can work.", value: "minor" },
@@ -48,15 +50,6 @@ const SEVERITIES: readonly { detail: string; value: IncidentSeverity }[] = [
 ];
 
 const MAX_TITLE_CHARS = 100;
-
-export const submitOnModEnter = (
-  event: React.KeyboardEvent<HTMLTextAreaElement>
-) => {
-  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-    event.preventDefault();
-    event.currentTarget.form?.requestSubmit();
-  }
-};
 
 function SeverityField({ form }: { form: ReportIncidentForm }) {
   const id = useId();
@@ -150,13 +143,7 @@ function ReportForm({
   const people = emailedPeople(form.audience);
   const idleLabel = people ? `Publish and email ${people}` : "Publish incident";
   return (
-    <form
-      className="contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.submit();
-      }}
-    >
+    <form className="contents" onSubmit={submitWith(form.submit)}>
       <ReportFields form={form} monitors={monitors} />
       <ResponsiveDialogFooter className="flex-wrap">
         <Text as="p" className="min-w-48 flex-1" size="label" tone="muted">

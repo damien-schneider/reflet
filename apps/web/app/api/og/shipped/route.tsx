@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { ogCrowd } from "../og-crowd";
-import { renderOg } from "../og-frame";
+import { OgFrame } from "../og-frame";
+import { ogImage } from "../og-image";
 import { OG_COLORS, shorten } from "../og-theme";
 
 export const runtime = "edge";
@@ -18,8 +19,15 @@ export function GET(request: NextRequest) {
     .filter(Boolean)
     .join(", ");
 
-  return renderOg({
-    children: (
+  return ogImage(
+    <OgFrame
+      crowd={ogCrowd({
+        asker: { x: 600, y: 520 },
+        askerInk: "told",
+        clearing: { height: 760, left: 60, top: -345, width: 1080 },
+        told: TOLD,
+      })}
+    >
       <div
         style={{
           alignItems: "center",
@@ -60,12 +68,6 @@ export function GET(request: NextRequest) {
           {source || "reflet.app"}
         </span>
       </div>
-    ),
-    crowd: ogCrowd({
-      asker: { x: 600, y: 520 },
-      askerInk: "told",
-      clearing: { height: 760, left: 60, top: -345, width: 1080 },
-      told: TOLD,
-    }),
-  });
+    </OgFrame>
+  );
 }

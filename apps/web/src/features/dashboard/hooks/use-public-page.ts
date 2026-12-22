@@ -7,33 +7,32 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { showUndoToast } from "@/components/state/undo-toast";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 /** Opens the public page of a workspace to everyone, with a way back. */
 export const usePublishPortal = () => {
   const update = useMutation(api.organizations.mutations.update);
   const [isPending, setIsPending] = useState(false);
 
-  const publish = async ({
+  const publish = ({
     _id: id,
     name,
-  }: Pick<MemberOrganization, "_id" | "name">): Promise<boolean> => {
-    setIsPending(true);
-    try {
-      await update({ id, isPublic: true });
-      showUndoToast({
-        message: `Everyone can see the public page of ${name}`,
-        onUndo: () => update({ id, isPublic: false }),
-      });
-      setIsPending(false);
-      return true;
-    } catch (error) {
-      toast.error(
-        convexErrorMessage(error, "Couldn’t make the page public. Try again.")
-      );
-      setIsPending(false);
-      return false;
-    }
-  };
+  }: Pick<MemberOrganization, "_id" | "name">): Promise<boolean> =>
+    withPending(setIsPending, async () => {
+      try {
+        await update({ id, isPublic: true });
+        showUndoToast({
+          message: `Everyone can see the public page of ${name}`,
+          onUndo: () => update({ id, isPublic: false }),
+        });
+        return true;
+      } catch (error) {
+        toast.error(
+          convexErrorMessage(error, "Couldn’t make the page public. Try again.")
+        );
+        return false;
+      }
+    });
 
   return { isPending, publish };
 };

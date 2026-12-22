@@ -5,10 +5,10 @@ import { EnvelopeSimple } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { noticeWords } from "@/components/status/incident/incident-format";
 import { IncidentItem } from "@/components/status/incident/incident-item";
-import { useNow } from "@/features/status/hooks/use-now";
 import { incidentAnchor } from "@/features/status/hooks/use-scroll-to-incident";
 import type { Incident } from "@/features/status/lib/health/health-types";
 import { toIncidentView } from "@/features/status/lib/health/incident-views";
+import { useNow } from "@/hooks/use-minute";
 
 function NoticeLine({ incident }: { incident: Incident }) {
   const words = noticeWords({

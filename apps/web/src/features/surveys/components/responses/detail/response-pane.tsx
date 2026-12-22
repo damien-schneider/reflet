@@ -12,10 +12,7 @@ import { PersonAvatar } from "@/components/person/person-avatar";
 import { EmptyState } from "@/components/state/empty-state";
 import { Pager } from "@/features/feedback/workspace/pager";
 import { ResponseFacts } from "@/features/surveys/components/responses/detail/response-facts";
-import {
-  answerAnchor,
-  ResponsePath,
-} from "@/features/surveys/components/responses/detail/response-path";
+import { ResponsePath } from "@/features/surveys/components/responses/detail/response-path";
 import type { ResponsesPageState } from "@/features/surveys/hooks/responses/use-responses-page";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import type { ResponseDetail } from "@/features/surveys/lib/responses/response-types";
@@ -23,6 +20,7 @@ import {
   outcomeWords,
   respondentName,
 } from "@/features/surveys/lib/responses/response-words";
+import { answerAnchor } from "@/features/surveys/lib/survey-links";
 
 const COLUMN_CLASS =
   "mx-auto w-full max-w-[44rem] gap-8 px-5 pt-3 pb-16 md:px-8 md:pt-6";

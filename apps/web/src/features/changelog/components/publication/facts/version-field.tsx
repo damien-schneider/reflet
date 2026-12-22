@@ -10,6 +10,7 @@ import {
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
 import type { Numbering } from "@/features/changelog/lib/editor/versions";
+import { submitWith } from "@/lib/submit-with";
 
 interface VersionFieldProps {
   numbering: Numbering;
@@ -18,17 +19,22 @@ interface VersionFieldProps {
   value: string;
 }
 
+interface VersionFormProps extends Omit<VersionFieldProps, "value"> {
+  initialVersion: string;
+  onDone: () => void;
+}
+
 function VersionForm({
+  initialVersion,
   numbering,
   onChange,
   onDone,
-  value,
-}: VersionFieldProps & { onDone: () => void }) {
-  const [draft, setDraft] = useState(value);
+}: VersionFormProps) {
+  const [draft, setDraft] = useState(initialVersion);
   const [problem, setProblem] = useState<string | null>(null);
 
   const save = async (next: string) => {
-    if (next.trim() === value) {
+    if (next.trim() === initialVersion) {
       onDone();
       return;
     }
@@ -42,10 +48,7 @@ function VersionForm({
   return (
     <form
       className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save(draft);
-      }}
+      onSubmit={submitWith(() => save(draft))}
     >
       <div className="flex items-center gap-2">
         <Input
@@ -92,9 +95,8 @@ function VersionForm({
 }
 
 /** Reads as text. A click gives the next numbers and room for your own. */
-export function VersionField(props: VersionFieldProps) {
+export function VersionField({ value, ...form }: VersionFieldProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { value } = props;
   return (
     <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
@@ -121,7 +123,11 @@ export function VersionField(props: VersionFieldProps) {
         className="w-72 max-w-(--available-width)"
         padding="sm"
       >
-        <VersionForm {...props} onDone={() => setIsOpen(false)} />
+        <VersionForm
+          {...form}
+          initialVersion={value}
+          onDone={() => setIsOpen(false)}
+        />
       </PopoverContent>
     </Popover>
   );

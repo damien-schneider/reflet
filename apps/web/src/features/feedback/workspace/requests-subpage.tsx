@@ -4,7 +4,7 @@ import { useAtomValue } from "jotai";
 import { useRouter } from "next/navigation";
 import type { ReactNode, Ref } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { isInPopup } from "@/features/feedback/workspace/page-keys";
 import { requestsHref } from "@/features/feedback/workspace/request-links";

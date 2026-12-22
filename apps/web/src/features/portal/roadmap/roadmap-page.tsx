@@ -6,7 +6,7 @@ import { FlagBannerIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ChoiceBar } from "@/components/list/choices/choice-bar";
 import { EmptyState } from "@/components/state/empty-state";
 import { usePortal } from "@/features/portal/hooks/use-portal";
@@ -51,7 +51,6 @@ function RoadmapSkeleton() {
 }
 
 function Lanes({ lanes, links }: { lanes: PhaseLane[]; links: PortalLinks }) {
-  const pathname = usePathname();
   const chosen = phaseIn(useSearchParams().get("phase")) ?? openingPhase(lanes);
   return (
     <div className="flex flex-col gap-4">
@@ -59,7 +58,7 @@ function Lanes({ lanes, links }: { lanes: PhaseLane[]; links: PortalLinks }) {
         className="self-start md:hidden"
         label="Part of the roadmap"
         onValueChange={(phase) =>
-          window.history.replaceState(null, "", `${pathname}?phase=${phase}`)
+          window.history.replaceState(null, "", `?phase=${phase}`)
         }
         options={lanes.map(({ label, phase, total }) => ({
           label: `${label} ${total}`,

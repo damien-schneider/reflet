@@ -1,11 +1,18 @@
 import { ogCrowd } from "./og-crowd";
-import { OgLockup, renderOg } from "./og-frame";
+import { OgFrame, OgLockup } from "./og-frame";
+import { ogImage } from "./og-image";
 import { OG_COLORS } from "./og-theme";
 
 /** The hero, as a link preview. */
 export function renderHomepageOg() {
-  return renderOg({
-    children: (
+  return ogImage(
+    <OgFrame
+      crowd={ogCrowd({
+        asker: { x: 600, y: 520 },
+        askerInk: "asker",
+        clearing: { height: 760, left: 60, top: -345, width: 1080 },
+      })}
+    >
       <div
         style={{
           alignItems: "center",
@@ -35,11 +42,6 @@ export function renderHomepageOg() {
           Feedback, votes and a roadmap, right inside your app.
         </span>
       </div>
-    ),
-    crowd: ogCrowd({
-      asker: { x: 600, y: 520 },
-      askerInk: "asker",
-      clearing: { height: 760, left: 60, top: -345, width: 1080 },
-    }),
-  });
+    </OgFrame>
+  );
 }

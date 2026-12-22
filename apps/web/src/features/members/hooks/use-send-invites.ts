@@ -11,6 +11,7 @@ import {
   convexErrorMessage,
   isRateLimitedError,
 } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 const FAILURE = "Couldn’t send the invite. Try again.";
 const TOO_MANY =
@@ -58,9 +59,9 @@ export function useSendInvites(organizationId: Id<"organizations">) {
     emails: readonly string[],
     role: GivenRole
   ): Promise<InviteResult> => {
-    setIsSending(true);
-    const result = await sendFrom(emails, role);
-    setIsSending(false);
+    const result = await withPending(setIsSending, () =>
+      sendFrom(emails, role)
+    );
     const sent = emails.slice(0, emails.length - result.unsent.length);
     if (sent.length > 0) {
       toast.success(sentMessage(sent));

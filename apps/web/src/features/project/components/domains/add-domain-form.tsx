@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { cleanDomain, isDomain } from "@/features/project/lib/domain-facts";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
 
 const HINT_ID = "custom-domain-hint";
 const ERROR_ID = "custom-domain-error";
@@ -43,13 +44,7 @@ export function AddDomainForm() {
   };
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
-      }}
-    >
+    <form noValidate onSubmit={submitWith(add)}>
       <Field invalid={error !== null}>
         <FieldLabel htmlFor="custom-domain">Domain</FieldLabel>
         <div className="flex w-full items-center gap-3">

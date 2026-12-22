@@ -2,9 +2,9 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import type { Editor } from "@tiptap/react";
+import type { Editor, UseEditorOptions } from "@tiptap/react";
 import { useEditor as useTiptapEditor } from "@tiptap/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createExtensions } from "@/components/ui/tiptap/editor-extensions";
 import { markdownOf } from "@/components/ui/tiptap/editor-markdown";
 import { createEditorProps } from "@/components/ui/tiptap/editor-props";
@@ -60,8 +60,8 @@ function useEditorMedia(editorRef: React.RefObject<Editor | null>) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const { uploadMedia, isUploading, uploadProgress } = useMediaUpload({
-    onError: (error) => {
-      toast.error(error.message);
+    onError: (problem) => {
+      toast.error(problem);
     },
     onSuccess: (result) => {
       if (editorRef.current) {
@@ -95,11 +95,24 @@ function useEditorMedia(editorRef: React.RefObject<Editor | null>) {
   };
 }
 
-/** Keeps the editor in step with the value and the rights it gets. */
-function useEditorSync(
-  editor: Editor | null,
-  { canEdit, value }: { canEdit: boolean; value: string }
-) {
+interface SyncedEditorOptions
+  extends Pick<
+    UseEditorOptions,
+    "autofocus" | "editorProps" | "extensions" | "onUpdate"
+  > {
+  canEdit: boolean;
+  value: string;
+}
+
+/** An editor that stays in step with the value and the rights it gets. */
+function useSyncedEditor({ canEdit, value, ...options }: SyncedEditorOptions) {
+  const editor = useTiptapEditor({
+    ...options,
+    content: value,
+    editable: canEdit,
+    immediatelyRender: false,
+  });
+
   useEffect(() => {
     if (editor && value !== markdownOf(editor.storage)) {
       editor.commands.setContent(value, { emitUpdate: false });
@@ -110,17 +123,31 @@ function useEditorSync(
     // Without the flag it counts as a change to the text, and gets saved.
     editor?.setEditable(canEdit, false);
   }, [editor, canEdit]);
+
+  return editor;
 }
 
-/** How long the text is, and how close that comes to the limit. */
-const lengthOf = (editor: Editor | null, maxLength: number | undefined) => {
-  const characterCount = editor?.storage.characterCount?.characters() ?? 0;
+const countCharacters = (editor: Editor | null): number =>
+  editor?.storage.characterCount?.characters() ?? 0;
+
+/** How long the text is while it is written, and how close to the limit. */
+function useTextLength(editor: Editor | null, maxLength: number | undefined) {
+  const characterCount = useSyncExternalStore(
+    (onChange) => {
+      editor?.on("transaction", onChange);
+      return () => {
+        editor?.off("transaction", onChange);
+      };
+    },
+    () => countCharacters(editor),
+    () => 0
+  );
   return {
     characterCount,
     isAtLimit: maxLength ? characterCount >= maxLength : false,
     isNearLimit: maxLength ? characterCount > maxLength * 0.9 : false,
   };
-};
+}
 
 export function useTiptapMarkdownEditor({
   autoFocus = false,
@@ -134,38 +161,33 @@ export function useTiptapMarkdownEditor({
   placeholder = "Write something… Type / for commands",
   value,
 }: UseTiptapMarkdownEditorOptions): UseTiptapMarkdownEditorReturn {
-  const canEdit = editable && !disabled;
   const editorRef = useRef<Editor>(null);
-  const onSubmitRef = useRef(onSubmit);
   const debouncedOnChange = useDebouncedCallback(onChange, {
     wait: debounceMs,
   });
   const { fields, uploadMedia } = useEditorMedia(editorRef);
 
-  const editor = useTiptapEditor({
+  const editor = useSyncedEditor({
     autofocus: autoFocus,
-    content: value,
-    editable: canEdit,
-    editorProps: createEditorProps({ minimal, uploadMedia }),
+    canEdit: editable && !disabled,
+    editorProps: createEditorProps({ minimal, onSubmit, uploadMedia }),
     extensions: createExtensions({
       maxLength,
       onImageUpload: fields.handleImageUpload,
-      onSubmit: onSubmit ? () => onSubmitRef.current?.() : undefined,
       onVideoUpload: fields.handleVideoUpload,
       placeholder,
     }),
-    immediatelyRender: false,
     onUpdate: ({ editor: ed }) => {
       const save = debounceMs > 0 ? debouncedOnChange : onChange;
       save(markdownOf(ed.storage));
     },
+    value,
   });
 
   useEffect(() => {
     editorRef.current = editor;
-    onSubmitRef.current = onSubmit;
-  }, [editor, onSubmit]);
-  useEditorSync(editor, { canEdit, value });
+  }, [editor]);
+  const textLength = useTextLength(editor, maxLength);
 
-  return { ...fields, ...lengthOf(editor, maxLength), editor };
+  return { ...fields, ...textLength, editor };
 }

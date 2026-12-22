@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  MilestonesRoute,
-  milestonesMetadata,
-} from "@/features/portal/roadmap/roadmap-route";
+import { milestonesMetadata } from "@/features/portal/roadmap/roadmap-metadata";
+import { MilestonesRoute } from "@/features/portal/roadmap/roadmap-route";
 import { readDomainSource } from "@/features/portal/server/read-portal";
 
 export const generateMetadata = async (): Promise<Metadata> =>

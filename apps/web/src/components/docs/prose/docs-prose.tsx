@@ -1,6 +1,6 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { richText } from "@/components/docs/prose/rich-text";
+import { RichText } from "@/components/docs/prose/rich-text";
 
 /** Names of props, methods and files inside a sentence. */
 export const INLINE_CODE =
@@ -11,7 +11,7 @@ export function DocsText({ children }: { children: string }) {
   return (
     <div className={cn("text-prose", INLINE_CODE)}>
       <Text as="p" className="text-pretty">
-        {richText(children)}
+        <RichText text={children} />
       </Text>
     </div>
   );
@@ -35,7 +35,9 @@ export function DocsList({ items, ordered = false }: DocsListProps) {
       >
         {items.map((item) => (
           <li className="ps-1 text-pretty" key={item}>
-            <Text>{richText(item)}</Text>
+            <Text>
+              <RichText text={item} />
+            </Text>
           </li>
         ))}
       </List>
@@ -51,7 +53,7 @@ export function DocsNote({ children }: { children: string }) {
       role="note"
     >
       <Text as="p" className="text-pretty">
-        {richText(children)}
+        <RichText text={children} />
       </Text>
     </div>
   );

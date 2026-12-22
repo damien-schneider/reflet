@@ -23,6 +23,9 @@ export type MonitorTest =
 
 const IDLE: MonitorTest = { state: "idle" };
 
+const testFrom = (result: ProbeResult | null): MonitorTest =>
+  result ? { result, state: "answered" } : { state: "unknown" };
+
 /** What was asked, so an answer to an older question is never shown. */
 const keyOf = (draft: MonitorDraft) => JSON.stringify(probeFromDraft(draft));
 
@@ -43,9 +46,7 @@ export function useMonitorTest(organizationId: Id<"organizations">) {
         ...probeFromDraft(draft),
         organizationId,
       });
-      return settle(
-        result ? { result, state: "answered" } : { state: "unknown" }
-      );
+      return settle(testFrom(result));
     } catch (error) {
       return settle({
         message: convexErrorMessage(error, "Couldn’t test it. Try again."),

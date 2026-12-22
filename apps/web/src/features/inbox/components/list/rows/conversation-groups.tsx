@@ -1,7 +1,7 @@
 "use client";
 
 import { useAtomValue } from "jotai";
-import { MotionConfig, motion } from "motion/react";
+import { domMax, LazyMotion, m } from "motion/react";
 import { useId } from "react";
 import { GroupHead } from "@/components/list/group-head";
 import { ConversationRow } from "@/features/inbox/components/list/rows/conversation-row";
@@ -52,7 +52,7 @@ function ConversationGroup({
       />
       <ul className="flex flex-col gap-0.5">
         {group.rows.map((row) => (
-          <motion.li
+          <m.li
             key={row._id}
             layout={isAnimated ? "position" : false}
             layoutId={isAnimated ? row._id : undefined}
@@ -67,7 +67,7 @@ function ConversationGroup({
               onOpen={onOpen}
               row={row}
             />
-          </motion.li>
+          </m.li>
         ))}
       </ul>
     </section>
@@ -81,7 +81,7 @@ export function ConversationGroups({
 }: ConversationGroupsProps & { groups: readonly InboxGroup<InboxRow>[] }) {
   const rowCount = groups.reduce((sum, { rows }) => sum + rows.length, 0);
   return (
-    <MotionConfig reducedMotion="user">
+    <LazyMotion features={domMax} strict>
       <div className="flex flex-col gap-3">
         {groups.map((group) => (
           <ConversationGroup
@@ -92,6 +92,6 @@ export function ConversationGroups({
           />
         ))}
       </div>
-    </MotionConfig>
+    </LazyMotion>
   );
 }

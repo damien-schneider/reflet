@@ -54,7 +54,3 @@ export const weekChange = (
         ((weeks.last7Days - weeks.previous7Days) / weeks.previous7Days) *
           PERCENT
       );
-
-/** "a, b or c". */
-export const orWords = (items: readonly string[]): string =>
-  new Intl.ListFormat("en-GB", { type: "disjunction" }).format(items);

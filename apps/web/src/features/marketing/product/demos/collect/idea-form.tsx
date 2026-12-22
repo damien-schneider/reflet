@@ -6,6 +6,7 @@ import type { RefObject } from "react";
 import { LiftVote } from "@/components/request/vote/lift-vote";
 import type { Idea } from "@/features/marketing/product/demos/collect/ideas";
 import { MAX_TITLE_LENGTH } from "@/features/marketing/product/demos/collect/ideas";
+import { submitWith } from "@/lib/submit-with";
 
 function SimilarIdea({
   idea,
@@ -67,10 +68,7 @@ export function IdeaForm({
   return (
     <form
       className="bg-card shadow-raised flex flex-col gap-4 rounded-2xl p-4 sm:min-h-98 sm:p-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onPost();
-      }}
+      onSubmit={submitWith(onPost)}
     >
       <Heading level={3} size="heading-4" weight="semibold">
         Share an idea

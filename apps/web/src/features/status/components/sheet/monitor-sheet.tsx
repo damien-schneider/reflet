@@ -21,13 +21,13 @@ import type { MonitorSettingsProps } from "@/features/status/components/sheet/mo
 import { MonitorSettings } from "@/features/status/components/sheet/monitor-settings";
 import { RecentChecks } from "@/features/status/components/sheet/recent-checks";
 import type { MonitorActions } from "@/features/status/hooks/use-monitor-actions";
-import { useNow } from "@/features/status/hooks/use-now";
 import type { Monitor } from "@/features/status/lib/health/health-types";
 import {
   intervalWords,
   monitorStateWords,
 } from "@/features/status/lib/health/health-words";
 import { shortAddress } from "@/features/status/lib/health/monitor-draft";
+import { useNow } from "@/hooks/use-minute";
 
 interface MonitorSheetProps extends Omit<MonitorSettingsProps, "monitor"> {
   /** Admins only; everyone else reads. */

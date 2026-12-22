@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  StatusRoute,
-  statusMetadata,
-} from "@/features/portal/status/status-route";
+import { statusMetadata } from "@/features/portal/status/status-metadata";
+import { StatusRoute } from "@/features/portal/status/status-route";
 
 interface PageProps {
   params: Promise<{ orgSlug: string }>;

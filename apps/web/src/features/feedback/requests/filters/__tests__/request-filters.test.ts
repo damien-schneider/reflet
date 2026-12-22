@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { RequestFilters } from "@/features/feedback/requests/filters/request-filters";
 import {
   isNarrowed,
-  matchesFilters,
   NO_FILTERS,
   OWNER_ME,
   OWNER_NONE,
   readFilters,
+  requestMatcher,
   writeFilters,
 } from "@/features/feedback/requests/filters/request-filters";
 import {
@@ -61,7 +61,7 @@ describe("which requests stay", () => {
     change: Parameters<typeof row>[1],
     filters: Partial<RequestFilters>
   ) =>
-    matchesFilters(row("r1", change), { ...NO_FILTERS, ...filters }, "user-me");
+    requestMatcher({ ...NO_FILTERS, ...filters }, "user-me")(row("r1", change));
 
   it("searches the words, the person and the company, in any order", () => {
     expect(matches({}, { query: "reports DARK" })).toBe(true);

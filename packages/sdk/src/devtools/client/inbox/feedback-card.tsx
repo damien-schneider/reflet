@@ -31,6 +31,28 @@ function suggestedSearch(selection: ElementSelection): string {
   return leadingWords || QUOTED_LABEL.exec(selection.label)?.[1] || "";
 }
 
+/** Where the element lives in the code, a link when the code can be opened. */
+function SelectionSource({
+  location,
+  onOpen,
+}: {
+  location: string;
+  onOpen: (() => void) | null;
+}) {
+  if (onOpen) {
+    return (
+      <button className="dt-source" onClick={onOpen} type="button">
+        <SourcePath path={location} />
+      </button>
+    );
+  }
+  return (
+    <p className="dt-meta">
+      <SourcePath path={location} />
+    </p>
+  );
+}
+
 function SelectionRow({
   onOpenCode,
   onShowSelector,
@@ -64,15 +86,11 @@ function SelectionRow({
         </button>
       </p>
       {selection.comment && <p className="dt-note-text">{selection.comment}</p>}
-      {selection.sourceLocation && openSource && (
-        <button className="dt-source" onClick={openSource} type="button">
-          <SourcePath path={selection.sourceLocation} />
-        </button>
-      )}
-      {selection.sourceLocation && !onOpenCode && (
-        <p className="dt-meta">
-          <SourcePath path={selection.sourceLocation} />
-        </p>
+      {selection.sourceLocation && (
+        <SelectionSource
+          location={selection.sourceLocation}
+          onOpen={openSource}
+        />
       )}
       {onOpenCode && !(request || isSearching) && (
         <div className="dt-actions">

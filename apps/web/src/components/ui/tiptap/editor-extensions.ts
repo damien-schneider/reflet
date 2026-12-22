@@ -1,6 +1,5 @@
 "use client";
 
-import { Extension } from "@tiptap/core";
 import CharacterCount from "@tiptap/extension-character-count";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -15,28 +14,12 @@ import { VideoExtension } from "@/components/ui/tiptap/media/video-extension";
 export interface CreateExtensionsOptions {
   maxLength?: number;
   onImageUpload: () => void;
-  onSubmit?: () => void;
   onVideoUpload: () => void;
   placeholder: string;
 }
 
-function createSubmitExtension(onSubmit: () => void) {
-  return Extension.create({
-    addKeyboardShortcuts() {
-      return {
-        "Mod-Enter": () => {
-          onSubmit();
-          return true;
-        },
-      };
-    },
-    name: "submitShortcut",
-  });
-}
-
 export function createExtensions(options: CreateExtensionsOptions) {
-  const { placeholder, maxLength, onImageUpload, onVideoUpload, onSubmit } =
-    options;
+  const { placeholder, maxLength, onImageUpload, onVideoUpload } = options;
 
   return [
     StarterKit.configure({
@@ -82,6 +65,5 @@ export function createExtensions(options: CreateExtensionsOptions) {
       onImageUpload,
       onVideoUpload,
     }),
-    ...(onSubmit ? [createSubmitExtension(onSubmit)] : []),
   ];
 }

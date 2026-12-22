@@ -36,7 +36,7 @@ describe("useImageUpload", () => {
 
       expect(url).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({ message: "Please upload an image file" })
+        "Choose an image, such as a JPEG, PNG, GIF, or WebP file."
       );
     });
 
@@ -53,9 +53,7 @@ describe("useImageUpload", () => {
 
       expect(url).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining("smaller than 5MB"),
-        })
+        "The image must be smaller than 5 MB."
       );
     });
 
@@ -99,7 +97,7 @@ describe("useImageUpload", () => {
 
       expect(url).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({ message: "Failed to upload image" })
+        "Couldn’t upload the image. Try again."
       );
     });
 
@@ -116,7 +114,7 @@ describe("useImageUpload", () => {
 
       expect(url).toBeNull();
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({ message: "Failed to get storage URL" })
+        "Couldn’t upload the image. Try again."
       );
     });
 
@@ -131,7 +129,7 @@ describe("useImageUpload", () => {
       });
 
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({ message: "Failed to upload image" })
+        "Couldn’t upload the image. Try again."
       );
     });
   });

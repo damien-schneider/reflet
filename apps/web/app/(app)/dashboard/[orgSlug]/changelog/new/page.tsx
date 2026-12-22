@@ -3,7 +3,7 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { usePathname } from "next/navigation";
-import { use, useState } from "react";
+import { Suspense, use, useState } from "react";
 import { DetailPage } from "@/components/page/detail-page";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { ReleaseEditor } from "@/features/changelog/components/editor/release-editor";
@@ -57,5 +57,9 @@ export default function NewReleaseRoute({ params }: NewReleaseRouteProps) {
       </DetailPage>
     );
   }
-  return <ReleaseEditor key={draftNumber} org={org} />;
+  return (
+    <Suspense fallback={<ReleaseSkeleton orgSlug={orgSlug} />}>
+      <ReleaseEditor key={draftNumber} org={org} />
+    </Suspense>
+  );
 }

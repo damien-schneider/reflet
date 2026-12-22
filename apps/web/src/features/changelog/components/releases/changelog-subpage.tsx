@@ -1,6 +1,6 @@
 "use client";
 
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
 import { useProjectContext } from "@/features/project/components/project-context";

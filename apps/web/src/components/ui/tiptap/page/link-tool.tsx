@@ -11,18 +11,8 @@ import { ToolbarButton } from "@ctrl-ui/react/ui/toolbar";
 import { LinkSimple } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
 import { useState } from "react";
-
-const PROTOCOL = /^[a-z][a-z\d+.-]*:/i;
-/** An anchor or a page of the same site. */
-const LOCAL = /^[/#]/;
-
-/** People type "acme.com"; a link needs to know it is on the web. */
-export const toLinkHref = (value: string): string => {
-  const href = value.trim();
-  return href === "" || PROTOCOL.test(href) || LOCAL.test(href)
-    ? href
-    : `https://${href}`;
-};
+import { toLinkHref } from "@/components/ui/tiptap/page/link-href";
+import { submitWith } from "@/lib/submit-with";
 
 const currentHref = (editor: Editor): string => {
   const { href } = editor.getAttributes("link");
@@ -62,8 +52,7 @@ export function LinkTool({ editor, isActive }: LinkToolProps) {
     setIsOpen(nextOpen);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = () => {
     if (href) {
       setLink(editor, href);
       setIsOpen(false);
@@ -89,7 +78,10 @@ export function LinkTool({ editor, isActive }: LinkToolProps) {
         className="w-80 max-w-(--available-width)"
         padding="sm"
       >
-        <form className="flex items-center gap-1.5" onSubmit={handleSubmit}>
+        <form
+          className="flex items-center gap-1.5"
+          onSubmit={submitWith(handleSubmit)}
+        >
           <Input
             aria-label="Address of the link"
             className="flex-1"

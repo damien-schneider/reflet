@@ -1,11 +1,12 @@
 "use client";
 
-import { api } from "@reflet/backend/convex/_generated/api";
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useMutation } from "convex/react";
 import { useState } from "react";
+import { useStoreFile } from "@/components/ui/tiptap/media/use-store-file";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type MediaType = "image" | "video";
+
+const MAX_MB: Record<MediaType, number> = { image: 5, video: 50 };
 
 export interface MediaUploadResult {
   type: MediaType;
@@ -13,120 +14,56 @@ export interface MediaUploadResult {
 }
 
 interface UseMediaUploadOptions {
-  maxImageSizeMB?: number;
-  maxVideoSizeMB?: number;
-  onError?: (error: Error) => void;
+  /** Told in words a person can read. */
+  onError?: (problem: string) => void;
   onSuccess?: (result: MediaUploadResult) => void;
 }
 
-function getMediaType(mimeType: string): MediaType | null {
-  if (mimeType.startsWith("image/")) {
+const mediaType = (file: File): MediaType | null => {
+  if (file.type.startsWith("image/")) {
     return "image";
   }
-  if (mimeType.startsWith("video/")) {
-    return "video";
-  }
-  return null;
-}
+  return file.type.startsWith("video/") ? "video" : null;
+};
 
-function validateMediaFile(
-  file: File,
-  limits: { image: number; video: number }
-): { error: Error } | { mediaType: MediaType } {
-  const mediaType = getMediaType(file.type);
-  if (!mediaType) {
-    return {
-      error: new Error(
-        "Upload an image (JPEG, PNG, GIF, WebP) or video (MP4, WebM, MOV)."
-      ),
-    };
-  }
-  const maxSizeMB = mediaType === "image" ? limits.image : limits.video;
-  if (file.size > maxSizeMB * 1024 * 1024) {
-    const noun = mediaType === "image" ? "Image" : "Video";
-    return {
-      error: new Error(`${noun} must be smaller than ${maxSizeMB} MB.`),
-    };
-  }
-  return { mediaType };
-}
-
-interface StorageClient {
-  generateUploadUrl: () => Promise<string>;
-  getStorageUrl: (args: {
-    storageId: Id<"_storage">;
-  }) => Promise<string | null>;
-}
-
-async function uploadToStorage(
-  file: File,
-  storage: StorageClient
-): Promise<string | null> {
-  const uploadUrl = await storage.generateUploadUrl();
-  const response = await fetch(uploadUrl, {
-    body: file,
-    headers: {
-      "Content-Type": file.type,
-    },
-    method: "POST",
-  });
-  if (!response.ok) {
-    return null;
-  }
-  const { storageId }: { storageId: Id<"_storage"> } = await response.json();
-  return storage.getStorageUrl({ storageId });
-}
-
+/** Pictures and films inside a text. One at a time. */
 export function useMediaUpload({
   onSuccess,
   onError,
-  maxImageSizeMB = 5,
-  maxVideoSizeMB = 50,
 }: UseMediaUploadOptions = {}) {
-  const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
-  const getStorageUrl = useMutation(api.storage.getStorageUrl);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const store = useStoreFile();
+  const [uploading, setUploading] = useState<MediaType | null>(null);
 
   const uploadMedia = async (file: File): Promise<MediaUploadResult | null> => {
-    const validation = validateMediaFile(file, {
-      image: maxImageSizeMB,
-      video: maxVideoSizeMB,
-    });
-    if ("error" in validation) {
-      onError?.(validation.error);
+    const type = mediaType(file);
+    if (type === null) {
+      onError?.(
+        "Choose an image (JPEG, PNG, GIF, or WebP) or a video (MP4, WebM, or MOV)."
+      );
       return null;
     }
-    const { mediaType } = validation;
-
-    setIsUploading(true);
-    setUploadProgress(`Uploading ${mediaType}…`);
-
-    const fallbackError = new Error(
-      `Unable to upload the ${mediaType}. Try again.`
-    );
-    let url: string | null = null;
-    let uploadError: Error = fallbackError;
+    if (file.size > MAX_MB[type] * 1024 * 1024) {
+      onError?.(`The ${type} must be smaller than ${MAX_MB[type]} MB.`);
+      return null;
+    }
+    setUploading(type);
     try {
-      url = await uploadToStorage(file, { generateUploadUrl, getStorageUrl });
-    } catch (err) {
-      uploadError = err instanceof Error ? err : fallbackError;
-    }
-    setIsUploading(false);
-    setUploadProgress(null);
-
-    if (!url) {
-      onError?.(uploadError);
+      const result = { type, url: (await store(file)).url };
+      setUploading(null);
+      onSuccess?.(result);
+      return result;
+    } catch (error) {
+      setUploading(null);
+      onError?.(
+        convexErrorMessage(error, `Couldn’t upload the ${type}. Try again.`)
+      );
       return null;
     }
-    const result: MediaUploadResult = { type: mediaType, url };
-    onSuccess?.(result);
-    return result;
   };
 
   return {
-    isUploading,
+    isUploading: uploading !== null,
     uploadMedia,
-    uploadProgress,
+    uploadProgress: uploading && `Uploading ${uploading}…`,
   };
 }

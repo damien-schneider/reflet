@@ -25,6 +25,7 @@ export function useRequestMatches({
   const matchRequests = useAction(
     api.changelog.ai_actions.matchReleaseFeedback
   );
+  const linked = new Set(linkedIds);
   const [matchIds, setMatchIds] = useState<readonly Id<"feedback">[]>([]);
   const [isMatching, setIsMatching] = useState(false);
   const available = useQuery(
@@ -43,7 +44,7 @@ export function useRequestMatches({
         });
         const found = matches
           .map(({ feedbackId }) => feedbackId)
-          .filter((id) => !linkedIds.includes(id));
+          .filter((id) => !linked.has(id));
         setMatchIds(found);
         if (found.length === 0) {
           toast.info("No other request matches this text.");
@@ -61,7 +62,7 @@ export function useRequestMatches({
     find,
     isMatching,
     matches: matchIds
-      .filter((id) => !linkedIds.includes(id))
+      .filter((id) => !linked.has(id))
       .map((id) => available?.find((request) => request._id === id))
       .filter((request) => request !== undefined),
   };

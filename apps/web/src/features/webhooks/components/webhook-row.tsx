@@ -10,6 +10,7 @@ import { RowCell, RowTitle } from "@/components/list/rows/row-card";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { DeliveryList } from "@/features/webhooks/components/delivery-list";
 import { DeliveryStatus } from "@/features/webhooks/components/delivery-status";
+import { WEBHOOK_GRID } from "@/features/webhooks/components/webhook-columns";
 import { WebhookDialog } from "@/features/webhooks/components/webhook-dialog";
 import type { WebhookActions } from "@/features/webhooks/hooks/use-webhook-actions";
 import { summarizeEvents } from "@/features/webhooks/lib/webhook-events";
@@ -21,16 +22,6 @@ import {
   webhookName,
   webhookTrouble,
 } from "@/features/webhooks/lib/webhook-facts";
-
-export const WEBHOOK_COLUMNS = [
-  "Endpoint",
-  "Events",
-  "Last delivery",
-  "Active",
-] as const;
-
-export const WEBHOOK_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_16rem_2.5rem]";
 
 interface WebhookRowProps {
   actions: WebhookActions;

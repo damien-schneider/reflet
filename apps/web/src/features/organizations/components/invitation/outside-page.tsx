@@ -14,14 +14,16 @@ interface OutsidePageProps {
 export function OutsidePage({
   children,
   description,
-  mark = <RefletMark className="size-10" />,
+  mark,
   title,
 }: OutsidePageProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-16">
       <div className="flex w-full max-w-md flex-col gap-8">
         <header className="flex flex-col gap-3">
-          <span className="mb-3 flex">{mark}</span>
+          <span className="mb-3 flex">
+            {mark ?? <RefletMark className="size-10" />}
+          </span>
           <Heading
             className="text-balance wrap-anywhere"
             level={1}

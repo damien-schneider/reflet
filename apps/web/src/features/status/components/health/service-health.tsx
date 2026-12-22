@@ -3,7 +3,7 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useState } from "react";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
 import { AlertsSection } from "@/features/status/components/alerts/alerts-section";
 import { HealthActions } from "@/features/status/components/health/health-actions";
@@ -18,7 +18,6 @@ import { ReportIncidentDialog } from "@/features/status/components/incidents/rep
 import { MaintenanceSection } from "@/features/status/components/maintenance/maintenance-section";
 import { MonitorsSection } from "@/features/status/components/monitors/monitors-section";
 import { useHealthParams } from "@/features/status/hooks/use-health-params";
-import { useNow } from "@/features/status/hooks/use-now";
 import { useScrollToIncident } from "@/features/status/hooks/use-scroll-to-incident";
 import type {
   HealthScope,
@@ -31,6 +30,7 @@ import {
   healthTitle,
 } from "@/features/status/lib/health/health-words";
 import { incidentOnDay } from "@/features/status/lib/health/incident-views";
+import { useNow } from "@/hooks/use-minute";
 
 interface HealthBodyProps {
   monitors: Monitor[];

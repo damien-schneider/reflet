@@ -9,6 +9,8 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { isModEnter } from "@/lib/mod-enter";
+import { withPending } from "@/lib/with-pending";
 
 const MAX_REPLY = 5000;
 
@@ -32,15 +34,13 @@ function useReplyEditor({ onDone, reply }: ReplyEditorProps) {
     if (!canSave || isSaving) {
       return;
     }
-    setIsSaving(true);
     try {
-      await update({ body, id: reply._id });
+      await withPending(setIsSaving, () => update({ body, id: reply._id }));
       onDone();
     } catch (error) {
       setProblem(
         convexErrorMessage(error, "Couldn’t save. Your text is still here.")
       );
-      setIsSaving(false);
     }
   };
   return { canSave, isSaving, problem, save, setText, text };
@@ -62,7 +62,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
             event.stopPropagation();
             props.onDone();
           }
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+          if (isModEnter(event)) {
             event.preventDefault();
             save();
           }

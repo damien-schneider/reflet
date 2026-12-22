@@ -10,6 +10,8 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
+import { withPending } from "@/lib/with-pending";
 
 interface DialogFormProps {
   children: React.ReactNode;
@@ -44,13 +46,11 @@ export function DialogForm({
     if (problem || isSaving) {
       return;
     }
-    setIsSaving(true);
     try {
-      await onSubmit();
+      await withPending(setIsSaving, onSubmit);
       onDone();
     } catch (reason) {
       setError(convexErrorMessage(reason, failure));
-      setIsSaving(false);
     }
   };
 
@@ -59,10 +59,7 @@ export function DialogForm({
       className="contents"
       noValidate
       onChange={() => setError(null)}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
+      onSubmit={submitWith(submit)}
     >
       <DialogBody>
         <div className="flex flex-col gap-6">

@@ -9,7 +9,7 @@ import { useId, useState } from "react";
 import { GroupHead } from "@/components/list/group-head";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard } from "@/components/list/rows/row-card";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";

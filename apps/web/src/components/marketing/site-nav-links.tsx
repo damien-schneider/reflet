@@ -3,11 +3,10 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAVIGATION_LINKS } from "@/components/marketing/site-links";
-
-export function isCurrentPath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import {
+  isCurrentPath,
+  NAVIGATION_LINKS,
+} from "@/components/marketing/site-links";
 
 export function SiteNavLinks() {
   const pathname = usePathname();

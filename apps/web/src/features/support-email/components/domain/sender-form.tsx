@@ -8,6 +8,7 @@ import { useState } from "react";
 import { SenderField } from "@/features/support-email/components/domain/sender-field";
 import { useEmailTask } from "@/features/support-email/hooks/use-email-task";
 import type { SendingDomain } from "@/features/support-email/lib/support-email-types";
+import { submitWith } from "@/lib/submit-with";
 
 interface SenderFormProps {
   domain: SendingDomain;
@@ -26,8 +27,7 @@ export function SenderForm({ domain, organizationId }: SenderFormProps) {
   const sender = (edit ?? domain.fromLocalPart).trim();
   const isUnchanged = sender.toLowerCase() === domain.fromLocalPart;
 
-  const save = async (event: React.SyntheticEvent) => {
-    event.preventDefault();
+  const save = async () => {
     if (isUnchanged || isBusy) {
       return;
     }
@@ -43,7 +43,7 @@ export function SenderForm({ domain, organizationId }: SenderFormProps) {
     <form
       className="flex max-w-md flex-col items-start gap-3"
       noValidate
-      onSubmit={save}
+      onSubmit={submitWith(save)}
     >
       <SenderField
         domain={domain.domain}

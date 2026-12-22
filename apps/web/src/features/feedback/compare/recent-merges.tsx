@@ -13,6 +13,7 @@ import { RelativeAge } from "@/components/list/relative-age";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { withPending } from "@/lib/with-pending";
 
 type Merge = FunctionReturnType<
   typeof api.duplicates.merge.getMergeHistory
@@ -34,14 +35,11 @@ function UndoMerge({ merge }: { merge: Merge }) {
     return null;
   }
   const undo = async () => {
-    setIsUndoing(true);
     try {
-      await undoMerge({ mergeId: merge._id });
+      await withPending(setIsUndoing, () => undoMerge({ mergeId: merge._id }));
       toast.success(`“${merge.sourceTitle}” is its own request again.`);
     } catch (error) {
       toast.error(convexErrorMessage(error, "Couldn’t undo the merge."));
-    } finally {
-      setIsUndoing(false);
     }
   };
   return (

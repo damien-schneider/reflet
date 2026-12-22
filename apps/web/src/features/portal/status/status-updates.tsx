@@ -3,10 +3,8 @@
 import { BellIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
-import {
-  CHECK_YOUR_INBOX,
-  EmailSubscribeForm,
-} from "@/components/ui/email-subscribe-form";
+import { checkYourInbox } from "@/components/ui/email-subscribe/check-your-inbox";
+import { EmailSubscribeForm } from "@/components/ui/email-subscribe/email-subscribe-form";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { UpdatesPopover } from "@/features/portal/updates/updates-popover";
@@ -22,7 +20,7 @@ export function StatusUpdates({ portal }: { portal: Portal }) {
   const nextStep = (email: string): string =>
     isConfirmed && email.toLowerCase() === own?.toLowerCase()
       ? `You’re on the list. Status emails go to ${email}.`
-      : CHECK_YOUR_INBOX(email);
+      : checkYourInbox(email);
 
   return (
     <UpdatesPopover

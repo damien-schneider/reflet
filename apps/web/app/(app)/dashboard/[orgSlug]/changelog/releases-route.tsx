@@ -3,7 +3,7 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { ReleasesPage } from "@/features/changelog/components/releases/releases-page";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 

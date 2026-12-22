@@ -55,7 +55,7 @@ function PickTimeForm({
   value,
 }: Omit<PickTimeDialogProps, "open">) {
   const [openedAt] = useState(() => Date.now());
-  const [day, setDay] = useState<Date | undefined>(
+  const [day, setDay] = useState(() =>
     value === null ? undefined : new Date(value)
   );
   const [time, setTime] = useState(

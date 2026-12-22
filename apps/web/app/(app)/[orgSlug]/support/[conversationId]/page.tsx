@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  ConversationRoute,
-  conversationMetadata,
-} from "@/features/portal/support/support-route";
+import { conversationMetadata } from "@/features/portal/support/support-metadata";
+import { ConversationRoute } from "@/features/portal/support/support-route";
 
 interface PageProps {
   params: Promise<{ conversationId: string; orgSlug: string }>;

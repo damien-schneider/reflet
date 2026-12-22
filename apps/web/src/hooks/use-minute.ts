@@ -28,6 +28,10 @@ function subscribeToMinutes(onTick: () => void) {
 const getMinute = () => Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
 const getServerMinute = () => null;
 
+/** The time, to the minute, on pages only a browser ever draws. */
+export const useNow = (): number =>
+  useSyncExternalStore(subscribeToMinutes, getMinute, getMinute);
+
 /**
  * The time, to the minute. Null on the server, where nobody knows what time it
  * is for the reader.

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { readDomainSource } from "@/features/portal/server/read-portal";
-import {
-  ShippedRoute,
-  shippedMetadata,
-} from "@/features/portal/shipped/shipped-route";
+import { shippedMetadata } from "@/features/portal/shipped/shipped-metadata";
+import { ShippedRoute } from "@/features/portal/shipped/shipped-route";
 
 interface PageProps {
   params: Promise<{ feedbackId: string }>;

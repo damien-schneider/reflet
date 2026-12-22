@@ -8,7 +8,7 @@ import type { MemberOrganization } from "@reflet/backend/convex/organizations/qu
 import { useMutation, useQuery } from "convex/react";
 import { redirect, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { useSignedInPerson } from "@/features/dashboard/hooks/use-signed-in-person";
 import { SetupChecklist } from "@/features/onboarding/components/checklist/setup-checklist";
 import { PortalSketch } from "@/features/onboarding/components/portal-sketch";
@@ -22,6 +22,7 @@ import { useActiveOrganization } from "@/features/organizations/hooks/use-active
 import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { personFirstName } from "@/lib/person";
+import { withPending } from "@/lib/with-pending";
 
 function StartLoading() {
   return (
@@ -52,18 +53,17 @@ function PutAwayButton({
   const dismiss = useMutation(api.organizations.first_visit.dismissChecklist);
   const [isPending, setIsPending] = useState(false);
 
-  const putAway = async () => {
-    setIsPending(true);
-    try {
-      await dismiss({ organizationId: org._id });
-      router.push(`/dashboard/${org.slug}`);
-    } catch (error) {
-      toast.error(
-        convexErrorMessage(error, "Couldn’t put it away. Try again.")
-      );
-      setIsPending(false);
-    }
-  };
+  const putAway = () =>
+    withPending(setIsPending, async () => {
+      try {
+        await dismiss({ organizationId: org._id });
+        router.push(`/dashboard/${org.slug}`);
+      } catch (error) {
+        toast.error(
+          convexErrorMessage(error, "Couldn’t put it away. Try again.")
+        );
+      }
+    });
 
   return (
     <Button

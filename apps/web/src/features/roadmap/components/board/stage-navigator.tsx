@@ -70,6 +70,7 @@ export function StageNavigator({
   onSelect,
   visibleIds,
 }: StageNavigatorProps) {
+  const visible = new Set(visibleIds);
   const ids = lanes.map(({ stage }) => stage._id);
   const first = lanes.findIndex(({ stage }) => stage._id === visibleIds[0]);
   const last = lanes.findIndex(({ stage }) => stage._id === visibleIds.at(-1));
@@ -81,7 +82,7 @@ export function StageNavigator({
           const previous = lanes[index - 1]?.stage.semanticStatus;
           return (
             <MapStep
-              isVisible={visibleIds.includes(lane.stage._id)}
+              isVisible={visible.has(lane.stage._id)}
               key={lane.stage._id}
               lane={lane}
               onSelect={() => onSelect(lane.stage._id)}

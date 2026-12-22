@@ -14,6 +14,7 @@ import { PickTimeDialog } from "@/features/changelog/components/publication/fact
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import { suggestedTimes } from "@/features/changelog/lib/editor/publish-times";
 import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
+import { useMinute } from "@/hooks/use-minute";
 
 interface PublishTimeProps {
   editing: Pick<ReleaseEditing, "choice" | "publication" | "text">;
@@ -24,6 +25,8 @@ interface PublishTimeProps {
 export function PublishTime({ editing, milestone }: PublishTimeProps) {
   const { choice, publication, text } = editing;
   const [isPicking, setIsPicking] = useState(false);
+  const now = useMinute();
+  const times = now === null ? [] : suggestedTimes(now, milestone);
   const scheduledAt = text.release?.scheduledPublishAt;
   const label =
     choice.publishAt === null
@@ -60,7 +63,7 @@ export function PublishTime({ editing, milestone }: PublishTimeProps) {
               When you press publish
             </DropdownMenuItem>
           ) : null}
-          {suggestedTimes(Date.now(), milestone).map((time) => (
+          {times.map((time) => (
             <DropdownMenuItem
               key={time.label}
               onClick={() => handlePick(time.at)}

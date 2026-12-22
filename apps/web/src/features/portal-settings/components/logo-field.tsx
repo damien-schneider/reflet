@@ -27,7 +27,7 @@ export function LogoField({
 }: LogoFieldProps) {
   const [error, setError] = useState<string>();
   const { isUploading, uploadImage } = useImageUpload({
-    onError: (uploadError) => setError(uploadError.message),
+    onError: setError,
     onSuccess: onChange,
   });
   const picker = useFilePicker({

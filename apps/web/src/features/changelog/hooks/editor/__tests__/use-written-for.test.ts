@@ -8,7 +8,7 @@ import { showUndoToast } from "@/components/state/undo-toast";
 import { useWrittenFor } from "@/features/changelog/hooks/editor/use-written-for";
 import type { WrittenForRequest } from "@/features/changelog/lib/editor/announcement";
 import { toId } from "@/lib/convex-helpers";
-import { refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@ctrl-ui/react/ui/toast", () => ({ toast: { error: vi.fn() } }));
@@ -58,6 +58,25 @@ describe("the requests a release answers", () => {
     const result = renderWrittenFor();
     await act(() => result.current.link([darkModeId]));
     expect(toast.error).toHaveBeenCalledWith("Ask an admin.");
+  });
+
+  it("still links the others when one is refused", async () => {
+    saveRelease.mockResolvedValue(releaseId);
+    answer(linkFeedback, ({ feedbackId }) => {
+      if (feedbackId === darkModeId) {
+        throw new ConvexError("This request was merged.");
+      }
+      return toId("releaseFeedback", "link_csv");
+    });
+    const result = renderWrittenFor();
+    await act(() => result.current.link([darkModeId, csvId]));
+    expect(sentTo(linkFeedback)).toEqual([
+      { feedbackId: darkModeId, releaseId },
+      { feedbackId: csvId, releaseId },
+    ]);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "This request was merged."
+    );
   });
 
   it("puts a request back with undo", async () => {

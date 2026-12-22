@@ -17,6 +17,7 @@ import type { ComposerField } from "@/components/message/composer/composer-well"
 import { ComposerWell } from "@/components/message/composer/composer-well";
 import type { ComposerDraft } from "@/components/message/composer/use-composer";
 import { useComposer } from "@/components/message/composer/use-composer";
+import { submitWith } from "@/lib/submit-with";
 
 interface ComposerProps
   extends Omit<ComposerToolsProps, "isDisabled" | "mode">,
@@ -128,12 +129,9 @@ function ComposerStatus({ composer, error, id }: ComposerStatusProps) {
 }
 
 export function Composer(props: ComposerProps) {
-  const {
-    layout = "stacked",
-    mode = "reply",
-    placeholder = composerPlaceholder(mode, props.recipientName),
-    sendOnEnter = false,
-  } = props;
+  const { layout = "stacked", mode = "reply", sendOnEnter = false } = props;
+  const placeholder =
+    props.placeholder ?? composerPlaceholder(mode, props.recipientName);
   const isNote = mode === "note";
   const isInline = layout === "inline";
   const isDisabled = props.disabledReason !== undefined;
@@ -156,10 +154,7 @@ export function Composer(props: ComposerProps) {
         isInline ? "gap-2" : "gap-3",
         props.className
       )}
-      onSubmit={(event) => {
-        event.preventDefault();
-        field.onSubmit();
-      }}
+      onSubmit={submitWith(field.onSubmit)}
     >
       <ComposerWell
         attachments={props.attachments}

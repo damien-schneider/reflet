@@ -5,7 +5,7 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { PencilSimpleLineIcon } from "@phosphor-icons/react";
 import { useSearchParams } from "next/navigation";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
 import { PostedNote } from "@/features/portal/ideas/composer/after-posting";
@@ -20,6 +20,7 @@ import {
 import { usePostIdea } from "@/features/portal/ideas/composer/use-post-idea";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
+import { submitWith } from "@/lib/submit-with";
 
 const MAX_TITLE = 100;
 const COUNT_FROM = 80;
@@ -129,7 +130,7 @@ function ComposerFoot({
 const usePictures = (files: readonly string[], change: ChangeDraft) => {
   const [problem, setProblem] = useState<string | null>(null);
   const { isUploading, uploadImage } = useImageUpload({
-    onError: (error) => setProblem(error.message),
+    onError: setProblem,
   });
   const add = async (picked: File[]) => {
     setProblem(null);
@@ -164,8 +165,7 @@ export function IdeaComposer({
       idea.post(draft);
     }
   };
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = () => {
     send();
   };
 
@@ -175,7 +175,7 @@ export function IdeaComposer({
         aria-label="Post an idea"
         className="bg-well ring-ring/55 rounded-xl transition-shadow duration-(--duration-fast) ring-inset focus-within:ring-[1.5px]"
         noValidate
-        onSubmit={handleSubmit}
+        onSubmit={submitWith(handleSubmit)}
       >
         <TitleRow
           describedBy={footId}

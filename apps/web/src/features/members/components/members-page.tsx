@@ -14,12 +14,10 @@ import { Notice } from "@/components/state/notice";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { InvitationRow } from "@/features/members/components/invitation-row";
 import { InviteForm } from "@/features/members/components/invite-form";
-import {
-  MemberRow,
-  memberPerson,
-} from "@/features/members/components/member-row";
+import { MemberRow } from "@/features/members/components/member-row";
 import type { Member } from "@/features/members/lib/member-access";
 import { byRole } from "@/features/members/lib/member-access";
+import { memberPerson } from "@/features/members/lib/member-person";
 import { useProjectContext } from "@/features/project/components/project-context";
 import {
   SettingsPage,

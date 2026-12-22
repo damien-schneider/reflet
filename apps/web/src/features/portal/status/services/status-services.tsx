@@ -7,7 +7,7 @@ import { UptimeBoard } from "@/components/status/uptime/uptime-board";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
 import { formatUtcDay } from "@/components/status/uptime/uptime-format";
 import { useUptimeScrub } from "@/components/status/uptime/use-uptime-scrub";
-import { ServiceRow } from "@/features/portal/status/service-row";
+import { ServiceRow } from "@/features/portal/status/services/service-row";
 import type {
   OpenIncident,
   PastIncident,

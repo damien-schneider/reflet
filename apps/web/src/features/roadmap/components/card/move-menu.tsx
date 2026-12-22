@@ -12,17 +12,21 @@ import { moveAudience, moveEffect } from "@/features/roadmap/lib/board-copy";
 
 interface MoveMenuProps {
   /** From dnd-kit: Space on the button picks the card up. */
-  drag: {
-    attributes: DraggableAttributes;
-    setActivatorNodeRef: (element: HTMLElement | null) => void;
-  };
+  dragAttributes: DraggableAttributes;
+  handleRef: (element: HTMLElement | null) => void;
   onMove: (stage: BoardStage) => void;
   request: BoardRequest;
   stages: readonly BoardStage[];
 }
 
 /** Click or Enter lists the stages. Space picks the card up. */
-export function MoveMenu({ drag, onMove, request, stages }: MoveMenuProps) {
+export function MoveMenu({
+  dragAttributes,
+  handleRef,
+  onMove,
+  request,
+  stages,
+}: MoveMenuProps) {
   const [wasOpened, setWasOpened] = useState(false);
   const reach = useQuery(
     api.notifications.reach.forRequest,
@@ -48,12 +52,12 @@ export function MoveMenu({ drag, onMove, request, stages }: MoveMenuProps) {
         stages={stages}
       >
         <Button
-          {...drag.attributes}
+          {...dragAttributes}
           aria-label={`Move ${request.title}`}
           className="cursor-grab [--cui-button-background:var(--card)]"
           data-move=""
           iconOnly
-          ref={drag.setActivatorNodeRef}
+          ref={handleRef}
           size="xs"
           title="Move (M)"
           variant="ghost"

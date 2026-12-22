@@ -4,7 +4,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { use } from "react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 import { MilestonesPage } from "@/features/roadmap/components/milestones/milestones-page";

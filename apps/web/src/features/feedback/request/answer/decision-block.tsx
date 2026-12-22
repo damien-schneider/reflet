@@ -13,7 +13,9 @@ import { momentInSentence } from "@/features/feedback/request/head/asked-text";
 import { toPerson } from "@/features/feedback/workspace/request-person";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { isModEnter } from "@/lib/mod-enter";
 import { personFirstName, personName } from "@/lib/person";
+import { withPending } from "@/lib/with-pending";
 
 const MAX_DECISION = 2000;
 
@@ -33,15 +35,15 @@ function useDecisionEditor({ onDone, request }: DecisionEditorProps) {
       onDone();
       return;
     }
-    setIsSaving(true);
     try {
-      await save({ decision: text, feedbackId: request._id });
+      await withPending(setIsSaving, () =>
+        save({ decision: text, feedbackId: request._id })
+      );
       onDone();
     } catch (error) {
       setProblem(
         convexErrorMessage(error, "Couldn’t save. Your text is still here.")
       );
-      setIsSaving(false);
     }
   };
   return { isSaving, problem, setText, submit, text };
@@ -61,7 +63,7 @@ function DecisionEditor(props: DecisionEditorProps) {
             event.stopPropagation();
             props.onDone();
           }
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+          if (isModEnter(event)) {
             event.preventDefault();
             submit();
           }

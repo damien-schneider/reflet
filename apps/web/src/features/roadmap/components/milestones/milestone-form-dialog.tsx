@@ -31,6 +31,8 @@ import {
   toDateField,
 } from "@/features/roadmap/lib/milestones/milestone-time";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
+import { withPending } from "@/lib/with-pending";
 
 const NEW_MILESTONE: MilestoneDraft = {
   description: "",
@@ -162,25 +164,24 @@ function MilestoneForm({
   const change = (changes: Partial<MilestoneDraft>) =>
     setDraft({ ...draft, ...changes });
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async () => {
     if (!name || isSaving) {
       return;
     }
-    setIsSaving(true);
     try {
-      await onSave({ ...draft, description: draft.description.trim(), name });
+      await withPending(setIsSaving, () =>
+        onSave({ ...draft, description: draft.description.trim(), name })
+      );
       onClose();
     } catch (cause) {
       setError(
         convexErrorMessage(cause, "Couldn’t save this milestone. Try again.")
       );
-      setIsSaving(false);
     }
   };
 
   return (
-    <form className="contents" onSubmit={handleSubmit}>
+    <form className="contents" onSubmit={submitWith(handleSubmit)}>
       <ResponsiveDialogBody className="flex flex-col gap-5">
         <TextFields draft={draft} onChange={change} />
         <PublicField draft={draft} onChange={change} />

@@ -9,6 +9,8 @@ import type { RequestText } from "@/features/feedback/workspace/request-fields";
 import { RequestFields } from "@/features/feedback/workspace/request-fields";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
+import { withPending } from "@/lib/with-pending";
 
 const MIN_TITLE = 3;
 
@@ -34,19 +36,19 @@ function useRequestEditor({ onDone, request }: RequestEditorProps) {
       setProblem("Give it a title of at least 3 letters.");
       return;
     }
-    setIsSaving(true);
     try {
-      await update({
-        description: text.description,
-        id: request._id,
-        title: text.title.trim(),
-      });
+      await withPending(setIsSaving, () =>
+        update({
+          description: text.description,
+          id: request._id,
+          title: text.title.trim(),
+        })
+      );
       onDone();
     } catch (error) {
       setProblem(
         convexErrorMessage(error, "Couldn’t save. Your text is still here.")
       );
-      setIsSaving(false);
     }
   };
 
@@ -65,10 +67,7 @@ export function RequestEditor(props: RequestEditorProps) {
     <form
       aria-label="Edit the request"
       className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
+      onSubmit={submitWith(save)}
     >
       <h1 className="sr-only">{props.request.title}</h1>
       <RequestFields

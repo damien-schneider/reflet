@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConvexError } from "convex/values";
 import { expect, it, vi } from "vitest";
-import { EmailSubscribeForm } from "@/components/ui/email-subscribe-form";
+import { EmailSubscribeForm } from "@/components/ui/email-subscribe/email-subscribe-form";
 
 const email = () => screen.getByRole("textbox", { name: "Your email" });
 const subscribe = () =>

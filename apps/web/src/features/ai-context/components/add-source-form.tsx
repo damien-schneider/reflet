@@ -15,6 +15,7 @@ import { useState } from "react";
 import { sourceUrl } from "@/features/ai-context/lib/source-facts";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitWith } from "@/lib/submit-with";
 
 const ERROR_ID = "ai-source-error";
 const HINT_ID = "ai-source-hint";
@@ -44,13 +45,7 @@ export function AddSourceForm() {
   };
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
-      }}
-    >
+    <form noValidate onSubmit={submitWith(add)}>
       <Field invalid={error !== null}>
         <FieldLabel htmlFor="ai-source">Add a page</FieldLabel>
         <div className="flex w-full items-center gap-3">

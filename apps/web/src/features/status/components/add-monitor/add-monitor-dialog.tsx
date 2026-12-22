@@ -15,11 +15,11 @@ import {
 import { CaretRight } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useId, useState } from "react";
+import { AddressField } from "@/features/status/components/add-monitor/address-field";
 import {
-  AddressField,
   submitWords,
-} from "@/features/status/components/add-monitor/address-field";
-import { useAddMonitor } from "@/features/status/components/add-monitor/use-add-monitor";
+  useAddMonitor,
+} from "@/features/status/components/add-monitor/use-add-monitor";
 import {
   AlertAfterField,
   AnswerFields,
@@ -33,6 +33,7 @@ import {
   nameFromUrl,
   toFullUrl,
 } from "@/features/status/lib/health/monitor-draft";
+import { submitWith } from "@/lib/submit-with";
 
 interface AddMonitorDialogProps extends AddMonitorFormProps {
   onOpenChange: (open: boolean) => void;
@@ -61,13 +62,7 @@ function AddMonitorForm({
     ? nameFromUrl(toFullUrl(form.draft.url))
     : "Taken from the address";
   return (
-    <form
-      className="contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.submit();
-      }}
-    >
+    <form className="contents" onSubmit={submitWith(form.submit)}>
       <ResponsiveDialogBody className="flex flex-col gap-5">
         <AddressField autoFocus form={form} />
         <div className="grid gap-4 sm:grid-cols-2">

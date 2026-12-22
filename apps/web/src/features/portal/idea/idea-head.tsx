@@ -25,7 +25,7 @@ function FollowButton({
   idea: IdeaDetail;
   viewer: PortalViewer;
 }) {
-  const { signInFor } = useSignInFor();
+  const signInFor = useSignInFor();
   const { isFollowing, toggleFollow } = useFollow(idea._id);
   const BellMark = isFollowing ? BellRingingIcon : BellIcon;
   return (

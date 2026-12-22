@@ -4,10 +4,10 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import type { FormEvent } from "react";
 import { useId } from "react";
 import { WorkspaceAddress } from "@/features/organizations/components/create/workspace-address";
 import { useCreateWorkspace } from "@/features/organizations/hooks/use-create-workspace";
+import { submitWith } from "@/lib/submit-with";
 
 interface CreateWorkspaceFormProps {
   /** Puts the caret in the field, for a form that was asked for. */
@@ -28,13 +28,16 @@ export function CreateWorkspaceForm({
   const { address, canSubmit, changeName, error, isCreating, name, submit } =
     useCreateWorkspace({ nextPage, onCreated });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSubmit = () => {
     submit();
   };
 
   return (
-    <form className="flex flex-col gap-6" noValidate onSubmit={handleSubmit}>
+    <form
+      className="flex flex-col gap-6"
+      noValidate
+      onSubmit={submitWith(handleSubmit)}
+    >
       <Field invalid={Boolean(error)}>
         <FieldLabel htmlFor={inputId}>Name of your product or team</FieldLabel>
         <Input

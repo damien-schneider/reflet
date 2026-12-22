@@ -1,5 +1,5 @@
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { SurveyFrameBar } from "@/features/surveys/components/shell/survey-bar";
 
 const STATS = ["responses", "finished", "time"] as const;

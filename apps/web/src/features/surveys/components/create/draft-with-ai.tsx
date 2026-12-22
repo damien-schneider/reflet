@@ -6,13 +6,14 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import type { FormEvent, KeyboardEvent } from "react";
 import { useId, useState } from "react";
 import type { SurveyBlueprint } from "@/features/surveys/hooks/survey/use-create-survey";
 import {
   MAX_PROMPT_CHARS,
   useAiDraft,
 } from "@/features/surveys/hooks/use-ai-draft";
+import { submitOnModEnter } from "@/lib/mod-enter";
+import { submitWith } from "@/lib/submit-with";
 
 interface DraftWithAiProps {
   isDisabled: boolean;
@@ -35,15 +36,14 @@ export function DraftWithAi({
   );
   const canDraft = Boolean(prompt.trim()) && !isDrafting && !isDisabled;
 
-  const submit = (event: FormEvent | KeyboardEvent) => {
-    event.preventDefault();
+  const submit = () => {
     if (canDraft) {
       draft(prompt.trim());
     }
   };
 
   return (
-    <form className="flex flex-col gap-2" onSubmit={submit}>
+    <form className="flex flex-col gap-2" onSubmit={submitWith(submit)}>
       <Label htmlFor={id}>What do you want to learn?</Label>
       <Textarea
         aria-describedby={`${id}-status`}
@@ -52,11 +52,7 @@ export function DraftWithAi({
         id={id}
         maxLength={MAX_PROMPT_CHARS}
         onChange={(event) => setPrompt(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            submit(event);
-          }
-        }}
+        onKeyDown={submitOnModEnter}
         placeholder="Why trial users don’t upgrade. Ask unhappy people what’s missing."
         rows={3}
         value={prompt}

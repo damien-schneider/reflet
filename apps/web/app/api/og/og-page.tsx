@@ -1,5 +1,6 @@
 import { ogCrowd } from "./og-crowd";
-import { OgLockup, renderOg } from "./og-frame";
+import { OgFrame, OgLockup } from "./og-frame";
+import { ogImage } from "./og-image";
 import { OG_COLORS, shorten } from "./og-theme";
 
 const LONG_TITLE = 40;
@@ -20,8 +21,14 @@ export function renderPageOg({
   description: string;
   title: string;
 }) {
-  return renderOg({
-    children: (
+  return ogImage(
+    <OgFrame
+      crowd={ogCrowd({
+        asker: { x: 1030, y: 190 },
+        askerInk: "asker",
+        clearing: { height: 1200, left: -900, top: -240, width: 1790 },
+      })}
+    >
       <div
         style={{
           display: "flex",
@@ -53,11 +60,6 @@ export function renderPageOg({
           ) : null}
         </div>
       </div>
-    ),
-    crowd: ogCrowd({
-      asker: { x: 1030, y: 190 },
-      askerInk: "asker",
-      clearing: { height: 1200, left: -900, top: -240, width: 1790 },
-    }),
-  });
+    </OgFrame>
+  );
 }

@@ -4,19 +4,17 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { NewRequestDialog } from "@/features/feedback/new-request/new-request-dialog";
 import { useNewRequestDialog } from "@/features/feedback/new-request/use-new-request-dialog";
 import { useViewerId } from "@/features/feedback/properties/use-viewer-id";
 import { audienceCounts } from "@/features/feedback/requests/filters/audience-counts";
 import { RequestControls } from "@/features/feedback/requests/filters/request-controls";
-import { matchesFilters } from "@/features/feedback/requests/filters/request-filters";
+import { requestMatcher } from "@/features/feedback/requests/filters/request-filters";
 import { useRequestFilters } from "@/features/feedback/requests/filters/use-request-filters";
 import { RequestsMenu } from "@/features/feedback/requests/head/requests-menu";
-import {
-  RequestsWaysIn,
-  summaryText,
-} from "@/features/feedback/requests/head/requests-summary";
+import { RequestsWaysIn } from "@/features/feedback/requests/head/requests-summary";
+import { summaryText } from "@/features/feedback/requests/head/summary-text";
 import { groupRequests } from "@/features/feedback/requests/list/group-requests";
 import { useHeldRows } from "@/features/feedback/requests/list/use-held-rows";
 import { RequestsList } from "@/features/feedback/requests/requests-list";
@@ -47,9 +45,7 @@ function RequestsContent({ onNewRequest, workspace }: RequestsContentProps) {
   if (requests?.length === 0) {
     return <FirstRun onNewRequest={onNewRequest} workspace={workspace} />;
   }
-  const matches = (requests ?? []).filter((request) =>
-    matchesFilters(request, filters, viewerId)
-  );
+  const matches = (requests ?? []).filter(requestMatcher(filters, viewerId));
   return (
     <div className="flex flex-1 flex-col gap-6">
       <RequestControls

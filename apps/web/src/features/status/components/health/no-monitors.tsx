@@ -7,12 +7,13 @@ import { UptimeBoard } from "@/components/status/uptime/uptime-board";
 import type { UptimeBucket } from "@/components/status/uptime/uptime-days";
 import { UptimeRow } from "@/components/status/uptime/uptime-row";
 import { useUptimeScrub } from "@/components/status/uptime/use-uptime-scrub";
+import { AddressField } from "@/features/status/components/add-monitor/address-field";
 import {
-  AddressField,
   submitWords,
-} from "@/features/status/components/add-monitor/address-field";
-import { useAddMonitor } from "@/features/status/components/add-monitor/use-add-monitor";
+  useAddMonitor,
+} from "@/features/status/components/add-monitor/use-add-monitor";
 import type { HealthScope } from "@/features/status/lib/health/health-types";
+import { submitWith } from "@/lib/submit-with";
 
 const MINUTE_MS = 60_000;
 const SAMPLE_CHECKS = 288;
@@ -69,10 +70,7 @@ function FirstMonitor({ scope }: { scope: HealthScope }) {
   return (
     <form
       className="flex max-w-lg flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.submit();
-      }}
+      onSubmit={submitWith(form.submit)}
     >
       <AddressField form={form} />
       <Button

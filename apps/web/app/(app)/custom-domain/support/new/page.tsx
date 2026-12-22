@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { readDomainSource } from "@/features/portal/server/read-portal";
-import {
-  ContactRoute,
-  contactMetadata,
-} from "@/features/portal/support/support-route";
+import { contactMetadata } from "@/features/portal/support/support-metadata";
+import { ContactRoute } from "@/features/portal/support/support-route";
 
 export const generateMetadata = async (): Promise<Metadata> =>
   await contactMetadata(await readDomainSource());

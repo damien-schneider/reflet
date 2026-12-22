@@ -21,6 +21,7 @@ import { SimilarRequests } from "@/features/roadmap/components/lane/similar-requ
 import { StageSelect } from "@/features/roadmap/components/stages/stage-select";
 import { useNewRequest } from "@/features/roadmap/hooks/use-new-request";
 import type { BoardStage } from "@/features/roadmap/lib/board";
+import { submitWith } from "@/lib/submit-with";
 
 function TeamOnlySwitch({
   isOn,
@@ -71,15 +72,14 @@ function AddRequestForm({ access, onClose }: AddRequestFormProps) {
     return null;
   }
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async () => {
     if (await save(stage)) {
       onClose();
     }
   };
 
   return (
-    <form className="contents" onSubmit={handleSubmit}>
+    <form className="contents" onSubmit={submitWith(handleSubmit)}>
       <ResponsiveDialogBody className="flex flex-col gap-5">
         <Field>
           <FieldLabel>What do people need?</FieldLabel>

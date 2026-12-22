@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { readDomainSource } from "@/features/portal/server/read-portal";
-import {
-  StatusRoute,
-  statusMetadata,
-} from "@/features/portal/status/status-route";
+import { statusMetadata } from "@/features/portal/status/status-metadata";
+import { StatusRoute } from "@/features/portal/status/status-route";
 
 export const generateMetadata = async (): Promise<Metadata> =>
   await statusMetadata(await readDomainSource());

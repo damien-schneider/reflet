@@ -9,6 +9,7 @@ import { canonicalOrgHref } from "@/features/organizations/lib/canonical-org-hre
 import { useFinishAction } from "@/features/portal/hooks/use-finish-action";
 import { usePortalState } from "@/features/portal/hooks/use-portal";
 import { useTrackPages } from "@/features/portal/hooks/use-portal-pages";
+import { useEarlyAction } from "@/features/portal/hooks/use-sign-in-for";
 import type {
   Portal,
   PortalRequest,
@@ -86,6 +87,7 @@ function ReadyPortal({
   const monitoring = useQuery(api.status.monitors.getAggregateStatus, {
     organizationId: portal.org._id,
   });
+  useEarlyAction();
   useFinishAction(viewer.kind === "person");
   useTrackPages();
   const { org } = portal;

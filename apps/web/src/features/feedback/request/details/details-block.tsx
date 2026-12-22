@@ -8,11 +8,11 @@ import {
   publicationState,
 } from "@reflet/backend/convex/feedback/property_values";
 import {
+  AUDIENCE_CHOICES,
   AUDIENCE_LABELS,
   useChangeAudience,
 } from "@/features/feedback/actions/use-change-audience";
 import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
-import { AUDIENCE_CHOICES } from "@/features/feedback/request/bar/audience-items";
 import { DetailRow } from "@/features/feedback/request/details/detail-row";
 import { ChoiceRow } from "@/features/feedback/request/details/rows/choice-row";
 import { DueRow } from "@/features/feedback/request/details/rows/due-row";

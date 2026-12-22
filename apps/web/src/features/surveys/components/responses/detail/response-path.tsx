@@ -5,9 +5,7 @@ import { QUESTION_TYPE_ICONS } from "@/features/surveys/lib/question-type-icons"
 import type { ResponseDetail } from "@/features/surveys/lib/responses/response-types";
 import type { ResultQuestion } from "@/features/surveys/lib/results/analytics-types";
 import { kindLine } from "@/features/surveys/lib/results/step-summary";
-
-export const answerAnchor = (questionId: string): string =>
-  `answer-${questionId}`;
+import { answerAnchor } from "@/features/surveys/lib/survey-links";
 
 interface ResponsePathProps {
   questions: readonly ResultQuestion[];

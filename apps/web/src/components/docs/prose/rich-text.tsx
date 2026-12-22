@@ -25,7 +25,7 @@ export function DocsLink({ children, href }: DocsLinkProps) {
  * Sentences of the docs are written like Markdown, so names, links and text
  * read the same in the source as on the page.
  */
-export function richText(text: string): ReactNode[] {
+export function RichText({ text }: { text: string }) {
   const nodes: ReactNode[] = [];
   let at = 0;
   for (const match of text.matchAll(PIECES)) {
@@ -46,12 +46,12 @@ export function richText(text: string): ReactNode[] {
     } else if (href && label) {
       nodes.push(
         <DocsLink href={href} key={match.index}>
-          {richText(label)}
+          <RichText text={label} />
         </DocsLink>
       );
     }
     at = match.index + match[0].length;
   }
   nodes.push(text.slice(at));
-  return nodes.filter((node) => node !== "");
+  return <>{nodes}</>;
 }

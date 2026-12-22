@@ -7,7 +7,7 @@ import { useQuery } from "convex/react";
 import { useSetAtom } from "jotai";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard } from "@/components/list/rows/row-card";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { SectionHead } from "@/components/page/section-head";
 import type { Workspace } from "@/features/organizations/components/home/workspace-row";
 import { WorkspaceRow } from "@/features/organizations/components/home/workspace-row";

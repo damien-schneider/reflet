@@ -1,6 +1,6 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { SectionHead } from "@/components/page/section-head";
 import { SectionBar } from "@/features/dashboard/components/section-bar";
 import { useOptionalProject } from "@/features/project/components/project-context";

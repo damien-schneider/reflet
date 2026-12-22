@@ -42,13 +42,14 @@ export interface FilterMenuProps {
 }
 
 function StageFilter({ filters, onChange, stages }: FilterMenuProps) {
+  const picked = new Set(filters.stageIds);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>Stage</DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         {orderStages(stages).map((stage) => (
           <DropdownMenuCheckboxItem
-            checked={filters.stageIds.includes(stage._id)}
+            checked={picked.has(stage._id)}
             closeOnClick={false}
             key={stage._id}
             onCheckedChange={() =>
@@ -64,13 +65,14 @@ function StageFilter({ filters, onChange, stages }: FilterMenuProps) {
 }
 
 function TagFilter({ filters, onChange, tags }: FilterMenuProps) {
+  const picked = new Set(filters.tagIds);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>Tag</DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 max-w-72 overflow-y-auto">
         {tags.map((tag) => (
           <DropdownMenuCheckboxItem
-            checked={filters.tagIds.includes(tag._id)}
+            checked={picked.has(tag._id)}
             closeOnClick={false}
             key={tag._id}
             onCheckedChange={() =>

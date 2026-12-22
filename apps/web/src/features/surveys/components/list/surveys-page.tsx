@@ -6,7 +6,7 @@ import { useQuery } from "convex/react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import type { TextMenuOption } from "@/components/list/text-menu";
 import { TextMenu } from "@/components/list/text-menu";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { NewSurveyDialog } from "@/features/surveys/components/create/new-survey-dialog";

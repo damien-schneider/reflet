@@ -62,3 +62,8 @@ export const FOOTER_GROUPS: readonly {
     ],
   },
 ];
+
+/** A page and everything below it. */
+export function isCurrentPath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

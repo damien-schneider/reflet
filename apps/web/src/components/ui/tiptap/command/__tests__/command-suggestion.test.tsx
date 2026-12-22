@@ -9,13 +9,12 @@ import {
 } from "@/components/ui/tiptap/command/command-suggestion";
 import { pretendLayout } from "@/testing/fake-layout";
 
-let editor: Editor | null = null;
-
-function Page() {
-  editor = useEditor({
+function Page({ onReady }: { onReady: (editor: Editor) => void }) {
+  const editor = useEditor({
     editorProps: { attributes: { "aria-label": "Text", role: "textbox" } },
     extensions: [StarterKit, createSlashCommandExtension({})],
     immediatelyRender: false,
+    onCreate: (created) => onReady(created.editor),
   });
   return <EditorContent editor={editor} />;
 }
@@ -27,14 +26,19 @@ Object.assign(Range.prototype, {
 });
 pretendLayout();
 
-const type = async (text: string) => {
-  render(<Page />);
-  await screen.findByRole("textbox");
+const openPage = () =>
+  new Promise<Editor>((resolve) => {
+    render(<Page onReady={resolve} />);
+  });
+
+const type = async (text: string): Promise<Editor> => {
+  const editor = await openPage();
   await act(async () => {
-    editor?.commands.insertContent(text);
+    editor.commands.insertContent(text);
     // The menu looks up what fits on its own time.
     await new Promise((resolve) => setTimeout(resolve));
   });
+  return editor;
 };
 
 const optionNames = () =>
@@ -55,18 +59,18 @@ describe("the slash menu", () => {
   });
 
   it("writes the chosen block with the keyboard", async () => {
-    await type("/");
+    const editor = await type("/");
     press("ArrowDown");
     press("Enter");
-    expect(editor?.getHTML()).toContain("<h2></h2>");
-    expect(editor?.getText()).not.toContain("/");
+    expect(editor.getHTML()).toContain("<h2></h2>");
+    expect(editor.getText()).not.toContain("/");
   });
 
   it("goes away on Escape and keeps the text", async () => {
-    await type("/");
+    const editor = await type("/");
     press("Escape");
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
-    expect(editor?.getText()).toBe("/");
+    expect(editor.getText()).toBe("/");
   });
 });
 

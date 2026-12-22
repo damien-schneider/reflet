@@ -6,6 +6,7 @@ import {
   unstable_withStorageValidator as withStorageValidator,
 } from "jotai/utils";
 import { z } from "zod";
+import type { FilePreview } from "@/lib/file-preview";
 
 /**
  * A reply and a note are two drafts, so words meant for the team can never be
@@ -109,8 +110,8 @@ export interface DraftFile {
   /** Kept so a failed or expired upload can go again without asking. */
   file: File;
   filename: string;
-  /** Points at the file on this device. It also identifies the entry. */
-  localUrl: string;
+  /** The file on this device. Its address also identifies the entry. */
+  preview: FilePreview;
   startedAt: number;
   state: "failed" | "ready" | "uploading";
   upload: Promise<Id<"_storage">>;

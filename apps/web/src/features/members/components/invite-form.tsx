@@ -19,6 +19,7 @@ import {
 } from "@/features/members/lib/invite-emails";
 import type { GivenRole } from "@/features/members/lib/member-access";
 import { ROLE_OPTIONS } from "@/features/members/lib/member-access";
+import { submitWith } from "@/lib/submit-with";
 
 const ERROR_ID = "invite-error";
 const HINT_ID = "invite-hint";
@@ -54,13 +55,7 @@ export function InviteForm({
   };
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
+    <form noValidate onSubmit={submitWith(submit)}>
       <Field invalid={problem !== null}>
         <FieldLabel htmlFor="invite-emails">Invite people</FieldLabel>
         <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">

@@ -156,6 +156,9 @@ export function pollLiveFeed(options: {
   const tick = async () => {
     const stoppedBeforeFetch = stopped;
     const connection = await options.connection();
+    if (closed) {
+      return;
+    }
     const response = connection
       ? await fetchBackendFeed(connection, session.id, snapshot.cursorMs)
       : null;

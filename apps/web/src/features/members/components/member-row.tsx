@@ -18,8 +18,8 @@ import {
   ROLE_LABELS,
   ROLE_OPTIONS,
 } from "@/features/members/lib/member-access";
+import { memberPerson } from "@/features/members/lib/member-person";
 import { convexErrorMessage } from "@/lib/convex-error-message";
-import type { Person } from "@/lib/person";
 import { personName } from "@/lib/person";
 
 interface MemberRowProps {
@@ -27,12 +27,6 @@ interface MemberRowProps {
   onRemove: (member: Member) => void;
   viewer: Viewer | null | undefined;
 }
-
-export const memberPerson = ({ user }: Member): Person => ({
-  avatarUrl: user?.image,
-  email: user?.email,
-  name: user?.name,
-});
 
 function RoleMenu({ member, name }: { member: Member; name: string }) {
   const updateRole = useMutation(api.organizations.members.updateRole);

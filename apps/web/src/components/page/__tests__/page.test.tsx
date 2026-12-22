@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { SectionHead } from "@/components/page/section-head";
 
 describe("Page", () => {

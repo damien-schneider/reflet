@@ -11,12 +11,12 @@ import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard } from "@/components/list/rows/row-card";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
-import { KeyExplainer } from "@/features/api-keys/components/key-explainer";
 import {
   KEY_COLUMNS,
   KEY_GRID,
-  KeyRow,
-} from "@/features/api-keys/components/key-row";
+} from "@/features/api-keys/components/key-columns";
+import { KeyExplainer } from "@/features/api-keys/components/key-explainer";
+import { KeyRow } from "@/features/api-keys/components/key-row";
 import { NewKeyDialog } from "@/features/api-keys/components/new-key-dialog";
 import type { KeyActions } from "@/features/api-keys/hooks/use-keys";
 import { useKeys } from "@/features/api-keys/hooks/use-keys";

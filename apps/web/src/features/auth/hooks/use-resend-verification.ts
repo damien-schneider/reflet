@@ -25,7 +25,10 @@ export function useResendVerification() {
     if (secondsLeft === 0) {
       return;
     }
-    const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), SECOND_MS);
+    const timer = setTimeout(
+      () => setSecondsLeft((left) => left - 1),
+      SECOND_MS
+    );
     return () => clearTimeout(timer);
   }, [secondsLeft]);
 

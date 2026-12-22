@@ -5,6 +5,7 @@ import type {
   MonitorId,
 } from "@/features/status/lib/health/health-types";
 import { peopleWords } from "@/features/status/lib/health/health-words";
+import { andWords } from "@/lib/list-words";
 
 export const CHANNEL_NAME: Record<AlertChannel["kind"], string> = {
   discord: "Discord",
@@ -60,8 +61,6 @@ export const consequenceWords = (audience: Audience): string => {
   if (effects.length === 0) {
     return "Only your team sees this.";
   }
-  const list = new Intl.ListFormat("en", { type: "conjunction" }).format(
-    effects
-  );
+  const list = andWords(effects);
   return `${list.charAt(0).toUpperCase()}${list.slice(1)}.`;
 };

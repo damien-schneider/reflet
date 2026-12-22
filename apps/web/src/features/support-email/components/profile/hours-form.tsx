@@ -8,6 +8,7 @@ import {
 import { Input } from "@ctrl-ui/react/ui/input";
 import { useId, useState } from "react";
 import { useEmailTask } from "@/features/support-email/hooks/use-email-task";
+import { submitWith } from "@/lib/submit-with";
 
 interface HoursFormProps {
   onSave: (hoursText: string) => Promise<unknown>;
@@ -25,8 +26,7 @@ export function HoursForm({ onSave, saved }: HoursFormProps) {
   const hours = (edit ?? saved).trim();
   const isUnchanged = hours === saved;
 
-  const save = async (event: React.SyntheticEvent) => {
-    event.preventDefault();
+  const save = async () => {
     if (isUnchanged || isBusy) {
       return;
     }
@@ -39,7 +39,7 @@ export function HoursForm({ onSave, saved }: HoursFormProps) {
     <form
       className="flex max-w-md flex-col items-start gap-3"
       noValidate
-      onSubmit={save}
+      onSubmit={submitWith(save)}
     >
       <Field>
         <FieldLabel htmlFor={id}>When you answer</FieldLabel>

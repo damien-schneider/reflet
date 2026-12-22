@@ -1,5 +1,5 @@
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { Page } from "@/components/page/page";
+import { Page } from "@/components/page/page-frame";
 import { SectionHead } from "@/components/page/section-head";
 
 const ROWS = ["w-20", "w-24", "w-28", "w-16"] as const;

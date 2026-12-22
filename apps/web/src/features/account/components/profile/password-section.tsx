@@ -16,16 +16,13 @@ const DESCRIPTION = {
 } as const;
 
 interface PasswordSectionProps {
-  email: string | undefined;
   /** Open at once, for a link that leads straight to it. */
-  isOpenAtFirst: boolean;
+  defaultOpen: boolean;
+  email: string | undefined;
 }
 
-export function PasswordSection({
-  email,
-  isOpenAtFirst,
-}: PasswordSectionProps) {
-  const [isOpen, setIsOpen] = useState(isOpenAtFirst);
+export function PasswordSection({ defaultOpen, email }: PasswordSectionProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const methods = useSignInMethods();
   const content = {
     loading: <Skeleton className="h-10 w-40" />,

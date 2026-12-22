@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  SupportRoute,
-  supportMetadata,
-} from "@/features/portal/support/support-route";
+import { supportMetadata } from "@/features/portal/support/support-metadata";
+import { SupportRoute } from "@/features/portal/support/support-route";
 
 interface PageProps {
   params: Promise<{ orgSlug: string }>;

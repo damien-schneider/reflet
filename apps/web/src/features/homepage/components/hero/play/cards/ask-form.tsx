@@ -5,7 +5,8 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup } from "@ctrl-ui/react/ui/input-group";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowUp } from "@phosphor-icons/react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
+import { submitWith } from "@/lib/submit-with";
 
 const LONGEST_QUESTION = 80;
 
@@ -17,8 +18,7 @@ interface AskFormProps {
 }
 
 export function AskForm({ draft, onAsk, onCancel, onWrite }: AskFormProps) {
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = () => {
     if (draft.trim()) {
       onAsk();
     }
@@ -30,7 +30,7 @@ export function AskForm({ draft, onAsk, onCancel, onWrite }: AskFormProps) {
     }
   };
   return (
-    <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
+    <form className="flex flex-col gap-2" onSubmit={submitWith(handleSubmit)}>
       <InputGroup>
         <Input
           aria-label="Your question"

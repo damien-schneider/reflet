@@ -1,7 +1,7 @@
 "use client";
 
 import { use } from "react";
-import { DraftOrResults } from "@/features/surveys/components/results/draft-or-results";
+import { ResultsPage } from "@/features/surveys/components/results/results-page";
 import { ResultsSkeleton } from "@/features/surveys/components/results/results-skeleton";
 import { SurveyGate } from "@/features/surveys/components/shell/survey-gate";
 
@@ -17,7 +17,7 @@ export default function SurveyResultsPage({
       orgSlug={orgSlug}
       surveyId={surveyId}
     >
-      {(survey) => <DraftOrResults orgSlug={orgSlug} survey={survey} />}
+      {(survey) => <ResultsPage orgSlug={orgSlug} survey={survey} />}
     </SurveyGate>
   );
 }

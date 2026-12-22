@@ -34,7 +34,7 @@ const loyalty = aSurvey([
 describe("how people get to a step and where they go", () => {
   it("names the scores that lead to each follow-up", () => {
     expect(departureLine(loyalty, 0)).toBe(
-      "Then goes to step 2, 3 or 4 by group"
+      "Then goes to step 2, 3, or 4 by group"
     );
     expect(arrivalLine(loyalty, 1)).toBe("Shown when the score is 6 or less");
     expect(arrivalLine(loyalty, 2)).toBe("Shown when the score is 7 or 8");
@@ -42,7 +42,7 @@ describe("how people get to a step and where they go", () => {
   });
 
   it("says when a step gathers people from several paths", () => {
-    expect(arrivalLine(loyalty, 4)).toBe("Reached from step 2, 3 or 4");
+    expect(arrivalLine(loyalty, 4)).toBe("Reached from step 2, 3, or 4");
     expect(departureLine(loyalty, 1)).toBe("Then step 5");
   });
 

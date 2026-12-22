@@ -12,9 +12,10 @@ import {
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { EmailSubscribeForm } from "@/components/ui/email-subscribe-form";
+import { EmailSubscribeForm } from "@/components/ui/email-subscribe/email-subscribe-form";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import { releaseFeedUrl } from "@/features/portal/lib/release-feed";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
@@ -112,12 +113,51 @@ function VisitorEmails({ org }: { org: Org }) {
   );
 }
 
-interface ReleaseUpdatesProps {
+interface UpdatesProps {
+  icon: ReactNode;
   label: string;
-  /** A bell where the page is about plans, a letter beside a release. */
-  mark?: "bell" | "letter";
   portal: Portal;
   variant?: ButtonVariant;
+}
+
+function EmailUpdates({ icon, label, portal, variant }: UpdatesProps) {
+  const { org } = portal;
+  const viewer = usePortalViewer(portal);
+  const isOn = useQuery(
+    api.changelog.subscriptions.isSubscribed,
+    viewer.kind === "person" ? { organizationId: org._id } : "skip"
+  );
+  return (
+    <UpdatesPopover
+      description={`An email each time ${org.name} publishes a release. Leave whenever you like.`}
+      icon={icon}
+      label={isOn ? "Subscribed" : label}
+      title="Release notes by email"
+      variant={isOn ? "surface" : variant}
+    >
+      {viewer.kind === "person" && viewer.person.email ? (
+        <AccountEmails email={viewer.person.email} org={org} />
+      ) : null}
+      {viewer.kind === "visitor" ? <VisitorEmails org={org} /> : null}
+    </UpdatesPopover>
+  );
+}
+
+function FeedUpdates({ portal: { org }, ...button }: UpdatesProps) {
+  return (
+    <UpdatesPopover
+      {...button}
+      description={`Add ${org.name} to a feed reader and new releases show up there.`}
+      title="Follow new releases"
+    >
+      <FeedAddress slug={org.slug} />
+    </UpdatesPopover>
+  );
+}
+
+interface ReleaseUpdatesProps extends Omit<UpdatesProps, "icon"> {
+  /** A bell where the page is about plans, a letter beside a release. */
+  mark?: "bell" | "letter";
 }
 
 /**
@@ -125,44 +165,17 @@ interface ReleaseUpdatesProps {
  * instead, so nobody waits for an email that never comes.
  */
 export function ReleaseUpdates({
-  label,
   mark = "letter",
-  portal,
-  variant,
+  ...updates
 }: ReleaseUpdatesProps) {
-  const { org } = portal;
-  const viewer = usePortalViewer(portal);
+  const { org } = updates.portal;
   const plan = useQuery(api.billing.queries.getPublicPlanFeatures, {
     organizationId: org._id,
   });
-  const isOn = useQuery(
-    api.changelog.subscriptions.isSubscribed,
-    viewer.kind === "person" ? { organizationId: org._id } : "skip"
-  );
   const Icon = mark === "bell" ? BellIcon : EnvelopeSimpleIcon;
-  const canEmail = plan?.canEmailSubscribers ?? true;
-  if (!(canEmail || org.isPublic)) {
-    return null;
+  const icon = <Icon aria-hidden="true" />;
+  if (plan?.canEmailSubscribers ?? true) {
+    return <EmailUpdates {...updates} icon={icon} />;
   }
-  return (
-    <UpdatesPopover
-      description={
-        canEmail
-          ? `An email each time ${org.name} publishes a release. Leave whenever you like.`
-          : `Add ${org.name} to a feed reader and new releases show up there.`
-      }
-      icon={<Icon aria-hidden="true" />}
-      label={canEmail && isOn ? "Subscribed" : label}
-      title={canEmail ? "Release notes by email" : "Follow new releases"}
-      variant={canEmail && isOn ? "surface" : variant}
-    >
-      {canEmail ? null : <FeedAddress slug={org.slug} />}
-      {canEmail && viewer.kind === "person" && viewer.person.email ? (
-        <AccountEmails email={viewer.person.email} org={org} />
-      ) : null}
-      {canEmail && viewer.kind === "visitor" ? (
-        <VisitorEmails org={org} />
-      ) : null}
-    </UpdatesPopover>
-  );
+  return org.isPublic ? <FeedUpdates {...updates} icon={icon} /> : null;
 }

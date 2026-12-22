@@ -25,7 +25,7 @@ export function useSequence(
 ) {
   const prefersStill = useMotionPreference();
   const [step, setStep] = useState(steps);
-  const [isRunning, setIsRunning] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
 
   useEffect(() => {
     const element = target.current;
@@ -39,7 +39,7 @@ export function useSequence(
         if (isInView) {
           observer.disconnect();
           if (isRewound) {
-            setIsRunning(true);
+            setHasStarted(true);
           }
         } else if (!isRewound) {
           isRewound = true;
@@ -53,29 +53,27 @@ export function useSequence(
   }, [target]);
 
   useEffect(() => {
-    if (!isRunning) {
+    if (!hasStarted || step >= steps) {
       return;
     }
-    if (step >= steps) {
-      setIsRunning(false);
-      return;
-    }
-    const timer = setTimeout(() => setStep(step + 1), intervalMs);
+    const timer = setTimeout(
+      () => setStep((current) => current + 1),
+      intervalMs
+    );
     return () => clearTimeout(timer);
-  }, [intervalMs, isRunning, step, steps]);
+  }, [hasStarted, intervalMs, step, steps]);
 
   return {
     finish() {
-      setIsRunning(false);
       setStep(steps);
     },
-    isRunning: isRunning && !prefersStill,
+    isRunning: hasStarted && step < steps && !prefersStill,
     play() {
       if (prefersStill) {
         return;
       }
       setStep(0);
-      setIsRunning(true);
+      setHasStarted(true);
     },
     step: prefersStill ? steps : step,
   };

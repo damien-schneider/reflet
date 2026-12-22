@@ -13,11 +13,12 @@ import {
   INCIDENT_STAGES,
   STAGE_LABEL,
 } from "@/components/status/incident/incident-format";
-import { submitOnModEnter } from "@/features/status/components/incidents/report-incident-dialog";
 import type { Audience } from "@/features/status/lib/health/audience-words";
 import { consequenceWords } from "@/features/status/lib/health/audience-words";
 import type { Incident } from "@/features/status/lib/health/health-types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { submitOnModEnter } from "@/lib/mod-enter";
+import { submitWith } from "@/lib/submit-with";
 import { withPending } from "@/lib/with-pending";
 
 const ALL_CLEAR = "Everything is back to normal.";
@@ -114,10 +115,7 @@ export function UpdateForm(props: UpdateFormProps) {
   return (
     <form
       className="flex max-w-xl flex-col gap-2.5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.submit();
-      }}
+      onSubmit={submitWith(form.submit)}
     >
       <ToggleGroup
         aria-label={`Where ${title} stands now`}

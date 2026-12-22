@@ -71,18 +71,24 @@ interface Choices {
 }
 
 /** An address may name a stage or a tag that is gone. Those are left out. */
+export const chosenOf = <Choice extends { _id: string }>(
+  choices: readonly Choice[],
+  ids: readonly string[]
+): Choice[] => {
+  const chosen = new Set(ids);
+  return choices.filter(({ _id }) => chosen.has(_id));
+};
+
 export const ideasArgs = (
   view: IdeasView,
   { limit = PAGE_OF_IDEAS, organizationId, stages, tags }: Choices
 ): IdeasArgs => {
-  const chosen = stages.filter(({ _id }) => view.statusIds.includes(_id));
+  const chosen = chosenOf(stages, view.statusIds);
   const shown =
     chosen.length === 0 && view.hidesFinished
       ? stages.filter((stage) => !isFinished(stage))
       : chosen;
-  const tagIds = tags
-    .filter(({ _id }) => view.tagIds.includes(_id))
-    .map(({ _id }) => _id);
+  const tagIds = chosenOf(tags, view.tagIds).map(({ _id }) => _id);
   const search = view.search.trim();
   return {
     limit,

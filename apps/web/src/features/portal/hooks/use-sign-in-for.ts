@@ -1,28 +1,37 @@
 "use client";
 
 import { useConvexAuth } from "convex/react";
-import { useSetAtom } from "jotai";
-import { useEffect, useState } from "react";
-import type { PortalAction } from "@/store/portal";
-import { signInForAtom, waitingPortalActionAtom } from "@/store/portal";
+import { useAtom, useSetAtom } from "jotai";
+import { useEffect } from "react";
+import {
+  earlyPortalActionAtom,
+  signInForAtom,
+  waitingPortalActionAtom,
+} from "@/store/portal";
 
-/**
- * Asks for a sign-in, then finishes what was started. A tap right after the
- * page opens, before we know who it is, is kept until we do.
- */
+/** Asks for a sign-in where it is needed, then finishes what was started. */
 export function useSignInFor() {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const [early, setEarly] = useState<PortalAction | null>(null);
+  const keep = useSetAtom(earlyPortalActionAtom);
   const askThenFinish = useSetAtom(signInForAtom);
   const finish = useSetAtom(waitingPortalActionAtom);
-  const act = isAuthenticated ? finish : askThenFinish;
+
+  if (isLoading) {
+    return keep;
+  }
+  return isAuthenticated ? finish : askThenFinish;
+}
+
+/** Once per page: takes up a tap from before we knew who it was. */
+export function useEarlyAction() {
+  const { isLoading } = useConvexAuth();
+  const [early, setEarly] = useAtom(earlyPortalActionAtom);
+  const signInFor = useSignInFor();
 
   useEffect(() => {
     if (early && !isLoading) {
       setEarly(null);
-      act(early);
+      signInFor(early);
     }
-  }, [act, early, isLoading]);
-
-  return { isKept: early !== null, signInFor: isLoading ? setEarly : act };
+  }, [early, isLoading, setEarly, signInFor]);
 }

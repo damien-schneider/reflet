@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { replyTimeWords } from "@/features/support/lib/customer-words";
+import { andWords } from "@/lib/list-words";
 
 export type SupportProfile = NonNullable<
   FunctionReturnType<typeof api.support.profile.queries.get>
@@ -20,8 +21,6 @@ const TROUBLE: Partial<Record<OverallStatus, string>> = {
 export const troubleWords = (status: OverallStatus): string | undefined =>
   TROUBLE[status];
 
-const NAMES = new Intl.ListFormat("en", { type: "conjunction" });
-
 /** "Maya Chen and Sam Ortiz reply". Only the people who chose to be shown. */
 export const whoReplies = (
   { members }: Pick<SupportProfile, "members">,
@@ -30,7 +29,7 @@ export const whoReplies = (
   if (members.length === 0) {
     return `The team of ${workspaceName} replies`;
   }
-  const names = NAMES.format(members.map(({ name }) => name));
+  const names = andWords(members.map(({ name }) => name));
   return `${names} ${members.length === 1 ? "replies" : "reply"}`;
 };
 

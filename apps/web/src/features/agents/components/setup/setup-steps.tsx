@@ -6,11 +6,9 @@ import { CopyButton } from "@/components/copy-button";
 import { CommandRow } from "@/components/developer/command-row";
 import type { Step } from "@/components/developer/step-list";
 import { StepList } from "@/components/developer/step-list";
-import {
-  ConnectStep,
-  connectLine,
-} from "@/features/agents/components/setup/connect-step";
+import { ConnectStep } from "@/features/agents/components/setup/connect-step";
 import { useCliKey } from "@/features/agents/hooks/use-cli-key";
+import { connectLine } from "@/features/agents/lib/connect-line";
 import { useProjectContext } from "@/features/project/components/project-context";
 
 const REPOSITORY_STEPS: readonly Step[] = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { claimText } from "@/features/feedback/request/agent/agent-block";
-import { effortText } from "@/features/feedback/request/details/rows/effort-row";
+import { claimText } from "@/features/feedback/request/agent/claim-text";
+import { effortText } from "@/features/feedback/request/details/rows/effort-text";
 import { sortedText } from "@/features/feedback/request/details/use-sort-again";
 import { NOW } from "@/features/feedback/testing/requests";
 

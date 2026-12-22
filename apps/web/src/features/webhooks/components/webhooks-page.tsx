@@ -13,12 +13,12 @@ import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
-import { WebhookDialog } from "@/features/webhooks/components/webhook-dialog";
 import {
   WEBHOOK_COLUMNS,
   WEBHOOK_GRID,
-  WebhookRow,
-} from "@/features/webhooks/components/webhook-row";
+} from "@/features/webhooks/components/webhook-columns";
+import { WebhookDialog } from "@/features/webhooks/components/webhook-dialog";
+import { WebhookRow } from "@/features/webhooks/components/webhook-row";
 import type { WebhookActions } from "@/features/webhooks/hooks/use-webhook-actions";
 import { useWebhookActions } from "@/features/webhooks/hooks/use-webhook-actions";
 import type { Webhook } from "@/features/webhooks/lib/webhook-facts";

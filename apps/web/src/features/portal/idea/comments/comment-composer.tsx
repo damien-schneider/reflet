@@ -49,7 +49,7 @@ export function CommentComposer({
   workspaceName,
 }: CommentComposerProps) {
   const [drafts, setDrafts] = useAtom(commentDraftsAtom);
-  const { signInFor } = useSignInFor();
+  const signInFor = useSignInFor();
   const create = useMutation(api.feedback.comments.create);
   const text = drafts[feedbackId] ?? "";
 

@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { SectionId } from "@/features/dashboard/lib/navigation/section-table";
+import { andWords } from "@/lib/list-words";
 
 export type WaitingSummary = NonNullable<
   FunctionReturnType<typeof api.organizations.waiting.get>
@@ -23,7 +24,6 @@ export interface SectionSignal {
 
 /** The counts of the server stop here. */
 const COUNT_LIMIT = 100;
-
 export const formatCount = (count: number): string =>
   count >= COUNT_LIMIT ? `${COUNT_LIMIT - 1}+` : String(count);
 
@@ -70,14 +70,11 @@ const surveysSignal = (responses: number): SectionSignal | undefined =>
       }
     : undefined;
 
-const namesOf = (monitors: readonly string[]): string =>
-  new Intl.ListFormat("en").format(monitors);
-
 const statusSignal = ({
   affectedMonitors,
   level,
 }: ServiceStatus): SectionSignal => {
-  const names = namesOf(affectedMonitors);
+  const names = andWords(affectedMonitors);
   const verb = affectedMonitors.length > 1 ? "are" : "is";
   switch (level) {
     case "operational":

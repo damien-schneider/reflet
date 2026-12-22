@@ -31,9 +31,11 @@ export function useWrittenFor({
   const link = async (feedbackIds: readonly Id<"feedback">[]) => {
     try {
       const id = await saveRelease();
-      for (const feedbackId of feedbackIds) {
-        await linkFeedback({ feedbackId, releaseId: id });
-      }
+      await Promise.all(
+        feedbackIds.map((feedbackId) =>
+          linkFeedback({ feedbackId, releaseId: id })
+        )
+      );
     } catch (error) {
       toast.error(
         convexErrorMessage(error, "Couldn’t link the request. Try again.")

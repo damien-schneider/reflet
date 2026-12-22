@@ -13,6 +13,7 @@ import {
   stepSummary,
 } from "@/features/surveys/lib/results/step-summary";
 import type { SurveyLinks } from "@/features/surveys/lib/survey-links";
+import { stepAnchor } from "@/features/surveys/lib/survey-links";
 
 interface QuestionStepProps {
   index: number;
@@ -21,8 +22,6 @@ interface QuestionStepProps {
   stat: QuestionStat;
   survey: FlowSurvey;
 }
-
-export const stepAnchor = (index: number): string => `step-${index + 1}`;
 
 /** One question: what came out of it on the left, the answers on the right. */
 export function QuestionStep({

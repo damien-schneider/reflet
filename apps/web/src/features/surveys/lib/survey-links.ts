@@ -9,6 +9,13 @@ export interface SurveyLinks {
   results: string;
 }
 
+/** Where a step starts on the page of the results. */
+export const stepAnchor = (index: number): string => `step-${index + 1}`;
+
+/** Where an answer starts in one person’s response. */
+export const answerAnchor = (questionId: string): string =>
+  `answer-${questionId}`;
+
 export const surveyLinks = (orgSlug: string, surveyId: string): SurveyLinks => {
   const list = `/dashboard/${orgSlug}/surveys`;
   const results = `${list}/${surveyId}`;
