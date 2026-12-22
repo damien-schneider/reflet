@@ -6,6 +6,7 @@ import {
   makeTestUser,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const NOTIFICATION_SETTINGS_URL = /\/dashboard\/account\?tab=notifications$/;
 
@@ -16,8 +17,8 @@ const setPermission = (page: Page, permission: "default" | "denied") =>
 
 const openNotifications = async (page: Page, width: number) => {
   await page.setViewportSize({ height: 800, width });
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("notification-inbox"));
-  await page.getByRole("button", { exact: true, name: "Decline" }).click();
   await createOrganization(page, makeOrgName("Panel"));
   if (width < 768) {
     await page.getByRole("button", { exact: true, name: "Menu" }).click();

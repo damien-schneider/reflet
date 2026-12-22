@@ -5,6 +5,7 @@ import {
   makeTestUser,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const FIRST_RENDER = { timeout: 30_000 };
 const EDIT_URL = /\/changelog\/[^/]+\/edit$/;
@@ -14,10 +15,9 @@ test("a release is written, saved, published and taken offline", async ({
   page,
 }) => {
   test.setTimeout(180_000);
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("changelog"));
   const slug = await createOrganization(page, makeOrgName("Changelog"));
-  // The cookie question lies over the buttons at the foot of the page.
-  await page.getByRole("button", { name: "Decline" }).click();
 
   await page.goto(`/dashboard/${slug}/changelog/new`);
   const title = page.getByRole("textbox", { name: "Release title" });

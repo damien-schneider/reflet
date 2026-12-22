@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { declineCookies } from "../helpers/cookies";
 
 const SECTIONS = [
   "Every request comes full circle.",
@@ -14,9 +15,7 @@ const SECTIONS = [
 const YEARLY_NOTE = /€150 billed yearly/;
 
 async function openHome(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   await page.goto("/");
 }
 

@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { declineCookies } from "../helpers/cookies";
 
 export async function openWidget(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   await page.goto("/sdk-demo");
   await expect(
     page.getByRole("heading", { name: "Plans & billing" })

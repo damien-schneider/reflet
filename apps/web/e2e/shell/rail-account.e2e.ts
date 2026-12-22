@@ -7,6 +7,7 @@ import {
   openUserMenu,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const DARK_THEME = /dark/;
 const PICTURE_URL = "https://example.com/rail-picture.svg";
@@ -14,8 +15,8 @@ const PICTURE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="steelblue"/></svg>';
 
 const setUpProfile = async (page: Page) => {
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("rail-profile"));
-  await page.getByRole("button", { exact: true, name: "Decline" }).click();
   await createOrganization(page, makeOrgName("Profile"));
   await openUserMenu(page);
   await page.getByRole("menuitem", { name: "Account settings" }).click();
@@ -59,8 +60,8 @@ test("the account at the foot of the rail shows who is signed in", async ({
 });
 
 test("sign out sits last and ends the session", async ({ page }) => {
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("rail-sign-out"));
-  await page.getByRole("button", { exact: true, name: "Decline" }).click();
   await openUserMenu(page);
   const items = page.getByRole("menu").getByRole("menuitem");
   await expect(items.last()).toHaveText("Sign out");

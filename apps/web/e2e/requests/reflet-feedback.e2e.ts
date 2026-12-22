@@ -6,6 +6,7 @@ import {
   openUserMenu,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const REPORT_MESSAGE = "The GitHub sync button needs a loading indicator.";
 
@@ -18,9 +19,7 @@ async function openReporter(page: Page) {
 test("the dashboard opens Reflet feedback with a screenshot and resumes the draft", async ({
   page,
 }, testInfo) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   const user = makeTestUser("reflet-dogfood");
   await signUpAndLandOnDashboard(page, user);
   await expect(
@@ -75,7 +74,9 @@ async function expectFailedReport(page: Page, email: string) {
     .object({ context: z.object({ url: z.string() }) })
     .parse(JSON.parse(request.postData() ?? "null"));
   expect(report.context.url).toBe(page.url());
-  await expect(page.getByText("Feedback service unavailable")).toBeVisible();
+  await expect(
+    page.getByText("Your feedback did not go through")
+  ).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "What would you like to share?" })
   ).toHaveValue(REPORT_MESSAGE);

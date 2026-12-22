@@ -10,6 +10,7 @@ import {
   signUpAndLandOnDashboard,
   signUpNewUser,
 } from "../helpers/auth";
+import { stubLiveService } from "../helpers/live-service";
 
 const ORG_DASHBOARD_REGEX = /\/dashboard\/[^/]+$/;
 
@@ -114,6 +115,7 @@ test.describe("UI Components - No Console Errors", () => {
     });
     page.on("pageerror", (error) => allErrors.push(error.message));
 
+    await stubLiveService(page);
     await page.goto("/");
     // React reports hydration and key warnings after DOMContentLoaded
     await page.waitForLoadState("networkidle");

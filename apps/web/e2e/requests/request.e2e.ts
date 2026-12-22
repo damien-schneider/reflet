@@ -125,14 +125,18 @@ test("a deleted request comes back from the toast or from the trash", async ({
   await addRequest(page, EXPORT);
   const link = page.getByRole("link", { name: EXPORT });
 
+  const undo = page.getByRole("button", { name: "Undo" });
   const moveToTrash = async () => {
     await rowOf(page, EXPORT).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Move to the trash" }).click();
     await expect(link).toBeHidden();
+    // The row goes at once. The toast says it is saved.
+    await expect(undo).toBeVisible();
   };
   await moveToTrash();
-  await page.getByRole("button", { name: "Undo" }).click();
+  await undo.click();
   await expect(link).toBeVisible();
+  await expect(undo).toBeHidden();
 
   await moveToTrash();
   await page.goto(`/dashboard/${slug}/trash`);

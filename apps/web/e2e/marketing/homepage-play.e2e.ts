@@ -1,14 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { declineCookies } from "../helpers/cookies";
 
 const EXAMPLE_QUESTION = "Can I get this report every Monday?";
 const VOTES = /^You and 23 others voted$/;
 const TOLD = /You and the 23 who agreed were\s+told/;
 
 async function openHome(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   await page.goto("/");
 }
 

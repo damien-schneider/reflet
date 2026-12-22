@@ -1,6 +1,7 @@
 import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { makeTestUser, openWorkspaceMenu } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 import { addRequest, openEmptyWorkspace } from "../helpers/requests";
 
 const SLOW = { timeout: 30_000 };
@@ -26,15 +27,16 @@ const openMadePublic = async (
   }
   await openWorkspaceMenu(page);
   await page.getByRole("menuitem", { name: "Make the page public" }).click();
+  await expect(
+    page.getByText("Everyone can see the public page")
+  ).toBeVisible();
   return slug;
 };
 
 /** Somebody who only knows the address. */
 const newVisitor = async (browser: Browser): Promise<Page> => {
   const context = await browser.newContext();
-  await context.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(context);
   return await context.newPage();
 };
 

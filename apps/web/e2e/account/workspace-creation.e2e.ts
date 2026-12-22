@@ -7,6 +7,7 @@ import {
   SETUP_REGEX,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { stubLiveService } from "../helpers/live-service";
 
 const NAME_FIELD = "Name of your product or team";
 const REQUEST = "Export the report as a spreadsheet";
@@ -32,6 +33,7 @@ test("a first visit ends with a real request on the board", async ({
     }
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  await stubLiveService(page);
 
   await signUpAndLandOnDashboard(page, makeTestUser("first-visit"));
   const slug = await nameWorkspace(page, makeOrgName("First visit"));

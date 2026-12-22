@@ -65,6 +65,11 @@ describe("resolveComponentStack", () => {
     expect(resolveComponentStack(componentFiber(Card))).toEqual(["Card"]);
   });
 
+  it("ignores what the framework wraps around the page", () => {
+    const boundary = { displayName: "__next_root_layout_boundary__" };
+    expect(resolveComponentStack({ type: boundary })).toEqual([]);
+  });
+
   it("prefers displayName over the function name", () => {
     const Card = () => null;
     Card.displayName = "ui/Card";

@@ -6,6 +6,7 @@ import {
   makeTestUser,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const GENERAL_URL = /\/project\/general$/;
 const WORKSPACES_URL = /\/dashboard\/workspaces$/;
@@ -22,8 +23,8 @@ test("one frame around every page, and the way back is where you left it", async
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ height: 620, width: 1440 });
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("app-shell"));
-  await page.getByRole("button", { exact: true, name: "Decline" }).click();
   const slug = await createOrganization(page, makeOrgName("App shell"));
 
   const rail = page.getByRole("navigation", { exact: true, name: "Sections" });

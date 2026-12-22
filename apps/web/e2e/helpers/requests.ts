@@ -6,15 +6,14 @@ import {
   makeTestUser,
   signUpAndLandOnDashboard,
 } from "./auth";
+import { declineCookies } from "./cookies";
 
 /** A new account with an empty workspace, on All requests. */
 export async function openEmptyWorkspace(
   page: Page,
   name: string
 ): Promise<string> {
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("requests"));
   const slug = await createOrganization(page, makeOrgName(name));
   await expect(

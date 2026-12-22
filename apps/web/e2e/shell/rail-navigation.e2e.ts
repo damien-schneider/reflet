@@ -6,6 +6,7 @@ import {
   makeTestUser,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const SECTIONS = [
   { name: "Inbox", path: "/inbox" },
@@ -21,8 +22,8 @@ const SETTINGS_LINK = /^Settings/;
 const ON_THE_BAR = ["Inbox", "Feedback", "Roadmap", "Changelog"];
 
 const openWorkspace = async (page: Page) => {
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("sidebar-nav"));
-  await page.getByRole("button", { exact: true, name: "Decline" }).click();
   return createOrganization(page, makeOrgName("Sidebar"));
 };
 

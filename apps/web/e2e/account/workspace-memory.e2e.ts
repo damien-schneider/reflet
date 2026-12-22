@@ -9,6 +9,7 @@ import {
   SETUP_REGEX,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const FEEDBACK_RESULT = /^(Feedback|All requests)/;
 
@@ -98,8 +99,8 @@ for (const width of [1440, 390]) {
     test.setTimeout(150_000);
     await page.setViewportSize({ height: 900, width });
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await declineCookies(page);
     await signUpAndLandOnDashboard(page, makeTestUser("workspace-context"));
-    await page.getByRole("button", { exact: true, name: "Decline" }).click();
     const name = makeOrgName("First");
     const first = { name, slug: await createOrganization(page, name) };
 

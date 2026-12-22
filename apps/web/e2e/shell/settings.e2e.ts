@@ -6,6 +6,7 @@ import {
   makeTestUser,
   signUpAndLandOnDashboard,
 } from "../helpers/auth";
+import { declineCookies } from "../helpers/cookies";
 
 const SLOW = { timeout: 30_000 };
 const SEATS_TAKEN = /seats of the free plan are taken/;
@@ -81,9 +82,7 @@ async function inviteTwo(page: Page, base: string) {
 
 test("an owner sets up a workspace from its settings", async ({ page }) => {
   test.setTimeout(240_000);
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("settings"));
   const slug = await createOrganization(page, makeOrgName("Settings"));
   const base = `/dashboard/${slug}`;
@@ -98,9 +97,7 @@ test("what you typed waits for you when you leave before saving", async ({
   page,
 }) => {
   test.setTimeout(150_000);
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
   await signUpAndLandOnDashboard(page, makeTestUser("settings-draft"));
   const slug = await createOrganization(page, makeOrgName("Draft"));
 
