@@ -22,7 +22,36 @@
   --color-chart-3-text: var(--chart-3-text);
   --color-chart-4-text: var(--chart-4-text);
   --color-chart-5-text: var(--chart-5-text);
-  --radius-3xl: calc(var(--radius) * 2);
+  --color-title: var(--title);
+  --color-prose: var(--prose);
+  --color-faint: var(--faint);
+  --color-well: var(--well);
+  --color-pill: var(--pill);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-side: var(--side);
+  --color-graphite: var(--graphite);
+  --color-cream: var(--cream);
+  --color-olive: var(--olive);
+  --color-olive-soft: var(--olive-soft);
+  --color-ochre: var(--ochre);
+  --color-ochre-soft: var(--ochre-soft);
+  --color-slow: var(--slow);
+  --color-down: var(--down);
+  --color-free: var(--free);
+  --color-highlight: var(--highlight);
+  --shadow-raised: var(--reflet-raised-shadow);
+  --shadow-lifted: var(--reflet-lifted-shadow);
+  --shadow-floating: var(--reflet-floating-shadow);
+  --text-micro--letter-spacing: var(--text-micro--letter-spacing);
+  --text-caption--letter-spacing: var(--text-caption--letter-spacing);
+  --text-label--letter-spacing: var(--text-label--letter-spacing);
+  --text-body--letter-spacing: var(--text-body--letter-spacing);
+  --text-body-lg--letter-spacing: var(--text-body-lg--letter-spacing);
+  --text-heading-2--letter-spacing: var(--text-heading-2--letter-spacing);
+  --text-heading-3--letter-spacing: var(--text-heading-3--letter-spacing);
+  --text-heading-4--letter-spacing: var(--text-heading-4--letter-spacing);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-text: var(--brand-text);
@@ -70,7 +99,8 @@
   body {
     font-family: var(--font-sans);
     font-synthesis: none;
-    @apply bg-background text-foreground antialiased;
+    letter-spacing: var(--text-body--letter-spacing);
+    @apply bg-background text-body text-foreground antialiased;
   }
 
   ::selection {
@@ -80,6 +110,11 @@
 
   :where(h1, h2, h3) {
     text-wrap: balance;
+  }
+
+  :where(h1, h2),
+  :where(.text-hero, .text-display, .text-heading-1, .text-heading-2) {
+    color: var(--title);
   }
 
   :where(p, li, blockquote, figcaption) {

@@ -98,7 +98,7 @@ The backend's `bun run deploy` has a Stripe verification prehook. Use the direct
 
 The root build builds and copies all three widgets into `apps/web/public/widget/`: `reflet-widget.v1.js`, `reflet-feedback.v1.js`, and `reflet-changelog.v1.js`. Their Convex URLs are compiled in; rebuild when changing backends.
 
-Running `next build` alone skips these steps. The copied files are outside Turbo's cached outputs: use `--force`, or `TURBO_FORCE=true` on Vercel/Railpack. The web build also fetches missing Switzer fonts from Fontshare and needs network access on a clean checkout.
+Running `next build` alone skips these steps. The copied files are outside Turbo's cached outputs: use `--force`, or `TURBO_FORCE=true` on Vercel/Railpack.
 
 ## Before accepting users
 

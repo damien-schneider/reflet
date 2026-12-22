@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
         background: BG_CREAM,
         display: "flex",
         flexDirection: "column",
-        fontFamily: "Switzer",
+        fontFamily: "Instrument Sans",
         height: "100%",
         padding: "60px 72px",
         position: "relative",
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
             alignItems: "baseline",
             color: TEXT_DARK,
             display: "flex",
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: "32px",
             fontWeight: 600,
             letterSpacing: "-0.03em",
@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
               borderRadius: "6px",
               color: INK_SOFT,
               display: "flex",
-              fontFamily: "Switzer",
+              fontFamily: "Instrument Sans",
               fontSize: "14px",
               fontWeight: 600,
               gap: "6px",
@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
         <div
           style={{
             color: TEXT_DARK,
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: `${titleFontSize}px`,
             fontWeight: 300,
             letterSpacing: "-0.05em",
@@ -186,7 +186,7 @@ export async function GET(request: NextRequest) {
           <span
             style={{
               color: TEXT_DARK,
-              fontFamily: "Switzer",
+              fontFamily: "Instrument Sans",
               fontSize: "18px",
               fontWeight: 600,
             }}
@@ -197,7 +197,7 @@ export async function GET(request: NextRequest) {
         <span
           style={{
             color: RULE_STRONG,
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: "18px",
             fontStyle: "italic",
             fontWeight: 300,

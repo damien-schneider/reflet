@@ -44,7 +44,7 @@ Return to the repository root:
 bun run dev
 ```
 
-Open [http://localhost:3003](http://localhost:3003). The web script binds to `127.0.0.1`; Convex watches backend changes, and the widget packages rebuild their static bundles. The first web start fetches missing Switzer font files from Fontshare, so it needs network access.
+Open [http://localhost:3003](http://localhost:3003). The web script binds to `127.0.0.1`; Convex watches backend changes, and the widget packages rebuild their static bundles.
 
 To run only one part, use `bun run dev:web` or `bun run dev:server`. Restart the web process after changing its environment.
 

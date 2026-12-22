@@ -41,7 +41,7 @@ export function PreviewPanel() {
       aria-label="Live preview"
       className="pointer-events-none absolute right-4 bottom-4 z-10 flex w-[22rem] max-w-[calc(100%-2rem)] flex-col items-stretch gap-2"
     >
-      <div className="bg-card pointer-events-auto flex items-center gap-1 rounded-xl border py-1 ps-3 pe-1 shadow-(--reflet-control-shadow)">
+      <div className="bg-card shadow-floating pointer-events-auto flex items-center gap-1 rounded-xl py-1 ps-3 pe-1">
         <h2 className="flex-1 text-sm font-medium">Live preview</h2>
         <Button
           onClick={() => setRunCount((count) => count + 1)}

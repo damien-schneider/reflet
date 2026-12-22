@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
         background: BG_CREAM,
         display: "flex",
         flexDirection: "column",
-        fontFamily: "Switzer",
+        fontFamily: "Instrument Sans",
         height: "100%",
         justifyContent: "center",
         padding: "60px 72px",
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
           <span
             style={{
               color: BRAND_TEXT,
-              fontFamily: "Switzer",
+              fontFamily: "Instrument Sans",
               fontSize: "20px",
               fontWeight: 600,
             }}
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
         <div
           style={{
             color: TEXT_DARK,
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: "64px",
             fontWeight: 300,
             letterSpacing: "-0.05em",
@@ -138,7 +138,7 @@ export async function GET(request: NextRequest) {
         <span
           style={{
             color: TEXT_MUTED,
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: "18px",
             fontWeight: 600,
           }}

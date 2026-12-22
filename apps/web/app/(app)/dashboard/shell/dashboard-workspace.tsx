@@ -35,7 +35,7 @@ export function DashboardWorkspace({
     <div className="flex min-h-0 flex-1">
       <SectionPanelHost>
         {panel}
-        <div className="bg-background relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:shadow-(--reflet-workspace-shadow)">
+        <div className="bg-background relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           {children}
         </div>
       </SectionPanelHost>

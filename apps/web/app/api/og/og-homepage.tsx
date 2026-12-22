@@ -17,7 +17,7 @@ export function renderHomepageOg(fonts: OgFonts) {
         background: BG_CREAM,
         display: "flex",
         flexDirection: "column",
-        fontFamily: "Switzer",
+        fontFamily: "Instrument Sans",
         height: "100%",
         justifyContent: "center",
         position: "relative",
@@ -48,7 +48,7 @@ export function renderHomepageOg(fonts: OgFonts) {
         <div
           style={{
             color: TEXT_DARK,
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: "160px",
             fontWeight: 300,
             letterSpacing: "-0.05em",
@@ -69,7 +69,7 @@ export function renderHomepageOg(fonts: OgFonts) {
           <div
             style={{
               color: TEXT_MUTED,
-              fontFamily: "Switzer",
+              fontFamily: "Instrument Sans",
               fontSize: "36px",
               fontStyle: "italic",
               fontWeight: 300,
@@ -81,7 +81,7 @@ export function renderHomepageOg(fonts: OgFonts) {
           <div
             style={{
               color: RULE_STRONG,
-              fontFamily: "Switzer",
+              fontFamily: "Instrument Sans",
               fontSize: "36px",
               fontStyle: "italic",
               fontWeight: 300,
@@ -114,7 +114,7 @@ export function renderHomepageOg(fonts: OgFonts) {
         <span
           style={{
             color: TEXT_MUTED,
-            fontFamily: "Switzer",
+            fontFamily: "Instrument Sans",
             fontSize: "18px",
             fontWeight: 600,
           }}

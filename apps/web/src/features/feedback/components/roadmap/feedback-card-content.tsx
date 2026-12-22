@@ -73,7 +73,7 @@ export function FeedbackCardContent({
     <Card
       className={cn(
         "relative [--cui-card-padding-block:calc(var(--spacing)*3)] [--cui-card-padding-inline:calc(var(--spacing)*3)]",
-        isOverlay && "[--cui-card-shadow:var(--reflet-popup-shadow)]"
+        isOverlay && "[--cui-card-shadow:var(--reflet-floating-shadow)]"
       )}
     >
       {dragHandle}
