@@ -82,7 +82,7 @@ test("the author hears when a teammate moves their feedback, and reading it clea
     href: `/acme/feedback/${feedbackId}`,
     isRead: false,
     kind: "notification",
-    title: "Your feedback is now Planned",
+    title: "Your request moved to Planned",
     type: "status_change",
   });
   expect(await pushTypes()).toEqual(["status_change"]);
@@ -272,4 +272,51 @@ test("support and incident notifications lead to the conversation and the status
       expect.objectContaining({ incidentId, organizationId }),
     ])
   );
+});
+
+test("every row says which workspace it belongs to", async () => {
+  const { as, feedbackId, insertNotification, organizationId, t } =
+    await setup();
+  await insertNotification(ADMIN._id);
+  await t.run(async (ctx) => {
+    const otherId = await seedOrganization(ctx, {
+      name: "Globex",
+      slug: "globex",
+    });
+    await ctx.db.insert("notifications", {
+      createdAt: Date.now() + 1,
+      isRead: false,
+      message: "API is down",
+      organizationId: otherId,
+      title: "Incident detected",
+      type: "incident_detected",
+      userId: ADMIN._id,
+    });
+    await ctx.db.insert("invitations", {
+      createdAt: Date.now() + 2,
+      email: ADMIN.email,
+      expiresAt: Date.now() + DAY_MS,
+      inviterId: AUTHOR._id,
+      organizationId: otherId,
+      role: "member",
+      status: "pending",
+      token: "token",
+    });
+    await ctx.db.patch(organizationId, { name: "Acme" });
+  });
+
+  const rows = await as(ADMIN).query(api.notifications.queries.list, {});
+
+  expect(rows.map((row) => [row.type, row.organizationName])).toEqual([
+    ["invitation", "Globex"],
+    ["incident_detected", "Globex"],
+    ["new_comment", "Acme"],
+  ]);
+
+  await t.run((ctx) => ctx.db.delete(feedbackId));
+  const [, , orphan] = await as(ADMIN).query(
+    api.notifications.queries.list,
+    {}
+  );
+  expect(orphan?.organizationName).toBeUndefined();
 });

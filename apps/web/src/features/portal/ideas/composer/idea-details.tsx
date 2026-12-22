@@ -6,6 +6,10 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ImageIcon } from "@phosphor-icons/react";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_EMAIL_LENGTH,
+} from "@reflet/backend/convex/shared/constants";
 import type { Ref } from "react";
 import { useRef } from "react";
 import { AttachmentList } from "@/components/message/attachment-list";
@@ -15,7 +19,6 @@ import { isModEnter } from "@/lib/mod-enter";
 import type { IdeaDraft } from "@/store/portal";
 
 const MAX_IMAGES = 5;
-const MAX_DETAILS = 10_000;
 const PICTURES = "image/png,image/jpeg,image/gif,image/webp";
 
 function AddImages({
@@ -84,7 +87,7 @@ function ReplyAddress({
         autoComplete="email"
         className="min-w-0 flex-1"
         inputMode="email"
-        maxLength={254}
+        maxLength={MAX_EMAIL_LENGTH}
         onChange={(event) => onChange({ email: event.currentTarget.value })}
         placeholder="Your email, optional"
         title={`Only the ${teamName} team sees it`}
@@ -117,7 +120,7 @@ export function IdeaDetails({
         aria-label="Details, optional"
         className={`min-h-20 ${BARE_FIELD}`}
         data-focus-ring="none"
-        maxLength={MAX_DETAILS}
+        maxLength={MAX_DESCRIPTION_LENGTH}
         onChange={(event) =>
           onChange({ description: event.currentTarget.value })
         }

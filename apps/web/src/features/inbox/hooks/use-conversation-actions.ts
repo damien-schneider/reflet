@@ -1,4 +1,3 @@
-import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useSetAtom } from "jotai";
@@ -15,6 +14,7 @@ import { orToast } from "@/features/inbox/lib/or-toast";
 import type { ConversationPersonSource } from "@/features/inbox/lib/person/conversation-person";
 import { shortName } from "@/features/inbox/lib/person/conversation-person";
 import type { ConversationStatus } from "@/features/support/lib/conversation-status";
+import { copyLink } from "@/lib/copy-link";
 import { heldUnreadAtom } from "@/store/inbox-drafts";
 
 /** What an action needs to know, from a row or from the open conversation. */
@@ -104,20 +104,13 @@ export function useConversationActions(options: ActionOptions) {
         owner: "everyone",
         view: "active",
       });
-      if (
-        await orToast(
-          () => navigator.clipboard.writeText(`${origin}${pathname}${query}`),
-          "Couldn’t copy the link. Copy it from the address bar."
-        )
-      ) {
-        toast.success("Link copied");
-      }
+      await copyLink(`${origin}${pathname}${query}`);
     },
     markUnread: async (id: ConversationId) => {
       holdUnread(id);
       const isMarked = await orToast(
         () => markUnread({ conversationId: id }),
-        "Couldn’t mark it as unread. Try again."
+        "Couldn’t mark the conversation as unread. Try again."
       );
       if (isMarked && id === openId && !showsBothPanes()) {
         navigation.replace({ conversationId: null });

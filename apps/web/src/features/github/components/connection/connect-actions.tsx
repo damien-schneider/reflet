@@ -2,8 +2,8 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
-import { GithubLogo } from "@phosphor-icons/react";
 import Link from "next/link";
+import { GithubMark } from "@/components/brand/github-mark";
 import { useGitHubConnect } from "@/features/github/hooks/use-github-connect";
 
 interface ConnectActionsProps {
@@ -19,7 +19,7 @@ export function ConnectActions({
   const connect = useGitHubConnect();
   const content = (
     <>
-      <GithubLogo aria-hidden="true" />
+      <GithubMark />
       {label}
     </>
   );

@@ -76,7 +76,7 @@ describe("what happened at each step", () => {
     ]);
   });
 
-  it("keeps the published drop-off figures as they were", async () => {
+  it("counts only the people who left as drop-offs, never those still answering", async () => {
     const { reason, respond, score, stats } = await setup();
     await respond([[score, 8]], { status: "abandoned" });
     await respond([[score, 7]], { status: "in_progress" });
@@ -84,9 +84,11 @@ describe("what happened at each step", () => {
 
     expect((await stats()).find((s) => s.questionId === reason)).toMatchObject({
       answered: 0,
-      dropOffs: 2,
+      dropOffs: 1,
+      left: 1,
       reached: 2,
       seen: 3,
+      stillAnswering: 1,
     });
   });
 

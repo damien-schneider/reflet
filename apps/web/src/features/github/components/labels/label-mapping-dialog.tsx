@@ -162,7 +162,7 @@ function MappingForm({
 
   return (
     <DialogForm
-      failure="Couldn’t add the label."
+      failure="Couldn’t add the label. Try again."
       findProblem={() =>
         draft.githubLabelName ? null : "Choose the GitHub label first."
       }

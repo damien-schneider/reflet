@@ -1,19 +1,20 @@
 "use client";
 
-import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
-import Link from "next/link";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 import { useState } from "react";
 import { CodeSnippet } from "@/components/developer/code-snippet";
 import { CopyPrompt } from "@/components/developer/copy-prompt";
 import { TextMenu } from "@/components/list/text-menu";
+import { KeyGate } from "@/features/in-app/components/install/key-gate";
+import { useInstallKey } from "@/features/in-app/hooks/use-install-key";
 import { scriptTag } from "@/features/in-app/lib/install-snippets";
-import type { OrgPublicKey } from "@/features/surveys/hooks/survey/use-org-public-key";
-import { useOrgPublicKey } from "@/features/surveys/hooks/survey/use-org-public-key";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import { generateSurveySetupPrompt } from "@/features/surveys/lib/generate-survey-setup-prompt";
 import type { TriggerCall } from "@/features/surveys/lib/survey-install-snippets";
 import {
-  PUBLIC_KEY_PLACEHOLDER,
   reactSdkSnippet,
   scriptTriggerSnippet,
   sdkTriggerSnippet,
@@ -43,54 +44,19 @@ const SNIPPETS = {
 const callTitle = ({ method }: TriggerCall): string =>
   method === "track" ? "Where the event happens" : "Where you want it to show";
 
-function MissingKeyNote({ publicKey }: { publicKey: OrgPublicKey }) {
-  if (publicKey.status !== "missing") {
-    return null;
-  }
-  const { canManageKeys, orgSlug } = publicKey;
-  return (
-    <Text as="p" className="text-pretty" size="label" tone="warning">
-      Replace{" "}
-      <Text as="code" mono size="label">
-        {PUBLIC_KEY_PLACEHOLDER}
-      </Text>{" "}
-      with your public key.{" "}
-      {canManageKeys && orgSlug ? (
-        <TextLink
-          render={<Link href={`/dashboard/${orgSlug}/project/api-keys`} />}
-        >
-          Create one in Keys
-        </TextLink>
-      ) : (
-        "Ask an admin for it."
-      )}
-    </Text>
-  );
-}
-
-/** Showing the survey inside a product: by an agent, or by hand. */
-export function InAppInstall({ survey }: { survey: FlowSurvey }) {
-  const publicKey = useOrgPublicKey(survey.organizationId);
+function Setup({
+  publicKey,
+  survey,
+}: {
+  publicKey: string;
+  survey: FlowSurvey;
+}) {
   const [way, setWay] = useState<InstallWay>("sdk");
-  const key =
-    publicKey.status === "ready" ? publicKey.publicKey : PUBLIC_KEY_PLACEHOLDER;
   const call = triggerCallOf(survey);
   const snippets = SNIPPETS[way];
-
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <Text as="p" tone="foreground" weight="medium">
-          Show it in your app
-        </Text>
-        <Text as="p" className="text-pretty" size="label" tone="muted">
-          Install Reflet once. After that, every live survey shows when its
-          trigger fires.
-        </Text>
-      </div>
-      <CopyPrompt
-        prompt={generateSurveySetupPrompt({ publicKey: key, survey })}
-      />
+    <>
+      <CopyPrompt prompt={generateSurveySetupPrompt({ publicKey, survey })} />
       <div className="flex flex-wrap items-center gap-x-1 pt-1">
         <Text size="label" tone="muted">
           Or by hand, in
@@ -104,7 +70,7 @@ export function InAppInstall({ survey }: { survey: FlowSurvey }) {
         />
       </div>
       <CodeSnippet
-        code={snippets.setup(key)}
+        code={snippets.setup(publicKey)}
         copyLabel="Copy the setup"
         title={snippets.setupTitle}
       />
@@ -115,7 +81,37 @@ export function InAppInstall({ survey }: { survey: FlowSurvey }) {
           title={callTitle(call)}
         />
       ) : null}
-      <MissingKeyNote publicKey={publicKey} />
+    </>
+  );
+}
+
+/** Showing the survey inside a product: by an agent, or by hand. */
+export function InAppInstall({ survey }: { survey: FlowSurvey }) {
+  const { organizationId } = survey;
+  const workspace = useQuery(api.organizations.queries.get, {
+    id: organizationId,
+  });
+  const installKey = useInstallKey({
+    isAdmin: isWorkspaceAdmin(workspace?.role),
+    organizationId,
+  });
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <Text as="p" tone="foreground" weight="medium">
+          Show it in your app
+        </Text>
+        <Text as="p" className="text-pretty" size="label" tone="muted">
+          Install Reflet once. After that, every live survey shows when its
+          trigger fires.
+        </Text>
+      </div>
+      <KeyGate
+        installKey={workspace ? installKey : { state: "loading" }}
+        keysHref={`/dashboard/${workspace?.slug ?? ""}/project/api-keys`}
+      >
+        {(publicKey) => <Setup publicKey={publicKey} survey={survey} />}
+      </KeyGate>
     </section>
   );
 }

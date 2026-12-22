@@ -3,12 +3,12 @@
 import type { TypeSize, TypeTone } from "@ctrl-ui/react/ui/typography";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import {
-  formatFullDate,
   formatRelativeAge,
   formatServerDate,
   formatShortServerDate,
 } from "@/components/list/relative-age-format";
 import { useMinute } from "@/hooks/use-minute";
+import { fullMomentLabel } from "@/lib/moment-label";
 
 interface RelativeAgeProps {
   at: number;
@@ -42,7 +42,7 @@ export function RelativeAge({
     <Text className={className} size={size} tone={tone}>
       <time
         dateTime={new Date(at).toISOString()}
-        title={minute === null ? undefined : formatFullDate(at)}
+        title={minute === null ? undefined : fullMomentLabel(at)}
       >
         {inSentence ? (
           age.long

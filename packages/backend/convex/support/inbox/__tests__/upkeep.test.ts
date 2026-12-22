@@ -12,6 +12,7 @@ import {
   setupSupportTeam,
   stubSupportResendKeyForFile,
 } from "../../__tests__/team.fixtures";
+import { ensureThreadToken } from "../../thread_tokens";
 
 stubSupportResendKeyForFile();
 
@@ -132,6 +133,24 @@ describe("fixing a guest’s address", () => {
     const changed = contacts.find(({ email }) => email === "right@example.com");
     expect(changed?.verifiedAt).toBeUndefined();
     expect(await team.scheduledArgs(DELIVER_REPLY)).toHaveLength(before + 1);
+  });
+
+  test("ends the link that was sent to the old address", async () => {
+    const team = await setupSupportTeam();
+    const conversationId = await team.openGuestConversation();
+    const linkFor = () =>
+      team.t.run((ctx) => ensureThreadToken(ctx, conversationId));
+    const oldToken = await linkFor();
+    const opens = async (token: string) =>
+      (await team.t.query(api.support.thread_links.resolve, { token })) !==
+      null;
+
+    await changeAs(team, ADMIN, { conversationId, email: GUEST.email });
+    expect(await opens(oldToken)).toBe(true);
+
+    await changeAs(team, ADMIN, { conversationId, email: "new@example.com" });
+    expect(await opens(oldToken)).toBe(false);
+    expect(await opens(await linkFor())).toBe(true);
   });
 
   test("leaves a customer with an account to their own email", async () => {

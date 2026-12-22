@@ -9,12 +9,12 @@ const { free, pro } = PLAN_LIMITS;
 /** What people ask before they pay. Shown on /pricing and given to search engines. */
 export const PRICING_QUESTIONS = [
   {
-    answer: `Your public board stops taking new posts until you clear some or move to Pro, which holds ${pro.maxFeedback.toLocaleString("en")}. Nothing you already have is deleted, and the trash doesn’t count.`,
+    answer: `No new ones come in, from your public board, your app or your team, until you clear some or move to Pro, which holds ${pro.maxFeedback.toLocaleString("en")}. Nothing you already have is deleted. Spam, merged requests, the trash and what still waits for your review don’t count.`,
     question: `What happens at ${free.maxFeedback} requests on Free?`,
   },
   {
     answer:
-      "No. The widget and the API keep taking reports from your app. Only new posts on your public board and from your dashboard wait until there is room.",
+      "Yes. Until there is room, new ones are refused and the sender reads that you aren’t taking requests right now. Your requests page tells you when you get close.",
     question: "Do I lose reports from my app when the limit is reached?",
   },
   {
@@ -33,7 +33,7 @@ export const PRICING_QUESTIONS = [
   },
   {
     answer:
-      "Your requests, releases and conversations all stay. Your colors, your domain and the emails that go out with a release stop, and new posts wait until your board is under the Free limit.",
+      "Your requests, releases and conversations all stay. Your colors, your domain and the emails that go out with a release stop, and new requests are refused until you’re under the Free limit.",
     question: "What happens to my data if I go back to Free?",
   },
 ] as const;

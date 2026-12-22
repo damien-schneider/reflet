@@ -63,9 +63,9 @@ describe("what a move says", () => {
 
   it("names who hears, and says nothing when nobody does", () => {
     expect(moveMessage(done, { name: "Sofia Klein" })).toBe(
-      "Moved to Done. Sofia Klein gets a notification."
+      "Moved to Shipped. Sofia Klein gets a notification."
     );
-    expect(moveMessage(done, null)).toBe("Moved to Done.");
+    expect(moveMessage(done, null)).toBe("Moved to Shipped.");
   });
 
   it("warns that a finished stage closes the linked issue", () => {

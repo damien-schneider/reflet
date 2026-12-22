@@ -85,7 +85,7 @@ describe("what a row says about a key", () => {
   it("says when it was last used", () => {
     expect(keyLastUsed(facts({}), NOW)).toBe("Never");
     expect(keyLastUsed(facts({ lastUsedAt: NOW - HOUR }), NOW)).toBe(
-      "Today, 14:00"
+      "Today, 2:00 pm"
     );
   });
 });

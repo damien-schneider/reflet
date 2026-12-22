@@ -1,4 +1,5 @@
 import { ConvexError } from "convex/values";
+import { MAX_SLUG_LENGTH } from "../shared/constants";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])$/;
 
@@ -72,7 +73,6 @@ const RESERVED_SLUGS: readonly string[] = [
   "www",
 ];
 
-const MAX_SLUG_LENGTH = 48;
 const SUFFIX_LENGTH = 6;
 const SUFFIX_RADIX = 36;
 

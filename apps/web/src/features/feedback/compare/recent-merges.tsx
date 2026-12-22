@@ -37,9 +37,11 @@ function UndoMerge({ merge }: { merge: Merge }) {
   const undo = async () => {
     try {
       await withPending(setIsUndoing, () => undoMerge({ mergeId: merge._id }));
-      toast.success(`“${merge.sourceTitle}” is its own request again.`);
+      toast.success(`“${merge.sourceTitle}” is its own request again`);
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t undo the merge."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t undo the merge. Try again.")
+      );
     }
   };
   return (

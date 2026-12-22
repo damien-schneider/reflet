@@ -111,7 +111,7 @@ describe("admin_api_milestones", () => {
     expect(milestone?.linkedFeedback).toHaveLength(1);
   });
 
-  test("getMilestone returns null for wrong org", async () => {
+  test("getMilestone finds nothing for wrong org", async () => {
     const t = convexTest(testSchema, modules);
     const orgId = await createOrg(t);
     const otherOrgId = await t.run(async (ctx) =>
@@ -135,11 +135,12 @@ describe("admin_api_milestones", () => {
       }
     );
 
-    const result = await t.query(internal.admin_api.milestones.getMilestone, {
-      milestoneId,
-      organizationId: otherOrgId,
-    });
-    expect(result).toBeNull();
+    await expect(
+      t.query(internal.admin_api.milestones.getMilestone, {
+        milestoneId,
+        organizationId: otherOrgId,
+      })
+    ).rejects.toThrow("Milestone not found");
   });
 
   test("updateMilestone should update fields", async () => {

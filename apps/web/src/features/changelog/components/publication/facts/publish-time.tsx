@@ -13,8 +13,8 @@ import { useState } from "react";
 import { PickTimeDialog } from "@/features/changelog/components/publication/facts/pick-time-dialog";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import { suggestedTimes } from "@/features/changelog/lib/editor/publish-times";
-import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
 import { useMinute } from "@/hooks/use-minute";
+import { nearMomentLabel } from "@/lib/moment-label";
 
 interface PublishTimeProps {
   editing: Pick<ReleaseEditing, "choice" | "publication" | "text">;
@@ -31,7 +31,7 @@ export function PublishTime({ editing, milestone }: PublishTimeProps) {
   const label =
     choice.publishAt === null
       ? "When you press publish"
-      : timeLabel(choice.publishAt);
+      : nearMomentLabel(choice.publishAt);
 
   const handlePick = (at: number) => {
     if (scheduledAt === undefined) {

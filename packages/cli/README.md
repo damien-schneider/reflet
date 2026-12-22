@@ -1,6 +1,6 @@
 # reflet-cli
 
-Install Reflet's feedback widget, manage an organization and hand recording context to a coding agent.
+Install Reflet's feedback widget, manage a workspace and hand recording context to a coding agent.
 
 Requires Node.js 18 or later. Run without installing globally:
 
@@ -12,7 +12,7 @@ For the `reflet` executable, install with `npm install -g reflet-cli`.
 
 ## Set up a widget
 
-Run at the React app root with a public `fb_pub_` key from your organization settings:
+Run at the React app root with a public `fb_pub_` key from your workspace settings:
 
 ```sh
 npx reflet-cli init --public-key fb_pub_your_key --dry-run
@@ -24,7 +24,7 @@ npx reflet-cli doctor
 
 ## Manage feedback
 
-An organization owner or administrator creates a secret `fb_sec_` key in Developers → Keys. Keep it out of browser code and git.
+A workspace owner or admin creates a secret `fb_sec_` key in Developers → Keys. Keep it out of browser code and git.
 
 ```sh
 npx reflet-cli login

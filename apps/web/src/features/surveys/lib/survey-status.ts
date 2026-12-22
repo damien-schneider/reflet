@@ -1,6 +1,6 @@
 import { schedulePhase } from "@reflet/survey-core";
-import { format } from "date-fns";
 import { STATUS_LABELS } from "@/features/surveys/lib/constants";
+import { nearMomentLabel } from "@/lib/moment-label";
 import type { SurveyStatus } from "@/store/surveys";
 
 /** `waiting` and `over` are live surveys outside their schedule. */
@@ -39,14 +39,14 @@ export const statusDisplay = (
   if (phase === "upcoming" && startsAt !== undefined) {
     return {
       label: "Scheduled",
-      line: `Opens ${format(startsAt, "PPp")}.`,
+      line: `Opens ${nearMomentLabel(startsAt, now)}.`,
       tone: "waiting",
     };
   }
   if (phase === "ended" && endsAt !== undefined) {
     return {
       label: "Ended",
-      line: `Ended ${format(endsAt, "PPp")}.`,
+      line: `Ended ${nearMomentLabel(endsAt, now)}.`,
       tone: "over",
     };
   }

@@ -24,7 +24,9 @@ describe("run", () => {
     );
     expect(started.map((name) => name.replaceAll(".js", "")).sort()).toEqual([
       "changelog/releases/sent_count_backfill:backfillSentCount",
+      "domains/backfill/pending_since:run",
       "feedback/backfill/request_counters:run",
+      "organizations/stages/default_names_backfill:run",
       "support/inbox/backfill:fillConversationFields",
     ]);
   });

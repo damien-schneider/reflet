@@ -52,13 +52,13 @@ function useInvitationActions({ _id, email }: Invitation) {
     cancel: () =>
       run(() => cancelInvite({ invitationId: _id }), {
         done: `The link for ${email} no longer works`,
-        failed: "Couldn’t cancel the invite.",
+        failed: "Couldn’t cancel the invite. Try again.",
       }),
     isBusy,
     resend: () =>
       run(() => resendInvite({ invitationId: _id }), {
         done: `Sent ${email} a new email`,
-        failed: "Couldn’t send the email.",
+        failed: "Couldn’t send the email. Try again.",
       }),
   };
 }

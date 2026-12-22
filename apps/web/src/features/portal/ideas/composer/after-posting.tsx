@@ -11,6 +11,7 @@ import { RelativeAge } from "@/components/list/relative-age";
 import { Notice } from "@/components/state/notice";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
+import { wordFor } from "@/lib/count-words";
 
 /** Says where the idea is, and says so again once it is on the board. */
 function WhereItIs({ id, portal }: { id: Id<"feedback">; portal: Portal }) {
@@ -83,7 +84,7 @@ export function HeldIdeas({
         <h2 className="min-w-0" id="held-ideas">
           <Text as="span" size="label" tone="muted">
             Not on the board yet. Only you and the {org.name} team can see{" "}
-            {held.length === 1 ? "this" : "these"}.
+            {wordFor(held.length, "this", "these")}.
           </Text>
         </h2>
       </div>

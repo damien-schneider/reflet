@@ -75,7 +75,7 @@ describe("live chat settings", () => {
 
     const config = await t.query(api.widget.public.getConfig, { widgetId });
     expect(config?.greetingMessage).toBeUndefined();
-    expect(config?.welcomeMessage).toBe("Hi there! How can we help you?");
+    expect(config?.welcomeMessage).toBe("Hi there. How can we help?");
   });
 
   test("a color that is not a hex value never reaches the widget stylesheet", async () => {

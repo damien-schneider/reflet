@@ -1,10 +1,8 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { TRIGGER_LABELS } from "@/features/surveys/lib/constants";
-import {
-  countWords,
-  percentWords,
-} from "@/features/surveys/lib/results/numbers";
+import { percentWords } from "@/features/surveys/lib/results/numbers";
+import { countOf, countText } from "@/lib/count-words";
 import type { SurveyStatus, SurveyStatusFilter } from "@/store/surveys";
 
 export type SurveyListItem = FunctionReturnType<
@@ -37,21 +35,18 @@ export const groupSurveys = (
     surveys: surveys.filter((survey) => survey.status === status),
   })).filter((group) => group.surveys.length > 0);
 
-const plural = (count: number, one: string, many = `${one}s`): string =>
-  `${countWords(count)} ${count === 1 ? one : many}`;
-
 /** "After feedback · 5 questions · link on". */
 export const surveyLine = (survey: SurveyListItem): string =>
   [
     TRIGGER_LABELS[survey.triggerType],
-    plural(survey.questionCount, "question"),
+    countOf(survey.questionCount, "question"),
     survey.linkEnabled ? "link on" : null,
   ]
     .filter((part) => part !== null)
     .join(" · ");
 
 export const responsesWords = ({ responseCount }: SurveyListItem): string =>
-  responseCount === 0 ? "No responses" : plural(responseCount, "response");
+  responseCount === 0 ? "No responses" : countOf(responseCount, "response");
 
 /** "81% finished · 12 this week". */
 export const progressWords = (survey: SurveyListItem): string | null => {
@@ -62,7 +57,7 @@ export const progressWords = (survey: SurveyListItem): string | null => {
   const finished = `${percentWords(completedCount, responseCount)} finished`;
   const { count, isCapped } = responsesLast7Days;
   return survey.status === "active" && count > 0
-    ? `${finished} · ${countWords(count)}${isCapped ? "+" : ""} this week`
+    ? `${finished} · ${countText(count)}${isCapped ? "+" : ""} this week`
     : finished;
 };
 
@@ -76,7 +71,7 @@ export const listSummary = (surveys: readonly SurveyListItem[]): string => {
   if (live.length === 0) {
     return drafts === 0
       ? "Nothing is live."
-      : `Nothing is live. ${plural(drafts, "draft is", "drafts are")} waiting.`;
+      : `Nothing is live. ${countOf(drafts, "draft is", "drafts are")} waiting.`;
   }
   const answers = live.reduce(
     (sum, { responsesLast7Days }) => sum + responsesLast7Days.count,
@@ -86,6 +81,6 @@ export const listSummary = (surveys: readonly SurveyListItem[]): string => {
   const week =
     answers === 0
       ? "No responses in the last 7 days."
-      : `${isCapped ? `${countWords(answers)}+ responses` : plural(answers, "response")} in the last 7 days.`;
-  return `${plural(live.length, "survey is", "surveys are")} live. ${week}`;
+      : `${isCapped ? `${countText(answers)}+ responses` : countOf(answers, "response")} in the last 7 days.`;
+  return `${countOf(live.length, "survey is", "surveys are")} live. ${week}`;
 };

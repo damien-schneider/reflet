@@ -30,7 +30,9 @@ export function useCliKey(organizationId: Id<"organizations">) {
       });
       setSecret(secretKey);
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t generate a key."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t generate a key. Try again.")
+      );
     }
     setIsGenerating(false);
   };

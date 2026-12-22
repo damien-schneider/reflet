@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { use } from "react";
 import { Page } from "@/components/page/page-frame";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import { BoardSkeleton } from "@/features/roadmap/components/board/board-skeleton";
 import { RoadmapPage } from "@/features/roadmap/components/page/roadmap-page";
 
@@ -28,7 +29,7 @@ export default function RoadmapRoute({
   }
   return (
     <RoadmapPage
-      isAdmin={org.role === "admin" || org.role === "owner"}
+      isAdmin={isWorkspaceAdmin(org.role)}
       isMember={org.role !== null}
       organizationId={org._id}
       orgSlug={orgSlug}

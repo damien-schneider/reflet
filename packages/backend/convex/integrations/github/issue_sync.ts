@@ -43,7 +43,7 @@ export const setPromoteTrigger = mutation({
       "configure issue promotion"
     );
     if (args.promoteTrigger === "on_status" && !args.promoteStatus) {
-      throw new ConvexError("Pick the status that creates the issue");
+      throw new ConvexError("Pick the stage that creates the issue");
     }
 
     const connection = await requireGithubConnection(ctx, args.organizationId);

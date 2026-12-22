@@ -14,10 +14,12 @@ export function useReleaseClaim() {
       toast.success(
         wasHeld
           ? "Released. The request is back in the queue."
-          : "Nobody held it anymore."
+          : "Nobody held it anymore"
       );
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t release the request."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t release the request. Try again.")
+      );
     }
   };
 }

@@ -13,6 +13,7 @@ import type { BoardAccess } from "@/features/roadmap/components/lane/board-acces
 import { LaneMenu } from "@/features/roadmap/components/lane/lane-menu";
 import { laneListId } from "@/features/roadmap/hooks/use-roadmap-drag";
 import type { Lane } from "@/features/roadmap/lib/board";
+import { wordFor } from "@/lib/count-words";
 import { stageLabel } from "@/lib/stage";
 
 interface LaneHeadProps {
@@ -54,7 +55,7 @@ export function LaneHead({ access, isAdding, lane, onAdd }: LaneHeadProps) {
       >
         {requests.length}
         <span className="sr-only">
-          {requests.length === 1 ? "request" : "requests"}
+          {wordFor(requests.length, "request", "requests")}
         </span>
       </Text>
       <span className="flex-1" />

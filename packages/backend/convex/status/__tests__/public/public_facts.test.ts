@@ -83,6 +83,120 @@ describe("what visitors can read", () => {
     ]);
   });
 
+  test("a service an open incident names never reads as operational", async () => {
+    const { addMonitor, organizationId, publicStatus, t } = await setup();
+    const checked = { lastCheckedAt: NOW };
+    const named = await addMonitor(checked);
+    await addMonitor({ ...checked, name: "Website" });
+    const slow = await addMonitor({
+      ...checked,
+      name: "Search",
+      status: "degraded",
+    });
+    const privateId = await addMonitor({ isPublic: false, name: "Private" });
+    await t.run(async (ctx) => {
+      for (const incident of [
+        { affectedMonitorIds: [named, slow], severity: "minor" as const },
+        { affectedMonitorIds: [named], severity: "critical" as const },
+        { affectedMonitorIds: [privateId], severity: "critical" as const },
+      ]) {
+        await insertIncident(ctx, organizationId, {
+          ...incident,
+          status: "identified",
+        });
+      }
+      await insertIncident(ctx, organizationId, {
+        affectedMonitorIds: [slow],
+        severity: "critical",
+        status: "resolved",
+      });
+    });
+
+    const status = await publicStatus();
+    expect(status?.monitorGroups[0]?.monitors).toMatchObject([
+      {
+        incidentSeverity: "critical",
+        isSlow: false,
+        name: "API",
+        status: "major_outage",
+      },
+      { incidentSeverity: null, name: "Website", status: "operational" },
+      {
+        incidentSeverity: "minor",
+        isSlow: true,
+        name: "Search",
+        status: "degraded",
+      },
+    ]);
+    expect(status?.overallStatus).toBe("major_outage");
+  });
+
+  test("the page and its dot follow an incident that names no service, not a private one", async () => {
+    const { addMonitor, organizationId, publicStatus, t } = await setup();
+    const privateId = await addMonitor({ isPublic: false, name: "Private" });
+    await addMonitor({ lastCheckedAt: NOW });
+    const dot = () =>
+      t.query(api.status.monitors.getAggregateStatus, { organizationId });
+    const declare = (affectedMonitorIds: Doc<"statusMonitors">["_id"][]) =>
+      t.run((ctx) =>
+        insertIncident(ctx, organizationId, {
+          affectedMonitorIds,
+          severity: "major",
+          status: "investigating",
+        })
+      );
+
+    await declare([privateId]);
+    expect((await publicStatus())?.overallStatus).toBe("operational");
+    expect(await dot()).toEqual({ status: "operational" });
+
+    await declare([]);
+    expect((await publicStatus())?.overallStatus).toBe("degraded");
+    expect(await dot()).toEqual({ status: "degraded" });
+  });
+
+  test("an incident post counts as an update of the page, also the one that closes it", async () => {
+    const { addMonitor, publicStatus, t } = await setup();
+    const owner = t.withIdentity({
+      sessionId: "user_owner",
+      subject: "user_owner",
+    });
+    const monitorId = await addMonitor({
+      lastCheckedAt: NOW - 30 * MINUTE_MS,
+    });
+    expect((await publicStatus())?.lastUpdatedAt).toBe(NOW - 30 * MINUTE_MS);
+
+    const monitor = await t.run((ctx) => ctx.db.get(monitorId));
+    if (!monitor) {
+      throw new Error("The monitor is seeded");
+    }
+    const incidentId = await owner.mutation(
+      api.status.incidents.createIncident,
+      {
+        affectedMonitorIds: [monitorId],
+        message: "We are looking into it.",
+        organizationId: monitor.organizationId,
+        severity: "major",
+        title: "Slow answers",
+      }
+    );
+    const postedAt = () =>
+      t.run(async (ctx) => (await ctx.db.get(incidentId))?.updatedAt);
+    expect(await publicStatus()).toMatchObject({
+      lastCheckedAt: NOW - 30 * MINUTE_MS,
+      lastUpdatedAt: await postedAt(),
+    });
+
+    vi.setSystemTime(NOW + MINUTE_MS);
+    await owner.mutation(api.status.incidents.postIncidentUpdate, {
+      incidentId,
+      message: "Fixed.",
+      status: "resolved",
+    });
+    expect(await postedAt()).toBeGreaterThanOrEqual(NOW + MINUTE_MS);
+    expect((await publicStatus())?.lastUpdatedAt).toBe(await postedAt());
+  });
+
   test("incidents carry their times and only the ids of public monitors", async () => {
     const { addMonitor, organizationId, publicStatus, t } = await setup();
     const publicId = await addMonitor();

@@ -15,6 +15,7 @@ import {
   responsesQuery,
 } from "@/features/surveys/lib/responses/responses-address";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
+import { countText } from "@/lib/count-words";
 import type { ShortcutGroup } from "@/store/page-shortcuts";
 
 const SHORTCUTS: ShortcutGroup = {
@@ -72,9 +73,7 @@ const stepsFrom = ({
   const hasMore = pagination === "CanLoadMore";
   const loaded = `${items.length}${pagination === "Exhausted" ? "" : "+"}`;
   const total =
-    everyone !== null && everyone > items.length
-      ? everyone.toLocaleString("en-US")
-      : loaded;
+    everyone !== null && everyone > items.length ? countText(everyone) : loaded;
   const goNext = () => {
     if (next) {
       open(next.id);

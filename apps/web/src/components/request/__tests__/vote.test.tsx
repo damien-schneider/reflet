@@ -113,7 +113,7 @@ describe("LiftMark", () => {
   it("reads the whole count when the picture shortens it", () => {
     render(<LiftMark count={1290} />);
     expect(screen.getByText("1.2k")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByText("1290 votes")).toBeInTheDocument();
+    expect(screen.getByText("1,290 votes")).toBeInTheDocument();
   });
 });
 

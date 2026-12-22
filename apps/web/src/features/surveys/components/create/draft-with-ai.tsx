@@ -6,12 +6,10 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_SURVEY_PROMPT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useId, useState } from "react";
 import type { SurveyBlueprint } from "@/features/surveys/hooks/survey/use-create-survey";
-import {
-  MAX_PROMPT_CHARS,
-  useAiDraft,
-} from "@/features/surveys/hooks/use-ai-draft";
+import { useAiDraft } from "@/features/surveys/hooks/use-ai-draft";
 import { submitOnModEnter } from "@/lib/mod-enter";
 import { submitWith } from "@/lib/submit-with";
 
@@ -50,7 +48,7 @@ export function DraftWithAi({
         aria-invalid={problem ? true : undefined}
         disabled={isDrafting}
         id={id}
-        maxLength={MAX_PROMPT_CHARS}
+        maxLength={MAX_SURVEY_PROMPT_LENGTH}
         onChange={(event) => setPrompt(event.target.value)}
         onKeyDown={submitOnModEnter}
         placeholder="Why trial users don’t upgrade. Ask unhappy people what’s missing."

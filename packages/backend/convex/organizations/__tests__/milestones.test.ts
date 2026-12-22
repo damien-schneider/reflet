@@ -1,11 +1,76 @@
 /// <reference types="vite/client" />
 
 import { expect, test } from "vitest";
-import { api } from "../../_generated/api";
+import { api, internal } from "../../_generated/api";
+import type { Id } from "../../_generated/dataModel";
+import type { MutationCtx } from "../../_generated/server";
 import { seedFeedback, seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
 const MEMBER = { _id: "user_member", email: "member@example.com" };
+
+const seedMilestone = (ctx: MutationCtx, organizationId: Id<"organizations">) =>
+  ctx.db.insert("milestones", {
+    color: "blue",
+    createdAt: Date.now(),
+    isPublic: true,
+    name: "Q3",
+    order: 0,
+    organizationId,
+    status: "active",
+    timeHorizon: "now",
+    updatedAt: Date.now(),
+  });
+
+test("every request of a milestone comes with the workspace’s own stage name", async () => {
+  const t = setupTest();
+  const { milestoneId, organizationId } = await t.run(async (ctx) => {
+    const orgId = await seedOrganization(ctx);
+    const stageId = await ctx.db.insert("organizationStatuses", {
+      color: "purple",
+      createdAt: Date.now(),
+      name: "On the bench",
+      order: 0,
+      organizationId: orgId,
+      semanticStatus: "in_progress",
+      updatedAt: Date.now(),
+    });
+    const milestone = await seedMilestone(ctx, orgId);
+    for (const organizationStatusId of [stageId, undefined]) {
+      await ctx.db.insert("milestoneFeedback", {
+        addedAt: Date.now(),
+        feedbackId: await seedFeedback(ctx, orgId, {
+          organizationStatusId,
+          status: "in_progress",
+        }),
+        milestoneId: milestone,
+      });
+    }
+    return { milestoneId: milestone, organizationId: orgId };
+  });
+  const stage = { color: "purple", name: "On the bench" };
+
+  const [listed] = await t.query(api.organizations.milestones.list, {
+    organizationId,
+  });
+  const detail = await t.query(api.organizations.milestones.get, {
+    id: milestoneId,
+  });
+  const forApi = await t.query(internal.admin_api.milestones.getMilestone, {
+    milestoneId,
+    organizationId,
+  });
+  for (const requests of [
+    listed?.feedbackPreview,
+    detail?.feedback,
+    forApi.linkedFeedback,
+  ]) {
+    expect(requests).toMatchObject([
+      { organizationStatus: stage },
+      { organizationStatus: null },
+    ]);
+  }
+});
 
 test("trashed and merged feedback stop counting toward a milestone", async () => {
   const t = setupTest({ authUsers: [MEMBER] });
@@ -17,17 +82,7 @@ test("trashed and merged feedback stop counting toward a milestone", async () =>
       role: "member",
       userId: MEMBER._id,
     });
-    const milestone = await ctx.db.insert("milestones", {
-      color: "blue",
-      createdAt: Date.now(),
-      isPublic: true,
-      name: "Q3",
-      order: 0,
-      organizationId: orgId,
-      status: "active",
-      timeHorizon: "now",
-      updatedAt: Date.now(),
-    });
+    const milestone = await seedMilestone(ctx, orgId);
     const live = await seedFeedback(ctx, orgId);
     const trashed = await seedFeedback(ctx, orgId, {
       deletedAt: Date.now(),

@@ -83,7 +83,7 @@ export function useMaintenanceForm(options: MaintenanceFormOptions) {
         setError(
           convexErrorMessage(
             failure,
-            "Couldn’t save it. Your changes are still here. Try again."
+            "Couldn’t save the maintenance. Your changes are still here. Try again."
           )
         );
       }

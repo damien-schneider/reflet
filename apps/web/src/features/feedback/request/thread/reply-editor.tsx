@@ -5,14 +5,13 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
+import { MAX_COMMENT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { isModEnter } from "@/lib/mod-enter";
 import { withPending } from "@/lib/with-pending";
-
-const MAX_REPLY = 5000;
 
 interface ReplyEditorProps {
   /** What the page calls it. The portal says "comment". */
@@ -39,7 +38,10 @@ function useReplyEditor({ onDone, reply }: ReplyEditorProps) {
       onDone();
     } catch (error) {
       setProblem(
-        convexErrorMessage(error, "Couldn’t save. Your text is still here.")
+        convexErrorMessage(
+          error,
+          "Couldn’t save. Your text is still here. Try again."
+        )
       );
     }
   };
@@ -55,7 +57,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
       <Textarea
         aria-label={`Edit your ${props.noun ?? "reply"}`}
         autoFocus
-        maxLength={MAX_REPLY}
+        maxLength={MAX_COMMENT_LENGTH}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {

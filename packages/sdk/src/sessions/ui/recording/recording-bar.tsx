@@ -29,7 +29,7 @@ function syncProblem(sync: SyncSnapshot): string | null {
     return "Not saved on this device";
   }
   if (!sync.isOnline) {
-    return "Offline — kept on this device";
+    return "Offline, kept on this device";
   }
   return null;
 }

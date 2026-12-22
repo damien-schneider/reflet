@@ -72,14 +72,14 @@ describe("the board", () => {
       columns
         .getAllByRole("heading", { level: 2 })
         .map((head) => head.textContent)
-    ).toEqual(["Backlog", "Planned", "Done"]);
+    ).toEqual(["Backlog", "Planned", "Shipped"]);
     expect(within(lane("Backlog")).getAllByRole("article")).toHaveLength(3);
     expect(lane("Planned")).toHaveTextContent("Nothing in Planned yet.");
   });
 
   it("says what the filters hide instead of calling a stage empty", () => {
     renderBoard({ filters: { search: "a" } });
-    expect(lane("Done")).toHaveTextContent("1 hidden by your filters.");
+    expect(lane("Shipped")).toHaveTextContent("1 hidden by your filters.");
   });
 
   it("marks what customers do not see and drops the votes there", () => {
@@ -103,7 +103,7 @@ describe("moving a card without a mouse", () => {
   it("lists the stages behind the button of the card", async () => {
     const user = renderBoard();
     await user.click(screen.getByRole("button", { name: "Move a" }));
-    await user.click(await screen.findByRole("option", { name: "Done" }));
+    await user.click(await screen.findByRole("option", { name: "Shipped" }));
     expect(move).toHaveBeenCalledWith(expect.objectContaining({ title: "a" }), {
       stage: board.done,
     });

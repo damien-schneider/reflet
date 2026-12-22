@@ -1,12 +1,8 @@
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
-import {
-  atomWithStorage,
-  createJSONStorage,
-  unstable_withStorageValidator as withStorageValidator,
-} from "jotai/utils";
 import { z } from "zod";
 import type { FilePreview } from "@/lib/file-preview";
+import { tabAtom } from "@/store/tab-atom";
 
 /**
  * A reply and a note are two drafts, so words meant for the team can never be
@@ -30,40 +26,10 @@ type SavedDrafts = z.infer<typeof savedDrafts>;
 export const EMPTY_EMAIL: NewEmailDraft = { body: "", subject: "", to: "" };
 const NO_DRAFT = { note: "", reply: "" };
 
-/** The tab remembers drafts through a reload and forgets them when it closes. */
-const tabStorage = {
-  getItem: (key: string) => {
-    try {
-      return window.sessionStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  removeItem: (key: string) => {
-    try {
-      window.sessionStorage.removeItem(key);
-    } catch {
-      // Storage is blocked, so there was nothing to remove.
-    }
-  },
-  setItem: (key: string, value: string) => {
-    try {
-      window.sessionStorage.setItem(key, value);
-    } catch {
-      // Storage is blocked or full. The draft still lives in memory.
-    }
-  },
-};
-
-const isSavedDrafts = (value: unknown): value is SavedDrafts =>
-  savedDrafts.safeParse(value).success;
-
-const savedDraftsAtom = atomWithStorage<SavedDrafts>(
+const savedDraftsAtom = tabAtom<SavedDrafts>(
   "reflet:inbox-drafts",
-  { conversations: {}, newEmail: EMPTY_EMAIL },
-  withStorageValidator(isSavedDrafts)(
-    createJSONStorage<unknown>(() => tabStorage)
-  )
+  savedDrafts,
+  { conversations: {}, newEmail: EMPTY_EMAIL }
 );
 
 /** Every draft by conversation. The list shows them on its rows. */

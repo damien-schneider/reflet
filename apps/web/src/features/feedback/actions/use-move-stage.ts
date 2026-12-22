@@ -8,6 +8,7 @@ import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { showUndoToast } from "@/components/state/undo-toast";
 import type { RequestId, Stage } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { countOf, countText } from "@/lib/count-words";
 
 const move = api.feedback.roadmap_moves.moveOnRoadmap;
 
@@ -72,7 +73,8 @@ const whoHears = (results: readonly MoveResult[]): string => {
 };
 
 const movedText = (results: readonly MoveResult[], stage: Stage): string => {
-  const subject = results.length === 1 ? "Moved" : `${results.length} moved`;
+  const subject =
+    results.length === 1 ? "Moved" : `${countText(results.length)} moved`;
   return `${subject} to ${stage.name}.${whoHears(results)}`;
 };
 
@@ -97,10 +99,12 @@ export function useMoveStage() {
     );
     const failed = settled.filter((result) => result.status === "rejected");
     if (failed.length > 0) {
-      const count =
-        failed.length === 1 ? "one request" : `${failed.length} requests`;
+      const count = countOf(failed.length, "request");
       toast.error(
-        convexErrorMessage(reasonOf(settled), `Couldn’t move ${count}.`)
+        convexErrorMessage(
+          reasonOf(settled),
+          `Couldn’t move ${count}. Try again.`
+        )
       );
     }
     if (moved.length === 0) {

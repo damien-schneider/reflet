@@ -14,11 +14,18 @@ import { personFirstName, personName } from "@/lib/person";
 /** The reply being written, wherever it was started from. */
 export function useRequestReply(request: RequestDetail, isAdmin: boolean) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const { change, draft } = useReplyDraft(request._id);
-  const { isSuggesting, suggest } = useSuggestedReply(request, (text) =>
-    change((current) => (current.text.trim() ? {} : { mode: "reply", text }))
-  );
-  const isDraftOffered = useIsDraftOffered(request, draft);
+  const replyDraft = useReplyDraft(request._id);
+  const { drafts, setMode, write } = replyDraft;
+  const suggested = (text: string) => {
+    setMode("reply");
+    write("reply", () => ({ text }));
+  };
+  const { isSuggesting, suggest } = useSuggestedReply(request, (text) => {
+    if (drafts.reply.text.trim() === "") {
+      suggested(text);
+    }
+  });
+  const isDraftOffered = useIsDraftOffered(request, drafts);
   const focus = () => inputRef.current?.focus();
   useHotkeys(
     "r",
@@ -31,20 +38,20 @@ export function useRequestReply(request: RequestDetail, isAdmin: boolean) {
 
   const replyTo = (reply: Reply) => {
     const author = replyAuthor(reply);
-    change({
-      mode: reply.isInternal ? "note" : draft.mode,
+    const mode = reply.isInternal ? "note" : drafts.mode;
+    setMode(mode);
+    write(mode, () => ({
       replyTo: {
         id: reply._id,
         name: personFirstName(author) ?? personName(author),
       },
-    });
+    }));
     focus();
   };
 
   return {
     composer: {
-      change,
-      draft,
+      ...replyDraft,
       inputRef,
       isSuggesting,
       onSuggest: isAdmin ? suggest : undefined,
@@ -53,7 +60,7 @@ export function useRequestReply(request: RequestDetail, isAdmin: boolean) {
       isDraftOffered && !isSuggesting
         ? {
             onUse: (text: string) => {
-              change({ mode: "reply", text });
+              suggested(text);
               focus();
             },
             onWriteAnother: isAdmin ? suggest : undefined,

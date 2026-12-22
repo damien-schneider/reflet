@@ -69,7 +69,7 @@ it("shows elapsed time while recording", () => {
 it("says the recording is kept on the device while offline", () => {
   syncStatus.isOnline = false;
   renderLayer();
-  expect(screen.getByText("Offline — kept on this device")).toBeTruthy();
+  expect(screen.getByText("Offline, kept on this device")).toBeTruthy();
 });
 
 it("says when speakers stop being detected, after sync problems", () => {
@@ -79,7 +79,7 @@ it("says when speakers stop being detected, after sync problems", () => {
 
   syncStatus.isOnline = false;
   renderLayer(fakeRecorder({ ...RECORDING_SNAPSHOT, speakers: "unavailable" }));
-  expect(screen.getByText("Offline — kept on this device")).toBeTruthy();
+  expect(screen.getByText("Offline, kept on this device")).toBeTruthy();
 });
 
 it("offers a note for a marked moment and saves it on Enter", () => {

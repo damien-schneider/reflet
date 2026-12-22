@@ -2,11 +2,11 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { toast } from "@ctrl-ui/react/ui/toast";
-import { GithubLogo } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useAction, useMutation } from "convex/react";
 import Image from "next/image";
 import { useState } from "react";
+import { GithubMark } from "@/components/brand/github-mark";
 import { RowCard, RowCell, RowTitle } from "@/components/list/rows/row-card";
 import { Notice } from "@/components/state/notice";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
@@ -28,10 +28,7 @@ function AccountAvatar({ src }: { src: string | undefined }) {
       width={AVATAR_SIZE}
     />
   ) : (
-    <GithubLogo
-      aria-hidden="true"
-      className="text-muted-foreground size-8 shrink-0"
-    />
+    <GithubMark className="text-muted-foreground size-8 shrink-0" />
   );
 }
 
@@ -57,7 +54,7 @@ function DisconnectButton() {
       } else {
         toast.success("GitHub is disconnected");
       }
-    }, "Couldn’t disconnect GitHub.");
+    }, "Couldn’t disconnect GitHub. Try again.");
     setIsLeaving(false);
   };
 
@@ -135,7 +132,7 @@ function LeftoverWebhook({ reason }: { reason: string }) {
             onClick={() =>
               runOrToast(
                 () => dismiss({ organizationId }),
-                "Couldn’t hide this message."
+                "Couldn’t hide this message. Try again."
               )
             }
             variant="surface"

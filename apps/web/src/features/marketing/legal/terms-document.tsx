@@ -15,6 +15,7 @@ const CHANGES: LegalChanges = {
   items: [
     "The API is part of every plan (sections 2, 7 and 8). The previous version said it needed Pro.",
     "The free plan can show your own logo. Custom colors need Pro (section 7).",
+    "You cancel a paid plan on the Billing page of your workspace (section 6).",
     "Section 9 describes the source code license in full, with its limits on commercial use.",
   ],
   since: "February 20, 2026",
@@ -137,9 +138,9 @@ const SECTIONS: readonly LegalSection[] = [
           </li>
         </ul>
         <p>
-          You may cancel your subscription at any time through your account
-          settings. Upon cancellation, you will retain access until the end of
-          your current billing period.
+          You may cancel your subscription at any time on the Billing page of
+          your workspace. Upon cancellation, you will retain access until the
+          end of your current billing period.
         </p>
         <p>
           We reserve the right to change pricing with 30 days’ notice. Continued
@@ -154,8 +155,8 @@ const SECTIONS: readonly LegalSection[] = [
       <>
         <p>The free tier is subject to the following limitations:</p>
         <ul>
-          <li>Maximum {free.maxMembers} team members per organization</li>
-          <li>Maximum {free.maxFeedback} feedback items</li>
+          <li>Maximum {free.maxMembers} members per workspace</li>
+          <li>Maximum {free.maxFeedback} requests</li>
           <li>Your logo, but no custom colors</li>
           <li>No custom domain</li>
         </ul>

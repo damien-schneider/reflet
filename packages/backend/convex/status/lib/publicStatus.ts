@@ -10,11 +10,14 @@ import {
 } from "../tableFields";
 import { loadUpdatesNewestFirst } from "./incidents/incidentDetails";
 import { isMaintenanceActive } from "./maintenanceWindows";
+import { isSlowNow } from "./monitors/monitor_health";
 import type { ShownMonitor } from "./visibility";
 import {
   affectedMonitorIdsIn,
   affectedMonitorNames,
   overallStatusValidator,
+  statusAmidIncidents,
+  worstSeverityOf,
 } from "./visibility";
 
 const publicMonitorIds = v.array(v.id("statusMonitors"));
@@ -41,6 +44,8 @@ const publicMonitor = v.object({
   _id: v.id("statusMonitors"),
   createdAt: v.number(),
   groupName: v.string(),
+  /** The worst open incident that names it, null when none does. */
+  incidentSeverity: v.union(incidentSeverity, v.null()),
   /** Answers, but slower than its threshold; tells "slow" from "failing" in `degraded`. */
   isSlow: v.boolean(),
   lastCheckedAt: v.union(v.number(), v.null()),
@@ -63,6 +68,8 @@ export const publicStatusValidator = v.object({
   canSubscribe: v.boolean(),
   /** The latest check of any monitor shown; null before the first one. */
   lastCheckedAt: v.union(v.number(), v.null()),
+  /** The latest check or incident post, whichever came last. */
+  lastUpdatedAt: v.union(v.number(), v.null()),
   maintenances: v.array(
     v.object({
       _id: v.id("statusMaintenances"),
@@ -148,24 +155,46 @@ export const toPublicMaintenance = (
 
 export const loadPublicMonitor = async (
   ctx: QueryCtx,
-  monitor: ShownMonitor
-): Promise<Infer<typeof publicMonitor>> => ({
-  _id: monitor._id,
-  createdAt: monitor.createdAt,
-  groupName: monitor.groupName ?? "Services",
-  isSlow: monitor.status === "degraded" && monitor.consecutiveFailures === 0,
-  lastCheckedAt: monitor.lastCheckedAt ?? null,
-  lastResponseTimeMs: monitor.lastResponseTimeMs,
-  latencyByHour: await loadLatencyByHour(ctx, monitor._id),
-  name: monitor.name,
-  status: monitor.status,
-});
-
-export const latestCheckOf = (
-  monitors: Pick<Doc<"statusMonitors">, "lastCheckedAt">[]
-): number | null => {
-  const checkTimes = monitors.flatMap(({ lastCheckedAt }) =>
-    lastCheckedAt === undefined ? [] : [lastCheckedAt]
+  monitor: ShownMonitor,
+  openIncidents: Doc<"statusIncidents">[]
+): Promise<Infer<typeof publicMonitor>> => {
+  const severity = worstSeverityOf(
+    openIncidents.filter(({ affectedMonitorIds }) =>
+      affectedMonitorIds.includes(monitor._id)
+    )
   );
-  return checkTimes.length === 0 ? null : Math.max(...checkTimes);
+  return {
+    _id: monitor._id,
+    createdAt: monitor.createdAt,
+    groupName: monitor.groupName ?? "Services",
+    incidentSeverity: severity,
+    isSlow: isSlowNow(monitor),
+    lastCheckedAt: monitor.lastCheckedAt ?? null,
+    lastResponseTimeMs: monitor.lastResponseTimeMs,
+    latencyByHour: await loadLatencyByHour(ctx, monitor._id),
+    name: monitor.name,
+    status: statusAmidIncidents(monitor, severity),
+  };
+};
+
+const latestOf = (times: (number | null | undefined)[]): number | null => {
+  const known = times.filter((time) => typeof time === "number");
+  return known.length === 0 ? null : Math.max(...known);
+};
+
+/** When the page last changed. Each incident post moves `updatedAt`. */
+export const latestTimesOf = (
+  monitors: Pick<Doc<"statusMonitors">, "lastCheckedAt">[],
+  incidents: Pick<Doc<"statusIncidents">, "updatedAt">[]
+) => {
+  const lastCheckedAt = latestOf(
+    monitors.map((monitor) => monitor.lastCheckedAt)
+  );
+  return {
+    lastCheckedAt,
+    lastUpdatedAt: latestOf([
+      lastCheckedAt,
+      ...incidents.map(({ updatedAt }) => updatedAt),
+    ]),
+  };
 };

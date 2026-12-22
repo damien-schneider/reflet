@@ -8,6 +8,7 @@ import { MAX_COMMENT_LENGTH } from "../shared/constants";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { rateLimiter } from "../shared/rate_limits";
 import { validateInputLength } from "../shared/validators";
+import { requireOurFiles } from "../uploads/public_files";
 import { teamIdsOf } from "./first_answer";
 import { createPersonResolver } from "./people/person";
 import {
@@ -17,7 +18,7 @@ import {
 import { validateAttachments } from "./submission_limits";
 import { listedComment, listThread } from "./thread/list_thread";
 import { postComment } from "./thread/post_comment";
-import { removeComment } from "./thread/remove_comment";
+import { removeThread, withdrawComment } from "./thread/remove_comment";
 
 /**
  * The conversation of a request. Notes are only there for members, with
@@ -101,6 +102,9 @@ export const create = mutation({
     if (args.isInternal && !membership) {
       throw new Error("Only members can leave a team note");
     }
+    if (!membership) {
+      await requireOurFiles(ctx, args.attachments);
+    }
     await rateLimiter.limit(ctx, "feedbackInteractionPerUser", {
       key: user._id,
       throws: true,
@@ -145,6 +149,7 @@ async function requireComment(ctx: MutationCtx, commentId: Id<"comments">) {
     feedback,
     isAdmin: isOrgAdmin(membership?.role),
     isAuthor: comment.authorId === user._id,
+    isMember: membership !== null,
   };
 }
 
@@ -156,12 +161,18 @@ export const update = mutation({
     id: v.id("comments"),
   },
   handler: async (ctx, args) => {
-    const { comment, isAdmin, isAuthor } = await requireComment(ctx, args.id);
+    const { comment, isAdmin, isAuthor, isMember } = await requireComment(
+      ctx,
+      args.id
+    );
     if (!isAuthor) {
       throw new Error("You can only edit your own comments");
     }
     const attachments = args.attachments ?? comment.attachments;
     validateComment({ attachments, body: args.body });
+    if (!isMember) {
+      await requireOurFiles(ctx, attachments, comment.attachments);
+    }
 
     const edit: Partial<Doc<"comments">> = {
       attachments,
@@ -175,7 +186,10 @@ export const update = mutation({
   returns: v.id("comments"),
 });
 
-/** Delete a comment and the replies to it: your own, or any as an admin. */
+/**
+ * Delete a comment. An admin deletes any, with the replies to it. Everybody
+ * else deletes their own; replies to it stay, under an empty place.
+ */
 export const remove = mutation({
   args: { id: v.id("comments") },
   handler: async (ctx, args) => {
@@ -186,7 +200,7 @@ export const remove = mutation({
     if (!(isAdmin || isAuthor)) {
       throw new Error("You don’t have permission to delete this comment");
     }
-    await removeComment(ctx, feedback, comment);
+    await (isAdmin ? removeThread : withdrawComment)(ctx, feedback, comment);
     return true;
   },
   returns: v.boolean(),

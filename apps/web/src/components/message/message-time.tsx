@@ -5,12 +5,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { format as formatDate } from "date-fns";
 import {
   formatRelativeAge,
   formatShortServerDate,
 } from "@/components/list/relative-age-format";
 import { useMinute } from "@/hooks/use-minute";
+import { clockLabel, fullMomentLabel } from "@/lib/moment-label";
 
 interface MessageTimeProps {
   /** `age` reads "2h", `clock` reads "9:20 am" for lists split by day. */
@@ -27,7 +27,6 @@ function MessageAge({ sentAt }: Pick<MessageTimeProps, "sentAt">) {
 }
 
 export function MessageTime({ format = "age", sentAt }: MessageTimeProps) {
-  const exact = formatDate(sentAt, "MMMM d, yyyy 'at' h:mm aaa");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -39,12 +38,12 @@ export function MessageTime({ format = "age", sentAt }: MessageTimeProps) {
         }
       >
         {format === "clock" ? (
-          formatDate(sentAt, "h:mm aaa")
+          clockLabel(sentAt)
         ) : (
           <MessageAge sentAt={sentAt} />
         )}
       </TooltipTrigger>
-      <TooltipContent>{exact}</TooltipContent>
+      <TooltipContent>{fullMomentLabel(sentAt)}</TooltipContent>
     </Tooltip>
   );
 }

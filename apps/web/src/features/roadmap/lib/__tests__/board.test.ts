@@ -30,7 +30,7 @@ describe("buildLanes", () => {
     expect(lanes.map(({ stage }) => stage.name)).toEqual([
       "Backlog",
       "Planned",
-      "Done",
+      "Shipped",
     ]);
     expect(titles(lanes)).toEqual(["a,b,c", "", "d"]);
   });

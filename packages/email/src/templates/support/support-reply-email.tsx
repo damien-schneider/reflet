@@ -51,9 +51,7 @@ export function SupportReplyEmail({
         </Text>
       ))}
       <EmailText>
-        {authorName
-          ? `— ${authorName}, ${organizationName}`
-          : `— ${organizationName}`}
+        {authorName ? `${authorName}, ${organizationName}` : organizationName}
       </EmailText>
       <EmailNote>
         Reply to this email or{" "}

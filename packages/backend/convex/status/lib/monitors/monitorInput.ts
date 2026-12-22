@@ -1,10 +1,11 @@
 import { ConvexError } from "convex/values";
-import { MAX_TITLE_LENGTH } from "../../../shared/constants";
+import {
+  MAX_MONITOR_KEYWORD_LENGTH,
+  MAX_TITLE_LENGTH,
+} from "../../../shared/constants";
 import { validateInputLength } from "../../../shared/validators";
 
 const MAX_EXPECTED_STATUS_CODES = 10;
-const MAX_BODY_KEYWORD_CHARS = 200;
-
 export const parseExpectedStatusCodes = (
   codes: number[] | null | undefined
 ): number[] | undefined => {
@@ -34,7 +35,7 @@ export const parseBodyKeyword = (
   keyword: string | null | undefined
 ): string | undefined => {
   const trimmed = keyword?.trim();
-  validateInputLength(trimmed, MAX_BODY_KEYWORD_CHARS, "Keyword");
+  validateInputLength(trimmed, MAX_MONITOR_KEYWORD_LENGTH, "Keyword");
   return trimmed || undefined;
 };
 
@@ -62,4 +63,19 @@ export const parseGroupName = (
   const trimmed = groupName?.trim();
   validateInputLength(trimmed, MAX_TITLE_LENGTH, "Group");
   return trimmed || undefined;
+};
+
+/** Null goes back to the default. Left out, the threshold stays as it is. */
+export const slowThresholdChange = (
+  degradedResponseTimeMs: number | null | undefined
+): { degradedResponseTimeMs?: number | undefined } => {
+  if (degradedResponseTimeMs === undefined) {
+    return {};
+  }
+  if (degradedResponseTimeMs !== null && !(degradedResponseTimeMs > 0)) {
+    throw new ConvexError(
+      "Slow response threshold must be a positive duration"
+    );
+  }
+  return { degradedResponseTimeMs: degradedResponseTimeMs ?? undefined };
 };

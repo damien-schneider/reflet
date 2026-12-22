@@ -29,6 +29,16 @@ export const run = internalMutation({
       internal.feedback.backfill.request_counters.run,
       {}
     );
+    await ctx.scheduler.runAfter(
+      0,
+      internal.domains.backfill.pending_since.run,
+      {}
+    );
+    await ctx.scheduler.runAfter(
+      0,
+      internal.organizations.stages.default_names_backfill.run,
+      {}
+    );
     return null;
   },
   returns: v.null(),

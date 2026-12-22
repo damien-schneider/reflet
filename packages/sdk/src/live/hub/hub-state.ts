@@ -40,8 +40,7 @@ const COMMAND_TARGETS: Record<LiveCommand, WindowPhase[]> = {
 const WINDOW_CLOSED =
   "The Reflet Live window is closed. Run npx reflet-cli live to reopen it.";
 const PRESS_RECORD_FIRST = "Press Record in the Reflet Live window once first.";
-const SWITCH_WHILE_RECORDING =
-  "Stop the recording before switching organization.";
+const SWITCH_WHILE_RECORDING = "Stop the recording before switching workspace.";
 
 const EMPTY_FEED: LiveHubFeed = {
   entries: [],

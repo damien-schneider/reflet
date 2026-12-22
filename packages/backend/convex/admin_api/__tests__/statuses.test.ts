@@ -72,7 +72,7 @@ describe("admin_api_statuses", () => {
     const orgId = await createOrg(t);
 
     for (const [name, semanticStatus] of [
-      ["Done", "completed"],
+      ["Shipped", "completed"],
       ["Planned", "planned"],
       ["Building", "in_progress"],
       ["Backlog", "open"],
@@ -93,7 +93,7 @@ describe("admin_api_statuses", () => {
       "Backlog",
       "Planned",
       "Building",
-      "Done",
+      "Shipped",
     ]);
   });
 
@@ -145,7 +145,7 @@ describe("admin_api_statuses", () => {
         organizationId: otherOrgId,
         statusId,
       })
-    ).rejects.toThrow("Status not found");
+    ).rejects.toThrow("Stage not found");
   });
 
   test("deleteStatus keeps the lifecycle by moving feedback to an equivalent column", async () => {

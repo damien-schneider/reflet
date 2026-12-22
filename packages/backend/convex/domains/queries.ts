@@ -6,30 +6,13 @@ import {
 } from "../organizations/queries";
 import { requireAuthUser } from "../shared/access";
 import { isOrgAdmin } from "../shared/membership";
+import { findDomainOwner } from "./claims";
 
 export const getByCustomDomain = query({
   args: { domain: v.string() },
   handler: async (ctx, args) => {
-    const org = await ctx.db
-      .query("organizations")
-      .withIndex("by_custom_domain", (q) =>
-        q.eq("customDomain", args.domain.toLowerCase())
-      )
-      .unique();
-
-    if (!org) {
-      return null;
-    }
-
-    if (!org.isPublic) {
-      return null;
-    }
-
-    if (org.customDomainStatus !== "active") {
-      return null;
-    }
-
-    return await toPublicOrganization(ctx, org);
+    const org = await findDomainOwner(ctx, args.domain.toLowerCase());
+    return org?.isPublic ? await toPublicOrganization(ctx, org) : null;
   },
   returns: v.union(v.null(), publicOrganizationValidator),
 });

@@ -1,5 +1,5 @@
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-import { countWords } from "@/features/surveys/lib/results/numbers";
+import { countText } from "@/lib/count-words";
 
 interface DeleteSurveyDialogProps {
   onConfirm: () => void;
@@ -16,7 +16,7 @@ const lossOf = (responseCount: number): string => {
   const responses =
     responseCount === 1
       ? "its one response"
-      : `all ${countWords(responseCount)} responses`;
+      : `all ${countText(responseCount)} responses`;
   return `Its questions and ${responses} are deleted. This can’t be undone.`;
 };
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aMonitor } from "@/features/status/__tests__/monitor-fixture";
 import {
-  cappedWords,
   healthSummary,
   healthTitle,
   intervalWords,
@@ -112,6 +111,5 @@ describe("words for numbers", () => {
     expect(intervalWords([1])).toBe("every minute");
     expect(intervalWords([5, 5])).toBe("every 5 minutes");
     expect(intervalWords([60])).toBe("every hour");
-    expect(cappedWords({ count: 5000, isCapped: true })).toBe("5,000+");
   });
 });

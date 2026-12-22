@@ -35,16 +35,16 @@ describe("what a screen reader hears during a drag", () => {
 
   it("knows the stage map above the board", () => {
     expect(
-      announcements.onDragEnd({ active, over: overOf(mapZoneId("Done")) })
-    ).toBe("Dropped a in Done");
+      announcements.onDragEnd({ active, over: overOf(mapZoneId("Shipped")) })
+    ).toBe("Dropped a in Shipped");
   });
 
   it("says when nothing happened", () => {
     expect(announcements.onDragEnd({ active, over: null })).toBe(
-      "Drag cancelled"
+      "Drag canceled"
     );
     expect(announcements.onDragCancel({ active, over: null })).toBe(
-      "Drag cancelled"
+      "Drag canceled"
     );
   });
 });

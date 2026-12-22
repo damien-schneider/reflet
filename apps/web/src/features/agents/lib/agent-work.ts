@@ -1,6 +1,6 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import { format } from "date-fns";
+import { clockLabel } from "@/lib/moment-label";
 
 type AgentWork = FunctionReturnType<typeof api.feedback.agent_work.list>;
 export type Claim = AgentWork["claimed"][number];
@@ -36,7 +36,7 @@ export function leaseLabel(expiresAt: number, now: number): string {
   const minutes = Math.ceil((expiresAt - now) / MINUTE_MS);
   return minutes <= 1
     ? "Free again in a minute if nothing lands"
-    : `Free again at ${format(expiresAt, "H:mm")} if nothing lands`;
+    : `Free again at ${clockLabel(expiresAt)} if nothing lands`;
 }
 
 export function finishedLine({

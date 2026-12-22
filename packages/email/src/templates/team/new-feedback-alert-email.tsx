@@ -13,6 +13,7 @@ interface NewFeedbackAlertEmailProps {
   excerpt?: string;
   feedbackTitle?: string;
   feedbackUrl?: string;
+  manageUrl?: string;
   organizationName?: string;
 }
 
@@ -22,23 +23,25 @@ export function NewFeedbackAlertEmail({
   excerpt = "Exporting a 4K recording freezes at 99%.",
   feedbackTitle = "Export freezes",
   feedbackUrl = "https://www.reflet.app/dashboard",
+  manageUrl = "https://www.reflet.app/dashboard/account",
   organizationName = "Acme",
 }: NewFeedbackAlertEmailProps) {
-  const title = `New feedback: ${feedbackTitle}`;
+  const title = `New request: ${feedbackTitle}`;
   return (
     <BaseLayout
+      manageUrl={manageUrl}
       preview={title}
-      reason={`You get this email because you follow new feedback at ${organizationName}.`}
+      reason={`You get this email because you follow new requests in ${organizationName}.`}
     >
       <EmailHeading>{title}</EmailHeading>
       <EmailText>
-        Organization: <EmailStrong>{organizationName}</EmailStrong>
+        In <EmailStrong>{organizationName}</EmailStrong>
       </EmailText>
       {authorEmail ? <EmailText>From: {authorEmail}</EmailText> : null}
       {excerpt ? <EmailQuote>“{excerpt}”</EmailQuote> : null}
       {awaitingApproval ? (
         <EmailText>
-          This feedback is waiting for your approval before it’s published.
+          It waits for your approval before anyone else sees it.
         </EmailText>
       ) : null}
       <EmailAction href={feedbackUrl}>Open in dashboard</EmailAction>

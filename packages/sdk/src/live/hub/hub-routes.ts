@@ -54,8 +54,7 @@ const EVENTS_API_PATH: LiveAppApiPath = "/api/v1/sessions/events";
 const WINDOW_PROXY_PREFIX = `${DEVTOOLS_ROUTE_BASE}${DEVTOOLS_ENDPOINTS.proxy}`;
 const NO_ALLOWED_HOSTS: string[] = [];
 const NOT_RECORDING = "Reflet Live is not recording.";
-const PICK_ORGANIZATION =
-  "Pick the Reflet organization in the Live window first.";
+const PICK_ORGANIZATION = "Pick the workspace in the Live window first.";
 const sessionTargetSchema = z.object({ sessionId: z.string() });
 
 const WINDOW_PAGE = `<!doctype html>

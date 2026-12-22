@@ -41,7 +41,9 @@ export function useSortAgain({
         await start({ feedbackId: _id });
         toast.success("Reflet reads it again. Your own choices stay.");
       } catch (error) {
-        toast.error(convexErrorMessage(error, "Couldn’t sort it again."));
+        toast.error(
+          convexErrorMessage(error, "Couldn’t sort the request. Try again.")
+        );
       }
     },
   };

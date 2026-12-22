@@ -24,7 +24,7 @@ export function useIssueSync(organizationId: Id<"organizations">) {
   const setImport = (enabled: boolean, autoSync: boolean) =>
     runOrToast(
       () => toggle({ autoSync, enabled, organizationId }),
-      "Couldn’t change how issues come in."
+      "Couldn’t change how issues come in. Try again."
     );
 
   const setPromote = (
@@ -38,14 +38,14 @@ export function useIssueSync(organizationId: Id<"organizations">) {
           promoteStatus: promoteTrigger === "on_status" ? status : undefined,
           promoteTrigger,
         }),
-      "Couldn’t change when issues are opened."
+      "Couldn’t change when issues are opened. Try again."
     );
 
   const syncNow = async () => {
     setIsSyncing(true);
     await runOrToast(
       () => read({ organizationId, state: "all" }),
-      "Couldn’t read the issues from GitHub."
+      "Couldn’t read the issues from GitHub. Try again."
     );
     setIsSyncing(false);
   };

@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
+import { insertIncident } from "../../status/__tests__/status_seed.fixture";
 import {
   ADMIN,
   CUSTOMER,
@@ -39,7 +40,8 @@ const seedRequest = (team: Team, overrides: Partial<Doc<"feedback">> = {}) =>
 const seedMonitor = (
   ctx: MutationCtx,
   team: Team,
-  monitor: { name: string; status: Doc<"statusMonitors">["status"] }
+  monitor: Partial<Doc<"statusMonitors">> &
+    Pick<Doc<"statusMonitors">, "name" | "status">
 ) =>
   ctx.db.insert("statusMonitors", {
     alertThreshold: 3,
@@ -78,6 +80,14 @@ const seedResponse = (
     ...response,
   });
 
+const ALL_UP = {
+  affectedMonitors: [],
+  level: "operational",
+  openIncidents: 0,
+  trouble: null,
+  worstSeverity: null,
+};
+
 test("a new workspace has nothing waiting and no status to show", async () => {
   const team = await setupSupportTeam();
   expect(await waitingFor(team, OWNER)).toEqual({
@@ -88,7 +98,7 @@ test("a new workspace has nothing waiting and no status to show", async () => {
     surveys: { responsesThisWeek: 0 },
   });
   expect(await statusFor(team, OWNER)).toEqual({
-    affectedMonitors: [],
+    ...ALL_UP,
     level: "no_monitors",
   });
 });
@@ -177,23 +187,76 @@ test("tells drafts from scheduled releases and names the next date", async () =>
   });
 });
 
-test("names what is slow or down, and ignores paused monitors", async () => {
+test("names what is slow, failing or down, worst first, and ignores paused monitors", async () => {
+  const team = await setupSupportTeam();
+  const addMonitor = (
+    monitor: Pick<Doc<"statusMonitors">, "name" | "status"> & {
+      consecutiveFailures?: number;
+    }
+  ) => team.t.run((ctx) => seedMonitor(ctx, team, monitor));
+  await addMonitor({ name: "Site", status: "operational" });
+  await addMonitor({ name: "Old", status: "paused" });
+  expect(await statusFor(team, ADMIN)).toEqual(ALL_UP);
+
+  await addMonitor({ name: "API", status: "degraded" });
+  expect(await statusFor(team, ADMIN)).toEqual({
+    ...ALL_UP,
+    affectedMonitors: ["API"],
+    level: "degraded",
+    trouble: "slow",
+  });
+
+  await addMonitor({
+    consecutiveFailures: 1,
+    name: "Login",
+    status: "degraded",
+  });
+  expect(await statusFor(team, ADMIN)).toMatchObject({
+    affectedMonitors: ["Login"],
+    level: "degraded",
+    trouble: "failing",
+  });
+
+  await addMonitor({ name: "Files", status: "major_outage" });
+  expect(await statusFor(team, ADMIN)).toMatchObject({
+    affectedMonitors: ["Files"],
+    level: "major_outage",
+    trouble: "down",
+  });
+});
+
+test("an open incident is never all systems up, whatever the monitors say", async () => {
   const team = await setupSupportTeam();
   await team.t.run(async (ctx) => {
     await seedMonitor(ctx, team, { name: "Site", status: "operational" });
-    await seedMonitor(ctx, team, { name: "Old", status: "paused" });
+    await insertIncident(ctx, team.organizationId, {
+      severity: "critical",
+      status: "resolved",
+    });
   });
+  expect(await statusFor(team, ADMIN)).toEqual(ALL_UP);
+
+  const declare = (severity: Doc<"statusIncidents">["severity"]) =>
+    team.t.run((ctx) =>
+      insertIncident(ctx, team.organizationId, {
+        severity,
+        status: "monitoring",
+      })
+    );
+  await declare("minor");
   expect(await statusFor(team, ADMIN)).toEqual({
-    affectedMonitors: [],
-    level: "operational",
+    ...ALL_UP,
+    level: "degraded",
+    openIncidents: 1,
+    worstSeverity: "minor",
   });
 
-  await team.t.run((ctx) =>
-    seedMonitor(ctx, team, { name: "API", status: "degraded" })
-  );
+  await declare("critical");
   expect(await statusFor(team, ADMIN)).toEqual({
-    affectedMonitors: ["API"],
-    level: "degraded",
+    ...ALL_UP,
+    level: "major_outage",
+    openIncidents: 2,
+    worstSeverity: "critical",
   });
 });
 

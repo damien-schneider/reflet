@@ -11,22 +11,8 @@ import {
   planTierFor,
 } from "./org_subscription";
 import { PLAN_LIMITS } from "./plan_limits";
+import { countRequests } from "./requests/count";
 import { stripeTimestampToMs } from "./stripe_timestamp";
-
-/** Counts up to `cap`. Feedback in the trash does not count against the plan limit. */
-export const countActiveFeedback = async (
-  ctx: QueryCtx,
-  organizationId: Id<"organizations">,
-  cap: number
-): Promise<number> => {
-  const feedback = await ctx.db
-    .query("feedback")
-    .withIndex("by_org_deleted_at", (q) =>
-      q.eq("organizationId", organizationId).eq("deletedAt", undefined)
-    )
-    .take(cap);
-  return feedback.length;
-};
 
 const planLimits = v.object({
   customBranding: v.boolean(),
@@ -99,7 +85,7 @@ export const getStatus = query({
         : null,
       tier,
       usage: {
-        feedback: await countActiveFeedback(
+        feedback: await countRequests(
           ctx,
           args.organizationId,
           PLAN_LIMITS.pro.maxFeedback + 1

@@ -6,8 +6,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { GithubLogo, Sparkle } from "@phosphor-icons/react";
+import { Sparkle } from "@phosphor-icons/react";
 import Link from "next/link";
+import { GithubMark } from "@/components/brand/github-mark";
 import type { ReleaseNotes } from "@/features/changelog/hooks/editor/use-release-notes";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
 
@@ -28,7 +29,7 @@ export function WriteFromCommits({ notes, orgSlug }: WriteFromCommitsProps) {
         render={<Link href={changelogLinks(orgSlug).github} />}
         variant="ghost"
       >
-        <GithubLogo aria-hidden="true" />
+        <GithubMark />
         Choose a repository
       </ButtonLink>
     );

@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { replyTimeWords } from "@/features/support/lib/customer-words";
+import { wordFor } from "@/lib/count-words";
 import { andWords } from "@/lib/list-words";
 
 export type SupportProfile = NonNullable<
@@ -30,7 +31,7 @@ export const whoReplies = (
     return `The team of ${workspaceName} replies`;
   }
   const names = andWords(members.map(({ name }) => name));
-  return `${names} ${members.length === 1 ? "replies" : "reply"}`;
+  return `${names} ${wordFor(members.length, "replies", "reply")}`;
 };
 
 /** What we can prove about how fast and when. Empty when we cannot. */

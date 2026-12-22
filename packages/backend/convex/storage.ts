@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { requireAuthUser } from "./shared/access";
 import { rateLimiter } from "./shared/rate_limits";
+import { giveOutAddress } from "./uploads/public_files";
 
 const RESOLVE_WINDOW_MS = 30 * 60 * 1000;
 
@@ -32,7 +33,7 @@ export const getStorageUrl = mutation({
     if (!file || Date.now() - file._creationTime > RESOLVE_WINDOW_MS) {
       throw new Error("Upload not found");
     }
-    return await ctx.storage.getUrl(args.storageId);
+    return await giveOutAddress(ctx, args.storageId);
   },
   returns: v.union(v.string(), v.null()),
 });

@@ -29,6 +29,7 @@ export async function changePublication(
     publicationRejectedAt: decision.state === "rejected" ? now : undefined,
     publicationReviewedAt: now,
     publicationReviewedBy: decision.actorId,
+    reviewRequestedBy: undefined,
     updatedAt: now,
   };
   await ctx.db.patch(feedback._id, {
@@ -38,6 +39,7 @@ export async function changePublication(
     publicationRejectedAt: updated.publicationRejectedAt,
     publicationReviewedAt: now,
     publicationReviewedBy: decision.actorId,
+    reviewRequestedBy: undefined,
     updatedAt: now,
   });
   if (decision.state === "rejected") {

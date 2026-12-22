@@ -24,7 +24,7 @@ export const assign = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("Only admins can assign feedback");
+      throw new Error("Only admins can assign requests");
     }
 
     if (args.assigneeId) {

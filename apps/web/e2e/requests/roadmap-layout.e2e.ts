@@ -88,6 +88,6 @@ test("a request is added to the roadmap and moved with the keyboard", async ({
 
   await card.focus();
   await page.keyboard.press("m");
-  await page.getByRole("option", { name: "Done" }).click();
-  await expect(cardsIn("Done").getByRole("article")).toHaveCount(1);
+  await page.getByRole("option", { name: "Shipped" }).click();
+  await expect(cardsIn("Shipped").getByRole("article")).toHaveCount(1);
 });

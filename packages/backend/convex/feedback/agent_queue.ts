@@ -162,7 +162,7 @@ async function claim(
   );
   const claimed = await ctx.db.get(feedback._id);
   if (!claimed) {
-    throw new Error("Feedback not found");
+    throw apiError("not_found", "Feedback not found");
   }
   return await shapeFeedbackDetail(ctx, claimed, {
     includePrivateContext: true,

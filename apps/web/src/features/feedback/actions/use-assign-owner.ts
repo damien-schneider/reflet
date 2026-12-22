@@ -6,6 +6,7 @@ import { useMutation } from "convex/react";
 import { showUndoToast } from "@/components/state/undo-toast";
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { countOf } from "@/lib/count-words";
 
 export interface OwnerChoice {
   /** Null takes the owner away. */
@@ -19,10 +20,11 @@ interface OwnedRequest {
 }
 
 const ownerText = (requests: readonly OwnedRequest[], owner: OwnerChoice) => {
-  const what = requests.length === 1 ? "this" : `${requests.length} requests`;
+  const what =
+    requests.length === 1 ? "this" : countOf(requests.length, "request");
   return owner.id === null
-    ? `Nobody owns ${what} now.`
-    : `${owner.name} owns ${what} now.`;
+    ? `Nobody owns ${what} now`
+    : `${owner.name} owns ${what} now`;
 };
 
 /** Gives one or many requests an owner. Admins only, like on the server. */
@@ -46,7 +48,9 @@ export function useAssignOwner() {
         )
       );
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t change the owner."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t change the owner. Try again.")
+      );
       return;
     }
     showUndoToast({

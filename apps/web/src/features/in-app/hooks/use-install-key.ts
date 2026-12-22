@@ -1,10 +1,10 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
-import { useProjectContext } from "@/features/project/components/project-context";
 
 type ApiKey = FunctionReturnType<
   typeof api.feedback.api_admin.getApiKeys
@@ -23,8 +23,13 @@ const pickKey = (keys: readonly ApiKey[]): ApiKey | undefined =>
   keys[0];
 
 /** The public key to install with. A workspace without one gets it here. */
-export function useInstallKey(): InstallKey {
-  const { isAdmin, organizationId } = useProjectContext();
+export function useInstallKey({
+  isAdmin,
+  organizationId,
+}: {
+  isAdmin: boolean;
+  organizationId: Id<"organizations">;
+}): InstallKey {
   const keys = useQuery(api.feedback.api_admin.getApiKeys, { organizationId });
   const ensurePublicKey = useMutation(api.feedback.api_admin.ensurePublicKey);
   const [hasFailed, setHasFailed] = useState(false);

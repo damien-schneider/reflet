@@ -23,8 +23,9 @@ export const questionStatsValidator = v.object({
   distribution: v.optional(
     v.array(v.object({ count: v.number(), label: v.string() }))
   ),
-  /** Everyone whose response stops here: `left` plus `stillAnswering`. */
+  /** The same people as `left`, under the name API clients already read. */
   dropOffs: v.number(),
+  /** Whose response ends here: they closed it, or gave no answer for half an hour. */
   left: v.number(),
   order: v.number(),
   otherAnswerCount: v.optional(v.number()),
@@ -46,6 +47,7 @@ export const questionStatsValidator = v.object({
   ),
   seen: v.number(),
   skipped: v.number(),
+  /** Stopped here for now, with an answer in the last half hour. */
   stillAnswering: v.number(),
   title: v.string(),
   type: questionTypeValidator,
@@ -214,19 +216,19 @@ export const questionStatsOf = (
   const answered = takesAnswer(question.type)
     ? tally.answers.length
     : tally.passed;
-  const dropOffs = tally.left + tally.answering;
+  const stoppedHere = tally.left + tally.answering;
   const answersNewestFirst = [...tally.answers].sort(
     (a, b) => b.answeredAt - a.answeredAt
   );
   return {
     ...answerBreakdown(question, answersNewestFirst),
     answered,
-    dropOffs,
+    dropOffs: tally.left,
     left: tally.left,
     order: question.order,
     questionId: question._id,
-    reached: answered + dropOffs,
-    seen: answered + dropOffs + tally.skipped,
+    reached: answered + stoppedHere,
+    seen: answered + stoppedHere + tally.skipped,
     skipped: tally.skipped,
     stillAnswering: tally.answering,
     title: question.title,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { WaitingSummary } from "@/features/dashboard/lib/navigation/waiting";
+import type {
+  ServiceStatus,
+  WaitingSummary,
+} from "@/features/dashboard/lib/navigation/waiting";
 import { sectionSignals } from "@/features/dashboard/lib/navigation/waiting";
 
 const NOTHING: WaitingSummary = {
@@ -64,18 +67,57 @@ describe("what waits in a section", () => {
 });
 
 describe("the status of the service", () => {
+  const signalFor = (change: Partial<ServiceStatus>) =>
+    sectionSignals(null, {
+      affectedMonitors: [],
+      level: "operational",
+      openIncidents: 0,
+      trouble: null,
+      worstSeverity: null,
+      ...change,
+    }).status;
+
   it.each([
-    ["operational", [], "All systems up", "live"],
-    ["degraded", ["API"], "API is slow", "slow"],
-    ["major_outage", ["API", "Site"], "API and Site are down", "down"],
-    ["maintenance", [], "Maintenance in progress", "slow"],
-    ["no_monitors", [], "Not set up", undefined],
-  ] as const)("%s reads as a sentence", (level, monitors, detail, tone) => {
-    const { status } = sectionSignals(null, {
-      affectedMonitors: [...monitors],
-      level,
-    });
-    expect(status?.detail).toBe(detail);
-    expect(status?.tone).toBe(tone);
+    [{}, "All systems up", "live"],
+    [
+      { affectedMonitors: ["API"], level: "degraded", trouble: "slow" },
+      "API is slow",
+      "slow",
+    ],
+    [
+      { affectedMonitors: ["API"], level: "degraded", trouble: "failing" },
+      "API is having trouble",
+      "slow",
+    ],
+    [
+      {
+        affectedMonitors: ["API", "Site"],
+        level: "major_outage",
+        trouble: "down",
+      },
+      "API and Site are down",
+      "down",
+    ],
+    [{ level: "maintenance" }, "Maintenance in progress", "slow"],
+    [{ level: "no_monitors" }, "Not set up", undefined],
+  ] satisfies [Partial<ServiceStatus>, string, string | undefined][])(
+    "%o reads as a sentence",
+    (change, detail, tone) => {
+      expect(signalFor(change)?.detail).toBe(detail);
+      expect(signalFor(change)?.tone).toBe(tone);
+    }
+  );
+
+  it("never says all is well while an incident is open", () => {
+    expect(
+      signalFor({ level: "degraded", openIncidents: 1, worstSeverity: "minor" })
+    ).toEqual({ detail: "1 open incident", tone: "slow" });
+    expect(
+      signalFor({
+        level: "major_outage",
+        openIncidents: 2,
+        worstSeverity: "critical",
+      })
+    ).toEqual({ detail: "2 open incidents", tone: "down" });
   });
 });

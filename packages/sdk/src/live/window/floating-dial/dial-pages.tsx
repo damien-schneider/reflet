@@ -103,7 +103,7 @@ export function HomePage({
         label={organizationName}
         onClick={onOrganizations}
         place={HOME_LAYOUT.slot("organization")}
-        readout="Switch organization"
+        readout="Switch workspace"
       />
       <DialSegment
         aria-label="Close"

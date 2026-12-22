@@ -46,7 +46,7 @@ describe("admin_api_tags", () => {
         name: "Feature",
         organizationId: orgId,
       })
-    ).rejects.toThrow('Tag with slug "feature" already exists');
+    ).rejects.toThrow("A tag with the slug feature already exists");
   });
 
   test("createTag should set isPublic via settings", async () => {

@@ -1,4 +1,5 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
+import { MAX_SLUG_LENGTH } from "@reflet/backend/convex/shared/constants";
 import type { FunctionReturnType } from "convex/server";
 import type { StageStatus, WorkspaceStage } from "@/lib/stage";
 
@@ -27,7 +28,6 @@ type StaleSettings = FunctionReturnType<
 
 const MAX_STALE_DAYS = 3650;
 const DEFAULT_STALE_DAYS = 90;
-const MAX_SLUG_LENGTH = 48;
 const DIGITS_ONLY = /^\d+$/;
 const NON_SLUG_CHARS = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-+|-+$/g;

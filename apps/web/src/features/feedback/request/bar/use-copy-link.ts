@@ -2,6 +2,7 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { useCopyFeedback } from "@/hooks/use-copy-feedback";
+import { LINK_NOT_COPIED } from "@/lib/copy-link";
 
 /** The address of the page, for a colleague. */
 export function useCopyLink() {
@@ -10,7 +11,7 @@ export function useCopyLink() {
     try {
       await copy(window.location.href);
     } catch {
-      toast.error("Couldn’t copy it. Copy the address from your browser.");
+      toast.error(LINK_NOT_COPIED);
     }
   };
   return { copyLink, state };

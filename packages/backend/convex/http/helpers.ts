@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Id, TableNames } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { httpAction } from "../_generated/server";
 import type { TagColor } from "../feedback/tag_colors";
 import { isTagColor } from "../feedback/tag_colors";
@@ -53,14 +53,32 @@ export function errorResponse(error: string, status = 400): Response {
   return jsonResponse({ error }, status);
 }
 
+const TOO_MANY_REQUESTS = 429;
+
 const CONVEX_UNCAUGHT_PREFIX_PATTERN = /^Uncaught \w*Error: /;
+
+/** The refusals that carry more than a sentence, with the status they ask for. */
+function readRefusal(
+  data: unknown
+): { message: string; status: number } | undefined {
+  if (!isRecord(data)) {
+    return;
+  }
+  if (data.kind === "RateLimited") {
+    return {
+      message: "Too many requests. Try again later.",
+      status: TOO_MANY_REQUESTS,
+    };
+  }
+  return readApiError(data);
+}
 
 /** Keeps the thrown message but drops the stack Convex appends across function boundaries. */
 export function clientErrorMessage(error: unknown): string {
   if (error instanceof ConvexError) {
-    const apiError = readApiError(error.data);
-    if (apiError) {
-      return apiError.message;
+    const refusal = readRefusal(error.data);
+    if (refusal) {
+      return refusal.message;
     }
     if (typeof error.data === "string") {
       return error.data;
@@ -103,21 +121,6 @@ export function strArr(value: unknown): string[] | undefined {
     : undefined;
 }
 
-/** Convex checks that it belongs to the table when it is used. */
-const isId = <T extends TableNames | "_storage">(
-  value: unknown
-): value is Id<T> => typeof value === "string" && value !== "";
-
-export function parseId<T extends TableNames>(
-  value: string | null | undefined,
-  fieldName: string
-): Id<T> {
-  if (!isId<T>(value)) {
-    throw new ConvexError(`Missing required field: ${fieldName}`);
-  }
-  return value;
-}
-
 export function requireStr(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || !value) {
     throw new ConvexError(`Missing required field: ${fieldName}`);
@@ -152,30 +155,49 @@ export function optionalTagColor(value: unknown): TagColor | undefined {
   if (color === undefined || isTagColor(color)) {
     return color;
   }
-  throw new Error(`Unknown tag color: ${color}`);
+  throw new ConvexError(`Unknown tag color: ${color}`);
 }
 
 export function requireTagColor(value: unknown): TagColor {
   const color = optionalTagColor(value);
   if (color === undefined) {
-    throw new Error("Missing required field: color");
+    throw new ConvexError("Missing required field: color");
   }
   return color;
 }
 
-export function optionalId<T extends TableNames>(
-  value: unknown
-): Id<T> | undefined {
-  return isId<T>(value) ? value : undefined;
+/** Same rule for the query string and the JSON body: absent, or a whole number (numeric strings allowed). */
+export function optionalInt(
+  value: unknown,
+  fieldName: string,
+  min: 0 | 1
+): number | undefined {
+  if (value === undefined || value === null || value === "") {
+    return;
+  }
+  const int =
+    typeof value === "number" || typeof value === "string"
+      ? Number(value)
+      : Number.NaN;
+  if (!Number.isInteger(int) || int < min) {
+    throw new ConvexError(
+      min === 1
+        ? `${fieldName} must be a positive integer`
+        : `${fieldName} must be zero or a positive integer`
+    );
+  }
+  return int;
 }
 
-// `_storage` is a system table, so it is outside TableNames.
+const isStorageId = (value: unknown): value is Id<"_storage"> =>
+  typeof value === "string" && value !== "";
+
 export function parseStorageId(
   value: string | null | undefined,
   fieldName: string
 ): Id<"_storage"> {
-  if (!isId<"_storage">(value)) {
-    throw new Error(`Missing required field: ${fieldName}`);
+  if (!isStorageId(value)) {
+    throw new ConvexError(`Missing required field: ${fieldName}`);
   }
   return value;
 }
@@ -183,7 +205,7 @@ export function parseStorageId(
 export function optionalStorageId(
   value: string | null | undefined
 ): Id<"_storage"> | undefined {
-  return isId<"_storage">(value) ? value : undefined;
+  return isStorageId(value) ? value : undefined;
 }
 
 // ============================================
@@ -279,8 +301,6 @@ async function authenticateAdminRequest(
 // ROUTE FACTORIES
 // ============================================
 
-const TOO_MANY_REQUESTS = 429;
-
 interface ApiRequestOutcome {
   actor: ApiRequestActor;
   request: Request;
@@ -311,7 +331,7 @@ function errorStatus(error: unknown): number {
   if (!(error instanceof ConvexError)) {
     return 500;
   }
-  return readApiError(error.data)?.status ?? 400;
+  return readRefusal(error.data)?.status ?? 400;
 }
 
 export function apiRoute<TAuth extends ApiRequestActor>(

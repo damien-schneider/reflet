@@ -54,6 +54,6 @@ describe("createCustomerPortalSession", () => {
         organizationId,
         returnUrl: "https://reflet.app/billing",
       })
-    ).rejects.toThrow("No billing account found");
+    ).rejects.toThrow("This workspace has no paid plan yet");
   });
 });

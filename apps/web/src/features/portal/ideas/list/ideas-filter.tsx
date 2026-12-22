@@ -20,13 +20,11 @@ import type {
 } from "@/features/portal/ideas/list/ideas-view";
 import { chosenOf } from "@/features/portal/ideas/list/ideas-view";
 import type { ChangeView } from "@/features/portal/ideas/list/use-ideas-view";
+import { countOf } from "@/lib/count-words";
 import { orderStages } from "@/lib/stage";
 
 const toggled = (ids: readonly string[], id: string): string[] =>
   ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
-
-const countOf = (count: number, word: string): string =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
 
 interface IdeasFilterProps {
   onChange: ChangeView;

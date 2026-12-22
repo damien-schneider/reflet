@@ -8,12 +8,10 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowUp } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_SURVEY_PROMPT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import type { QuestionDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_schema";
 import { useId, useState } from "react";
-import {
-  MAX_PROMPT_CHARS,
-  useAiDraft,
-} from "@/features/surveys/hooks/use-ai-draft";
+import { useAiDraft } from "@/features/surveys/hooks/use-ai-draft";
 import { submitWith } from "@/lib/submit-with";
 
 interface DescribeStepsProps {
@@ -52,7 +50,7 @@ export function DescribeSteps({
           aria-invalid={problem ? true : undefined}
           disabled={isDrafting}
           id={id}
-          maxLength={MAX_PROMPT_CHARS}
+          maxLength={MAX_SURVEY_PROMPT_LENGTH}
           onChange={(event) => setPrompt(event.target.value)}
           placeholder="Ask unhappy people what’s missing"
           value={prompt}

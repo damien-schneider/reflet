@@ -1,10 +1,8 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
+import { countOf } from "@/lib/count-words";
 
 export type Summary = FunctionReturnType<typeof api.feedback.requests.summary>;
-
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
 
 /** "37 open requests from 139 people. 3 wait for a first answer." */
 export const summaryText = ({
@@ -17,9 +15,9 @@ export const summaryText = ({
     return "No open requests right now.";
   }
   const more = isPartial ? "More than " : "";
-  const asked = `${more}${plural(open, "open request", "open requests")} from ${plural(people, "person", "people")}.`;
+  const asked = `${more}${countOf(open, "open request", "open requests")} from ${countOf(people, "person", "people")}.`;
   if (waiting === 0) {
     return `${asked} Everyone has a first answer.`;
   }
-  return `${asked} ${waiting} ${waiting === 1 ? "waits" : "wait"} for a first answer.`;
+  return `${asked} ${countOf(waiting, "waits", "wait")} for a first answer.`;
 };

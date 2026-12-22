@@ -24,7 +24,7 @@ export const CIRCLE_STATIONS = [
     time: "9:41",
   },
   {
-    copy: "Your coding agent claims it for two hours, fixes it and opens the pull request. The merge marks it completed.",
+    copy: "Your coding agent claims it for two hours, fixes it and opens the pull request. The merge moves it to Shipped.",
     figure: "10:31",
     figureNote: "the fix is merged",
     name: "Fix",

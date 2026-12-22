@@ -152,7 +152,9 @@ test("a free org stops at three members including pending invitations", async ()
       organizationId,
       role: "member",
     })
-  ).rejects.toThrow("Member limit reached. Your free plan allows 3 members.");
+  ).rejects.toThrow(
+    "The Free plan holds 3 members, pending invitations included."
+  );
 });
 
 test("an expired invitation frees its seat and the address can be invited again", async () => {

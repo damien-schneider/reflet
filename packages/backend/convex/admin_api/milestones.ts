@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { requireLinkable } from "../roadmap/linkable";
+import { requireOwned } from "./owned_record";
 
 // ============================================
 // MILESTONE TIME HORIZON VALIDATOR
@@ -86,10 +87,10 @@ export const getMilestone = internalQuery({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone || milestone.organizationId !== args.organizationId) {
-      return null;
-    }
+    const milestone = await requireOwned(ctx, "milestones", {
+      id: args.milestoneId,
+      organizationId: args.organizationId,
+    });
 
     const feedbackLinks = await ctx.db
       .query("milestoneFeedback")
@@ -102,8 +103,13 @@ export const getMilestone = internalQuery({
         if (!f) {
           return null;
         }
+        const stage =
+          f.organizationStatusId && (await ctx.db.get(f.organizationStatusId));
         return {
           id: f._id,
+          organizationStatus: stage
+            ? { color: stage.color, id: stage._id, name: stage.name }
+            : null,
           status: f.status,
           title: f.title,
           voteCount: f.voteCount,
@@ -187,10 +193,10 @@ export const updateMilestone = internalMutation({
     timeHorizon: v.optional(timeHorizon),
   },
   handler: async (ctx, args) => {
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone || milestone.organizationId !== args.organizationId) {
-      throw new Error("Milestone not found");
-    }
+    await requireOwned(ctx, "milestones", {
+      id: args.milestoneId,
+      organizationId: args.organizationId,
+    });
 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.name !== undefined) {
@@ -227,10 +233,10 @@ export const completeMilestone = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone || milestone.organizationId !== args.organizationId) {
-      throw new Error("Milestone not found");
-    }
+    await requireOwned(ctx, "milestones", {
+      id: args.milestoneId,
+      organizationId: args.organizationId,
+    });
 
     await ctx.db.patch(args.milestoneId, {
       completedAt: Date.now(),
@@ -248,10 +254,10 @@ export const deleteMilestone = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone || milestone.organizationId !== args.organizationId) {
-      throw new Error("Milestone not found");
-    }
+    await requireOwned(ctx, "milestones", {
+      id: args.milestoneId,
+      organizationId: args.organizationId,
+    });
 
     // Unlink all feedback
     const links = await ctx.db
@@ -276,15 +282,15 @@ export const linkMilestoneFeedback = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone || milestone.organizationId !== args.organizationId) {
-      throw new Error("Milestone not found");
-    }
+    await requireOwned(ctx, "milestones", {
+      id: args.milestoneId,
+      organizationId: args.organizationId,
+    });
 
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
     const existing = await ctx.db
       .query("milestoneFeedback")

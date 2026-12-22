@@ -19,7 +19,7 @@ export function useSupportSwitch(organizationId: Id<"organizations">) {
       );
     } catch (error) {
       toast.error(
-        convexErrorMessage(error, "Couldn’t change this. Try again.")
+        convexErrorMessage(error, "Couldn’t change the setting. Try again.")
       );
     }
   };

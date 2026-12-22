@@ -45,10 +45,12 @@ function DeleteTag({ onDone, tag }: { onDone: () => void; tag: EditableTag }) {
   const deleteTag = async () => {
     try {
       await remove({ id: tag._id });
-      toast.success(`${tag.name} is deleted.`);
+      toast.success(`“${tag.name}” is deleted`);
       onDone();
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t delete the tag."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t delete the tag. Try again.")
+      );
     }
   };
   return (

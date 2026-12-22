@@ -3,7 +3,6 @@
 import { AppShell } from "@ctrl-ui/react/ui/app-shell";
 import { useConvexAuth } from "convex/react";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
 import { AuthPage } from "@/features/auth/components/auth-page";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
 import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
@@ -11,15 +10,7 @@ import { FrameContent } from "@/features/dashboard/components/frame/frame-conten
 import { FrameBoundary } from "@/features/dashboard/components/frame/frame-errors";
 import { PageLoading } from "@/features/dashboard/components/frame/frame-loading";
 import { Navigation } from "@/features/dashboard/components/frame/navigation";
-
-const subscribeToNothing = () => () => undefined;
-
-const useIsClient = () =>
-  useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false
-  );
+import { useIsClient } from "@/hooks/use-browser-value";
 
 export default function DashboardLayoutClient({
   children,

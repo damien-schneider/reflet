@@ -134,24 +134,6 @@ describe("changelog email subscriptions", () => {
     expect(await confirmationEmailCount()).toBe(3);
   });
 
-  test("anonymous subscriptions to one organization are rate limited", async () => {
-    const { organizationId, t } = await setup();
-    const subscribe = (email: string) =>
-      t.mutation(api.changelog.subscriptions.subscribeByEmail, {
-        email,
-        organizationId,
-      });
-
-    await subscribeMany(
-      subscribe,
-      Array.from({ length: 20 }, (_, index) => `user${index}@example.com`)
-    );
-
-    await expect(subscribe("one-too-many@example.com")).rejects.toThrow(
-      "RateLimited"
-    );
-  });
-
   test("rejects addresses longer than 254 characters", async () => {
     const { organizationId, t } = await setup();
 

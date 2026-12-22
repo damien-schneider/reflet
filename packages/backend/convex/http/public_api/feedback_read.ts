@@ -2,7 +2,8 @@ import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
 import type { ApiEndpoint } from "../endpoint";
 import { registerEndpoints } from "../endpoint";
-import { errorResponse, jsonResponse, optionalId, parseId } from "../helpers";
+import { errorResponse, jsonResponse } from "../helpers";
+import { optionalId, requireId } from "../record_ids";
 import { checkOrganizationAccess, parseEnumParam, parseIntParam } from "./auth";
 import type { PublicHandler } from "./route";
 import { publicApiRoute } from "./route";
@@ -63,10 +64,14 @@ const FEEDBACK_READ_ENDPOINTS: ApiEndpoint[] = [
             url.searchParams.get("status"),
             FEEDBACK_STATUSES
           ),
-          statusId: optionalId<"organizationStatuses">(
-            url.searchParams.get("statusId")
-          ),
-          tagId: optionalId<"tags">(url.searchParams.get("tagId")),
+          statusId: await optionalId(ctx, "organizationStatuses", {
+            name: "statusId",
+            value: url.searchParams.get("statusId"),
+          }),
+          tagId: await optionalId(ctx, "tags", {
+            name: "tagId",
+            value: url.searchParams.get("tagId"),
+          }),
         }
       );
 
@@ -87,7 +92,10 @@ const FEEDBACK_READ_ENDPOINTS: ApiEndpoint[] = [
         internal.feedback.api_public_list.getFeedbackByOrganization,
         {
           externalUserId: auth.externalUserId,
-          feedbackId: parseId<"feedback">(feedbackIdParam, "id"),
+          feedbackId: await requireId(ctx, "feedback", {
+            name: "id",
+            value: feedbackIdParam,
+          }),
           includePrivateContext: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
         }
@@ -131,7 +139,10 @@ const FEEDBACK_READ_ENDPOINTS: ApiEndpoint[] = [
       const result = await ctx.runQuery(
         internal.feedback.api_public.listCommentsByOrganization,
         {
-          feedbackId: parseId<"feedback">(feedbackIdParam, "feedbackId"),
+          feedbackId: await requireId(ctx, "feedback", {
+            name: "feedbackId",
+            value: feedbackIdParam,
+          }),
           includePrivateContext: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
           sortBy: parseEnumParam(

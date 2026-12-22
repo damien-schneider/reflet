@@ -54,13 +54,13 @@ describe("who is told", () => {
     await drain(t);
 
     expect(await notificationsOf(t, CUSTOMER._id)).toEqual([
-      "New comment on your feedback",
+      "New comment on your request",
     ]);
     expect(await notificationsOf(t, MEMBER._id)).toEqual([
       "New comment on a request you own",
     ]);
     expect(await notificationsOf(t, OUTSIDER._id)).toEqual([
-      "New reply on a request you follow",
+      "New comment on a request you follow",
     ]);
     expect(await notificationsOf(t, ADMIN._id)).toEqual([]);
     vi.useRealTimers();
@@ -120,7 +120,7 @@ describe("who is told", () => {
       );
       await reply("Now they can");
       expect(await notificationsOf(t, CUSTOMER._id)).toEqual([
-        "New comment on your feedback",
+        "New comment on your request",
       ]);
     }
   );

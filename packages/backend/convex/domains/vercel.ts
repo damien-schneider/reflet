@@ -68,23 +68,37 @@ const vercelDomainConfigSchema = z.object({
   misconfigured: z.boolean(),
 });
 
+type VercelDomain = z.infer<typeof vercelDomainResponseSchema>;
+
+const postDomain = async (domain: string): Promise<VercelDomain> => {
+  const response = await fetch(
+    `${VERCEL_API_BASE}/v10/projects/${getProjectId()}/domains?${getTeamParam()}`,
+    {
+      body: JSON.stringify({ name: domain }),
+      headers: getVercelHeaders(),
+      method: "POST",
+    }
+  );
+  return vercelDomainResponseSchema.parse(await response.json());
+};
+
+const readDomain = async (domain: string): Promise<VercelDomain> => {
+  const response = await fetch(
+    `${VERCEL_API_BASE}/v9/projects/${getProjectId()}/domains/${domain}?${getTeamParam()}`,
+    { headers: getVercelHeaders() }
+  );
+  return vercelDomainResponseSchema.parse(await response.json());
+};
+
 export const addDomainToVercel = internalAction({
   args: { domain: v.string() },
   handler: async (_ctx, args) => {
-    const projectId = getProjectId();
-    const response = await fetch(
-      `${VERCEL_API_BASE}/v10/projects/${projectId}/domains?${getTeamParam()}`,
-      {
-        body: JSON.stringify({ name: args.domain }),
-        headers: getVercelHeaders(),
-        method: "POST",
-      }
-    );
+    const added = await postDomain(args.domain);
+    // Another workspace’s claim may have put it on our project already.
+    const data = added.error ? await readDomain(args.domain) : added;
 
-    const data = vercelDomainResponseSchema.parse(await response.json());
-
-    if (data.error) {
-      return { error: data.error.message, success: false };
+    if (added.error && data.error) {
+      return { error: added.error.message, success: false };
     }
 
     return {

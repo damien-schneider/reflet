@@ -5,7 +5,7 @@ import type { SurveyQuestion } from "@reflet/survey-core";
 import { firstStep } from "@reflet/survey-core";
 import { getRespondentId } from "@reflet/survey-core/client";
 import { useQuery } from "convex/react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { LinkMessage } from "@/features/surveys/components/link/link-message";
 import { SurveyFrame } from "@/features/surveys/components/link/survey-frame";
 import {
@@ -17,8 +17,7 @@ import type {
   OpenLink,
   SurveyLink,
 } from "@/features/surveys/lib/respond/link-types";
-
-const subscribeToNothing = () => () => undefined;
+import { useBrowserValue } from "@/hooks/use-browser-value";
 
 const isAnswerable = (link: SurveyLink | undefined): link is OpenLink =>
   link?.availability === "open" &&
@@ -65,11 +64,7 @@ interface HostedSurveyProps {
 
 /** A survey on a page of its own, for whoever has the link. */
 export function HostedSurvey({ seed, surveyId }: HostedSurveyProps) {
-  const respondentId = useSyncExternalStore(
-    subscribeToNothing,
-    getRespondentId,
-    () => null
-  );
+  const respondentId = useBrowserValue(getRespondentId, null);
   // Answering changes the link's own state, so a run keeps the one it began with.
   const [startedLink, setStartedLink] = useState<OpenLink | null>(null);
   const link = useQuery(

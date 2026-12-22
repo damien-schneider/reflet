@@ -6,6 +6,7 @@ import { ListSkeleton } from "@/components/list/list-skeleton";
 import { Page } from "@/components/page/page-frame";
 import { ReleasesPage } from "@/features/changelog/components/releases/releases-page";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 
 export function ReleasesRoute({ orgSlug }: { orgSlug: string }) {
   const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
@@ -20,10 +21,5 @@ export function ReleasesRoute({ orgSlug }: { orgSlug: string }) {
   if (org === null || org.role === null) {
     return <OrgNotFound />;
   }
-  return (
-    <ReleasesPage
-      isAdmin={org.role === "admin" || org.role === "owner"}
-      org={org}
-    />
-  );
+  return <ReleasesPage isAdmin={isWorkspaceAdmin(org.role)} org={org} />;
 }

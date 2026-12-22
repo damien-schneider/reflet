@@ -11,9 +11,9 @@ import { TopBar } from "@/components/page/top-bar";
 import { EmptyState } from "@/components/state/empty-state";
 import { IncidentEntry } from "@/features/status/components/incidents/incident-entry";
 import type { HealthScope } from "@/features/status/lib/health/health-types";
-import { cappedWords } from "@/features/status/lib/health/health-words";
 import type { IncidentMonth } from "@/features/status/lib/health/incident-views";
 import { groupByMonth } from "@/features/status/lib/health/incident-views";
+import { countOf } from "@/lib/count-words";
 
 const PAGE_SIZE = 25;
 const YEAR = 365;
@@ -59,9 +59,11 @@ export function AllIncidents({ scope }: { scope: HealthScope }) {
   });
   const isLoading = list.status === "LoadingFirstPage";
   const total = counts
-    ? cappedWords({ count: counts.inPeriod, isCapped: counts.isCapped })
+    ? countOf(
+        { count: counts.inPeriod, isPartial: counts.isCapped },
+        "incident"
+      )
     : null;
-  const noun = counts?.inPeriod === 1 ? "incident" : "incidents";
   return (
     <Page
       bar={
@@ -76,7 +78,7 @@ export function AllIncidents({ scope }: { scope: HealthScope }) {
           ]}
         />
       }
-      summary={total === null ? null : `${total} ${noun} in the last year.`}
+      summary={total === null ? null : `${total} in the last year.`}
       title="All incidents"
     >
       {isLoading ? (

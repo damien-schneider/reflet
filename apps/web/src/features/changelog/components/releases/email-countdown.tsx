@@ -3,6 +3,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useSecondsLeft } from "@/features/changelog/hooks/releases/use-seconds-left";
+import { countOf } from "@/lib/count-words";
 
 interface EmailCountdownProps {
   /** What to say once the minute is over. */
@@ -26,8 +27,7 @@ export function EmailCountdown({
     <div className="relative z-1 flex flex-wrap items-center gap-x-3">
       <Text as="p" numeric size="label" tone="muted">
         <span aria-hidden="true">
-          Online. The news leaves in {seconds}{" "}
-          {seconds === 1 ? "second" : "seconds"}.
+          Online. The news leaves in {countOf(seconds, "second")}.
         </span>
         <span className="sr-only">
           Online. The news leaves within a minute.

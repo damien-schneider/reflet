@@ -23,13 +23,12 @@ import { REVIEW_SHORTCUTS } from "@/features/feedback/workspace/shortcut-lists";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { WorkspaceGate } from "@/features/feedback/workspace/workspace-gate";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
+import { countOf, wordFor } from "@/lib/count-words";
 
 const TITLE = "Should people see this?";
 
 const summaryText = (count: number): string =>
-  count === 1
-    ? "One request waits for approval. Only your team sees it until then."
-    : `${count} requests wait for approval. Only your team sees them until then.`;
+  `${countOf(count, "request waits", "requests wait")} for approval. Only your team sees ${wordFor(count, "it", "them")} until then.`;
 
 function NothingWaits({ workspace }: { workspace: RequestWorkspace }) {
   const { approvesFirst, isAdmin, slug } = workspace;

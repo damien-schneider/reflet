@@ -44,7 +44,7 @@ const INSTALL_COMMAND: Record<PackageManager, string[]> = {
   yarn: ["add"],
 };
 
-const HELP = `${style.bold("reflet")} — the Reflet feedback widget and admin API from your terminal
+const HELP = `${style.bold("reflet")}: the Reflet feedback widget and admin API from your terminal
 
 ${style.bold("Widget setup")}
   reflet init [options]     install the SDK and mount the widget
@@ -103,7 +103,7 @@ function install(manager: PackageManager, cwd: string): void {
   const result = spawnSync(manager, args, { cwd, stdio: "inherit" });
   if (result.status !== 0) {
     throw new Error(
-      `${manager} ${args.join(" ")} failed — install ${SDK_PACKAGE} yourself and rerun with --skip-install`
+      `${manager} ${args.join(" ")} failed. Install ${SDK_PACKAGE} yourself and run again with --skip-install`
     );
   }
 }
@@ -126,7 +126,7 @@ function reportChanges(report: InitReport, dryRun: boolean): void {
 
   for (const change of report.changes) {
     const symbol = change.status === "skipped" ? SYMBOL.warn : SYMBOL.tick;
-    const note = change.note ? style.dim(` — ${change.note}`) : "";
+    const note = change.note ? style.dim(`, ${change.note}`) : "";
     process.stdout.write(
       indent(`${symbol} ${change.path} ${style.dim(change.status)}${note}\n`)
     );
@@ -171,7 +171,7 @@ async function commandInit(values: {
   const position = values.position;
   if (position !== undefined && !isWidgetPosition(position)) {
     process.stderr.write(
-      `${SYMBOL.cross} Unknown position "${position}" — expected one of ${WIDGET_POSITIONS.join(", ")}\n`
+      `${SYMBOL.cross} Unknown position "${position}". Use one of ${WIDGET_POSITIONS.join(", ")}\n`
     );
     return 1;
   }
@@ -204,7 +204,7 @@ function commandDoctor(cwd: string): number {
   process.stdout.write("\n");
   for (const check of checks) {
     const symbol = check.ok ? SYMBOL.tick : SYMBOL.cross;
-    const hint = check.ok || !check.hint ? "" : style.dim(` — ${check.hint}`);
+    const hint = check.ok || !check.hint ? "" : style.dim(`: ${check.hint}`);
     process.stdout.write(indent(`${symbol} ${check.label}${hint}\n`));
   }
   process.stdout.write("\n");
@@ -240,7 +240,7 @@ function commandAgentInstall(argv: string[]): number {
   process.stdout.write("\n");
   for (const change of changes) {
     const symbol = change.status === "skipped" ? SYMBOL.warn : SYMBOL.tick;
-    const note = change.note ? style.dim(` — ${change.note}`) : "";
+    const note = change.note ? style.dim(`, ${change.note}`) : "";
     const path = isGlobal ? `~/${change.path}` : change.path;
     process.stdout.write(
       indent(`${symbol} ${path} ${style.dim(change.status)}${note}\n`)

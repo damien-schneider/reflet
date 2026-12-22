@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
@@ -8,7 +9,7 @@ export async function confirmTag(
 ) {
   const tag = await ctx.db.get(tagId);
   if (tag?.organizationId !== feedback.organizationId) {
-    throw new Error("Tag does not belong to this workspace");
+    throw new ConvexError("This tag isn’t in this workspace");
   }
   const link = await ctx.db
     .query("feedbackTags")
@@ -38,7 +39,7 @@ export async function refuseTag(
 ) {
   const tag = await ctx.db.get(tagId);
   if (tag?.organizationId !== feedback.organizationId) {
-    throw new Error("Tag does not belong to this workspace");
+    throw new ConvexError("This tag isn’t in this workspace");
   }
   const link = await ctx.db
     .query("feedbackTags")

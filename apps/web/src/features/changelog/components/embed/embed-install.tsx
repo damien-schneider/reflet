@@ -90,8 +90,8 @@ function ByHand({ look, publicKey }: ByHandProps) {
 
 /** The look that was picked, as a prompt or as code. */
 export function EmbedInstall({ look }: { look: WidgetLook }) {
-  const { orgSlug } = useProjectContext();
-  const installKey = useInstallKey();
+  const { isAdmin, organizationId, orgSlug } = useProjectContext();
+  const installKey = useInstallKey({ isAdmin, organizationId });
   return (
     <section aria-labelledby="embed-install" className="flex flex-col gap-4">
       <SectionHead id="embed-install" title="Put it in your product" />

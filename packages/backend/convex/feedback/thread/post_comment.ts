@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { recordFirstAnswer } from "../first_answer";
@@ -25,16 +26,17 @@ async function parentOf(
   const parent = await ctx.db.get(options.parentId);
   const isReachable =
     parent?.feedbackId === feedback._id &&
+    parent.deletedAt === undefined &&
     (options.canSeeNotes || !parent.isInternal);
   if (!isReachable) {
-    throw new Error("Parent comment not found");
+    throw new ConvexError("Parent comment not found");
   }
   return parent;
 }
 
 /**
  * The one way a comment is written, from the app, the portal, the widget and
- * the API. A note, or a reply to one, stays inside the team: it is not counted,
+ * the API. A note, or a reply to one, stays inside the team: it is counted apart,
  * does not answer anybody and only notifies members.
  */
 export async function postComment(
@@ -57,7 +59,11 @@ export async function postComment(
     updatedAt: now,
   });
 
-  if (!isNote) {
+  if (isNote) {
+    await ctx.db.patch(feedback._id, {
+      noteCount: (feedback.noteCount ?? 0) + 1,
+    });
+  } else {
     await ctx.db.patch(feedback._id, {
       commentCount: feedback.commentCount + 1,
       updatedAt: now,

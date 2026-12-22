@@ -28,6 +28,16 @@
     },
     "../../packages/config/lint/no-hardcoded-color.grit",
     {
+      "path": "../../packages/config/lint/no-own-clock.grit",
+      "includes": ["src/**", "app/**", "!src/lib/moment-label.ts"]
+    },
+    {
+      "path": "../../packages/config/lint/no-own-plural.grit",
+      "includes": ["src/**", "app/**", "!src/lib/count-words.ts"]
+    },
+    "../../packages/config/lint/no-dead-end-message.grit",
+    "../../packages/config/lint/toast-punctuation.grit",
+    {
       "path": "./node_modules/@ctrl-ui/react/lint/no-raw-type-classes.grit",
       "includes": ["src/**", "app/**", "!**/*.test.tsx"]
     }
@@ -39,6 +49,15 @@
           "level": "error",
           "options": {
             "paths": {
+              "@phosphor-icons/react": {
+                "importNames": [
+                  "GithubLogo",
+                  "GithubLogoIcon",
+                  "GoogleLogo",
+                  "GoogleLogoIcon"
+                ],
+                "message": "Use GithubMark and GoogleMark from components/brand."
+              },
               "lucide-react": "One icon family: use @phosphor-icons/react, or components/brand for product icons.",
               "clsx": "Use cn from @ctrl-ui/react/lib/cn.",
               "tailwind-merge": "Use cn from @ctrl-ui/react/lib/cn.",

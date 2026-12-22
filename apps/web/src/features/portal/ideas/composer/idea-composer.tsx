@@ -4,6 +4,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { PencilSimpleLineIcon } from "@phosphor-icons/react";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useSearchParams } from "next/navigation";
 import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -22,7 +23,6 @@ import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { submitWith } from "@/lib/submit-with";
 
-const MAX_TITLE = 100;
 const COUNT_FROM = 80;
 
 interface TitleRowProps {
@@ -68,7 +68,7 @@ function TitleRow(props: TitleRowProps) {
         className={`min-w-0 flex-1 [--cui-field-font-size:var(--text-body-lg)] [--cui-field-height:2.5rem] ${BARE_FIELD}`}
         data-focus-ring="none"
         enterKeyHint="next"
-        maxLength={MAX_TITLE}
+        maxLength={MAX_TITLE_LENGTH}
         onChange={(event) => props.onChange(event.currentTarget.value)}
         onKeyDown={handleKeyDown}
         placeholder="Describe your idea…"
@@ -118,7 +118,7 @@ function ComposerFoot({
           {text}
         </Text>
       )}
-      {left <= MAX_TITLE - COUNT_FROM ? (
+      {left <= MAX_TITLE_LENGTH - COUNT_FROM ? (
         <Text as="p" numeric size="label" tone="muted">
           {left} left
         </Text>
@@ -203,7 +203,7 @@ export function IdeaComposer({
       {isOpen || problem ? (
         <ComposerFoot
           id={footId}
-          left={MAX_TITLE - draft.title.length}
+          left={MAX_TITLE_LENGTH - draft.title.length}
           problem={problem}
           text={whatHappensNext(viewer, portal.org.name)}
         />

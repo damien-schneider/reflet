@@ -1,8 +1,8 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import { UNTITLED_RELEASE_TITLE } from "@reflet/backend/convex/changelog/release_text";
 import type { FunctionReturnType } from "convex/server";
-import { format } from "date-fns";
-import { nearDayLabel } from "@/lib/moment-label";
+import { countOf, wordFor } from "@/lib/count-words";
+import { nearDayLabel, nearMomentLabel } from "@/lib/moment-label";
 
 export type ReleaseList = FunctionReturnType<
   typeof api.changelog.releases.list.forTeam
@@ -14,15 +14,9 @@ export type SubscriberCount = NonNullable<
   FunctionReturnType<typeof api.changelog.subscriptions.getAnnouncementAudience>
 >;
 
-/** "Jan 8 at 9:00 am" */
-export const timeLabel = (at: number, now = Date.now()): string =>
-  `${nearDayLabel(at, now)} at ${format(at, "h:mm aaa")}`;
-
 /** "1 person", "218 people", "3,000+ people". */
-export const peopleText = (count: number, isPartial = false): string => {
-  const number = `${count.toLocaleString("en")}${isPartial ? "+" : ""}`;
-  return `${number} ${count === 1 ? "person" : "people"}`;
-};
+export const peopleText = (count: number, isPartial = false): string =>
+  countOf({ count, isPartial }, "person", "people");
 
 export const isUntitled = (title: string): boolean =>
   title.trim() === "" || title === UNTITLED_RELEASE_TITLE;
@@ -50,7 +44,7 @@ function scheduledLine(
   subscribers: SubscriberCount | null,
   now: number
 ): ReleaseLine {
-  const when = timeLabel(release.scheduledPublishAt, now);
+  const when = nearMomentLabel(release.scheduledPublishAt, now);
   if (isMissed(release, now)) {
     return {
       isWarning: true,
@@ -158,7 +152,7 @@ const readersSentence = ({ isPublic, subscribers }: Readers): string => {
   }
   return subscriberCount === 0
     ? "Nobody subscribed to your release emails yet."
-    : `${peopleText(subscriberCount, isPartial)} ${subscriberCount === 1 ? "gets" : "get"} release emails.`;
+    : `${peopleText(subscriberCount, isPartial)} ${wordFor(subscriberCount, "gets", "get")} release emails.`;
 };
 
 /** The sentence under the page title. */

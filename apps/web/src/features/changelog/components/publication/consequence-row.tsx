@@ -1,7 +1,7 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
-import type { Icon } from "@phosphor-icons/react";
 import Link from "next/link";
+import type { ComponentType } from "react";
 import { useId } from "react";
 import type { Consequence } from "@/features/changelog/lib/editor/announcement";
 
@@ -10,7 +10,7 @@ interface ConsequenceRowProps {
   after?: React.ReactNode;
   billingHref: string;
   consequence: Consequence;
-  icon: Icon;
+  icon: ComponentType<{ className?: string }>;
   isOn: boolean;
   onToggle: (isOn: boolean) => void;
 }

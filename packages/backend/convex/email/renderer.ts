@@ -10,6 +10,7 @@ import { VerificationEmail } from "@reflet/email/templates/verification-email";
 import { WeeklyDigestEmail } from "@reflet/email/templates/weekly-digest-email";
 import { v } from "convex/values";
 import { internalAction } from "../_generated/server";
+import { SUPPORT_EMAIL } from "../shared/constants";
 import {
   statusIncidentEmailFields,
   statusMaintenanceEmailFields,
@@ -21,7 +22,6 @@ import {
   deliverUnlessSuppressed,
   oneClickUnsubscribe,
   REFLET_SENDER,
-  SUPPORT_EMAIL,
   senderNamed,
 } from "./deliver";
 
@@ -110,7 +110,7 @@ export const sendWeeklyDigestEmail = internalAction({
     await deliverEmail(ctx, WeeklyDigestEmail(content), {
       from: REFLET_SENDER,
       replyTo: SUPPORT_EMAIL,
-      subject: `${content.organizationName} - Weekly Digest`,
+      subject: `Your week at ${content.organizationName}`,
       to,
     });
     return null;

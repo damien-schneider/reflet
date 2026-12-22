@@ -9,6 +9,7 @@ import {
   milestoneRequest,
   progressOf,
   requestsOfMilestone,
+  stagesOf,
 } from "./milestone_requests";
 
 const MAX_MILESTONES = 100;
@@ -93,6 +94,7 @@ export const list = query({
       return [];
     }
     const seesAll = isMember && !args.publicOnly;
+    const stages = await stagesOf(ctx, org._id);
     const milestones = [
       ...(await milestonesWith(ctx, org._id, "active")),
       ...(await milestonesWith(ctx, org._id, "completed")),
@@ -105,6 +107,7 @@ export const list = query({
           const requests = await requestsOfMilestone(ctx, milestone._id, {
             isMember: seesAll,
             org,
+            stages,
           });
           return {
             ...milestone,
@@ -132,38 +135,16 @@ export const get = query({
       return null;
     }
 
-    const requests = await requestsOfMilestone(ctx, milestone._id, {
+    const feedback = await requestsOfMilestone(ctx, milestone._id, {
       isMember: isMember && !args.publicOnly,
       org,
+      stages: await stagesOf(ctx, org._id),
     });
-    const feedback = await Promise.all(
-      requests.map(async (request) => {
-        const stage = request.organizationStatusId
-          ? await ctx.db.get(request.organizationStatusId)
-          : null;
-        return {
-          ...request,
-          organizationStatus: stage
-            ? { color: stage.color, name: stage.name }
-            : null,
-        };
-      })
-    );
-    return { ...milestone, feedback, progress: progressOf(requests) };
+    return { ...milestone, feedback, progress: progressOf(feedback) };
   },
   returns: v.union(
     v.null(),
-    v.object({
-      ...milestoneFields,
-      feedback: v.array(
-        milestoneRequest.extend({
-          organizationStatus: v.union(
-            v.null(),
-            v.object({ color: tagColorValidator, name: v.string() })
-          ),
-        })
-      ),
-    })
+    v.object({ ...milestoneFields, feedback: v.array(milestoneRequest) })
   ),
 });
 

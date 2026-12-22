@@ -93,13 +93,13 @@ function useRemoveMapping() {
   return async (mapping: LabelMapping) => {
     const isRemoved = await runOrToast(
       () => remove({ mappingId: mapping._id }),
-      "Couldn’t remove the rule."
+      "Couldn’t remove the rule. Try again."
     );
     if (!isRemoved) {
       return;
     }
     showUndoToast({
-      message: `Issues labelled ${mapping.githubLabelName} no longer come in`,
+      message: `Issues labeled ${mapping.githubLabelName} no longer come in`,
       onUndo: () =>
         restore({
           autoSync: mapping.autoSync,

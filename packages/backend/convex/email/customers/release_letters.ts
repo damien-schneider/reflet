@@ -9,6 +9,7 @@ import type { Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
 import { internalAction } from "../../_generated/server";
 import { releaseRecipient } from "../../changelog/announcements/audience";
+import { shippedSubject } from "../../notifications/told_words";
 import {
   deliverUnlessSuppressed,
   oneClickUnsubscribe,
@@ -49,9 +50,7 @@ const sendLetter = async (
       headers: oneClickUnsubscribe(changelogOneClickUrl(token)),
       organizationId,
       releaseId,
-      subject: asked
-        ? `What you asked for shipped: ${release.title}`
-        : release.title,
+      subject: asked ? shippedSubject(release.title) : release.title,
       to: letter.email,
     }
   );

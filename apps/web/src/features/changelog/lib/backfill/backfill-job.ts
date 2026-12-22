@@ -1,5 +1,6 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
+import { countOf } from "@/lib/count-words";
 
 export type BackfillJob = NonNullable<
   FunctionReturnType<typeof api.changelog.retroactive.getRetroactiveJob>
@@ -106,7 +107,7 @@ export function jobResult(
       skipped > 0 ? `skipped ${skipped}` : null,
       failed > 0 ? `couldn’t write ${failed}` : null,
     ].filter((part) => part !== null);
-    const drafts = `Added ${created} ${created === 1 ? "draft" : "drafts"}`;
+    const drafts = `Added ${countOf(created, "draft")}`;
     return `${[drafts, ...rest].join(", ")}. Nobody sees them until you publish.`;
   }
   if ((job.fetchedCommits ?? 0) === 0) {

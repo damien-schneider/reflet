@@ -1,3 +1,5 @@
+import { countOf } from "@/lib/count-words";
+
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
 
@@ -17,5 +19,4 @@ export const formatCount = (count: number): string => {
   return `${sign}${oneDecimal(size / MILLION)}m`;
 };
 
-export const votesText = (count: number): string =>
-  Math.abs(count) === 1 ? `${count} vote` : `${count} votes`;
+export const votesText = (count: number): string => countOf(count, "vote");

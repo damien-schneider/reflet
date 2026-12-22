@@ -9,13 +9,11 @@ import {
   adminPost,
   num,
   optionalChoice,
-  optionalId,
-  parseId,
   requireChoice,
   requireStr,
   str,
-  strArr,
 } from "./helpers";
+import { bodyId, optionalBodyId, tagIds } from "./record_ids";
 
 const PUBLICATION_STATES = publicationStateValidator.members.map(
   (member) => member.value
@@ -26,7 +24,7 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.updateFeedback, {
         description: str(body.description),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
         title: str(body.title),
       })
@@ -37,7 +35,7 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.deleteFeedback, {
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
       })
     ),
@@ -47,7 +45,7 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.restoreFeedback, {
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
       })
     ),
@@ -58,7 +56,7 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.assignFeedback, {
         assigneeId: str(body.assigneeId),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
       })
     ),
@@ -68,10 +66,10 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.setFeedbackStatus, {
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
         status: optionalChoice(body.status, "status", FEEDBACK_STATUS_VALUES),
-        statusId: optionalId<"organizationStatuses">(body.statusId),
+        statusId: await optionalBodyId(ctx, body, "statusId"),
       })
     ),
     method: "POST",
@@ -83,7 +81,7 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
       return await ctx.runMutation(
         internal.admin_api.feedback.setFeedbackPublication,
         {
-          feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+          feedbackId: await bodyId(ctx, body, "feedbackId"),
           organizationId,
           state,
         }
@@ -95,14 +93,10 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.updateFeedbackTags, {
-        addTagIds: strArr(body.addTagIds)?.map((id) =>
-          parseId<"tags">(id, "addTagIds")
-        ),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        addTagIds: await tagIds(ctx, body, "addTagIds"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
-        removeTagIds: strArr(body.removeTagIds)?.map((id) =>
-          parseId<"tags">(id, "removeTagIds")
-        ),
+        removeTagIds: await tagIds(ctx, body, "removeTagIds"),
       })
     ),
     method: "POST",
@@ -113,7 +107,7 @@ const FEEDBACK_ENDPOINTS: ApiEndpoint[] = [
       ctx.runMutation(internal.admin_api.feedback.updateFeedbackAnalysis, {
         complexity: optionalChoice(body.complexity, "complexity", COMPLEXITIES),
         deadline: num(body.deadline),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
         priority: optionalChoice(body.priority, "priority", PRIORITIES),
         timeEstimate: str(body.timeEstimate),
@@ -130,9 +124,9 @@ const COMMENT_ENDPOINTS: ApiEndpoint[] = [
       ctx.runMutation(internal.admin_api.comments.createComment, {
         agentName: str(body.agentName),
         body: requireStr(body.body, "body"),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
-        parentId: optionalId<"comments">(body.parentId),
+        parentId: await optionalBodyId(ctx, body, "parentId"),
       })
     ),
     method: "POST",
@@ -142,7 +136,7 @@ const COMMENT_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.updateComment, {
         body: requireStr(body.body, "body"),
-        commentId: parseId<"comments">(str(body.commentId), "commentId"),
+        commentId: await bodyId(ctx, body, "commentId"),
         organizationId,
       })
     ),
@@ -152,7 +146,7 @@ const COMMENT_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.deleteComment, {
-        commentId: parseId<"comments">(str(body.commentId), "commentId"),
+        commentId: await bodyId(ctx, body, "commentId"),
         organizationId,
       })
     ),
@@ -162,7 +156,7 @@ const COMMENT_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.feedback.markCommentOfficial, {
-        commentId: parseId<"comments">(str(body.commentId), "commentId"),
+        commentId: await bodyId(ctx, body, "commentId"),
         isOfficial: body.isOfficial === true,
         organizationId,
       })

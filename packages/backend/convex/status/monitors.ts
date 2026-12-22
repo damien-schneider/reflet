@@ -7,9 +7,9 @@ import { mutation, query } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
-import { MAX_TITLE_LENGTH } from "../shared/constants";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
 import { loadLatencyByHour } from "./history";
+import { listActiveIncidents } from "./lib/incidents/activeIncidents";
 import { resolveOutageIncident } from "./lib/incidents/autoIncidents";
 import { listActiveMaintenances } from "./lib/maintenanceWindows";
 import {
@@ -17,10 +17,15 @@ import {
   loadCheckIntervalFloor,
 } from "./lib/monitors/checkInterval";
 import {
+  monitorNameChange,
+  parseMonitorName,
+} from "./lib/monitors/monitor_name";
+import {
   assertKeywordExpectsSuccess,
   parseBodyKeyword,
   parseExpectedStatusCodes,
   parseGroupName,
+  slowThresholdChange,
 } from "./lib/monitors/monitorInput";
 import { sortInDisplayOrder } from "./lib/monitors/monitorOrder";
 import { listOrgMonitors } from "./lib/monitors/orgMonitors";
@@ -28,13 +33,13 @@ import {
   recentCheckValidator,
   toRecentCheck,
 } from "./lib/monitors/recentChecks";
-import { parseRequiredText } from "./lib/requiredText";
 import {
   loadUptimeBarsByMonitor,
   uptimeBarsValidator,
 } from "./lib/uptime/uptime_bars";
 import {
   canViewStatusPage,
+  isPublicNotice,
   isShownOnStatusPage,
   overallStatusOf,
   overallStatusValidator,
@@ -91,7 +96,8 @@ export const listMonitors = query({
         withMaintenanceStatus(
           monitors.filter((monitor) => monitor.status !== "paused"),
           activeMaintenances
-        )
+        ),
+        await listActiveIncidents(ctx, args.organizationId)
       ),
     };
   },
@@ -114,12 +120,17 @@ export const getAggregateStatus = query({
       args.organizationId,
       Date.now()
     );
+    const publicIds = new Set(
+      monitors.filter(({ isPublic }) => isPublic).map(({ _id }) => _id)
+    );
+    const openIncidents = await listActiveIncidents(ctx, args.organizationId);
     return {
       status: overallStatusOf(
         withMaintenanceStatus(
           monitors.filter(isShownOnStatusPage),
           activeMaintenances
-        )
+        ),
+        openIncidents.filter((incident) => isPublicNotice(incident, publicIds))
       ),
     };
   },
@@ -164,6 +175,7 @@ const createMonitorArgs = {
   degradedResponseTimeMs: v.optional(v.number()),
   expectedStatusCodes: v.optional(v.array(v.number())),
   groupName: v.optional(v.string()),
+  /** Left out, only the team sees it. */
   isPublic: v.optional(v.boolean()),
   method: v.optional(monitorMethod),
   name: v.string(),
@@ -191,7 +203,8 @@ export const insertMonitor = async (
   ctx: MutationCtx,
   args: ObjectType<typeof createMonitorArgs>
 ): Promise<Id<"statusMonitors">> => {
-  const name = parseRequiredText(args.name, MAX_TITLE_LENGTH, "Name");
+  const isPublic = args.isPublic ?? false;
+  const name = parseMonitorName(args.name, isPublic);
   assertPublicHttpUrl(args.url);
   const bodyKeyword = parseBodyKeyword(args.bodyKeyword);
   const expectedStatusCodes = parseExpectedStatusCodes(
@@ -217,7 +230,7 @@ export const insertMonitor = async (
     createdAt: now,
     expectedStatusCodes,
     groupName: parseGroupName(args.groupName),
-    isPublic: args.isPublic ?? true,
+    isPublic,
     method: args.method,
     name,
     organizationId: args.organizationId,
@@ -267,18 +280,17 @@ const responseAssertionChanges = ({
     : { expectedStatusCodes: parseExpectedStatusCodes(expectedStatusCodes) }),
 });
 
-const slowThresholdChange = (
-  degradedResponseTimeMs?: number | null
-): Partial<Doc<"statusMonitors">> => {
-  if (degradedResponseTimeMs === undefined) {
-    return {};
+const requireManaged = async (
+  ctx: MutationCtx,
+  monitorId: Id<"statusMonitors">,
+  action: string
+): Promise<{ actorId: string; monitor: Doc<"statusMonitors"> }> => {
+  const monitor = await ctx.db.get(monitorId);
+  if (!monitor) {
+    throw new ConvexError("Monitor not found");
   }
-  if (degradedResponseTimeMs !== null && !(degradedResponseTimeMs > 0)) {
-    throw new ConvexError(
-      "Slow response threshold must be a positive duration"
-    );
-  }
-  return { degradedResponseTimeMs: degradedResponseTimeMs ?? undefined };
+  const { user } = await requireOrgAdmin(ctx, monitor.organizationId, action);
+  return { actorId: user._id, monitor };
 };
 
 export const updateMonitor = mutation({
@@ -293,11 +305,7 @@ export const updateMonitor = mutation({
       name,
       ...updates
     } = changes;
-    const monitor = await ctx.db.get(monitorId);
-    if (!monitor) {
-      throw new Error("Monitor not found");
-    }
-    await requireOrgAdmin(ctx, monitor.organizationId, "update monitors");
+    const { monitor } = await requireManaged(ctx, monitorId, "update monitors");
 
     if (updates.url !== undefined) {
       assertPublicHttpUrl(updates.url);
@@ -319,9 +327,7 @@ export const updateMonitor = mutation({
     await ctx.db.patch(monitorId, {
       ...filtered,
       ...assertionChanges,
-      ...(name === undefined
-        ? {}
-        : { name: parseRequiredText(name, MAX_TITLE_LENGTH, "Name") }),
+      ...monitorNameChange(monitor, { isPublic: updates.isPublic, name }),
       ...(groupName === undefined
         ? {}
         : { groupName: parseGroupName(groupName) }),
@@ -339,11 +345,11 @@ export const updateMonitor = mutation({
 export const setMonitorPaused = mutation({
   args: { monitorId: v.id("statusMonitors"), paused: v.boolean() },
   handler: async (ctx, args) => {
-    const monitor = await ctx.db.get(args.monitorId);
-    if (!monitor) {
-      throw new Error("Monitor not found");
-    }
-    await requireOrgAdmin(ctx, monitor.organizationId, "pause monitors");
+    const { actorId, monitor } = await requireManaged(
+      ctx,
+      args.monitorId,
+      "pause monitors"
+    );
 
     const now = Date.now();
     await ctx.db.patch(args.monitorId, {
@@ -355,7 +361,10 @@ export const setMonitorPaused = mutation({
         : { pausedAt: undefined, resumedAt: now, status: "operational" }),
     });
     if (args.paused) {
-      await resolveOutageIncident(ctx, monitor, "monitoring_paused");
+      await resolveOutageIncident(ctx, monitor, {
+        actorId,
+        reason: "monitoring_paused",
+      });
     }
     return null;
   },
@@ -365,14 +374,15 @@ export const setMonitorPaused = mutation({
 export const deleteMonitor = mutation({
   args: { monitorId: v.id("statusMonitors") },
   handler: async (ctx, args) => {
-    const monitor = await ctx.db.get(args.monitorId);
-    if (!monitor) {
-      throw new Error("Monitor not found");
-    }
-
-    await requireOrgAdmin(ctx, monitor.organizationId, "delete monitors");
-
-    await resolveOutageIncident(ctx, monitor, "monitor_deleted");
+    const { actorId, monitor } = await requireManaged(
+      ctx,
+      args.monitorId,
+      "delete monitors"
+    );
+    await resolveOutageIncident(ctx, monitor, {
+      actorId,
+      reason: "monitor_deleted",
+    });
     await ctx.db.delete(args.monitorId);
     await ctx.scheduler.runAfter(
       0,

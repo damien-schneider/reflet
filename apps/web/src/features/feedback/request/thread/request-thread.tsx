@@ -20,6 +20,7 @@ import type {
   RequestDetail,
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
+import { countOf } from "@/lib/count-words";
 
 interface RequestThreadProps {
   onReplyTo: (reply: Reply) => void;
@@ -45,7 +46,7 @@ function ThreadSkeleton() {
 }
 
 const repliesLabel = (count: number): string =>
-  count === 1 ? "1 reply" : `${count} replies`;
+  countOf(count, "reply", "replies");
 
 function ThreadList({
   onReplyTo,

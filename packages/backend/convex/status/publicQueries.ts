@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { findOrganizationBySlug } from "../organizations/slug_history";
@@ -12,7 +12,7 @@ import {
 import { sortInDisplayOrder } from "./lib/monitors/monitorOrder";
 import { listOrgMonitors } from "./lib/monitors/orgMonitors";
 import {
-  latestCheckOf,
+  latestTimesOf,
   loadPublicActiveIncident,
   loadPublicMonitor,
   loadPublicPastIncident,
@@ -36,6 +36,8 @@ const DEFAULT_INCIDENT_HISTORY_DAYS = 14;
 const MAX_INCIDENT_HISTORY_DAYS = 90;
 const MAX_PAST_INCIDENTS_READ = 200;
 const UPCOMING_MAINTENANCE_DAYS = 14;
+/** Enough to find the last post: closing one of these is what moved the page. */
+const CLOSED_INCIDENTS_READ = 20;
 
 const findViewableOrganization = async (ctx: QueryCtx, slug: string) => {
   const organization = await findOrganizationBySlug(ctx, slug);
@@ -59,10 +61,20 @@ const loadPublicNotices = async (
     organizationId,
     now
   );
+  const closedIncidents = await ctx.db
+    .query("statusIncidents")
+    .withIndex("by_org_status", (q) =>
+      q.eq("organizationId", organizationId).eq("status", "resolved")
+    )
+    .order("desc")
+    .take(CLOSED_INCIDENTS_READ);
+  const isPublic = (incident: Doc<"statusIncidents">) =>
+    isPublicNotice(incident, publicMonitorIds);
   return {
     activeIncidents: (await listActiveIncidents(ctx, organizationId)).filter(
-      (incident) => isPublicNotice(incident, publicMonitorIds)
+      isPublic
     ),
+    closedIncidents: closedIncidents.filter(isPublic),
     maintenances: unfinishedMaintenances
       .filter(
         (maintenance) =>
@@ -88,21 +100,23 @@ export const getPublicStatus = query({
       return null;
     }
 
-    const { activeIncidents, maintenances, shownMonitors } =
+    const { activeIncidents, closedIncidents, maintenances, shownMonitors } =
       await loadPublicNotices(ctx, org._id);
     const monitorViews = await Promise.all(
-      shownMonitors.map((monitor) => loadPublicMonitor(ctx, monitor))
+      shownMonitors.map((monitor) =>
+        loadPublicMonitor(ctx, monitor, activeIncidents)
+      )
     );
     const groupNames = [...new Set(monitorViews.map((m) => m.groupName))];
 
     return {
+      ...latestTimesOf(shownMonitors, [...activeIncidents, ...closedIncidents]),
       activeIncidents: await Promise.all(
         activeIncidents.map((incident) =>
           loadPublicActiveIncident(ctx, incident, shownMonitors)
         )
       ),
       canSubscribe: org.isPublic,
-      lastCheckedAt: latestCheckOf(shownMonitors),
       maintenances,
       monitorGroups: groupNames.map((name) => ({
         monitors: monitorViews.filter((m) => m.groupName === name),
@@ -110,7 +124,7 @@ export const getPublicStatus = query({
       })),
       organizationId: org._id,
       orgName: org.name,
-      overallStatus: overallStatusOf(shownMonitors),
+      overallStatus: overallStatusOf(shownMonitors, activeIncidents),
     };
   },
   returns: v.union(v.null(), publicStatusValidator),

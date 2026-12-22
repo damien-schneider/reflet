@@ -36,7 +36,7 @@ export const authComponent = {
   getAnyUserById: betterAuthClient.getAnyUserById,
   getAuthUser: async (ctx: AuthUserCtx) => {
     if (await isPlatformAdminCaller(ctx)) {
-      throw new ConvexError("Unauthenticated");
+      throw new ConvexError("Sign in again.");
     }
     return await betterAuthClient.getAuthUser(ctx);
   },

@@ -19,7 +19,7 @@ import { AccountMenu } from "@/features/dashboard/components/menus/account-menu"
 import { WorkspaceMenu } from "@/features/dashboard/components/menus/workspace-menu";
 import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
 import { useSignedInPerson } from "@/features/dashboard/hooks/use-signed-in-person";
-import { formatCount } from "@/features/dashboard/lib/navigation/waiting";
+import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 
@@ -44,7 +44,7 @@ function NotificationsRow() {
               tone="muted"
             >
               <SignalDot tone="waiting" />
-              {formatCount(unread)} unread
+              {cappedCount(unread)} unread
             </Text>
           ) : null}
         </SidebarMenuButton>

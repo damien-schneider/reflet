@@ -5,6 +5,7 @@ import { action } from "../_generated/server";
 import { textModel } from "../ai/openrouter";
 import { generateStructured } from "../ai/structured_output";
 import { requireAuthUser } from "../shared/access";
+import { MAX_SURVEY_PROMPT_LENGTH } from "../shared/constants";
 import { normalizeGeneratedDraft } from "./lib/ai_draft_normalize";
 import { SURVEY_DRAFT_SYSTEM_PROMPT } from "./lib/ai_draft_prompt";
 import type { GeneratedDraft, SurveyDraft } from "./lib/ai_draft_schema";
@@ -13,7 +14,6 @@ import {
   surveyDraftValidator,
 } from "./lib/ai_draft_schema";
 
-const MAX_PROMPT_CHARS = 2000;
 const MAX_DRAFT_OUTPUT_TOKENS = 4000;
 
 const SURVEY_DRAFT_SYSTEM_PROMPT_WITH_FORMAT = `${SURVEY_DRAFT_SYSTEM_PROMPT}
@@ -50,9 +50,9 @@ export const generateDraft = action({
     if (request === "") {
       throw new ConvexError("Describe what you want to learn from your users.");
     }
-    if (request.length > MAX_PROMPT_CHARS) {
+    if (request.length > MAX_SURVEY_PROMPT_LENGTH) {
       throw new ConvexError(
-        `Keep the description under ${MAX_PROMPT_CHARS} characters.`
+        `Keep the description under ${MAX_SURVEY_PROMPT_LENGTH} characters.`
       );
     }
     await ctx.runMutation(internal.ai.usage_gate.consumeAiGenerationForUser, {

@@ -53,7 +53,7 @@ function useSettingsForm(monitor: Monitor) {
         setError(
           convexErrorMessage(
             failure,
-            "Couldn’t save. Your changes are still here."
+            "Couldn’t save. Your changes are still here. Try again."
           )
         );
       }

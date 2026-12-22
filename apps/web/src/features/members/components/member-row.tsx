@@ -38,7 +38,9 @@ function RoleMenu({ member, name }: { member: Member; name: string }) {
         role === "admin" ? `${name} is now an admin` : `${name} is now a member`
       );
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t change the role."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t change the role. Try again.")
+      );
     }
   };
 

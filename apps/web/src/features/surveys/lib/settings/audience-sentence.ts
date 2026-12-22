@@ -1,23 +1,20 @@
 import type { TriggerType } from "@reflet/survey-core";
-import { format } from "date-fns";
 import type { SettingsDraft } from "@/features/surveys/lib/settings/settings-draft";
 import {
   takesPageUrl,
   takesRecontactDays,
 } from "@/features/surveys/lib/settings/settings-draft";
+import { countOf } from "@/lib/count-words";
 import { orWords } from "@/lib/list-words";
+import { dayWithYearLabel } from "@/lib/moment-label";
 
 const EVERYONE_PERCENT = 100;
 const PATTERN_SEPARATOR = /[,\n]/;
-const formatDay = (at: number): string => format(at, "MMM d, yyyy");
 
 const numberFrom = (text: string): number | null => {
   const parsed = Number(text.trim());
   return text.trim() !== "" && Number.isFinite(parsed) ? parsed : null;
 };
-
-const countOf = (count: number, one: string): string =>
-  `${count.toLocaleString("en-US")} ${count === 1 ? one : `${one}s`}`;
 
 /** "/pricing", "/pricing or /checkout/*". Nothing when every page counts. */
 const pagesOf = (draft: SettingsDraft): string | null => {
@@ -81,12 +78,12 @@ const audienceSentence = (draft: SettingsDraft): string => {
 
 const datesSentence = ({ endsAt, startsAt }: SettingsDraft): string | null => {
   if (startsAt !== null && endsAt !== null) {
-    return `It runs from ${formatDay(startsAt)} to ${formatDay(endsAt)}.`;
+    return `It runs from ${dayWithYearLabel(startsAt)} to ${dayWithYearLabel(endsAt)}.`;
   }
   if (startsAt !== null) {
-    return `It starts on ${formatDay(startsAt)}.`;
+    return `It starts on ${dayWithYearLabel(startsAt)}.`;
   }
-  return endsAt === null ? null : `It ends on ${formatDay(endsAt)}.`;
+  return endsAt === null ? null : `It ends on ${dayWithYearLabel(endsAt)}.`;
 };
 
 const limitSentence = ({ maxResponses }: SettingsDraft): string | null => {

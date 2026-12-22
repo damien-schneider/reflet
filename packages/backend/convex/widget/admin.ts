@@ -6,6 +6,7 @@ import { requireOrgAdmin } from "../shared/access";
 import { countUpTo } from "../shared/capped_count";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { requireWidgetAdmin } from "./admin_settings";
+import { CHAT_DEFAULTS, DEFAULT_PRIMARY_COLOR } from "./defaults";
 
 const WIDGET_ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const WIDGET_ID_LENGTH = 9;
@@ -135,15 +136,9 @@ export const create = mutation({
     });
 
     await ctx.db.insert("widgetSettings", {
-      autoOpen: false,
-      greetingMessage: "We typically reply within a few hours",
-      position: "bottom-right",
-      // Matches DEFAULT_PRIMARY_COLOR in apps/web/src/lib/branding.ts.
-      primaryColor: org.primaryColor ?? "#59724b",
-      showLauncher: true,
-      welcomeMessage: "Hi there! How can we help you?",
+      ...CHAT_DEFAULTS,
+      primaryColor: org.primaryColor ?? DEFAULT_PRIMARY_COLOR,
       widgetId: id,
-      zIndex: 9999,
     });
 
     return { id, widgetId };

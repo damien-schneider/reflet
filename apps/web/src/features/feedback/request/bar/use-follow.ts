@@ -17,10 +17,15 @@ export function useFollow(feedbackId: RequestId) {
       toast.success(
         subscribed
           ? "You follow it. You hear about replies and the release."
-          : "You don’t follow it anymore."
+          : "You don’t follow it anymore"
       );
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t change that."));
+      toast.error(
+        convexErrorMessage(
+          error,
+          "Couldn’t change whether you follow it. Try again."
+        )
+      );
     }
   };
   return { isFollowing, toggleFollow };

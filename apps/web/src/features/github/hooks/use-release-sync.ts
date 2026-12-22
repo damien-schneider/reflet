@@ -51,7 +51,7 @@ export function useReleaseSync({
       (!enabled || (await ensureWebhook())) &&
       (await runOrToast(
         () => toggle({ enabled, organizationId }),
-        "Couldn’t change how releases come in."
+        "Couldn’t change how releases come in. Try again."
       ));
     setIsTurningOn(false);
     return isChanged;
@@ -61,7 +61,7 @@ export function useReleaseSync({
     setIsSyncing(true);
     await runOrToast(
       () => trigger({ organizationId }),
-      "Couldn’t read the releases from GitHub."
+      "Couldn’t read the releases from GitHub. Try again."
     );
     setIsSyncing(false);
   };

@@ -3,13 +3,11 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/copy-button";
-import {
-  formatFullDate,
-  formatServerDate,
-} from "@/components/list/relative-age-format";
+import { formatServerDate } from "@/components/list/relative-age-format";
 import type { ResponseDetail } from "@/features/surveys/lib/responses/response-types";
 import { safePageHref } from "@/features/surveys/lib/responses/response-words";
 import { useMinute } from "@/hooks/use-minute";
+import { fullMomentLabel } from "@/lib/moment-label";
 
 function Fact({ children, label }: { children: ReactNode; label: string }) {
   return (
@@ -47,7 +45,7 @@ function PageFact({ pageUrl }: { pageUrl: string }) {
 /** When, where and who, for the times it matters. */
 export function ResponseFacts({ response }: { response: ResponseDetail }) {
   const isServer = useMinute() === null;
-  const dateWords = isServer ? formatServerDate : formatFullDate;
+  const dateWords = isServer ? formatServerDate : fullMomentLabel;
   const { channel, completedAt, pageUrl, respondent, startedAt } = response;
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5">

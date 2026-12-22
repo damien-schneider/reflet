@@ -1,8 +1,6 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
-import { format } from "date-fns";
-
-const DAY_FORMAT = "MMMM d, yyyy";
+import { longDayLabel } from "@/lib/moment-label";
 
 /** The day a reader will see, or what the release still is. */
 const dayText = (
@@ -10,10 +8,10 @@ const dayText = (
   plannedAt: number | null
 ): string => {
   if (release?.publishedAt !== undefined) {
-    return `Published ${format(release.publishedAt, DAY_FORMAT)}`;
+    return `Published ${longDayLabel(release.publishedAt)}`;
   }
   const day = release?.scheduledPublishAt ?? plannedAt;
-  return day ? `Publishes ${format(day, DAY_FORMAT)}` : "Draft";
+  return day ? `Publishes ${longDayLabel(day)}` : "Draft";
 };
 
 interface ReleaseMetaProps {

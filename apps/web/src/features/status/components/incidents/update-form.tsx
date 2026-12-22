@@ -89,7 +89,7 @@ function useUpdateForm({ audience, incident }: UpdateFormProps) {
         setError(
           convexErrorMessage(
             failure,
-            "Couldn’t post it. Your text is still here. Try again."
+            "Couldn’t post the update. Your text is still here. Try again."
           )
         );
       }

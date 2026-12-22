@@ -7,6 +7,7 @@ import { getOrgTier } from "../billing/org_subscription";
 import { requireAuthUser } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { findDomainOwner } from "./claims";
 import { validateDomainFormat } from "./vercel";
 
 const ROOT_DOMAIN = "reflet.app";
@@ -51,10 +52,7 @@ async function requireFreeDomain(
       "Custom domains are a Pro feature. Upgrade your plan to add a custom domain."
     );
   }
-  const owner = await ctx.db
-    .query("organizations")
-    .withIndex("by_custom_domain", (q) => q.eq("customDomain", domain))
-    .unique();
+  const owner = await findDomainOwner(ctx, domain);
   if (owner && owner._id !== organizationId) {
     throw new ConvexError(
       "This domain is already in use by another workspace."
@@ -76,6 +74,7 @@ async function claimDomain(
         ? org.customDomainChallengeToken
         : randomSecretHex(),
     customDomainError: undefined,
+    customDomainPendingSince: Date.now(),
     customDomainStatus: "pending_verification",
     customDomainVerification: undefined,
   });

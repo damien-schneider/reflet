@@ -82,7 +82,7 @@ export async function checkOrganizationAccess(
     return {
       allowed: false,
       response: errorResponse(
-        "This organization is not public. Use a secret key for private access.",
+        "This workspace is private. Use a secret key to read it.",
         403
       ),
     };

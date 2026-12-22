@@ -15,7 +15,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { MenuLink } from "@/features/dashboard/components/menus/menu-link";
 import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
 import { useRefletDesk } from "@/features/dashboard/hooks/use-reflet-desk";
-import { formatCount } from "@/features/dashboard/lib/navigation/waiting";
+import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { feedbackTriggerAtom } from "@/features/dashboard/store/feedback-trigger";
 import {
   refletSupportOpenAtom,
@@ -54,7 +54,7 @@ export function HelpItems() {
           {unread > 0 ? (
             <DropdownMenuShortcut className="flex items-center gap-1.5">
               <SignalDot tone="waiting" />
-              {formatCount(unread)}
+              {cappedCount(unread)}
               <span className="sr-only">unread</span>
             </DropdownMenuShortcut>
           ) : null}

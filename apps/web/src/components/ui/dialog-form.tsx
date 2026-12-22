@@ -15,7 +15,7 @@ import { withPending } from "@/lib/with-pending";
 
 interface DialogFormProps {
   children: React.ReactNode;
-  /** Shown when the server gives no reason, e.g. "Couldn’t create the key." */
+  /** Shown when the server gives no reason, e.g. "Couldn’t create the key. Try again." */
   failure: string;
   /** The first thing to fix before sending, or null. */
   findProblem?: () => string | null;

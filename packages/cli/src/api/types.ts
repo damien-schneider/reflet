@@ -250,6 +250,7 @@ export interface MilestoneDetailResponse {
   isPublic: boolean;
   linkedFeedback: Array<{
     id: string;
+    organizationStatus: { color: string; id: string; name: string } | null;
     title: string;
     status: string;
     voteCount: number;

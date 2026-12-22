@@ -247,6 +247,7 @@ describe("status monitors", () => {
   test("a private organization’s status stays hidden from the public", async () => {
     const { admin, organizationId, t } = await setup();
     await admin.mutation(api.status.monitors.createMonitor, {
+      isPublic: true,
       name: "API",
       organizationId,
       url: "https://api.example.com/",

@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { settleNewFeedbackAlert } from "../notifications/new_feedback";
 import { afterApproval } from "./after_create";
-import { publicationState } from "./property_values";
+import { isPublicationUpToTeam, publicationState } from "./property_values";
 
 function describeDecision(options: {
   canModerate: boolean;
@@ -31,7 +31,7 @@ export async function decidePublication(
   const canModerate =
     options.run.applyModeration &&
     !feedback.isInternal &&
-    feedback.publicationReviewedAt === undefined;
+    !isPublicationUpToTeam(feedback);
   const organization = await ctx.db.get(feedback.organizationId);
   const isApproved = canModerate
     ? !(options.withhold || organization?.feedbackSettings?.requireApproval)

@@ -6,6 +6,7 @@ import { X } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import type { DraftSelection } from "@/features/changelog/hooks/releases/use-draft-selection";
+import { countOf } from "@/lib/count-words";
 
 /** Publishes or drops backfilled drafts together. Floats over the end of the list. */
 export function DraftSelectionBar({
@@ -19,7 +20,7 @@ export function DraftSelectionBar({
     return null;
   }
   const count = selectedIds.size;
-  const drafts = `${count} ${count === 1 ? "draft" : "drafts"}`;
+  const drafts = countOf(count, "draft");
 
   return (
     <section

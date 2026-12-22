@@ -13,7 +13,6 @@ import {
   BellSlashIcon,
   ClockCounterClockwiseIcon,
   DotsThreeIcon,
-  GithubLogoIcon,
   GitMergeIcon,
   ImageIcon,
   LinkSimpleIcon,
@@ -23,6 +22,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
+import { GithubMark } from "@/components/brand/github-mark";
 import { usePinRequest } from "@/features/feedback/actions/use-pin-request";
 import { useTrashRequests } from "@/features/feedback/actions/use-trash-request";
 import { AudienceSubMenu } from "@/features/feedback/request/bar/audience-items";
@@ -66,7 +66,7 @@ function AdminItems({ request }: Pick<RequestMenuProps, "request">) {
           disabled={isCreatingGithubIssue}
           onClick={onCreateGithubIssue}
         >
-          <GithubLogoIcon aria-hidden="true" />
+          <GithubMark />
           Send to GitHub
         </DropdownMenuItem>
       ) : null}

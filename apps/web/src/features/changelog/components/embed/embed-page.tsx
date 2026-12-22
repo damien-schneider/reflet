@@ -3,6 +3,7 @@
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
+import { DEFAULT_PRIMARY_COLOR } from "@reflet/backend/convex/widget/defaults";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { PreviewPage } from "@/components/page/preview-page";
@@ -13,7 +14,6 @@ import type { WidgetLook } from "@/features/changelog/lib/embed/widget-look";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { WidgetPreview } from "@/features/widget-settings/components/widget-preview";
-import { DEFAULT_PRIMARY_COLOR } from "@/lib/branding";
 
 const TITLE = "What’s new, in your app";
 const CHANGELOG_PATH = "/api/v1/feedback/changelog";

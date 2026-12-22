@@ -38,7 +38,7 @@ export function useReleaseSetup({
       const isSaved = await onSave(plan.settings);
       const isInStep = isSaved && (!bringIn || (await bringIn(plan.bringsIn)));
       if (isInStep) {
-        toast.success("Your releases are set up.");
+        toast.success("Your releases are set up");
         onDone();
       }
     });

@@ -12,7 +12,7 @@ import type {
   HealthScope,
   Incident,
 } from "@/features/status/lib/health/health-types";
-import { cappedWords } from "@/features/status/lib/health/health-words";
+import { countText } from "@/lib/count-words";
 
 const INCIDENT_DAYS = 90;
 const SHOWN = 4;
@@ -89,7 +89,7 @@ export function PastIncidents({
         }
         count={
           counts && counts.inPeriod > 0
-            ? `${cappedWords({ count: counts.inPeriod, isCapped: counts.isCapped })} in the last ${INCIDENT_DAYS} days`
+            ? `${countText({ count: counts.inPeriod, isPartial: counts.isCapped })} in the last ${INCIDENT_DAYS} days`
             : undefined
         }
         id="past-incidents"

@@ -29,7 +29,9 @@ function CheckNow({ lastCheckedAt }: { lastCheckedAt: number | undefined }) {
       await check({ organizationId });
     } catch (error) {
       setAskedAt(null);
-      toast.error(convexErrorMessage(error, "Couldn’t check the domain."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t check the domain. Try again.")
+      );
     }
   };
 

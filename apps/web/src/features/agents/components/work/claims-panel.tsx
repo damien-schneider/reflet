@@ -3,7 +3,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import { GitPullRequest, Terminal } from "@phosphor-icons/react";
-import { format } from "date-fns";
 import { useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { RequestTitle } from "@/features/agents/components/work/request-title";
@@ -20,6 +19,7 @@ import {
 } from "@/features/agents/lib/agent-work";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { useMinute } from "@/hooks/use-minute";
+import { clockLabel } from "@/lib/moment-label";
 
 function LeaseMeter({ progress }: { progress: number }) {
   return (
@@ -110,7 +110,7 @@ function ClaimRow({
           {claim.claimedBy}
         </Text>
         <Text className="shrink-0" size="caption" tone="muted">
-          since {format(claim.claimedAt, "H:mm")}
+          since {clockLabel(claim.claimedAt)}
         </Text>
       </div>
       <div className="flex min-h-6 items-center justify-between gap-3">

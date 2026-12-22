@@ -8,7 +8,7 @@ import type {
   ResultQuestion,
 } from "@/features/surveys/lib/results/analytics-types";
 import { nextIndex } from "@/features/surveys/lib/results/logic-line";
-import { countWords } from "@/features/surveys/lib/results/numbers";
+import { countText } from "@/lib/count-words";
 
 type SplitStyle = CSSProperties & Record<`--${string}`, number>;
 
@@ -53,7 +53,7 @@ function Side({
         {label}
       </Text>
       <Text as="span" numeric size="body-lg" tone="muted">
-        {countWords(count)}
+        {countText(count)}
       </Text>
       {branch ? (
         <span className="mt-6.5 flex items-center gap-1">

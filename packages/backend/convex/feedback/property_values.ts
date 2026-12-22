@@ -119,6 +119,13 @@ export function publicationState(feedback: {
   return feedback.isApproved ? "approved" : "pending";
 }
 
+/** A teammate decided who sees it, or asked to look at it first. Triage may not. */
+export const isPublicationUpToTeam = (
+  feedback: Pick<Doc<"feedback">, "publicationReviewedAt" | "reviewRequestedBy">
+): boolean =>
+  feedback.publicationReviewedAt !== undefined ||
+  feedback.reviewRequestedBy !== undefined;
+
 export const isFeedbackPublishable = (
   feedback: Pick<
     Doc<"feedback">,

@@ -27,8 +27,6 @@ export interface PortalValues {
   spacing: number;
 }
 
-export const MAX_HEADLINE_LENGTH = 80;
-
 export const toPortalValues = (
   workspace: Workspace,
   portal: SavedPortal

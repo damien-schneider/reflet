@@ -36,7 +36,12 @@ export function useChangeTags() {
         affected.map(({ _id }) => change({ feedbackId: _id, tagId: tag._id }))
       );
     } catch (error) {
-      toast.error(convexErrorMessage(error, `Couldn’t change ${tag.name}.`));
+      toast.error(
+        convexErrorMessage(
+          error,
+          `Couldn’t change the tag ${tag.name}. Try again.`
+        )
+      );
     }
   };
 }

@@ -28,7 +28,7 @@ async function requireMergeable(
     source?.organizationId !== request.organizationId ||
     target?.organizationId !== request.organizationId
   ) {
-    throw new Error("Feedback not found");
+    throw new ConvexError("Feedback not found");
   }
   if (!(isMergeable(source) && isMergeable(target))) {
     throw new ConvexError("One of the two was deleted or merged already.");
@@ -55,7 +55,7 @@ async function pairToSettle(
       targetFeedbackId,
     ]).size === 2;
   if (!isTheirs) {
-    throw new Error("Duplicate pair does not match these feedback items");
+    throw new ConvexError("Duplicate pair does not match these feedback items");
   }
   return pair;
 }

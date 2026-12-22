@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { voteMilestoneTitle } from "../../notifications/told_words";
 import { nonUserActorName } from "../../shared/actors";
 import { settledFirstAnswer } from "../first_answer";
 import { feedbackNotificationUrl } from "../notification_url";
@@ -56,8 +57,8 @@ async function notifyVoteMilestone(
   if (!reachesPerson) {
     return;
   }
-  const message = `Your feedback "${feedback.title}" has reached ${milestone} votes!`;
-  const title = "Vote milestone reached!";
+  const message = feedback.title;
+  const title = voteMilestoneTitle(milestone);
   await ctx.db.insert("notifications", {
     createdAt: Date.now(),
     feedbackId: feedback._id,

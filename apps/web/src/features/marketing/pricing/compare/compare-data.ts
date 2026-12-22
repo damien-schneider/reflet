@@ -1,5 +1,7 @@
 import type { PlanTier } from "@reflet/backend/convex/billing/plan_limits";
 import { PLAN_LIMITS } from "@reflet/backend/convex/billing/plan_limits";
+import { SUPPORT_EMAIL } from "@reflet/backend/convex/shared/constants";
+import { countOf } from "@/lib/count-words";
 
 /** Text for an amount, `true` for "included", `false` for "not included". */
 export type CompareCell = boolean | string;
@@ -20,8 +22,7 @@ const COUNT = new Intl.NumberFormat("en");
 const amount = (value: number) =>
   Number.isFinite(value) ? COUNT.format(value) : "Unlimited";
 
-const minutes = (value: number) =>
-  value === 1 ? "1 minute" : `${value} minutes`;
+const minutes = (value: number) => countOf(value, "minute");
 
 const EVERY_PLAN = { free: true, pro: true } as const;
 
@@ -152,6 +153,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
     label: "Help",
     rows: [
       {
+        hint: `Write to ${SUPPORT_EMAIL}. Teams on Pro are answered first.`,
         label: "Priority support",
         plans: fromLimits(({ prioritySupport }) => prioritySupport),
       },

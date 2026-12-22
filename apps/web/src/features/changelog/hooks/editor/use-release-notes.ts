@@ -57,7 +57,7 @@ function useNotesWriter(
     const source = await resolveSource({ releaseId, version: tag });
     signal.throwIfAborted();
     if (!hasMaterial(source)) {
-      toast.info("Nothing changed on GitHub since the last release.");
+      toast.info("Nothing changed on GitHub since the last release");
       return;
     }
 

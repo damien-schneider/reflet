@@ -6,7 +6,7 @@ import { convert } from "html-to-text";
 import { MAX_SUPPORT_MESSAGE_LENGTH } from "../../../shared/constants";
 
 export const MAX_INBOUND_FULL_TEXT_CHARS = 100_000;
-export const EMPTY_REPLY_PLACEHOLDER = "(empty message — view original)";
+export const EMPTY_REPLY_PLACEHOLDER = "(empty message, view the original)";
 
 const CRLF_PATTERN = /\r\n?/g;
 

@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
+import { countOf } from "@/lib/count-words";
 import { momentLabel } from "@/lib/moment-label";
 
 export type Webhook = FunctionReturnType<
@@ -30,7 +31,7 @@ const retryLabel = (nextAttemptAt: number, now: number): string => {
   if (minutes <= 0) {
     return "Trying again now";
   }
-  return `Next try in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  return `Next try in ${countOf(minutes, "minute")}`;
 };
 
 /** What the endpoint answered, and when Reflet tries again. */

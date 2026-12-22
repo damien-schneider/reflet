@@ -6,12 +6,12 @@ import { authComponent } from "../auth/auth";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
 import {
+  enforceSubscriptionLimits,
   isCallerVerifiedEmail,
   normalizeSubscriberEmail,
   sendSubscriptionConfirmation,
 } from "../email/subscription_confirmation";
 import { isOrgMemberViewer, requireAuthUser } from "../shared/access";
-import { rateLimiter } from "../shared/rate_limits";
 import { countAudience } from "./announcements/audience_count";
 import { sameAddressSubscriptions } from "./subscribers/addresses";
 import {
@@ -189,10 +189,7 @@ export const subscribeByEmail = mutation({
   handler: async (ctx, args) => {
     const email = normalizeSubscriberEmail(args.email);
     const org = await requireChangelogAudience(ctx, args.organizationId);
-    await rateLimiter.limit(ctx, "emailSubscriptionPerOrg", {
-      key: args.organizationId,
-      throws: true,
-    });
+    await enforceSubscriptionLimits(ctx, args.organizationId);
     const token = await saveSubscriber(ctx, args.organizationId, email);
     if (token) {
       await sendSubscriptionConfirmation(ctx, {

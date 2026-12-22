@@ -6,6 +6,7 @@ import { authComponent } from "../auth/auth";
 import { MAX_EMAIL_LENGTH } from "../shared/constants";
 import { rateLimiter } from "../shared/rate_limits";
 import { isValidEmail } from "../shared/validators";
+import { whoIsOverLimit } from "../shared/visitor_limits";
 
 export type SubscriptionList = "changelog" | "status";
 
@@ -23,6 +24,29 @@ export const isCallerVerifiedEmail = async (
 ): Promise<boolean> => {
   const user = await authComponent.safeGetAuthUser(ctx);
   return user?.emailVerified === true && user.email.toLowerCase() === email;
+};
+
+const TOO_MANY = {
+  everybody: "Many people are signing up right now. Try again in an hour.",
+  visitor:
+    "You’ve signed up several addresses in a short time. Try again in an hour.",
+};
+
+/** Each address costs an email, so nobody signs up a whole list of them. */
+export const enforceSubscriptionLimits = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">
+): Promise<void> => {
+  const user = await authComponent.safeGetAuthUser(ctx);
+  const over = await whoIsOverLimit(ctx, {
+    organizationId,
+    perOrg: "emailSubscriptionPerOrg",
+    perVisitor: "emailSubscriptionPerVisitor",
+    personId: user?._id,
+  });
+  if (over) {
+    throw new ConvexError(TOO_MANY[over]);
+  }
 };
 
 export const sendSubscriptionConfirmation = async (

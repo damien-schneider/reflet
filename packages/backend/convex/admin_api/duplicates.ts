@@ -3,6 +3,7 @@ import { internalMutation, internalQuery } from "../_generated/server";
 import { mergeFeedbackInto } from "../duplicates/merge_feedback";
 import { isMergeable } from "../duplicates/pairs";
 import { feedbackStatus } from "../shared/validators";
+import { requireOwned } from "./owned_record";
 
 export const listPendingDuplicates = internalQuery({
   args: {
@@ -80,10 +81,10 @@ export const resolveDuplicate = internalMutation({
     resolvedBy: v.string(),
   },
   handler: async (ctx, args) => {
-    const pair = await ctx.db.get(args.pairId);
-    if (!pair || pair.organizationId !== args.organizationId) {
-      throw new Error("Duplicate pair not found");
-    }
+    await requireOwned(ctx, "duplicatePairs", {
+      id: args.pairId,
+      organizationId: args.organizationId,
+    });
 
     await ctx.db.patch(args.pairId, {
       resolvedAt: Date.now(),
@@ -105,6 +106,16 @@ export const mergeFeedback = internalMutation({
     targetFeedbackId: v.id("feedback"),
   },
   handler: async (ctx, args) => {
+    const { organizationId } = args;
+    for (const id of [args.sourceFeedbackId, args.targetFeedbackId]) {
+      await requireOwned(ctx, "feedback", { id, organizationId });
+    }
+    if (args.pairId) {
+      await requireOwned(ctx, "duplicatePairs", {
+        id: args.pairId,
+        organizationId,
+      });
+    }
     await mergeFeedbackInto(ctx, args);
     return null;
   },

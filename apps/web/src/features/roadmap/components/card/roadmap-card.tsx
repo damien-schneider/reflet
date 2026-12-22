@@ -6,6 +6,7 @@ import { VisibilityMark } from "@/components/request/visibility-mark";
 import { Demand } from "@/components/request/vote/demand";
 import type { BoardRequest } from "@/features/roadmap/lib/board";
 import { cardVisibility } from "@/features/roadmap/lib/card-visibility";
+import { wordFor } from "@/lib/count-words";
 
 function CardMilestones({ milestones }: Pick<BoardRequest, "milestones">) {
   const [first, ...others] = milestones;
@@ -47,7 +48,7 @@ function CardFooter({ request }: { request: BoardRequest }) {
           <ChatCircle aria-hidden="true" className="size-4" />
           {commentCount}
           <span className="sr-only">
-            {commentCount === 1 ? "comment" : "comments"}
+            {wordFor(commentCount, "reply", "replies")}
           </span>
         </Text>
       ) : null}

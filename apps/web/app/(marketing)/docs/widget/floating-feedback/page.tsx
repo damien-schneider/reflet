@@ -31,7 +31,7 @@ function PrivacySection() {
         items={[
           "`data-reflet-redact` on an element removes its text from the markup of a picked element. It does not hide it from screenshots.",
           "Addresses are sent without the part after `#`, and values that look like credentials are masked. Text that people type is sent as it is.",
-          "Your portal never shows the context of a report. It can show the message, once your team approves it.",
+          "Your portal never shows the context of a report. It can show the message: at once, or after your team approves it when Approve requests first is on.",
           "Images from other sites, frames and canvas can be missing from a screenshot. The report can always be sent without one.",
           "If images fail to upload, nothing is sent and the draft stays. If they fail to attach afterwards, Retry attachments does not send the report twice.",
           "Turned screenshots off in Settings, Widgets? Then set `captureOnOpen` to `false` as well, because the server refuses the images.",

@@ -12,6 +12,7 @@ import { RequestRow } from "@/features/changelog/components/publication/written-
 import { SuggestedRequests } from "@/features/changelog/components/publication/written-for/suggested-requests";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import type { WrittenFor as Requests } from "@/features/changelog/hooks/editor/use-written-for";
+import { wordFor } from "@/lib/count-words";
 
 const HEADING_ID = "written-for";
 
@@ -42,7 +43,7 @@ function MilestoneRest({
         onClick={() => writtenFor.link(rest.map(({ _id }) => _id))}
         variant="surface"
       >
-        Link {rest.length === 1 ? "it" : "them"}
+        Link {wordFor(rest.length, "it", "them")}
       </Button>
     </div>
   );

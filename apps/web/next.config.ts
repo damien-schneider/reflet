@@ -2,7 +2,10 @@ import createMDX from "@next/mdx";
 import { withPostHogConfig } from "@posthog/nextjs-config";
 import { env as serverEnv } from "@reflet/env/server";
 import { env } from "@reflet/env/web";
+import { checkWebEnv } from "@reflet/env/web-check";
 import type { NextConfig } from "next";
+
+checkWebEnv(env);
 
 const convexUrl = new URL(env.NEXT_PUBLIC_CONVEX_URL);
 

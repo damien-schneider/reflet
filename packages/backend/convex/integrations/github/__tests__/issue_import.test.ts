@@ -7,11 +7,12 @@ import type { MutationCtx } from "../../../_generated/server";
 import schema from "../../../schema";
 import {
   scheduledFunctionNames,
+  seedFeedback,
   seedGithubConnection,
   seedGithubIssue,
   seedOrganization,
 } from "../../../test.fixtures";
-import { modules } from "../../../test.helpers";
+import { modules, setupTest } from "../../../test.helpers";
 import {
   deleteConnectionCascade,
   forgetPreviousRepository,
@@ -59,7 +60,7 @@ const autoImport =
 
 describe("GitHub issue import", () => {
   test("an issue labeled after it was opened is scheduled for import", async () => {
-    const t = convexTest(schema, modules);
+    const t = setupTest();
     const ids = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx);
       const issueId = await seedGithubIssue(ctx, setup.organizationId, {
@@ -88,7 +89,7 @@ describe("GitHub issue import", () => {
   });
 
   test("turning issue sync off stops auto-import even if auto-import stays on", async () => {
-    const t = convexTest(schema, modules);
+    const t = setupTest();
     const issueId = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx, {
         connection: { issuesSyncEnabled: false },
@@ -108,7 +109,7 @@ describe("GitHub issue import", () => {
   });
 
   test("importing twice never creates duplicate feedback", async () => {
-    const t = convexTest(schema, modules);
+    const t = setupTest();
     const issueId = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx);
       return await seedGithubIssue(ctx, setup.organizationId, {
@@ -127,7 +128,7 @@ describe("GitHub issue import", () => {
   });
 
   test("manual sync imports through mappings with auto-sync off and fires feedback.created", async () => {
-    const t = convexTest(schema, modules);
+    const t = setupTest();
     const organizationId = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx, { mappingAutoSync: false });
       await seedGithubIssue(ctx, setup.organizationId, {
@@ -159,6 +160,49 @@ describe("GitHub issue import", () => {
     expect(deliveries.map((delivery) => delivery.event)).toEqual([
       "feedback.created",
     ]);
+  });
+
+  test("a full plan takes no issue until there is room", async () => {
+    const t = setupTest();
+    const { issueId, organizationId } = await t.run(async (ctx) => {
+      const setup = await seedSyncSetup(ctx);
+      for (let index = 0; index < 99; index++) {
+        await seedFeedback(ctx, setup.organizationId);
+      }
+      await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
+        githubLabels: ["bug"],
+      });
+      return {
+        issueId: await seedGithubIssue(ctx, setup.organizationId, {
+          githubConnectionId: setup.connectionId,
+          githubIssueId: "issue-2",
+          githubLabels: ["bug"],
+        }),
+        organizationId: setup.organizationId,
+      };
+    });
+    const isOnBoard = async () =>
+      (await t.run((ctx) => ctx.db.get(issueId)))?.refletFeedbackId !==
+      undefined;
+    const importAll = () =>
+      t.mutation(
+        internal.integrations.github.issue_mappings.autoImportIssuesByLabel,
+        { organizationId }
+      );
+
+    expect(await importAll()).toEqual({ imported: 1 });
+    await t.mutation(autoImport, { issueId });
+    expect(await isOnBoard()).toBe(false);
+
+    await t.run(async (ctx) => {
+      const request = await ctx.db.query("feedback").first();
+      if (request) {
+        await ctx.db.patch(request._id, { deletedAt: Date.now() });
+      }
+    });
+    await t.mutation(autoImport, { issueId });
+    expect(await isOnBoard()).toBe(true);
   });
 });
 

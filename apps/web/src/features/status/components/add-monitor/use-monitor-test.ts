@@ -49,7 +49,10 @@ export function useMonitorTest(organizationId: Id<"organizations">) {
       return settle(testFrom(result));
     } catch (error) {
       return settle({
-        message: convexErrorMessage(error, "Couldn’t test it. Try again."),
+        message: convexErrorMessage(
+          error,
+          "Couldn’t test the address. Try again."
+        ),
         state: "refused",
       });
     }

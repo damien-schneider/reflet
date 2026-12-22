@@ -73,7 +73,7 @@ function mountWidget(
       note:
         result.reason === "already-installed"
           ? "widget already mounted"
-          : "no place to mount the widget — add the snippet yourself",
+          : "no place to mount the widget, add the snippet yourself",
       path: entryFile,
       status: result.reason === "already-installed" ? "unchanged" : "skipped",
     };
@@ -142,7 +142,7 @@ export function runInit(input: InitInput): InitReport {
     );
   } else {
     changes.push({
-      note: "no React entry file found — add the snippet yourself",
+      note: "no React entry file found, add the snippet yourself",
       path: input.cwd,
       status: "skipped",
     });

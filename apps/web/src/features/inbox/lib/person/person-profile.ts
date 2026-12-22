@@ -6,6 +6,7 @@ import {
   languageLabel,
   pageLabel,
 } from "@/features/inbox/lib/person/conversation-person";
+import { countOf } from "@/lib/count-words";
 import type { PersonTrust } from "@/lib/person";
 
 export type PersonProfile = NonNullable<
@@ -99,7 +100,7 @@ interface Countable {
 export const countLabel = (
   { count, hasMore }: Countable,
   noun: string
-): string => `${count}${hasMore ? "+" : ""} ${noun}${count === 1 ? "" : "s"}`;
+): string => countOf({ count, isPartial: hasMore }, noun);
 
 /** Under the name, with a warning when nobody confirmed the address. */
 export const profileContact = ({

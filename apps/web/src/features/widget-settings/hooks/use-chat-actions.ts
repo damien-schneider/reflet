@@ -30,16 +30,19 @@ export function useChatActions() {
     create: async (name: string): Promise<ChatId | null> => {
       const created = await report(
         () => createChat({ name, organizationId }),
-        "Couldn’t add the chat."
+        "Couldn’t add the chat. Try again."
       );
       return created?.id ?? null;
     },
     remove: (widgetId: ChatId) =>
-      report(() => removeChat({ widgetId }), "Couldn’t delete the chat."),
+      report(
+        () => removeChat({ widgetId }),
+        "Couldn’t delete the chat. Try again."
+      ),
     turnOnSupport: () =>
       report(
         () => updateSupport({ organizationId, supportEnabled: true }),
-        "Couldn’t turn on support."
+        "Couldn’t turn on support. Try again."
       ),
   };
 }

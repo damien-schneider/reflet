@@ -67,11 +67,11 @@ export const linkFeedback = mutation({
     );
     const feedback = await ctx.db.get(args.feedbackId);
     if (!feedback) {
-      throw new ConvexError("Feedback not found");
+      throw new ConvexError("Request not found");
     }
     if (feedback.organizationId !== release.organizationId) {
       throw new ConvexError(
-        "Feedback and release must be in the same workspace"
+        "The request and the release must be in the same workspace"
       );
     }
     requireLinkable(feedback);

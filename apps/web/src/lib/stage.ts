@@ -1,4 +1,5 @@
 import {
+  STATUS_DEFINITIONS,
   sortColumnsByLifecycle,
   statusGroup,
 } from "@reflet/backend/convex/organizations/status_definitions";
@@ -13,7 +14,6 @@ export type StagePhase = 0 | 1 | 2 | 3 | 4;
 type StageGroup = ReturnType<typeof statusGroup>;
 
 interface StageMeaning {
-  label: string;
   phase: StagePhase;
   /** What a customer reads next to the stage. True for any workspace. */
   publicWording: string;
@@ -21,32 +21,26 @@ interface StageMeaning {
 
 const STAGE_MEANINGS: Record<StageStatus, StageMeaning> = {
   closed: {
-    label: "Closed",
     phase: 0,
     publicWording: "The team decided not to go further with this.",
   },
   completed: {
-    label: "Shipped",
     phase: 4,
     publicWording: "This has shipped.",
   },
   in_progress: {
-    label: "In progress",
     phase: 3,
     publicWording: "The team is working on this now.",
   },
   open: {
-    label: "Backlog",
     phase: 0,
     publicWording: "Received. The team hasn’t decided yet.",
   },
   planned: {
-    label: "Planned",
     phase: 2,
     publicWording: "The team wants to do this and hasn’t started yet.",
   },
   under_review: {
-    label: "In review",
     phase: 1,
     publicWording: "The team is looking into this.",
   },
@@ -70,7 +64,7 @@ export const phaseOf = (status: StageStatus): StagePhase =>
   STAGE_MEANINGS[status].phase;
 
 export const stageLabel = (status: StageStatus): string =>
-  STAGE_MEANINGS[status].label;
+  STATUS_DEFINITIONS[status].name;
 
 export const stagePublicWording = (status: StageStatus): string =>
   STAGE_MEANINGS[status].publicWording;

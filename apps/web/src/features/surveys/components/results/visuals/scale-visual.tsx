@@ -8,15 +8,13 @@ import type {
   QuestionStat,
   ResultQuestion,
 } from "@/features/surveys/lib/results/analytics-types";
-import {
-  countWords,
-  personWords,
-} from "@/features/surveys/lib/results/numbers";
+import { personWords } from "@/features/surveys/lib/results/numbers";
 import type {
   ScaleRow,
   ScaleTone,
 } from "@/features/surveys/lib/results/scale-rows";
 import { scaleRows } from "@/features/surveys/lib/results/scale-rows";
+import { countText } from "@/lib/count-words";
 
 const TRACK_TONE: Record<ScaleTone, TrackTone> = {
   high: "olive",
@@ -118,7 +116,7 @@ export function ScaleVisual({
             tone={row.count === 0 ? "muted" : "default"}
             weight="medium"
           >
-            {countWords(row.count)}
+            {countText(row.count)}
           </Text>
         </li>
       ))}

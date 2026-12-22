@@ -61,16 +61,16 @@ export function useWebhookActions(organizationId: Id<"organizations">) {
           updateWebhook({ isActive: !isActive, webhookId: webhook._id }),
       });
     } catch (error) {
-      reportFailure(error, "Couldn’t change the webhook.");
+      reportFailure(error, "Couldn’t change the webhook. Try again.");
     }
   };
 
   const remove = async (webhookId: Webhook["_id"]) => {
     try {
       await removeWebhook({ webhookId });
-      toast.success("Webhook deleted");
+      toast.success("The webhook is deleted");
     } catch (error) {
-      reportFailure(error, "Couldn’t delete the webhook.");
+      reportFailure(error, "Couldn’t delete the webhook. Try again.");
     }
   };
 
@@ -78,7 +78,7 @@ export function useWebhookActions(organizationId: Id<"organizations">) {
     try {
       await sendTestEvent({ webhookId });
     } catch (error) {
-      reportFailure(error, "Couldn’t send the test event.");
+      reportFailure(error, "Couldn’t send the test event. Try again.");
     }
   };
 
@@ -86,7 +86,7 @@ export function useWebhookActions(organizationId: Id<"organizations">) {
     try {
       await redeliver({ deliveryId });
     } catch (error) {
-      reportFailure(error, "Couldn’t send it again.");
+      reportFailure(error, "Couldn’t send the event again. Try later.");
     }
   };
 

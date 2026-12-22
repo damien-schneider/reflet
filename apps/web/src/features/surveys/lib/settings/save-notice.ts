@@ -3,6 +3,7 @@ import type {
   SurveyDetail,
 } from "@/features/surveys/lib/settings/settings-draft";
 import { closesOnSave } from "@/features/surveys/lib/settings/settings-draft";
+import { countOf } from "@/lib/count-words";
 
 export interface SaveNotice {
   /** Nothing can be saved until the draft is fixed. */
@@ -22,7 +23,7 @@ export const saveNotice = (
     const { completedCount } = survey;
     return {
       isBlocking: false,
-      text: `Saving closes the survey: ${completedCount} ${completedCount === 1 ? "person has" : "people have"} already completed it.`,
+      text: `Saving closes the survey: ${countOf(completedCount, "person has", "people have")} already completed it.`,
     };
   }
   return {

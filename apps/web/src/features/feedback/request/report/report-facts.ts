@@ -7,6 +7,7 @@ import {
   languageLabel,
   pageLabel,
 } from "@/features/inbox/lib/person/conversation-person";
+import { countOf } from "@/lib/count-words";
 
 export interface ReportFact {
   /** Set in the mono face: code people look up, never prose. */
@@ -50,9 +51,6 @@ const selectionFact = (selection: Selection, index: number): ReportFact => {
   };
 };
 
-const countText = (count: number, noun: string): string =>
-  `${count} ${noun}${count === 1 ? "" : "s"}`;
-
 const consoleFact = ({
   consoleEvents = [],
 }: ReportContextValue): ReportFact[] => {
@@ -62,8 +60,8 @@ const consoleFact = ({
   const errors = consoleEvents.filter(({ level }) => level === "error").length;
   const warnings = consoleEvents.length - errors;
   const counts = [
-    errors > 0 ? countText(errors, "error") : "",
-    warnings > 0 ? countText(warnings, "warning") : "",
+    errors > 0 ? countOf(errors, "error") : "",
+    warnings > 0 ? countOf(warnings, "warning") : "",
   ].filter(Boolean);
   return [
     {

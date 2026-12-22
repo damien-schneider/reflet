@@ -10,8 +10,8 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 
 /** Adds a refused site to the key the install uses. Null when it can't. */
 export function useAllowHost(host: string): (() => Promise<void>) | null {
-  const { organizationId } = useProjectContext();
-  const { apiKey } = useInstallKey();
+  const { isAdmin, organizationId } = useProjectContext();
+  const { apiKey } = useInstallKey({ isAdmin, organizationId });
   const updateKey = useMutation(api.feedback.api_admin.updateApiKeySettings);
   if (!apiKey) {
     return null;
@@ -28,7 +28,9 @@ export function useAllowHost(host: string): (() => Promise<void>) | null {
         onUndo: () => setDomains(allowedDomains),
       });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t allow the site."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t allow the site. Try again.")
+      );
     }
   };
 }

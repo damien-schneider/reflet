@@ -68,7 +68,7 @@ const UNREAD_COMMENT = {
   isRead: false,
   kind: "notification",
   message: "Dark mode",
-  title: "New comment on your feedback",
+  title: "New comment on your request",
   type: "new_comment",
 } as const;
 
@@ -111,7 +111,7 @@ describe("Notifications popover", () => {
     const { popover, user } = await openNotifications();
     await user.click(
       within(popover).getByRole("link", {
-        name: /New comment on your feedback/,
+        name: /New comment on your request/,
       })
     );
     expect(sentTo(markAsRead)).toEqual([{ notificationId: "notification1" }]);

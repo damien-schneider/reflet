@@ -1,6 +1,8 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Crosshair, EnvelopeSimple, GitMerge } from "@phosphor-icons/react";
+import { shippedSubject } from "@reflet/backend/convex/notifications/told_words";
 import type { StationName } from "@/features/homepage/components/full-circle/circle-stations";
+import { RELEASE } from "@/features/homepage/components/tell/tell-audiences";
 
 /** What each station leaves behind, as it looks in the product. */
 export function CircleProof({ station }: { station: StationName }) {
@@ -53,7 +55,7 @@ export function CircleProof({ station }: { station: StationName }) {
           <EnvelopeSimple aria-hidden className="mt-0.5 shrink-0" size={16} />
           <span className="flex flex-col">
             <Text size="label" weight="medium">
-              Your feedback has shipped
+              {shippedSubject(RELEASE.title)}
             </Text>
             <Text size="caption" tone="muted">
               To voters and followers of the request

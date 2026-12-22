@@ -89,7 +89,7 @@ function getProductJsonLd() {
       "Feature request voting",
       "Public board and roadmap",
       "Changelog and release notes",
-      "One-question surveys",
+      "Surveys with seven question types and branching",
       "Coding agent workflow for Claude Code and Codex",
       "REST API and webhooks",
     ],

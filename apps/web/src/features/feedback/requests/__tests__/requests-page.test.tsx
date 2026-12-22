@@ -163,14 +163,14 @@ describe("the list with the keyboard", () => {
     });
     await userEvent.keyboard("js");
     await userEvent.click(
-      await screen.findByRole("option", { name: /In Progress/ })
+      await screen.findByRole("option", { name: /In progress/ })
     );
     expect(sentTo(MOVE)).toEqual([
       { feedbackId: "dark", organizationStatusId: "stage-in_progress" },
     ]);
     expect(
       await screen.findByText(
-        "Moved to In Progress. Ada Okafor gets a notification."
+        "Moved to In progress. Ada Okafor gets a notification."
       )
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
@@ -253,10 +253,11 @@ describe("many requests at once", () => {
       await screen.findByRole("menuitem", { name: "Move to the trash" })
     );
     expect(
-      (await screen.findAllByText("Couldn’t delete all of them.")).length
+      (await screen.findAllByText("Couldn’t delete all of them. Try again."))
+        .length
     ).toBeGreaterThan(0);
     expect(
-      screen.getByText("Moved to the trash for 30 days.")
+      screen.getByText("Moved to the trash for 30 days")
     ).toBeInTheDocument();
   });
 

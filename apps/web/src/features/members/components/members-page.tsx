@@ -70,7 +70,9 @@ function LeaveDialog({
       toast.error(
         convexErrorMessage(
           error,
-          isSelf ? "Couldn’t leave the workspace." : `Couldn’t remove ${name}.`
+          isSelf
+            ? "Couldn’t leave the workspace. Try again."
+            : `Couldn’t remove ${name}. Try again.`
         )
       );
     }

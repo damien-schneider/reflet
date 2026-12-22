@@ -5,6 +5,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import type { CSSProperties, PointerEvent } from "react";
 import { useState } from "react";
 import type { SparkDay } from "@/features/surveys/lib/results/overview-words";
+import { countOf } from "@/lib/count-words";
 
 /** Six pixels a response while days are quiet, then the busiest day fills the box. */
 const PX_PER_RESPONSE = 6;
@@ -20,8 +21,7 @@ const dayFormat = new Intl.DateTimeFormat("en-US", {
 
 const dayWords = (date: string): string => dayFormat.format(new Date(date));
 
-const responseWords = (count: number): string =>
-  count === 1 ? "1 response" : `${count.toLocaleString("en")} responses`;
+const responseWords = (count: number): string => countOf(count, "response");
 
 const heightOf = (count: number, busiest: number): string =>
   busiest * PX_PER_RESPONSE <= BOX_PX

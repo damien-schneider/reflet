@@ -43,7 +43,9 @@ export function ProposedText({
       try {
         await action();
       } catch (error) {
-        toast.error(convexErrorMessage(error, "That did not work. Try again."));
+        toast.error(
+          convexErrorMessage(error, "Couldn’t write the text. Try again.")
+        );
       }
     });
 

@@ -15,7 +15,7 @@ function noticeFor(connections: ConnectionsState) {
       <DialNotice
         actions={[CLOSE_ACTION]}
         description="Connect Reflet from any app’s devtools panel (footer → Connect), then come back here."
-        title="No organization yet"
+        title="No workspace yet"
       />
     );
   }

@@ -18,9 +18,11 @@ export function usePinRequest() {
   }): Promise<void> => {
     try {
       await togglePin({ id: _id });
-      toast.success(isPinned ? "Unpinned." : "Pinned to the top.");
+      toast.success(isPinned ? "Unpinned" : "Pinned to the top");
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t pin it."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t pin the request. Try again.")
+      );
     }
   };
 }

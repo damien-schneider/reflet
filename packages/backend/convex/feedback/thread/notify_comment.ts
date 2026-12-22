@@ -58,23 +58,23 @@ function titleFor(thread: Thread, userId: string): string {
   }
   switch (userId) {
     case thread.feedback.authorId:
-      return "New comment on your feedback";
+      return "New comment on your request";
     case thread.repliesTo:
       return "New reply to your comment";
     case thread.feedback.assigneeId:
       return "New comment on a request you own";
     default:
-      return "New reply on a request you follow";
+      return "New comment on a request you follow";
   }
 }
 
 function messageFor(thread: Thread): string {
   const { comment, feedback, organization } = thread;
   if (comment.isInternal) {
-    return `A teammate left a note on "${feedback.title}"`;
+    return `A teammate left a note on “${feedback.title}”`;
   }
   const who = isTeamReply(thread) ? organization.name : "Someone";
-  return `${who} commented on "${feedback.title}"`;
+  return `${who} commented on “${feedback.title}”`;
 }
 
 async function tell(

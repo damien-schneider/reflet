@@ -6,6 +6,7 @@ import {
   compareHref,
   reviewHref,
 } from "@/features/feedback/workspace/request-links";
+import { countOf } from "@/lib/count-words";
 
 /** Counting for approval stops here. */
 const REVIEW_CAP = 100;
@@ -14,7 +15,7 @@ const reviewText = (count: number): string =>
   `${count >= REVIEW_CAP ? "99+" : count} to review`;
 
 const pairsText = (count: number): string =>
-  count === 1 ? "1 pair reads alike" : `${count} pairs read alike`;
+  countOf(count, "pair reads alike", "pairs read alike");
 
 interface RequestsWaysInProps {
   slug: string;

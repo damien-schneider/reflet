@@ -9,13 +9,13 @@ export const STATUS_DEFINITIONS = {
     color: "green",
     group: "completed",
     icon: "check-circle",
-    name: "Done",
+    name: "Shipped",
   },
   in_progress: {
     color: "purple",
     group: "in_progress",
     icon: "spinner",
-    name: "In Progress",
+    name: "In progress",
   },
   open: { color: "gray", group: "not_started", icon: "clock", name: "Backlog" },
   planned: {
@@ -28,7 +28,7 @@ export const STATUS_DEFINITIONS = {
     color: "yellow",
     group: "not_started",
     icon: "magnifying-glass",
-    name: "Under Review",
+    name: "In review",
   },
 } as const;
 

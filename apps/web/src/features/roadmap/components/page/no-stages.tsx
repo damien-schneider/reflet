@@ -45,7 +45,7 @@ export function NoStages({ isAdmin, organizationId }: NoStagesProps) {
       className="flex-1"
       description={
         isAdmin
-          ? "Backlog, Planned, In Progress and Done. Rename them, or add your own, right on the board."
+          ? "Backlog, Planned, In progress and Done. Rename them, or add your own, right on the board."
           : "Ask an admin of this workspace to set up its stages."
       }
       title="This roadmap has no stages yet"

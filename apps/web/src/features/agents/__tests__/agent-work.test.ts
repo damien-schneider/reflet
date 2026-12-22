@@ -19,7 +19,9 @@ describe("a claim", () => {
   });
 
   it("says when the request is free again", () => {
-    expect(leaseLabel(END, START)).toBe("Free again at 16:00 if nothing lands");
+    expect(leaseLabel(END, START)).toBe(
+      "Free again at 4:00 pm if nothing lands"
+    );
     expect(leaseLabel(END, END - MINUTE)).toBe(
       "Free again in a minute if nothing lands"
     );

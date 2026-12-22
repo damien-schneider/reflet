@@ -36,7 +36,7 @@ describe("the last sync", () => {
       })
     ).toEqual({
       isFailed: true,
-      text: "The last sync failed (Today, 14:00). The repository is gone.",
+      text: "The last sync failed (Today, 2:00 pm). The repository is gone.",
     });
   });
 });

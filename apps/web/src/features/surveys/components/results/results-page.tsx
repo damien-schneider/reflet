@@ -22,13 +22,13 @@ import { useResults } from "@/features/surveys/hooks/use-results";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import type { SurveyAnalytics } from "@/features/surveys/lib/results/analytics-types";
 import { PERIOD_OPTIONS } from "@/features/surveys/lib/results/analytics-types";
-import { countWords } from "@/features/surveys/lib/results/numbers";
 import {
   insightOf,
   responsesSentence,
 } from "@/features/surveys/lib/results/overview-words";
 import { stepAnchor, surveyLinks } from "@/features/surveys/lib/survey-links";
 import { useMinute } from "@/hooks/use-minute";
+import { countText } from "@/lib/count-words";
 
 interface ResultsProps {
   orgSlug: string;
@@ -115,7 +115,7 @@ function ResultsBody({
         {analytics.sampledResponses === null ? null : (
           <Text as="p" size="label" tone="muted">
             The steps are based on the latest{" "}
-            {countWords(analytics.sampledResponses)} responses.
+            {countText(analytics.sampledResponses)} responses.
           </Text>
         )}
       </div>

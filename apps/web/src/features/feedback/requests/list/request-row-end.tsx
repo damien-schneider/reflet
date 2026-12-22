@@ -17,6 +17,7 @@ import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
 import type { RequestListActions } from "@/features/feedback/requests/list/use-request-list-actions";
 import { toPerson } from "@/features/feedback/workspace/request-person";
 import type { RequestRow } from "@/features/feedback/workspace/types";
+import { countOf } from "@/lib/count-words";
 import { personName } from "@/lib/person";
 
 export interface RowPartProps {
@@ -97,8 +98,7 @@ function RowOwner({ actions, request }: RowPartProps) {
   );
 }
 
-const repliesText = (count: number) =>
-  count === 1 ? "1 reply" : `${count} replies`;
+const repliesText = (count: number) => countOf(count, "reply", "replies");
 
 /** Where the request stands, who has it, how much was said and how old it is. */
 export function RequestRowEnd({ actions, request }: RowPartProps) {

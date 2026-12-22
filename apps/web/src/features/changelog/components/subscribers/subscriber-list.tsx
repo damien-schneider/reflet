@@ -87,7 +87,7 @@ export function SubscriberList({
     }
     try {
       await removeSubscriber({ id: leaving.id });
-      toast.success(`${leaving.email} gets no more release emails.`);
+      toast.success(`${leaving.email} gets no more release emails`);
     } catch (error) {
       toast.error(
         convexErrorMessage(error, "Couldn’t remove this address. Try again.")

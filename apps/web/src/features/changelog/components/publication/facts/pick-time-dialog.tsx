@@ -20,7 +20,7 @@ import {
   combineDayAndTime,
   timesElsewhere,
 } from "@/features/changelog/lib/editor/publish-times";
-import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
+import { nearMomentLabel } from "@/lib/moment-label";
 
 const DEFAULT_TIME = "09:00";
 
@@ -113,7 +113,7 @@ function PickTimeForm({
           }}
           variant="solid"
         >
-          {at === undefined || isPast ? "Use this time" : timeLabel(at)}
+          {at === undefined || isPast ? "Use this time" : nearMomentLabel(at)}
         </Button>
       </ResponsiveDialogFooter>
     </>

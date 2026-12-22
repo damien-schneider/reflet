@@ -42,3 +42,18 @@ test("a visitor who can read the request never gets the captured screen", async 
     await t.query(api.feedback.screenshots.getByFeedback, { feedbackId })
   ).toEqual([]);
 });
+
+test("only the team gets an address to upload a screenshot to, and not without end", async () => {
+  const { customer, feedbackId, member, t } = await setup();
+  const request = api.feedback.screenshots.generateUploadUrl;
+
+  await expect(t.mutation(request, { feedbackId })).rejects.toThrow();
+  await expect(customer.mutation(request, { feedbackId })).rejects.toThrow();
+
+  const uploadAll = async () => {
+    for (let index = 0; index < 40; index++) {
+      await member.mutation(request, { feedbackId });
+    }
+  };
+  await expect(uploadAll()).rejects.toThrow(/RateLimited/);
+});

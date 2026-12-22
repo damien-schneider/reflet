@@ -33,7 +33,7 @@ export function useScreenshots(feedbackId: RequestId) {
     }
     setUploading((count) => count + 1);
     try {
-      const storageId = await postFile(await generateUrl(), file);
+      const storageId = await postFile(await generateUrl({ feedbackId }), file);
       await save({
         captureSource: source,
         feedbackId,
@@ -55,7 +55,12 @@ export function useScreenshots(feedbackId: RequestId) {
       try {
         await remove({ screenshotId: _id });
       } catch (error) {
-        toast.error(convexErrorMessage(error, "Couldn’t delete it."));
+        toast.error(
+          convexErrorMessage(
+            error,
+            "Couldn’t delete the screenshot. Try again."
+          )
+        );
       }
     },
     screenshots,

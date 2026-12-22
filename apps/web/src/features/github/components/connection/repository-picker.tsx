@@ -115,7 +115,7 @@ function useSelectRepository(onDone: () => void) {
             repositoryFullName: fullName,
             repositoryId: id,
           }),
-        "Couldn’t connect the repository."
+        "Couldn’t connect the repository. Try again."
       )
     );
     if (isSaved) {

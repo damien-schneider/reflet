@@ -92,7 +92,7 @@ describe("requests the text seems to answer", () => {
     const { result } = renderMatches();
     await act(() => result.current.find("Small fixes"));
     expect(toast.info).toHaveBeenCalledWith(
-      "No other request matches this text."
+      "No other request matches this text"
     );
     expect(available).not.toHaveBeenCalled();
   });

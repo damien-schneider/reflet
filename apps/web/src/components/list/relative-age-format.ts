@@ -18,10 +18,6 @@ const AGE_STEPS = [
 ] as const;
 
 const LONG_FORMAT = new Intl.RelativeTimeFormat("en", { numeric: "always" });
-const FULL_DATE_FORMAT = new Intl.DateTimeFormat("en", {
-  dateStyle: "full",
-  timeStyle: "short",
-});
 /** The server does not know the reader's time zone, so it shows a UTC day. */
 const SERVER_DATE_FORMAT = new Intl.DateTimeFormat("en", {
   day: "numeric",
@@ -53,10 +49,6 @@ export function formatRelativeAge(at: number, now: number): RelativeAgeText {
     long: LONG_FORMAT.format(-amount, step.unit),
     short: `${amount}${step.short}`,
   };
-}
-
-export function formatFullDate(at: number): string {
-  return FULL_DATE_FORMAT.format(at);
 }
 
 export function formatServerDate(at: number): string {

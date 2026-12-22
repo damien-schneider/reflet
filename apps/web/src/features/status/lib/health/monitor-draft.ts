@@ -1,10 +1,8 @@
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import type { Monitor } from "@/features/status/lib/health/health-types";
 import { responseChecksFromDraft } from "@/features/status/lib/response-checks";
 
 // Match the server's limits.
-export const MAX_NAME_CHARS = 100;
-export const MAX_KEYWORD_CHARS = 200;
-
 const SLOW_OFF = 0;
 
 export const CHECK_INTERVALS = [
@@ -48,13 +46,13 @@ export const shortAddress = (url: string): string =>
 
 export const nameFromUrl = (url: string): string => {
   if (!URL.canParse(url)) {
-    return shortAddress(url).slice(0, MAX_NAME_CHARS);
+    return shortAddress(url).slice(0, MAX_TITLE_LENGTH);
   }
   const { hostname, pathname } = new URL(url);
   const host = hostname.replace(LEADING_WWW, "");
   const [firstPathPart] = pathname.split("/").filter(Boolean);
   const name = firstPathPart ? `${host}/${firstPathPart}` : host;
-  return name.slice(0, MAX_NAME_CHARS);
+  return name.slice(0, MAX_TITLE_LENGTH);
 };
 
 const ROOM_FOR_A_BUSY_HOUR = 3;

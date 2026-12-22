@@ -44,7 +44,9 @@ function MaintenanceMenu({
     try {
       await cancel({ maintenanceId: maintenance._id });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t do that. Try again."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t change the maintenance. Try again.")
+      );
     }
   };
 

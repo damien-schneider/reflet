@@ -16,12 +16,12 @@ import {
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { CaretDown } from "@phosphor-icons/react";
 import { MAX_WIDGET_Z_INDEX } from "@reflet/backend/convex/shared/constants";
+import { CHAT_DEFAULTS } from "@reflet/backend/convex/widget/defaults";
 import { TextMenu } from "@/components/list/text-menu";
 import { ColorField } from "@/components/ui/color-field";
 import { OptionRow } from "@/features/project/components/option-row";
 import { POSITIONS } from "@/features/widget-settings/lib/widget-fields";
 import type { ChatValues } from "@/features/widget-settings/lib/widget-values";
-import { DEFAULT_WELCOME } from "@/features/widget-settings/lib/widget-values";
 
 const MIN_Z_INDEX = 1;
 
@@ -39,7 +39,7 @@ function WordFields({ chat, onEdit }: ChatOptionsProps) {
         <Input
           id="chat-greeting"
           onChange={(event) => onEdit({ welcomeMessage: event.target.value })}
-          placeholder={DEFAULT_WELCOME}
+          placeholder={CHAT_DEFAULTS.welcomeMessage}
           value={chat.welcomeMessage}
         />
         {isMissing ? (

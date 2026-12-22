@@ -4,7 +4,9 @@ import { tagColorValidator } from "../feedback/tag_colors";
 import { removeStage } from "../organizations/stages/removal";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
 import { API_ACTOR_ID } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
 import { feedbackStatus } from "../shared/validators";
+import { requireOwned } from "./owned_record";
 
 export const listStatuses = internalQuery({
   args: {
@@ -72,10 +74,10 @@ export const updateStatus = internalMutation({
     statusId: v.id("organizationStatuses"),
   },
   handler: async (ctx, args) => {
-    const status = await ctx.db.get(args.statusId);
-    if (!status || status.organizationId !== args.organizationId) {
-      throw new Error("Status not found");
-    }
+    await requireOwned(ctx, "organizationStatuses", {
+      id: args.statusId,
+      organizationId: args.organizationId,
+    });
 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.name !== undefined) {
@@ -100,10 +102,10 @@ export const deleteStatus = internalMutation({
     statusId: v.id("organizationStatuses"),
   },
   handler: async (ctx, args) => {
-    const status = await ctx.db.get(args.statusId);
-    if (!status || status.organizationId !== args.organizationId) {
-      throw new Error("Status not found");
-    }
+    const status = await requireOwned(ctx, "organizationStatuses", {
+      id: args.statusId,
+      organizationId: args.organizationId,
+    });
 
     const columns = await ctx.db
       .query("organizationStatuses")
@@ -117,7 +119,10 @@ export const deleteStatus = internalMutation({
         column.semanticStatus === status.semanticStatus
     );
     if (!replacement) {
-      throw new Error("Keep at least one column for this lifecycle state");
+      throw apiError(
+        "conflict",
+        "This is the last stage of its kind. Keep at least one."
+      );
     }
 
     await removeStage(ctx, status, {

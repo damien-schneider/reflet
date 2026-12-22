@@ -132,7 +132,7 @@ export const grantProTrial = action({
     if (current && !ENDED_STATUSES[current.status]) {
       throw new ConvexError({
         code: "ALREADY_SUBSCRIBED",
-        message: `Organization has a ${current.status} subscription that still bills — change it in Stripe.`,
+        message: `This workspace has a ${current.status} subscription that still bills. Change it in Stripe.`,
       });
     }
 
@@ -247,7 +247,7 @@ export const grantFreeMonths = action({
     if (subscription.status === "trialing") {
       throw new ConvexError({
         code: "TRIALING",
-        message: "This organization is on a trial — extend the trial instead.",
+        message: "This workspace is on a trial. Extend the trial instead.",
       });
     }
     if (subscription.priceId !== STRIPE_PRICES.proMonthly) {

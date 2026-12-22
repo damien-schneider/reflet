@@ -9,12 +9,13 @@ import {
 import type { QueuedRequest } from "@/features/agents/lib/agent-work";
 import { priorityLabel } from "@/features/agents/lib/agent-work";
 import { useProjectContext } from "@/features/project/components/project-context";
+import { countOf } from "@/lib/count-words";
 
 function votesLabel(voteCount: number): string {
   if (voteCount === 0) {
     return "No votes";
   }
-  return voteCount === 1 ? "1 vote" : `${voteCount} votes`;
+  return countOf(voteCount, "vote");
 }
 
 export function QueuePanel({

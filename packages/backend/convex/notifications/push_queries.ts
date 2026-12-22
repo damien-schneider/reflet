@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import {
   internalMutation,
   internalQuery,
@@ -29,6 +31,15 @@ export const isAllowedPushEndpoint = (endpoint: string): boolean => {
   );
 };
 
+const findDevice = (
+  ctx: QueryCtx,
+  endpoint: string
+): Promise<Doc<"pushSubscriptions"> | null> =>
+  ctx.db
+    .query("pushSubscriptions")
+    .withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint))
+    .first();
+
 export const subscribe = mutation({
   args: {
     auth: v.string(),
@@ -45,19 +56,16 @@ export const subscribe = mutation({
       throw new Error("Unsupported push endpoint");
     }
 
-    const existing = await ctx.db
-      .query("pushSubscriptions")
-      .withIndex("by_endpoint", (q) => q.eq("endpoint", args.endpoint))
-      .first();
-
+    const existing = await findDevice(ctx, args.endpoint);
     if (existing) {
-      if (existing.userId !== user._id) {
-        throw new Error("Push endpoint is registered to another user");
-      }
+      const isTheirs = existing.userId === user._id;
+      // One browser, one person: whoever is signed in now gets its messages.
       await ctx.db.patch(existing._id, {
         auth: args.auth,
+        createdAt: isTheirs ? existing.createdAt : Date.now(),
         p256dh: args.p256dh,
         userAgent: args.userAgent,
+        userId: user._id,
       });
       return existing._id;
     }
@@ -74,27 +82,35 @@ export const subscribe = mutation({
   returns: v.id("pushSubscriptions"),
 });
 
+/**
+ * Only the browser and its owner know the endpoint, so knowing it is enough.
+ * That way a browser goes quiet even when its session ended first.
+ */
 export const unsubscribe = mutation({
   args: {
     endpoint: v.string(),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new Error("Not authenticated");
-    }
-
-    const subscription = await ctx.db
-      .query("pushSubscriptions")
-      .withIndex("by_endpoint", (q) => q.eq("endpoint", args.endpoint))
-      .first();
-
-    if (subscription && subscription.userId === user._id) {
-      await ctx.db.delete(subscription._id);
+    const device = await findDevice(ctx, args.endpoint);
+    if (device) {
+      await ctx.db.delete(device._id);
     }
     return null;
   },
   returns: v.null(),
+});
+
+/** Whether this browser gets the messages of the person signed in on it. */
+export const isDeviceSubscribed = query({
+  args: { endpoint: v.string() },
+  handler: async (ctx, args) => {
+    const [user, device] = await Promise.all([
+      authComponent.safeGetAuthUser(ctx),
+      findDevice(ctx, args.endpoint),
+    ]);
+    return device !== null && device.userId === user?._id;
+  },
+  returns: v.boolean(),
 });
 
 export const getUserSubscriptions = query({

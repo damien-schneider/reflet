@@ -15,17 +15,18 @@ import { WorkspacesWelcome } from "@/features/organizations/components/home/work
 import type { MyInvitation } from "@/features/organizations/components/invitation/invitation-rows";
 import { InvitationRows } from "@/features/organizations/components/invitation/invitation-rows";
 import { sharedNames } from "@/features/organizations/lib/shared-names";
+import { countOf, wordFor } from "@/lib/count-words";
 import { createWorkspaceOpenAtom } from "@/store/dashboard-atoms";
 
 const summarize = (workspaces: readonly Workspace[]): string => {
   const waiting = workspaces.filter(
     ({ waiting: counts }) => counts && counts.conversations + counts.reviews > 0
   ).length;
-  const total = `You are in ${workspaces.length === 1 ? "1 workspace" : `${workspaces.length} workspaces`}.`;
+  const total = `You are in ${countOf(workspaces.length, "workspace")}.`;
   if (waiting === 0) {
     return `${total} Nothing waits for you.`;
   }
-  return `${total} ${waiting === 1 ? "One needs" : `${waiting} need`} an answer.`;
+  return `${total} ${wordFor(waiting, "One needs", `${waiting} need`)} an answer.`;
 };
 
 function InvitationSection({

@@ -8,15 +8,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Notice } from "@/components/state/notice";
-import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
 import {
   authDialogMessageAtom,
   authDialogOpenAtom,
   closeAuthDialogAtom,
 } from "@/store/auth";
+
+/** Most readers of a portal never sign in, so the form comes when asked for. */
+const UnifiedAuthForm = dynamic(
+  () => import("@/features/auth/components/unified-auth/unified-auth-form"),
+  {
+    loading: () => (
+      <div className="flex h-96 items-center justify-center" role="status">
+        <Spinner />
+        <span className="sr-only">Loading the sign-in form</span>
+      </div>
+    ),
+  }
+);
 
 export function AuthDialog() {
   const [isOpen, setIsOpen] = useAtom(authDialogOpenAtom);

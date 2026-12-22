@@ -53,7 +53,7 @@ export const NOTIFY_ITEMS = [
   },
   {
     id: "push",
-    text: "Browser notifications for your team: new requests, comments, votes, support messages and incidents.",
+    text: "Browser notifications for your team: new requests, comments, support messages and incidents.",
     title: "Web push",
   },
   {

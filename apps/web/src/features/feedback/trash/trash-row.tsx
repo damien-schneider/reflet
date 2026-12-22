@@ -9,7 +9,6 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { TrashIcon } from "@phosphor-icons/react";
-import { formatFullDate } from "@/components/list/relative-age-format";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { votesText } from "@/components/request/vote/format-count";
 import { daysLeftText, isGoneSoon } from "@/features/feedback/trash/days-left";
@@ -18,6 +17,7 @@ import {
   authorName,
   requestAuthor,
 } from "@/features/feedback/workspace/request-person";
+import { fullMomentLabel } from "@/lib/moment-label";
 
 interface TrashRowProps {
   isBusy: boolean;
@@ -61,7 +61,7 @@ function DaysLeft({
       as="span"
       className="shrink-0"
       size="label"
-      title={`Deleted ${formatFullDate(deletedAt)}`}
+      title={`Deleted ${fullMomentLabel(deletedAt)}`}
       tone={isGoneSoon(daysRemaining) ? "warning" : "muted"}
     >
       {daysLeftText(daysRemaining)}

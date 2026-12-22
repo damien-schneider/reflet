@@ -29,7 +29,9 @@ export function InShort({ request }: { request: RequestDetail }) {
     try {
       await rewrite({ feedbackId: request._id });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t write it again."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t write the summary. Try again.")
+      );
     }
     setIsWriting(false);
   };

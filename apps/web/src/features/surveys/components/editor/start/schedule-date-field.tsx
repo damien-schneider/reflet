@@ -9,8 +9,9 @@ import {
 } from "@ctrl-ui/react/ui/popover";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { X } from "@phosphor-icons/react";
-import { endOfDay, format, startOfDay } from "date-fns";
+import { endOfDay, startOfDay } from "date-fns";
 import { useId, useState } from "react";
+import { dayWithYearLabel } from "@/lib/moment-label";
 
 interface ScheduleDateFieldProps {
   /** A start counts from midnight, an end runs to the last moment of its day. */
@@ -58,7 +59,7 @@ export function ScheduleDateField({
                 id={`${id}-button`}
                 variant="surface"
               >
-                {value === null ? emptyLabel : format(value, "MMM d, yyyy")}
+                {value === null ? emptyLabel : dayWithYearLabel(value)}
               </Button>
             }
           />

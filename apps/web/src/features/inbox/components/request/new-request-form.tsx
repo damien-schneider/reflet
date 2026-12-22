@@ -5,12 +5,11 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { useId, useState } from "react";
 import { DialogForm } from "@/components/ui/dialog-form";
 import type { ConversationId } from "@/features/inbox/lib/inbox-types";
-
-const MAX_TITLE_LENGTH = 100;
 
 interface NewRequestFormProps {
   conversationId: ConversationId;

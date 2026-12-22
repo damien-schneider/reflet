@@ -17,6 +17,7 @@ import { supportEmailTables } from "./support/email/tableFields";
 import { supportTables } from "./support/tableFields";
 import { surveyTables } from "./surveys/tableFields";
 import { teamAccessTables } from "./team_access/tableFields";
+import { uploadTables } from "./uploads/tableFields";
 import { webhookTables } from "./webhooks/tableFields";
 import { widgetTables } from "./widget/tableFields";
 
@@ -41,4 +42,5 @@ export default defineSchema({
   ...webhookTables,
   ...teamAccessTables,
   ...sessionsTables,
+  ...uploadTables,
 });

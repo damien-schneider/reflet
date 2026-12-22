@@ -17,7 +17,7 @@ import {
   responsesToCsv,
 } from "@/features/surveys/lib/responses/responses-csv";
 import type { ResultsPeriod } from "@/features/surveys/lib/results/analytics-types";
-import { countWords } from "@/features/surveys/lib/results/numbers";
+import { countText } from "@/lib/count-words";
 import { withPending } from "@/lib/with-pending";
 
 const UTF8_BYTE_ORDER_MARK = "\uFEFF";
@@ -67,7 +67,7 @@ export function ExportResponsesButton({
         }
         if (result.truncated) {
           toast.warning(
-            `The file holds the newest ${countWords(result.rows.length)} responses`,
+            `The file holds the newest ${countText(result.rows.length)} responses`,
             { description: "Pick a shorter period to export the others." }
           );
         }

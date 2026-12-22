@@ -69,7 +69,7 @@ export function SearchField({
   value,
 }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, type] = useTypedValue(value, onValueChange);
+  const { settle, text, type } = useTypedValue(value, onValueChange);
 
   useKeyboardShortcuts(
     { "/": () => inputRef.current?.focus() },
@@ -117,6 +117,7 @@ export function SearchField({
         autoComplete="off"
         enterKeyHint="search"
         onBlur={() => {
+          settle();
           if (text === "") {
             onDismiss?.();
           }

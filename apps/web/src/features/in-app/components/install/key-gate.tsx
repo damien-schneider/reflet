@@ -57,7 +57,7 @@ export function KeyGate({ children, installKey, keysHref }: KeyGateProps) {
           }
           tone="limit"
         >
-          {installKey.apiKey.name} is off, so the widget is refused. Turn it on
+          {installKey.apiKey.name} is off, so nothing loads with it. Turn it on
           first.
         </Notice>
       ) : null}

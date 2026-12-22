@@ -7,8 +7,10 @@ import { requireAuthUser } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { rateLimiter } from "../shared/rate_limits";
 import { feedbackStatus } from "../shared/validators";
+import { requireOurFiles } from "../uploads/public_files";
 import { afterApproval } from "./after_create";
 import { announcedAtOf } from "./creation/announce";
+import { rewordAsOutsider } from "./creation/author_change";
 import {
   assertNoTeamChoices,
   createCustomerRequest,
@@ -20,6 +22,7 @@ import { changePublication } from "./publication";
 import { changeFeedbackStatus } from "./status_change";
 import {
   enforceFeedbackLimit,
+  enforceOutsiderLimits,
   validateFeedbackSubmission,
 } from "./submission_limits";
 
@@ -57,22 +60,26 @@ export const create = mutation({
       organizationStatusId: args.organizationStatusId,
       tagIds: args.tagIds,
     };
-    if (!author) {
-      assertNoTeamChoices(choices);
-    }
-    await rateLimiter.limit(ctx, "feedbackPerUser", {
-      key: user._id,
-      throws: true,
-    });
-    await enforceFeedbackLimit(ctx, organizationId);
-
     const draft = { attachments, description, tagId, title };
-    return author
-      ? await createTeamRequest(ctx, organization, { author, choices, draft })
-      : await createCustomerRequest(ctx, organization, {
-          draft,
-          userId: user._id,
-        });
+    if (author) {
+      await rateLimiter.limit(ctx, "feedbackPerUser", {
+        key: user._id,
+        throws: true,
+      });
+      await enforceFeedbackLimit(ctx, organizationId, "team");
+      return await createTeamRequest(ctx, organization, {
+        author,
+        choices,
+        draft,
+      });
+    }
+    assertNoTeamChoices(choices);
+    await requireOurFiles(ctx, attachments);
+    await enforceOutsiderLimits(ctx, organizationId, user._id);
+    return await createCustomerRequest(ctx, organization, {
+      draft,
+      userId: user._id,
+    });
   },
   returns: v.id("feedback"),
 });
@@ -112,6 +119,7 @@ async function applyAdminEdit(
           publicationRejectedAt: undefined,
           publicationReviewedAt: now,
           publicationReviewedBy: actorId,
+          reviewRequestedBy: undefined,
         }),
     updatedAt: now,
   });
@@ -126,22 +134,31 @@ async function applyAdminEdit(
   }
 }
 
-/** The author rewords the request, and it waits for review again if needed. */
-async function applyAuthorEdit(
-  ctx: MutationCtx,
-  feedback: Doc<"feedback">,
-  { actorId, changes }: Edit
-): Promise<void> {
+/** What an author may change: the words and the files, as far as given. */
+function authorTextOf(
+  changes: Edit["changes"]
+): Pick<Edit["changes"], "attachments" | "description" | "title"> {
   const { attachments, description, title, ...adminOnly } = changes;
   if (Object.values(adminOnly).some((value) => value !== undefined)) {
     throw new Error("Only admins can update these fields");
   }
-  const changedFields = Object.fromEntries(
-    Object.entries({ attachments, description, title }).filter(
-      ([, value]) => value !== undefined
-    )
-  );
-  await ctx.db.patch(feedback._id, { ...changedFields, updatedAt: Date.now() });
+  return {
+    ...(attachments === undefined ? {} : { attachments }),
+    ...(description === undefined ? {} : { description }),
+    ...(title === undefined ? {} : { title }),
+  };
+}
+
+/** A member rewords their request, and it waits for review again if needed. */
+async function applyMemberEdit(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  { actorId, changes }: Edit
+): Promise<void> {
+  await ctx.db.patch(feedback._id, {
+    ...authorTextOf(changes),
+    updatedAt: Date.now(),
+  });
 
   const org = await ctx.db.get(feedback.organizationId);
   const approvalRequired = org?.feedbackSettings?.requireApproval === true;
@@ -150,7 +167,10 @@ async function applyAuthorEdit(
   }
 }
 
-/** Change a request: anything as an admin, its text and files as the author. */
+/**
+ * Change a request: anything as an admin, its text and files as the author. An
+ * author outside the team can while nobody else has voted or answered.
+ */
 export const update = mutation({
   args: { ...editableFields, id: v.id("feedback") },
   handler: async (ctx, { id, ...changes }) => {
@@ -169,10 +189,12 @@ export const update = mutation({
     const edit = { actorId: user._id, changes };
     if (isOrgAdmin(membership?.role)) {
       await applyAdminEdit(ctx, feedback, edit);
-    } else if (feedback.authorId === user._id) {
-      await applyAuthorEdit(ctx, feedback, edit);
-    } else {
+    } else if (feedback.authorId !== user._id) {
       throw new Error("You don’t have permission to update this feedback");
+    } else if (membership) {
+      await applyMemberEdit(ctx, feedback, edit);
+    } else {
+      await rewordAsOutsider(ctx, feedback, authorTextOf(changes));
     }
     return id;
   },

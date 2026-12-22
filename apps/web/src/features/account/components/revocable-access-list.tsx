@@ -3,13 +3,12 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { format } from "date-fns";
 import { useState } from "react";
 import { RowCard, RowCell, RowTitle } from "@/components/list/rows/row-card";
 import { Notice } from "@/components/state/notice";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { dayWithYearLabel } from "@/lib/moment-label";
 
-const ACCESS_DATE_FORMAT = "MMM d, yyyy";
 const REVOKE_FAILED = "Couldn’t revoke access. Try again.";
 
 interface RevocableAccess<TId extends string> {
@@ -28,9 +27,7 @@ interface RevocableAccessListProps<TId extends string> {
 
 export function AccessDate({ at }: { at: number }) {
   return (
-    <time dateTime={new Date(at).toISOString()}>
-      {format(at, ACCESS_DATE_FORMAT)}
-    </time>
+    <time dateTime={new Date(at).toISOString()}>{dayWithYearLabel(at)}</time>
   );
 }
 

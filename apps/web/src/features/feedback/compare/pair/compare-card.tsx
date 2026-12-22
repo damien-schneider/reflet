@@ -11,6 +11,7 @@ import {
   requestAuthor,
 } from "@/features/feedback/workspace/request-person";
 import type { RequestCard } from "@/features/feedback/workspace/types";
+import { countOf } from "@/lib/count-words";
 
 interface CompareCardProps {
   /** Why it is the one to keep. */
@@ -38,7 +39,7 @@ function CardRole({ note, stays }: Pick<CompareCardProps, "note" | "stays">) {
 }
 
 const repliesText = (count: number): string =>
-  count === 1 ? "1 reply" : `${count} replies`;
+  countOf(count, "reply", "replies");
 
 function CardFoot({ request }: Pick<CompareCardProps, "request">) {
   const { author, commentCount, voteCount } = request;

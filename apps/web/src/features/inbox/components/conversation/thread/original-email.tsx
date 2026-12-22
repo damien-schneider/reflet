@@ -20,8 +20,8 @@ import { EnvelopeOpenIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { format } from "date-fns";
 import { useState } from "react";
+import { fullMomentLabel } from "@/lib/moment-label";
 
 type MessageId = Id<"supportMessages">;
 const LABEL = "View the original email";
@@ -61,7 +61,7 @@ function OriginalEmail({ messageId }: { messageId: MessageId }) {
           {original.subject || "No subject"}
         </DialogTitle>
         <DialogDescription className="break-words">
-          From {original.from}, {format(original.receivedAt, "PPp")}
+          From {original.from}, {fullMomentLabel(original.receivedAt)}
         </DialogDescription>
       </DialogHeader>
       <DialogBody>

@@ -46,13 +46,17 @@ export function useTrashActions() {
   return {
     busyId,
     deleteForever: ({ _id }: TrashedRequest) =>
-      run(_id, () => deleteForever({ id: _id }), "Couldn’t delete it."),
+      run(
+        _id,
+        () => deleteForever({ id: _id }),
+        "Couldn’t delete the request. Try again."
+      ),
     putBack: async (request: TrashedRequest) => {
       const { _id: id, publication } = request;
       const isBack = await run(
         id,
         () => restore({ id }),
-        "Couldn’t restore it."
+        "Couldn’t restore the request. Try again."
       );
       if (isBack) {
         showUndoToast({

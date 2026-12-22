@@ -70,7 +70,7 @@ export function useReportIncident({
         setError(
           convexErrorMessage(
             failure,
-            "Couldn’t publish it. Your text is still here. Try again."
+            "Couldn’t publish the incident. Your text is still here. Try again."
           )
         );
       }

@@ -8,6 +8,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
 import { StageTrack } from "@/components/request/stage/stage-track";
+import { editReleaseHref } from "@/features/changelog/lib/releases/release-links";
 import { useMoveStage } from "@/features/feedback/actions/use-move-stage";
 import { useReach } from "@/features/feedback/request/answer/reach/use-reach";
 import { MilestoneControl } from "@/features/feedback/request/answer/stage/milestone-control";
@@ -32,9 +33,7 @@ function ReleaseLink({ request, workspace }: StageAnswerProps) {
   return (
     <ButtonLink
       className="min-w-0 shrink"
-      render={
-        <Link href={`/dashboard/${workspace.slug}/changelog/${release._id}`} />
-      }
+      render={<Link href={editReleaseHref(workspace.slug, release._id)} />}
       size="sm"
       variant="link"
     >

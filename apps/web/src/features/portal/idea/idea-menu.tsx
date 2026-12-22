@@ -7,7 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
-import { toast } from "@ctrl-ui/react/ui/toast";
 import {
   ArrowSquareInIcon,
   DotsThreeIcon,
@@ -18,15 +17,7 @@ import Link from "next/link";
 import type { IdeaDetail } from "@/features/portal/idea/use-idea";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
-
-const copyLink = async () => {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    toast.success("Link copied");
-  } catch {
-    toast.error("Couldn’t copy it. Copy the address from your browser.");
-  }
-};
+import { copyLink } from "@/lib/copy-link";
 
 export function IdeaMenu({
   idea,
@@ -53,7 +44,7 @@ export function IdeaMenu({
         }
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={copyLink}>
+        <DropdownMenuItem onClick={() => copyLink(window.location.href)}>
           <LinkSimpleIcon aria-hidden="true" />
           Copy link
         </DropdownMenuItem>

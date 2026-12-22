@@ -7,6 +7,7 @@ import { useMutation } from "convex/react";
 import { showUndoToast } from "@/components/state/undo-toast";
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { wordFor } from "@/lib/count-words";
 
 /** Takes the rows out at once, also when there are many of them. */
 const showRemoval = (
@@ -27,8 +28,8 @@ const showRemoval = (
 
 const goneText = (count: number): string =>
   count === 1
-    ? "Moved to the trash for 30 days."
-    : `${count} requests moved to the trash for 30 days.`;
+    ? "Moved to the trash for 30 days"
+    : `${count} requests moved to the trash for 30 days`;
 
 /** To the trash for 30 days. Admins, and authors for their own. */
 export function useTrashRequests() {
@@ -50,9 +51,11 @@ export function useTrashRequests() {
       toast.error(
         convexErrorMessage(
           failure.reason,
-          requestIds.length === 1
-            ? "Couldn’t delete it."
-            : "Couldn’t delete all of them."
+          wordFor(
+            requestIds.length,
+            "Couldn’t delete the request. Try again.",
+            "Couldn’t delete all of them. Try again."
+          )
         )
       );
     }

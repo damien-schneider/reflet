@@ -2,12 +2,9 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
-import {
-  isOrgMemberViewer,
-  requireAuthUser,
-  requireOrgMember,
-} from "../shared/access";
+import { isOrgMemberViewer, requireOrgMember } from "../shared/access";
 import { inspectFreshUpload, isStorageAttached } from "../shared/fresh_upload";
+import { rateLimiter } from "../shared/rate_limits";
 import {
   captureSourceValidator,
   screenshotAnnotationValidator,
@@ -78,10 +75,19 @@ export async function deleteScreenshotRecord(
   }
 }
 
+/** Where to upload a screenshot of this request to. The team only. */
 export const generateUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
-    await requireAuthUser(ctx);
+  args: { feedbackId: v.id("feedback") },
+  handler: async (ctx, args) => {
+    const feedback = await ctx.db.get(args.feedbackId);
+    if (!feedback) {
+      throw new ConvexError("This request doesn’t exist anymore.");
+    }
+    const { user } = await requireOrgMember(ctx, feedback.organizationId);
+    await rateLimiter.limit(ctx, "storageUploadPerUser", {
+      key: user._id,
+      throws: true,
+    });
     return await ctx.storage.generateUploadUrl();
   },
   returns: v.string(),

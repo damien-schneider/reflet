@@ -45,7 +45,9 @@ export function useFirstRequest(organizationId: Id<"organizations">) {
         setAdded({ id, title: trimmed });
         setTitle("");
       } catch (error) {
-        setProblem(convexErrorMessage(error, "Couldn’t add it. Try again."));
+        setProblem(
+          convexErrorMessage(error, "Couldn’t add the request. Try again.")
+        );
       }
     });
   };

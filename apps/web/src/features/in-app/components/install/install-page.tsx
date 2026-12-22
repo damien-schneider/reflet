@@ -41,7 +41,7 @@ function PrivateNotice({ base, isAdmin }: { base: string; isAdmin: boolean }) {
 export function InstallPage() {
   const { isAdmin, organizationId, orgSlug } = useProjectContext();
   const base = `/dashboard/${orgSlug}`;
-  const installKey = useInstallKey();
+  const installKey = useInstallKey({ isAdmin, organizationId });
   const status = useQuery(api.feedback.install_status.get, { organizationId });
   const workspace = useQuery(api.organizations.queries.getBySlug, {
     slug: orgSlug,

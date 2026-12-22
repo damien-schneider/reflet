@@ -52,7 +52,7 @@ export function useReleaseActions() {
       attempt(async () => {
         await undoPublishRelease({ id });
         toast.success("Taken back. It is a draft again and nobody was told.");
-      }, "Couldn’t take it back. Try again."),
+      }, "Couldn’t take the release back. Try again."),
     unpublish: ({ id, title }: ReleaseRow) =>
       attempt(async () => {
         await unpublishRelease({ id });

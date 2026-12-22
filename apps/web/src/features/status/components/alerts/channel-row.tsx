@@ -29,7 +29,9 @@ function useSendTest(channel: AlertChannel) {
       await sendTestAlert({ channelId: channel._id });
       toast.success(`A test is on its way to ${channelLabel(channel)}`);
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t send the test."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t send the test. Try again.")
+      );
     }
   };
 }
@@ -89,7 +91,9 @@ function ChannelMenu({
     try {
       await removeChannel({ channelId: channel._id });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t remove the channel."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t remove the channel. Try again.")
+      );
     }
   };
   return (

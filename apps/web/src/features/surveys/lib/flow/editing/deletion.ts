@@ -3,6 +3,7 @@ import type { SurveyEnding } from "@reflet/survey-core";
 import type { InsertAnchor } from "@/features/surveys/hooks/editor/steps/use-step-actions";
 import { endingName, stepName } from "@/features/surveys/lib/flow/map/elements";
 import type { FlowModel } from "@/features/surveys/lib/flow/model";
+import { countOf, wordFor } from "@/lib/count-words";
 import type {
   QuestionId,
   QuestionTarget,
@@ -21,9 +22,6 @@ export type Deletion = {
     }
   | { endings: SurveyEnding[]; kind: "ending"; previous: SurveyEnding[] }
 );
-
-const countOf = (count: number, one: string, many: string): string =>
-  `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 
 const pathsTo = (
   model: FlowModel,
@@ -102,7 +100,7 @@ export const endingDeletion = (
   );
   const lost = [
     finished > 0
-      ? `${countOf(finished, "response", "responses")} finished here. ${finished === 1 ? "It keeps its" : "They keep their"} answers.`
+      ? `${countOf(finished, "response", "responses")} finished here. ${wordFor(finished, "It keeps its", "They keep their")} answers.`
       : null,
     removedPaths(incoming),
     incoming > 0 ? "This can’t be undone." : null,

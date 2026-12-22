@@ -47,7 +47,7 @@ export function useRequestMatches({
           .filter((id) => !linked.has(id));
         setMatchIds(found);
         if (found.length === 0) {
-          toast.info("No other request matches this text.");
+          toast.info("No other request matches this text");
         }
       } catch (error) {
         toast.error(

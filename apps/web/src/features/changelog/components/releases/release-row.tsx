@@ -4,7 +4,6 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Checkbox } from "@ctrl-ui/react/ui/checkbox";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { PencilSimple } from "@phosphor-icons/react";
-import { format } from "date-fns";
 import Link from "next/link";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { EmailCountdown } from "@/features/changelog/components/releases/email-countdown";
@@ -21,7 +20,7 @@ import {
 } from "@/features/changelog/lib/releases/release-copy";
 import { editReleaseHref } from "@/features/changelog/lib/releases/release-links";
 import { RELEASE_ORIGINS } from "@/features/changelog/lib/releases/release-origin";
-import { nearDayLabel } from "@/lib/moment-label";
+import { dayWithYearLabel, nearDayLabel } from "@/lib/moment-label";
 
 interface RowSelection {
   isSelected: boolean;
@@ -121,7 +120,7 @@ const dateOf = ({
   const day = publishedAt ?? scheduledPublishAt;
   return day === undefined
     ? `Edited ${nearDayLabel(updatedAt)}`
-    : format(day, "MMM d, yyyy");
+    : dayWithYearLabel(day);
 };
 
 /** One release on one line: what it is, who got it, when. */

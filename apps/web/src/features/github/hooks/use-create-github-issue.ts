@@ -9,7 +9,7 @@ import { ConvexError } from "convex/values";
 import { useState } from "react";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
-const CREATE_ISSUE_FAILED = "Unable to create the GitHub issue. Try again.";
+const CREATE_ISSUE_FAILED = "Couldn’t create the GitHub issue. Try again.";
 
 function createIssueErrorMessage(error: unknown): string {
   const apiError =

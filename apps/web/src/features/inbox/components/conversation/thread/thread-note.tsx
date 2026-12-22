@@ -39,7 +39,7 @@ function RemoveNote({
     );
     if (isRemoved) {
       showUndoToast({
-        message: "Note removed",
+        message: "The note is removed",
         onUndo: () => add({ body: note.body, conversationId }),
       });
     }

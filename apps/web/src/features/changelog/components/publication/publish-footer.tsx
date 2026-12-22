@@ -12,11 +12,8 @@ import { PickTimeDialog } from "@/features/changelog/components/publication/fact
 import { PaneFooter } from "@/features/changelog/components/publication/pane-footer";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import { reachSentence } from "@/features/changelog/lib/editor/announcement";
-import {
-  isMissed,
-  timeLabel,
-} from "@/features/changelog/lib/releases/release-copy";
-import { nearDayLabel } from "@/lib/moment-label";
+import { isMissed } from "@/features/changelog/lib/releases/release-copy";
+import { nearDayLabel, nearMomentLabel } from "@/lib/moment-label";
 
 type Editing = Pick<
   ReleaseEditing,
@@ -35,8 +32,8 @@ function ScheduledLine({ at }: { at: number }) {
       />
       <Text size="label" tone={isLate ? "warning" : undefined} weight="medium">
         {isLate
-          ? `This should have gone out on ${timeLabel(at)}.`
-          : `Goes online on ${timeLabel(at)}.`}
+          ? `This should have gone out on ${nearMomentLabel(at)}.`
+          : `Goes online on ${nearMomentLabel(at)}.`}
       </Text>
     </div>
   );

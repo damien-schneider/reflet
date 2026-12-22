@@ -88,7 +88,7 @@ function eventLine(event: LiveHubEvent): string {
     case "stopped":
       return "■ Stopped";
     case "window-closed":
-      return `Live window closed ${style.dim("— run reflet live again to reopen it")}`;
+      return `Live window closed. ${style.dim("Run reflet live again to reopen it.")}`;
     default:
       return event satisfies never;
   }

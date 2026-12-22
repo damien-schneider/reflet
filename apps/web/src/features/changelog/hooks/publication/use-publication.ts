@@ -7,9 +7,9 @@ import type { Announcement } from "@reflet/backend/convex/changelog/tableFields"
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { showUndoToast } from "@/components/state/undo-toast";
-import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
 import { capture } from "@/lib/analytics";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { nearMomentLabel } from "@/lib/moment-label";
 import { withPending } from "@/lib/with-pending";
 
 interface UsePublicationOptions {
@@ -115,7 +115,7 @@ function useSchedule(releaseId: Id<"releases"> | null, attempt: Attempt) {
       attempt(async () => {
         await setDay(to, announcement);
         showUndoToast({
-          message: `Moved to ${timeLabel(to)}.`,
+          message: `Moved to ${nearMomentLabel(to)}`,
           onUndo: () => setDay(from, announcement),
         });
       }, "Couldn’t move the release. Try again."),
@@ -141,12 +141,12 @@ function useAfterPublish(options: UsePublicationOptions, attempt: Attempt) {
           await undoPublish({ id: releaseId });
           toast.success("Taken back. It is a draft again and nobody was told.");
         }
-      }, "Couldn’t take it back. Try again."),
+      }, "Couldn’t take the release back. Try again."),
     unpublish: () =>
       attempt(async () => {
         if (releaseId) {
           await unpublish({ id: releaseId });
-          toast.success("The release is offline and a draft again.");
+          toast.success("The release is offline and a draft again");
         }
       }, "Couldn’t take the release offline. Try again."),
   };

@@ -44,6 +44,7 @@ export const preview = (change: Partial<MergePreview> = {}): MergePreview => ({
   followersMoving: 1,
   movingAgainst: 0,
   movingFor: 1,
+  notesStaying: 0,
   overlap: 1,
   repliesStaying: 2,
   resultVotes: 5,

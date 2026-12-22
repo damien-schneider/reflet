@@ -58,6 +58,19 @@ async function removeRepeatedFollows(
   }
 }
 
+async function countNotes(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">
+): Promise<number> {
+  const comments = await ctx.db
+    .query("comments")
+    .withIndex("by_feedback", (q) => q.eq("feedbackId", feedback._id))
+    .take(MAX_ROWS_PER_REQUEST);
+  return comments.filter(
+    ({ deletedAt, isInternal }) => isInternal && !deletedAt
+  ).length;
+}
+
 async function settle(
   ctx: MutationCtx,
   feedback: Doc<"feedback">
@@ -74,14 +87,15 @@ async function settle(
   await ctx.db.patch(feedback._id, {
     ...(await settledFirstAnswer(ctx, feedback)),
     downvoteCount,
+    noteCount: await countNotes(ctx, feedback),
     upvoteCount: Math.max(0, voteCount + downvoteCount),
     voteCount,
   });
 }
 
 /**
- * Gives requests from before the counters their votes for and against and the
- * date of their first answer, and removes votes and follows an old merge
+ * Gives requests from before the counters their votes for and against, their
+ * team notes and the date of their first answer, and removes votes and follows an old merge
  * counted twice. Safe to run again. Start it with no arguments; it continues by
  * itself until every request is done.
  */

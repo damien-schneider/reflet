@@ -63,6 +63,7 @@ export function useComposer({
       ((next) => {
         clearError();
         onModeChange(next);
+        inputRef.current?.focus();
       }),
     error,
     field: {

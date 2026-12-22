@@ -15,7 +15,9 @@ export function LogoStep({ org }: { org: MemberOrganization }) {
     try {
       await update({ id: org._id, logo });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t save the logo."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t save the logo. Try again.")
+      );
     }
   };
 

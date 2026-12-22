@@ -4,8 +4,6 @@ import {
   errorResponse,
   jsonResponse,
   num,
-  optionalId,
-  parseId,
   requireStr,
   str,
   strArr,
@@ -61,23 +59,6 @@ describe("http_admin_helpers - value extractors", () => {
   });
 });
 
-describe("http_admin_helpers - parseId", () => {
-  test("returns value as Id for valid string", () => {
-    const result = parseId("abc123", "testField");
-    expect(result).toBe("abc123");
-  });
-
-  test("throws for null/undefined/empty", () => {
-    expect(() => parseId(null, "field")).toThrow(
-      "Missing required field: field"
-    );
-    expect(() => parseId(undefined, "field")).toThrow(
-      "Missing required field: field"
-    );
-    expect(() => parseId("", "field")).toThrow("Missing required field: field");
-  });
-});
-
 describe("http_admin_helpers - requireStr", () => {
   test("returns string for valid non-empty string", () => {
     expect(requireStr("hello", "name")).toBe("hello");
@@ -96,19 +77,6 @@ describe("http_admin_helpers - requireStr", () => {
     expect(() => requireStr(42, "name")).toThrow(
       "Missing required field: name"
     );
-  });
-});
-
-describe("http_admin_helpers - optionalId", () => {
-  test("returns value for valid string", () => {
-    expect(optionalId("abc123")).toBe("abc123");
-  });
-
-  test("returns undefined for non-string or empty string", () => {
-    expect(optionalId("")).toBeUndefined();
-    expect(optionalId(null)).toBeUndefined();
-    expect(optionalId(undefined)).toBeUndefined();
-    expect(optionalId(123)).toBeUndefined();
   });
 });
 

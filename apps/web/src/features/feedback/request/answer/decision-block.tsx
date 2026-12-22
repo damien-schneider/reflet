@@ -5,6 +5,7 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
+import { MAX_DECISION_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { PersonAvatar } from "@/components/person/person-avatar";
@@ -16,8 +17,6 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 import { isModEnter } from "@/lib/mod-enter";
 import { personFirstName, personName } from "@/lib/person";
 import { withPending } from "@/lib/with-pending";
-
-const MAX_DECISION = 2000;
 
 interface DecisionEditorProps {
   onDone: () => void;
@@ -42,7 +41,10 @@ function useDecisionEditor({ onDone, request }: DecisionEditorProps) {
       onDone();
     } catch (error) {
       setProblem(
-        convexErrorMessage(error, "Couldn’t save. Your text is still here.")
+        convexErrorMessage(
+          error,
+          "Couldn’t save. Your text is still here. Try again."
+        )
       );
     }
   };
@@ -56,7 +58,7 @@ function DecisionEditor(props: DecisionEditorProps) {
       <Textarea
         aria-label="What we decided"
         autoFocus
-        maxLength={MAX_DECISION}
+        maxLength={MAX_DECISION_LENGTH}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {

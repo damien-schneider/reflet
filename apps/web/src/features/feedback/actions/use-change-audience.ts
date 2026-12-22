@@ -28,10 +28,10 @@ export const AUDIENCE_LABELS: Record<PublicationState, string> = {
 export const AUDIENCE_CHOICES = ["approved", "internal", "pending"] as const;
 
 const CHANGED: Record<PublicationState, string> = {
-  approved: "Everyone can see it now.",
-  internal: "Only your team sees it now.",
-  pending: "It waits for approval again.",
-  rejected: "Rejected and moved to the trash.",
+  approved: "Everyone can see it now",
+  internal: "Only your team sees it now",
+  pending: "It waits for approval again",
+  rejected: "Rejected and moved to the trash",
 };
 
 /** Who can see a request. Admins only, like on the server. */
@@ -53,14 +53,16 @@ export function useChangeAudience() {
         changed.map(({ _id }) => setState({ feedbackId: _id, state }))
       );
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t change who can see it."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t change who can see it. Try again.")
+      );
       return;
     }
     showUndoToast({
       message:
         changed.length === 1
           ? CHANGED[state]
-          : `${changed.length} requests changed: ${AUDIENCE_LABELS[state].toLowerCase()}.`,
+          : `${changed.length} requests changed: ${AUDIENCE_LABELS[state].toLowerCase()}`,
       onUndo: () =>
         Promise.all(
           changed.map((request) =>

@@ -45,7 +45,7 @@ function useKeySettings(organizationId: Id<"organizations">) {
       await apply(next);
       showUndoToast({ message, onUndo: () => apply(previous) });
     } catch (error) {
-      reportFailure(error, "Couldn’t change the key.");
+      reportFailure(error, "Couldn’t change the key. Try again.");
     }
   };
 
@@ -98,16 +98,16 @@ export function useKeys(organizationId: Id<"organizations">) {
       });
       setFreshSecret({ name, secret: secretKey });
     } catch (error) {
-      reportFailure(error, "Couldn’t regenerate the secret key.");
+      reportFailure(error, "Couldn’t regenerate the secret key. Try again.");
     }
   };
 
   const remove = async ({ apiKeyId, name }: WorkspaceKey) => {
     try {
       await deleteKey({ apiKeyId, organizationId });
-      toast.success(`${name} is deleted`);
+      toast.success(`“${name}” is deleted`);
     } catch (error) {
-      reportFailure(error, "Couldn’t delete the key.");
+      reportFailure(error, "Couldn’t delete the key. Try again.");
     }
   };
 

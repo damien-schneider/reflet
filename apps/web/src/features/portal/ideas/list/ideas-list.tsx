@@ -19,6 +19,7 @@ import {
   WHOLE_LIST,
 } from "@/features/portal/ideas/list/use-ideas-view";
 import type { Portal } from "@/features/portal/lib/portal-request";
+import { countOf } from "@/lib/count-words";
 
 function NoIdeas({
   isFiltered,
@@ -66,7 +67,7 @@ function MoreIdeas({
   const next = Math.min(left, PAGE_OF_IDEAS);
   return (
     <Button className="self-center" onClick={onMore} size="lg" variant="quiet">
-      Show {next} more {next === 1 ? "idea" : "ideas"}
+      Show {countOf(next, "more idea")}
       <CaretDownIcon aria-hidden="true" />
     </Button>
   );

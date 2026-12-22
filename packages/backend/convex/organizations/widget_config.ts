@@ -8,7 +8,7 @@ import { widgetLauncher, widgetPosters } from "./tableFields";
 export const widgetConfigValidator = v.object({
   allowScreenshots: v.boolean(),
   enabled: v.boolean(),
-  // Null means the widget's own word for "Feedback", in the visitor's language.
+  // Null means the default label, Feedback.
   label: v.union(v.string(), v.null()),
   launcher: widgetLauncher,
   position: widgetPosition,

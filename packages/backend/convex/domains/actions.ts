@@ -168,10 +168,15 @@ export const removeDomainAction = internalAction({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const result = await ctx.runAction(
-      internal.domains.vercel.removeDomainFromVercel,
-      { domain: args.domain }
+    const isNeededElsewhere = await ctx.runQuery(
+      internal.domains.claims.isClaimedElsewhere,
+      args
     );
+    const result = isNeededElsewhere
+      ? { success: true }
+      : await ctx.runAction(internal.domains.vercel.removeDomainFromVercel, {
+          domain: args.domain,
+        });
 
     if (!result.success) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {

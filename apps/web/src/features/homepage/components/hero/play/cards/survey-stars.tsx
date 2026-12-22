@@ -2,6 +2,7 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { useId, useState } from "react";
+import { countOf } from "@/lib/count-words";
 
 const STARS = [1, 2, 3, 4, 5] as const;
 const STAR_PATH =
@@ -40,7 +41,7 @@ export function SurveyStars({ average, onRate, rating }: SurveyStarsProps) {
       <legend className="sr-only">Add your rating</legend>
       {STARS.map((star) => (
         <Button
-          aria-label={star === 1 ? "1 star" : `${star} stars`}
+          aria-label={countOf(star, "star")}
           aria-pressed={rating === star}
           className="pointer-coarse:h-11 pointer-coarse:w-8.5"
           iconOnly

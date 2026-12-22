@@ -6,7 +6,6 @@ import { StepFigure } from "@/features/surveys/components/path/step-figure";
 import { ResponseSpark } from "@/features/surveys/components/results/overview/response-spark";
 import type { SurveyAnalytics } from "@/features/surveys/lib/results/analytics-types";
 import {
-  countWords,
   formatTimeTaken,
   weekChange,
 } from "@/features/surveys/lib/results/numbers";
@@ -14,6 +13,7 @@ import {
   sparkDays,
   totalWords,
 } from "@/features/surveys/lib/results/overview-words";
+import { countText } from "@/lib/count-words";
 
 function WeekChange({ weeks }: { weeks: SurveyAnalytics["weekOverWeek"] }) {
   const change = weekChange(weeks);
@@ -100,8 +100,7 @@ export function ResultsOverview({
       <Stat
         label={
           <StatLabel>
-            Finished, {countWords(completedResponses)} of{" "}
-            {totalWords(analytics)}
+            Finished, {countText(completedResponses)} of {totalWords(analytics)}
           </StatLabel>
         }
         value={totalResponses > 0 ? `${completionRate}%` : "0%"}

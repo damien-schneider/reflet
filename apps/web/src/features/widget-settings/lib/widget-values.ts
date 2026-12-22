@@ -1,9 +1,13 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { WidgetConfig } from "@reflet/backend/convex/organizations/widget_config";
+import {
+  CHAT_DEFAULTS,
+  DEFAULT_PRIMARY_COLOR,
+} from "@reflet/backend/convex/widget/defaults";
 import type { FunctionReturnType } from "convex/server";
 import type { ChatConfig } from "@/features/widget-settings/lib/widget-draft";
-import { DEFAULT_PRIMARY_COLOR } from "@/lib/branding";
+import { countText } from "@/lib/count-words";
 
 export type LiveChat = FunctionReturnType<typeof api.widget.admin.list>[number];
 export type ChatId = Id<"widgets">;
@@ -26,18 +30,15 @@ export interface WidgetValues extends Omit<WidgetConfig, "label"> {
   label: string;
 }
 
-export const DEFAULT_WELCOME = "Hi there! How can we help you?";
-const DEFAULT_Z_INDEX = 9999;
-
 const toChatValues = ({ isActive, settings }: LiveChat): ChatValues => ({
-  autoOpen: settings?.autoOpen ?? false,
+  autoOpen: settings?.autoOpen ?? CHAT_DEFAULTS.autoOpen,
   greetingMessage: settings?.greetingMessage ?? "",
   isActive,
-  position: settings?.position ?? "bottom-right",
+  position: settings?.position ?? CHAT_DEFAULTS.position,
   primaryColor: settings?.primaryColor ?? DEFAULT_PRIMARY_COLOR,
-  showLauncher: settings?.showLauncher ?? true,
-  welcomeMessage: settings?.welcomeMessage ?? DEFAULT_WELCOME,
-  zIndex: settings?.zIndex ?? DEFAULT_Z_INDEX,
+  showLauncher: settings?.showLauncher ?? CHAT_DEFAULTS.showLauncher,
+  welcomeMessage: settings?.welcomeMessage ?? CHAT_DEFAULTS.welcomeMessage,
+  zIndex: settings?.zIndex ?? CHAT_DEFAULTS.zIndex,
 });
 
 export const toWidgetValues = (
@@ -80,6 +81,9 @@ export const conversationsSentence = ({
   conversationCount,
   hasMoreConversations,
 }: Pick<LiveChat, "conversationCount" | "hasMoreConversations">): string => {
-  const count = `${conversationCount.toLocaleString("en")}${hasMoreConversations ? "+" : ""}`;
+  const count = countText({
+    count: conversationCount,
+    isPartial: hasMoreConversations,
+  });
   return `${count} ${count === "1" ? "conversation" : "conversations"} so far`;
 };

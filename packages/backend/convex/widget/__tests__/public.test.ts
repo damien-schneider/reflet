@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import { MAX_URL_LENGTH, MAX_USER_AGENT_LENGTH } from "../../shared/constants";
+import { ensureThreadToken } from "../../support/thread_tokens";
 import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
@@ -181,6 +182,24 @@ describe("widget conversations", () => {
     expect(await noticeSentAt()).not.toBeNull();
     await setEmail("jane@example.com");
     expect(await noticeSentAt()).toBeNull();
+  });
+
+  test("a link sent to a mistyped address stops working once it is corrected", async () => {
+    const { t } = await setup();
+    const { conversationId } = await t.mutation(api.widget.public.sendMessage, {
+      ...VISITOR,
+      body: "Hello",
+    });
+    const setEmail = (email: string) =>
+      t.mutation(api.widget.public.setEmail, { ...VISITOR, email });
+    await setEmail("jnae@example.com");
+    const token = await t.run((ctx) => ensureThreadToken(ctx, conversationId));
+    const link = () => t.query(api.support.thread_links.resolve, { token });
+
+    await setEmail("jnae@example.com");
+    expect(await link()).not.toBeNull();
+    await setEmail("jane@example.com");
+    expect(await link()).toBeNull();
   });
 
   test("an already confirmed visitor email needs no confirmation", async () => {

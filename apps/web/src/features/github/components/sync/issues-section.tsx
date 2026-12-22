@@ -9,10 +9,10 @@ import type { IssueSyncState } from "@/features/github/lib/github-connection";
 import { OptionRow } from "@/features/project/components/option-row";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsSection } from "@/features/project/components/settings-page";
+import { countOf } from "@/lib/count-words";
 import type { WorkspaceStage } from "@/lib/stage";
 
-const issues = (count: number) =>
-  `${count.toLocaleString("en")} ${count === 1 ? "issue" : "issues"}`;
+const issues = (count: number) => countOf(count, "issue");
 
 interface ImportSwitchProps {
   checked: boolean;

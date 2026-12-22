@@ -8,7 +8,7 @@ import { MilestoneField } from "@/features/changelog/components/publication/fact
 import { PublishTime } from "@/features/changelog/components/publication/facts/publish-time";
 import { VersionField } from "@/features/changelog/components/publication/facts/version-field";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
-import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
+import { nearMomentLabel } from "@/lib/moment-label";
 
 /** When, which version, and the milestone it completes. */
 export function ReleaseFacts({ editing }: { editing: ReleaseEditing }) {
@@ -29,7 +29,7 @@ export function ReleaseFacts({ editing }: { editing: ReleaseEditing }) {
       ) : (
         <FactRow label="Published">
           <Text numeric size="label">
-            {timeLabel(release.publishedAt)}
+            {nearMomentLabel(release.publishedAt)}
           </Text>
         </FactRow>
       )}

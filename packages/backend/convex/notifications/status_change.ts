@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { feedbackNotificationUrl } from "../feedback/notification_url";
 import { mayHearAbout } from "../feedback/public_projection";
 import { nonUserActorName } from "../shared/actors";
+import { movedTitle } from "./told_words";
 
 /** Why the author of a request does not hear about a stage change. */
 export type AuthorNotTold =
@@ -53,7 +54,7 @@ export const notifyAuthorOfStatusChange = async (
   if (!("userId" in told && column)) {
     return;
   }
-  const title = `Your feedback is now ${column.name}`;
+  const title = movedTitle(column.name);
   const message = feedback.title;
   await ctx.db.insert("notifications", {
     createdAt: Date.now(),

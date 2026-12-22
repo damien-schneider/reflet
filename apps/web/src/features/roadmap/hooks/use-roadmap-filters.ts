@@ -39,7 +39,8 @@ export function useRoadmapFilters() {
   };
 
   const setFilter = (name: keyof BoardFilters, value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    // The address bar is ahead of React while somebody types.
+    const params = new URLSearchParams(window.location.search);
     if (value && value !== ALL) {
       params.set(PARAMS[name], value);
     } else {

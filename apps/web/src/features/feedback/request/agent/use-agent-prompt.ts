@@ -49,7 +49,9 @@ export function useAgentPrompt(request: RequestDetail) {
         toast.success(done);
       }
     } catch {
-      toast.error("Couldn’t copy it. Your browser blocked the clipboard.");
+      toast.error(
+        "Couldn’t copy the prompt. Your browser blocked the clipboard."
+      );
     }
   };
 
@@ -66,7 +68,7 @@ export function useAgentPrompt(request: RequestDetail) {
     copyState: state,
     openIn: async (editor: Editor) => {
       const text = prompt();
-      await copyText(text, "The prompt is on your clipboard too.");
+      await copyText(text, "The prompt is on your clipboard too");
       openEditor(editor, text);
     },
   };

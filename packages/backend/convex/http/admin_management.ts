@@ -14,12 +14,12 @@ import {
   num,
   optionalChoice,
   optionalTagColor,
-  parseId,
   requireChoice,
   requireStr,
   requireTagColor,
   str,
 } from "./helpers";
+import { bodyId, requireId } from "./record_ids";
 
 const LINK_ACTIONS = ["link", "unlink"] as const;
 
@@ -40,13 +40,16 @@ const MILESTONE_ENDPOINTS: ApiEndpoint[] = [
     path: "/api/v1/admin/milestones",
   },
   {
-    handler: adminGet(async (ctx, { organizationId }, url) => {
-      const id = url.searchParams.get("id");
-      return await ctx.runQuery(internal.admin_api.milestones.getMilestone, {
-        milestoneId: parseId<"milestones">(id, "id"),
-        organizationId,
-      });
-    }),
+    handler: adminGet(
+      async (ctx, { organizationId }, url) =>
+        await ctx.runQuery(internal.admin_api.milestones.getMilestone, {
+          milestoneId: await requireId(ctx, "milestones", {
+            name: "id",
+            value: url.searchParams.get("id"),
+          }),
+          organizationId,
+        })
+    ),
     method: "GET",
     path: "/api/v1/admin/milestone",
   },
@@ -88,10 +91,7 @@ const MILESTONE_ENDPOINTS: ApiEndpoint[] = [
           description: str(body.description),
           emoji: str(body.emoji),
           isPublic: bool(body.isPublic),
-          milestoneId: parseId<"milestones">(
-            str(body.milestoneId),
-            "milestoneId"
-          ),
+          milestoneId: await bodyId(ctx, body, "milestoneId"),
           name: str(body.name),
           organizationId,
           targetDate: num(body.targetDate),
@@ -105,10 +105,7 @@ const MILESTONE_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.milestones.completeMilestone, {
-        milestoneId: parseId<"milestones">(
-          str(body.milestoneId),
-          "milestoneId"
-        ),
+        milestoneId: await bodyId(ctx, body, "milestoneId"),
         organizationId,
       })
     ),
@@ -118,10 +115,7 @@ const MILESTONE_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.milestones.deleteMilestone, {
-        milestoneId: parseId<"milestones">(
-          str(body.milestoneId),
-          "milestoneId"
-        ),
+        milestoneId: await bodyId(ctx, body, "milestoneId"),
         organizationId,
       })
     ),
@@ -135,11 +129,8 @@ const MILESTONE_ENDPOINTS: ApiEndpoint[] = [
         internal.admin_api.milestones.linkMilestoneFeedback,
         {
           action,
-          feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
-          milestoneId: parseId<"milestones">(
-            str(body.milestoneId),
-            "milestoneId"
-          ),
+          feedbackId: await bodyId(ctx, body, "feedbackId"),
+          milestoneId: await bodyId(ctx, body, "milestoneId"),
           organizationId,
         }
       );
@@ -184,10 +175,7 @@ const PEOPLE_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.members.cancelInvitation, {
-        invitationId: parseId<"invitations">(
-          str(body.invitationId),
-          "invitationId"
-        ),
+        invitationId: await bodyId(ctx, body, "invitationId"),
         organizationId,
       })
     ),

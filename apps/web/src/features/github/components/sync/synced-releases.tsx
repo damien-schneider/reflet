@@ -4,6 +4,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard, RowTitle } from "@/components/list/rows/row-card";
 import type { SyncedRelease } from "@/features/github/lib/github-connection";
+import { countOf } from "@/lib/count-words";
 
 const VISIBLE_RELEASES = 5;
 
@@ -53,7 +54,7 @@ export function SyncedReleases({
       </RowCard>
       {hiddenCount > 0 ? (
         <Text as="p" size="label" tone="muted">
-          And {hiddenCount} older {hiddenCount === 1 ? "release" : "releases"}.
+          And {countOf(hiddenCount, "older release")}.
         </Text>
       ) : null}
     </div>

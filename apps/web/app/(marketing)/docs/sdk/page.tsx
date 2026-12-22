@@ -94,8 +94,9 @@ export default function SdkOverviewPage() {
           user](/docs/sdk/installation#user-signing).
         </DocsText>
         <DocsText>
-          `isApproved` is false until your team lets the request onto the
-          portal, so do not tell people it is public yet.
+          `isApproved` tells you if the request is on your portal already. It is
+          false while the spam check runs, and until your team approves it when
+          Approve requests first is on.
         </DocsText>
       </DocsSection>
       <DocsSection id="guides" page={PAGE}>

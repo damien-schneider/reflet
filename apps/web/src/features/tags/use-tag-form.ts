@@ -52,7 +52,9 @@ export function useTagForm(
         : create({ ...fields, organizationId: workspaceId }));
       onDone();
     } catch (error) {
-      setProblem(convexErrorMessage(error, "Couldn’t save the tag."));
+      setProblem(
+        convexErrorMessage(error, "Couldn’t save the tag. Try again.")
+      );
     }
     setIsSaving(false);
   };

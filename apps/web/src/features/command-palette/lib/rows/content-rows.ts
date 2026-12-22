@@ -1,6 +1,7 @@
 import { DotsThree } from "@phosphor-icons/react";
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
+import { editReleaseHref } from "@/features/changelog/lib/releases/release-links";
 import type {
   SearchGroup,
   SearchRow,
@@ -12,6 +13,7 @@ import type {
 } from "@/features/command-palette/lib/search-scope";
 import { narrowTo } from "@/features/command-palette/lib/search-scope";
 import { STATUS_LABELS } from "@/features/surveys/lib/constants";
+import { countOf } from "@/lib/count-words";
 import { personName } from "@/lib/person";
 import { stageLabel } from "@/lib/stage";
 
@@ -86,13 +88,13 @@ const RELEASE_STATE = {
 } as const satisfies Record<Found<"releases">["state"], string>;
 
 const releaseRow =
-  (base: string) =>
+  (slug: string) =>
   ({ id, snippet, state, title, version }: Found<"releases">): SearchRow => ({
     id: `release-${id}`,
     mark: { kind: "product", name: "changelog" },
     meta: [version, RELEASE_STATE[state]].filter(Boolean).join(" · "),
     snippet: snippet || undefined,
-    target: { href: `${base}/changelog/${id}/edit`, kind: "link" },
+    target: { href: editReleaseHref(slug, id), kind: "link" },
     title: title || "Untitled release",
     verb: state === "published" ? "Open release" : "Open draft",
   });
@@ -103,7 +105,7 @@ const surveyRow =
     id: `survey-${id}`,
     mark: { kind: "product", name: "surveys" },
     meta: STATUS_LABELS[status],
-    snippet: responseCount === 1 ? "1 response" : `${responseCount} responses`,
+    snippet: countOf(responseCount, "response"),
     target: { href: `${base}/surveys/${id}`, kind: "link" },
     title,
     verb: "Open survey",
@@ -138,7 +140,7 @@ export const contentGroups = (
     group("requests", requests.items.map(requestRow(base))),
     group("conversations", conversations.items.map(conversationRow(base))),
     group("people", people.items.map(personRow)),
-    group("releases", releases.items.map(releaseRow(base))),
+    group("releases", releases.items.map(releaseRow(slug))),
     group("surveys", surveys.items.map(surveyRow(base))),
   ]);
 };

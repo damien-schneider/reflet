@@ -4,8 +4,8 @@ import type {
   QuestionStat,
   ResultQuestion,
 } from "@/features/surveys/lib/results/analytics-types";
-import { countWords } from "@/features/surveys/lib/results/numbers";
 import type { SurveyLinks } from "@/features/surveys/lib/survey-links";
+import { countText } from "@/lib/count-words";
 
 const QUOTES_SHOWN = 3;
 
@@ -33,7 +33,7 @@ export function TextVisual({ links, questions, stat }: TextVisualProps) {
       </ul>
       {stat.answered > answers.length ? (
         <ArrowLink href={links.answers(stat.questionId)}>
-          All {countWords(stat.answered)} answers
+          All {countText(stat.answered)} answers
         </ArrowLink>
       ) : null}
     </div>

@@ -22,6 +22,7 @@ import type { SubscriberCount } from "@/features/changelog/lib/releases/release-
 import { peopleText } from "@/features/changelog/lib/releases/release-copy";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { wordFor } from "@/lib/count-words";
 import { BASE_URL } from "@/lib/seo-config";
 
 const SEARCH_DELAY_MS = 250;
@@ -44,7 +45,7 @@ function audienceSentence({
   }
   return subscriberCount === 0
     ? "Everyone here gets an email when a release goes out."
-    : `${people} ${subscriberCount === 1 ? "gets" : "get"} an email when a release goes out.`;
+    : `${people} ${wordFor(subscriberCount, "gets", "get")} an email when a release goes out.`;
 }
 
 function SheetContents({

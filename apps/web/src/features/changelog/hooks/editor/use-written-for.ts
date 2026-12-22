@@ -50,7 +50,7 @@ export function useWrittenFor({
     try {
       await unlinkFeedback({ feedbackId: id, releaseId });
       showUndoToast({
-        message: `“${title}” is no longer linked.`,
+        message: `“${title}” is no longer linked`,
         onUndo: () => linkFeedback({ feedbackId: id, releaseId }),
       });
     } catch (error) {

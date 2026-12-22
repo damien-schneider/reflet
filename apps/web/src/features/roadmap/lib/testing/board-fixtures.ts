@@ -57,6 +57,7 @@ export const makeRequest = (
   isPinned: false,
   isWaiting: false,
   milestones: [],
+  noteCount: 0,
   organizationId,
   organizationStatus: null,
   organizationStatusId: stage._id,
@@ -71,11 +72,11 @@ export const makeRequest = (
   ...changes,
 });
 
-/** Backlog, Planned and Done, with a, b and c in Backlog and d in Done. */
+/** Backlog, Planned and Shipped, with a, b and c in Backlog and d in Shipped. */
 export function makeBoard() {
   const backlog = makeStage("Backlog", "open");
   const planned = makeStage("Planned", "planned");
-  const done = makeStage("Done", "completed");
+  const done = makeStage("Shipped", "completed");
   const requests = [
     makeRequest("a", backlog, { voteCount: 30 }),
     makeRequest("b", backlog, { voteCount: 20 }),

@@ -92,9 +92,7 @@ it("asks a signed-out member to sign in with Reflet", async () => {
   renderLayer();
 
   expect(
-    screen.getByText(
-      "Only members of the app’s Reflet organization can sign in."
-    )
+    screen.getByText("Only members of the app’s Reflet workspace can sign in.")
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Sign in with Reflet" }));
 
@@ -132,11 +130,11 @@ it("finishes signing in when the member comes back from Reflet", async () => {
 it("says why a sign-in that came back from Reflet did not finish", async () => {
   mocks.hasTeamSignInReturn.mockReturnValue(true);
   mocks.finishTeamSignIn.mockReturnValue(
-    Promise.reject(new Error("Sign-in was cancelled."))
+    Promise.reject(new Error("Sign-in was canceled."))
   );
   renderLayer();
 
-  expect(await screen.findByText("Sign-in was cancelled.")).toBeTruthy();
+  expect(await screen.findByText("Sign-in was canceled.")).toBeTruthy();
   expect(screen.queryByText("Finishing sign-in…")).toBeNull();
   expect(signInButton().disabled).toBe(false);
 });

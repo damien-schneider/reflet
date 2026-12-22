@@ -55,7 +55,7 @@ function UnreachableWorkspace({
   }
   const exit =
     choice.connections.length > 1
-      ? { label: "Switch organization", onClick: () => setIsChoosing(true) }
+      ? { label: "Switch workspace", onClick: () => setIsChoosing(true) }
       : { label: "Close", onClick: closeWindow };
   return (
     <WaitingDial

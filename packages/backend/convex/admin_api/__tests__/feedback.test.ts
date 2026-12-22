@@ -247,7 +247,7 @@ describe("admin_api_feedback - setFeedbackStatus", () => {
         organizationId: orgId,
         statusId: foreignStatusId,
       })
-    ).rejects.toThrow("Invalid status for this workspace");
+    ).rejects.toThrow("Stage not found");
   });
 });
 
@@ -374,7 +374,7 @@ describe("admin_api_feedback - updateFeedbackTags", () => {
         feedbackId,
         organizationId: orgId,
       })
-    ).rejects.toThrow("this workspace");
+    ).rejects.toThrow("Tag not found");
   });
 });
 

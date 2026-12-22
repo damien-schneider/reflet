@@ -3,6 +3,7 @@ import { releaseExcerpt } from "@reflet/backend/convex/changelog/release_text";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import type { WrittenForRequest } from "@/features/changelog/lib/editor/announcement";
 import type { ReleaseText } from "@/features/changelog/lib/editor/release-text";
+import { wordFor } from "@/lib/count-words";
 
 /** What `release_letters.ts` puts in: a start of the text, ten requests. */
 const EXCERPT_LENGTH = 300;
@@ -47,7 +48,7 @@ function EmailBody({
         <>
           <AskedFor requests={requests} />
           <Text as="p">
-            {requests.length === 1 ? "It is" : "They are"} part of{" "}
+            {wordFor(requests.length, "It is", "They are")} part of{" "}
             <Text as="span" weight="semibold">
               {title}
             </Text>

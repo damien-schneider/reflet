@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { BoardRequest, BoardStage } from "@/features/roadmap/lib/board";
+import { countOf, countText, wordFor } from "@/lib/count-words";
 import { nearDayLabel } from "@/lib/moment-label";
 
 export type RoadmapSummary = NonNullable<
@@ -10,9 +11,6 @@ export type RoadmapSummary = NonNullable<
 type RequestReach = NonNullable<
   FunctionReturnType<typeof api.notifications.reach.forRequest>
 >;
-
-const countOf = (count: number, noun: string): string =>
-  `${count.toLocaleString("en")} ${noun}${count === 1 ? "" : "s"}`;
 
 function nextRelease({ next }: RoadmapSummary): string | null {
   if (!next) {
@@ -28,9 +26,7 @@ function nextRelease({ next }: RoadmapSummary): string | null {
 function undecided({ awaitingDecision }: RoadmapSummary): string | null {
   return awaitingDecision === 0
     ? null
-    : `${countOf(awaitingDecision, "request")} still ${
-        awaitingDecision === 1 ? "waits" : "wait"
-      } for a decision`;
+    : `${countOf(awaitingDecision, "request")} still ${wordFor(awaitingDecision, "waits", "wait")} for a decision`;
 }
 
 /** The sentence under the title: how much, what ships next, what waits. */
@@ -52,8 +48,8 @@ export const publicShare = ({
   publicCount,
 }: RoadmapSummary): string =>
   isPartial
-    ? `more than ${publicCount.toLocaleString("en")} requests shown`
-    : `${publicCount.toLocaleString("en")} of ${countOf(onBoard, "request")} shown`;
+    ? `more than ${countOf(publicCount, "request")} shown`
+    : `${countText(publicCount)} of ${countOf(onBoard, "request")} shown`;
 
 /** "Sofia gets a notification", for the drop slot and the stage menu. */
 export function moveAudience(reach: RequestReach | null | undefined): string {

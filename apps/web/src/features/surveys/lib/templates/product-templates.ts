@@ -74,7 +74,7 @@ export const PRODUCT_TEMPLATES: SurveyTemplate[] = [
       {
         description: "We’ll use your answers to shape what we build next.",
         id: "thanks",
-        title: "Thanks for checking in!",
+        title: "Thanks for checking in.",
       },
       {
         description:

@@ -3,13 +3,15 @@ import { mutation } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireAuthUser } from "../shared/access";
 import { MAX_EMAIL_LENGTH } from "../shared/constants";
-import { rateLimiter } from "../shared/rate_limits";
+import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { validateInputLength } from "../shared/validators";
+import { requireOurFiles } from "../uploads/public_files";
 import { scheduleAfterCreate } from "./after_create";
 import { archiveFeedback, restoreFromArchive } from "./archive_feedback";
+import { requireStillTheirs } from "./creation/author_change";
 import { statusFieldsFor } from "./status_target";
 import {
-  enforceFeedbackLimit,
+  enforceOutsiderLimits,
   validateFeedbackSubmission,
 } from "./submission_limits";
 import { startingVotes } from "./voting/vote_counts";
@@ -29,13 +31,10 @@ export const createPublicOrg = mutation({
     }
     validateFeedbackSubmission(args);
     validateInputLength(args.email, MAX_EMAIL_LENGTH, "Email");
-    await rateLimiter.limit(ctx, "anonymousFeedbackPerOrg", {
-      key: args.organizationId,
-      throws: true,
-    });
-    await enforceFeedbackLimit(ctx, org._id);
-
+    await requireOurFiles(ctx, args.attachments);
     const user = await authComponent.safeGetAuthUser(ctx);
+    await enforceOutsiderLimits(ctx, org._id, user?._id);
+
     const now = Date.now();
 
     const isApproved = false;
@@ -99,6 +98,10 @@ export const togglePin = mutation({
   returns: v.id("feedback"),
 });
 
+/**
+ * Moves a request to the trash: any as an admin, your own as its author. An
+ * author outside the team can while nobody else has voted or answered.
+ */
 export const remove = mutation({
   args: { id: v.id("feedback") },
   handler: async (ctx, args) => {
@@ -109,23 +112,20 @@ export const remove = mutation({
       throw new Error("Feedback not found");
     }
 
+    const membership = await getOrgMembership(
+      ctx,
+      feedback.organizationId,
+      user._id
+    );
+    const isAuthor = feedback.authorId === user._id;
+    if (!(isOrgAdmin(membership?.role) || isAuthor)) {
+      throw new Error("You don’t have permission to delete this feedback");
+    }
+    if (!membership) {
+      await requireStillTheirs(ctx, feedback, "removed");
+    }
     if (feedback.deletedAt) {
       throw new Error("Feedback is already deleted");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    const isAdmin =
-      membership?.role === "admin" || membership?.role === "owner";
-    const isAuthor = feedback.authorId === user._id;
-
-    if (!(isAdmin || isAuthor)) {
-      throw new Error("You don’t have permission to delete this feedback");
     }
 
     await archiveFeedback(ctx, args.id);

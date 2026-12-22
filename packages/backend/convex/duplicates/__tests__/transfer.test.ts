@@ -140,6 +140,7 @@ describe("merging", () => {
       followersMoving: 2,
       movingAgainst: 1,
       movingFor: 1,
+      notesStaying: 0,
       overlap: 2,
       repliesStaying: 3,
       resultVotes: 2,

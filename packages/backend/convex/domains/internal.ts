@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { randomSecretHex } from "../shared/hmac";
 import { domainStatus } from "../shared/validators";
+import { endOtherClaims, NO_DOMAIN } from "./claims";
 
 export const updateDomainStatus = internalMutation({
   args: {
@@ -26,9 +27,16 @@ export const updateDomainStatus = internalMutation({
     if (org?.customDomain !== args.domain) {
       return null;
     }
+    const isProven = args.status === "active";
+    if (isProven) {
+      await endOtherClaims(ctx, args.domain, args.organizationId);
+    }
     await ctx.db.patch(args.organizationId, {
       customDomainError: args.error,
       customDomainLastCheckedAt: args.lastCheckedAt ?? Date.now(),
+      customDomainPendingSince: isProven
+        ? undefined
+        : (org.customDomainPendingSince ?? Date.now()),
       customDomainStatus: args.status,
       customDomainVerification: args.verification,
     });
@@ -44,14 +52,7 @@ export const clearDomainFields = internalMutation({
     if (org?.customDomain !== args.domain) {
       return null;
     }
-    await ctx.db.patch(args.organizationId, {
-      customDomain: undefined,
-      customDomainChallengeToken: undefined,
-      customDomainError: undefined,
-      customDomainLastCheckedAt: undefined,
-      customDomainStatus: undefined,
-      customDomainVerification: undefined,
-    });
+    await ctx.db.patch(args.organizationId, NO_DOMAIN);
     return null;
   },
   returns: v.null(),

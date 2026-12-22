@@ -13,6 +13,7 @@ import { emitWebhookEvent } from "../../webhooks/mutations";
 import { completedSoFar, completionPercent } from "../lib/completed_count";
 import type { responseChannelValidator } from "../tableFields";
 import type { Respondent } from "./eligibility";
+import { isOpenToAnswers } from "./leaving";
 import { loadSortedQuestions } from "./public_survey";
 
 export type ResponseChannel = Infer<typeof responseChannelValidator>;
@@ -67,8 +68,8 @@ export const loadChannelResponse = async (
   return response;
 };
 
-const requireInProgress = (response: Doc<"surveyResponses">): void => {
-  if (response.status !== "in_progress") {
+const requireOpen = (response: Doc<"surveyResponses">): void => {
+  if (!isOpenToAnswers(response)) {
     throw new ConvexError("This response is no longer accepting answers.");
   }
 };
@@ -80,7 +81,7 @@ export const saveAnswer = async (
   answer: { questionId: string; value: AnswerValue | null }
 ): Promise<Id<"surveyAnswers"> | null> => {
   const { value } = answer;
-  requireInProgress(response);
+  requireOpen(response);
   const questionId = ctx.db.normalizeId("surveyQuestions", answer.questionId);
   const question = questionId ? await ctx.db.get(questionId) : null;
   if (!question || question.surveyId !== response.surveyId) {
@@ -100,6 +101,9 @@ export const saveAnswer = async (
   const issue = answerIssue(question, value);
   if (issue) {
     throw new ConvexError(issue);
+  }
+  if (response.status === "abandoned") {
+    await ctx.db.patch(response._id, { status: "in_progress" });
   }
   if (existing) {
     await ctx.db.patch(existing._id, { answeredAt: Date.now(), value });
@@ -146,7 +150,7 @@ export const completeSurveyResponse = async (
   if (response.status === "completed") {
     return response.endingId ?? DEFAULT_ENDING.id;
   }
-  requireInProgress(response);
+  requireOpen(response);
   const questions = await loadSortedQuestions(ctx, survey._id);
 
   const storedAnswers = await ctx.db
@@ -192,7 +196,10 @@ export const dismissSurveyResponse = async (
   ctx: MutationCtx,
   response: Doc<"surveyResponses">
 ): Promise<void> => {
-  if (response.status === "in_progress") {
-    await ctx.db.patch(response._id, { status: "abandoned" });
+  if (isOpenToAnswers(response)) {
+    await ctx.db.patch(response._id, {
+      dismissedAt: Date.now(),
+      status: "abandoned",
+    });
   }
 };

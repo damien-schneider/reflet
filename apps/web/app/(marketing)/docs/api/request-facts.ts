@@ -64,14 +64,21 @@ export const ERROR_ROWS = [
     key: "404",
   },
   {
-    cells: ["429", "The key used up its writes. Wait a minute."],
-    key: "429",
+    cells: [
+      "409",
+      "It clashes with what is there, such as a tag with the same slug, or the last stage of its kind.",
+    ],
+    key: "409",
   },
   {
     cells: [
-      "500",
-      "Something failed. A malformed id and a missing admin field end here too, so read `error` before you retry.",
+      "429",
+      "Too many calls. Most limits are per minute. `POST /feedback/create` with a public key also stops one visitor, or a whole board, for some hours. `error` says how long to wait.",
     ],
+    key: "429",
+  },
+  {
+    cells: ["500", "Something failed on our side. Try again in a moment."],
     key: "500",
   },
 ] as const;

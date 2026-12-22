@@ -51,7 +51,7 @@ export function useDeleteStep(model: FlowModel): StepDeletion {
         : await removeStep(deletion.questionId);
     if (isDeleted && deletion.warning === null) {
       showUndoToast({
-        message: `“${deletion.name}” is deleted.`,
+        message: `“${deletion.name}” is deleted`,
         onUndo: () => undo(deletion),
       });
     }

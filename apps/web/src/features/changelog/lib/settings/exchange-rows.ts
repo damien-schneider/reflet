@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
+import { countOf } from "@/lib/count-words";
 
 export type ReleaseExchange = FunctionReturnType<
   typeof api.integrations.github.queries.getReleaseSyncStatus
@@ -81,7 +82,5 @@ export const sameOnBothSides = (count: number): string => {
   if (count === 0) {
     return "No release is on both sides yet.";
   }
-  return count === 1
-    ? "1 release is on both sides."
-    : `${count} releases are on both sides.`;
+  return `${countOf(count, "release is", "releases are")} on both sides.`;
 };

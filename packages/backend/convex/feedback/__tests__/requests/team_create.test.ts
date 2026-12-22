@@ -232,13 +232,13 @@ describe("who may decide what", () => {
         ...draft,
         assigneeId: MEMBER._id,
       })
-    ).rejects.toThrow("Only admins can assign feedback");
+    ).rejects.toThrow("Only admins can assign requests");
     await expect(
       admin.mutation(api.feedback.mutations.create, {
         ...draft,
         assigneeId: CUSTOMER._id,
       })
-    ).rejects.toThrow("Assignee must be a member of this workspace");
+    ).rejects.toThrow("Only a member of this workspace can own a request");
   });
 
   test("stages and tags of another workspace are refused", async () => {
@@ -252,13 +252,13 @@ describe("who may decide what", () => {
         ...draft,
         organizationStatusId: stage,
       })
-    ).rejects.toThrow("Invalid status for this workspace");
+    ).rejects.toThrow("This stage isn’t in this workspace");
     await expect(
       member.mutation(api.feedback.mutations.create, {
         ...draft,
         tagIds: [tag],
       })
-    ).rejects.toThrow("Tag does not belong to this workspace");
+    ).rejects.toThrow("This tag isn’t in this workspace");
   });
 
   test("nobody posts to a private workspace of others", async () => {

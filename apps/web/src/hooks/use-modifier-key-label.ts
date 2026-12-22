@@ -1,14 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useBrowserValue } from "@/hooks/use-browser-value";
 
 const APPLE_PLATFORM = /mac|iphone|ipad/i;
-const subscribeToNothing = () => () => undefined;
 
 export function useModifierKeyLabel(): string {
-  return useSyncExternalStore(
-    subscribeToNothing,
+  return useBrowserValue(
     () => (APPLE_PLATFORM.test(navigator.userAgent) ? "⌘" : "Ctrl"),
-    () => "⌘"
+    "⌘"
   );
 }

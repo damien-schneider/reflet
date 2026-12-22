@@ -40,6 +40,8 @@ export const requestCard = v.object({
   description: v.string(),
   downvoteCount: v.number(),
   excerpt: v.string(),
+  /** Team notes, beside the replies of `commentCount`. */
+  noteCount: v.number(),
   organizationStatus: v.union(stageValidator, v.null()),
   publication: publicationValidator,
   status: feedbackStatus,
@@ -82,6 +84,7 @@ export async function requestCardOf(
     createdAt: feedback.createdAt,
     description: feedback.description.slice(0, MAX_CARD_CHARS),
     excerpt: excerptOf(feedback.description),
+    noteCount: feedback.noteCount ?? 0,
     organizationStatus: toStage(column),
     publication: publicationState(feedback),
     status: feedback.status,

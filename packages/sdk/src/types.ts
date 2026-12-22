@@ -250,6 +250,8 @@ export interface Comment {
   author: FeedbackAuthor | null;
   body: string;
   createdAt: number;
+  /** Set when its author deleted it. It stays for the replies to it. */
+  deletedAt?: number;
   id: string;
   isOfficial: boolean;
   replies: CommentReply[];
@@ -260,6 +262,8 @@ export interface CommentReply {
   author: FeedbackAuthor | null;
   body: string;
   createdAt: number;
+  /** Set when its author deleted it. It stays for the replies to it. */
+  deletedAt?: number;
   id: string;
   isOfficial: boolean;
   updatedAt: number;

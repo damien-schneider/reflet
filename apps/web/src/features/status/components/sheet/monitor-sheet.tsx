@@ -12,11 +12,11 @@ import {
 } from "@ctrl-ui/react/ui/sheet";
 import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import { ArrowUpRight, Pause, Play, Trash } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { SectionHead } from "@/components/page/section-head";
 import { agoWords } from "@/components/status/uptime/uptime-format";
 import { DeleteMonitorDialog } from "@/features/status/components/monitors/monitor-menu";
-import { LatencyChart } from "@/features/status/components/sheet/latency-chart";
 import type { MonitorSettingsProps } from "@/features/status/components/sheet/monitor-settings";
 import { MonitorSettings } from "@/features/status/components/sheet/monitor-settings";
 import { RecentChecks } from "@/features/status/components/sheet/recent-checks";
@@ -28,6 +28,13 @@ import {
 } from "@/features/status/lib/health/health-words";
 import { shortAddress } from "@/features/status/lib/health/monitor-draft";
 import { useNow } from "@/hooks/use-minute";
+
+/** The sheet opens on a click, so the charts wait for it. */
+const LatencyChart = dynamic(() =>
+  import("@/features/status/components/sheet/latency-chart").then(
+    (module) => module.LatencyChart
+  )
+);
 
 interface MonitorSheetProps extends Omit<MonitorSettingsProps, "monitor"> {
   /** Admins only; everyone else reads. */

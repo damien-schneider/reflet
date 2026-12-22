@@ -39,7 +39,7 @@ export function AddSourceForm() {
       await create({ organizationId, url });
       setText("");
     } catch (reason) {
-      setError(convexErrorMessage(reason, "Couldn’t add the page."));
+      setError(convexErrorMessage(reason, "Couldn’t add the page. Try again."));
     }
     setIsAdding(false);
   };

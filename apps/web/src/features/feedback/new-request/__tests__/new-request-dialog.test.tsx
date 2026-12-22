@@ -125,7 +125,7 @@ describe("a new request", () => {
     const onOpenChange = showDialog();
     await userEvent.type(title(), "Dark mode{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn’t add it. Try again."
+      "Couldn’t add the request. Try again."
     );
     expect(title()).toHaveValue("Dark mode");
     expect(onOpenChange).not.toHaveBeenCalled();

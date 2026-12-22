@@ -3,13 +3,14 @@ import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
-import { countActiveFeedback } from "../billing/queries";
+import { roomForRequests } from "../billing/requests/room";
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
   MAX_URL_LENGTH,
 } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
+import { whoIsOverLimit } from "../shared/visitor_limits";
 
 const MAX_ATTACHMENTS = 10;
 const WEB_ADDRESS = /^https?:\/\//i;
@@ -37,15 +38,67 @@ export const validateFeedbackSubmission = (input: {
   validateAttachments(input.attachments);
 };
 
+const UPGRADE = `Move some to the trash, or upgrade to Pro, which holds ${PLAN_LIMITS.pro.maxFeedback.toLocaleString("en-US")}.`;
+
+const FULL_PLAN = {
+  free: `This workspace holds the ${PLAN_LIMITS.free.maxFeedback} requests of the Free plan. ${UPGRADE}`,
+  pro: `This workspace holds the ${PLAN_LIMITS.pro.maxFeedback.toLocaleString("en-US")} requests of the Pro plan. Move some to the trash to make room.`,
+};
+
+/** Refuses a new request when the plan is full. Only the team hears about plans. */
 export const enforceFeedbackLimit = async (
   ctx: MutationCtx,
-  organizationId: Id<"organizations">
+  organizationId: Id<"organizations">,
+  asker: "outsider" | "team"
 ): Promise<void> => {
-  const limit = PLAN_LIMITS[await getOrgTier(ctx, organizationId)].maxFeedback;
-  const activeCount = await countActiveFeedback(ctx, organizationId, limit);
-  if (activeCount >= limit) {
-    throw new ConvexError(
-      `This workspace has reached its limit of ${limit} requests.`
-    );
+  if ((await roomForRequests(ctx, organizationId)) > 0) {
+    return;
   }
+  throw new ConvexError(
+    asker === "team"
+      ? FULL_PLAN[await getOrgTier(ctx, organizationId)]
+      : "This team isn’t taking new requests right now. Try again another day."
+  );
+};
+
+const OUTSIDER_LIMITS = {
+  free: { perOrg: "freeRequestPerOrg", perVisitor: "freeRequestPerVisitor" },
+  pro: { perOrg: "proRequestPerOrg", perVisitor: "proRequestPerVisitor" },
+} as const;
+
+const TOO_MANY = {
+  everybody: "This team received a lot of requests today. Try again tomorrow.",
+  visitor:
+    "You’ve sent a lot of requests in a short time. Try again in a few hours.",
+};
+
+/**
+ * What to tell an outsider who may not send another request yet, or null.
+ * `personId` is only for somebody who proved who they are.
+ */
+export const refusalForOutsider = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  personId: string | undefined
+): Promise<string | null> => {
+  const tier = await getOrgTier(ctx, organizationId);
+  const over = await whoIsOverLimit(ctx, {
+    ...OUTSIDER_LIMITS[tier],
+    organizationId,
+    personId,
+  });
+  return over && TOO_MANY[over];
+};
+
+/** The limits of a request that somebody outside writes on the board. */
+export const enforceOutsiderLimits = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  personId: string | undefined
+): Promise<void> => {
+  const refusal = await refusalForOutsider(ctx, organizationId, personId);
+  if (refusal) {
+    throw new ConvexError(refusal);
+  }
+  await enforceFeedbackLimit(ctx, organizationId, "outsider");
 };

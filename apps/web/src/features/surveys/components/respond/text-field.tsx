@@ -2,6 +2,7 @@ import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { textMaxChars } from "@reflet/survey-core";
 import type { FieldProps } from "@/features/surveys/components/respond/scale-field";
+import { countOf } from "@/lib/count-words";
 
 /** Room to write in. The count shows up only when it starts to matter. */
 export function TextField({
@@ -27,7 +28,7 @@ export function TextField({
       />
       {left <= limit * 0.2 ? (
         <Text className="self-end" numeric size="caption" tone="muted">
-          {left} {left === 1 ? "character" : "characters"} left
+          {countOf(left, "character")} left
         </Text>
       ) : null}
     </div>

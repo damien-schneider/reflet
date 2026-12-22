@@ -279,24 +279,24 @@ describe("who wrote it", () => {
 
 describe("files", () => {
   test("a comment can carry files, within the limits of a request", async () => {
-    const { customer, feedbackId } = await setup();
+    const { member, feedbackId } = await setup();
     const send = (body: string, attachments: string[]) =>
-      customer.mutation(api.feedback.comments.create, {
+      member.mutation(api.feedback.comments.create, {
         attachments,
         body,
         feedbackId,
       });
     const id = await send("", [FILE]);
-    const [comment] = await customer.query(api.feedback.comments.list, {
+    const [comment] = await member.query(api.feedback.comments.list, {
       feedbackId,
     });
     expect(comment?.attachments).toEqual([FILE]);
 
-    await customer.mutation(api.feedback.comments.update, {
+    await member.mutation(api.feedback.comments.update, {
       body: "Here is the screen",
       id,
     });
-    const [edited] = await customer.query(api.feedback.comments.list, {
+    const [edited] = await member.query(api.feedback.comments.list, {
       feedbackId,
     });
     expect(edited?.attachments).toEqual([FILE]);
@@ -315,9 +315,9 @@ describe("files", () => {
 
 describe("deleting", () => {
   test("takes the whole branch along and keeps the count true", async () => {
-    const { admin, customer, feedbackId, t } = await setup();
+    const { admin, member, feedbackId, t } = await setup();
     const reply = (body: string, parentId?: Id<"comments">) =>
-      customer.mutation(api.feedback.comments.create, {
+      member.mutation(api.feedback.comments.create, {
         body,
         feedbackId,
         parentId,

@@ -6,7 +6,7 @@ import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { MenuLink } from "@/features/dashboard/components/menus/menu-link";
 import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
-import { formatCount } from "@/features/dashboard/lib/navigation/waiting";
+import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 import { sharedNames } from "@/features/organizations/lib/shared-names";
 
@@ -37,7 +37,7 @@ function WaitingCount({ waiting }: Pick<Workspace, "waiting">) {
   return count > 0 ? (
     <span className="flex items-center gap-1.5">
       <SignalDot tone="waiting" />
-      <span className="tabular-nums">{formatCount(count)}</span>
+      <span className="tabular-nums">{cappedCount(count)}</span>
       <span className="sr-only">waiting</span>
     </span>
   ) : null;

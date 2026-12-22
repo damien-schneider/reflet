@@ -21,6 +21,7 @@ import {
 } from "@ctrl-ui/react/ui/responsive-dialog";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useId } from "react";
 import { Notice } from "@/components/state/notice";
 import { ServicesField } from "@/features/status/components/incidents/services-field";
@@ -37,8 +38,6 @@ import type {
 } from "@/features/status/lib/health/health-types";
 import { submitOnModEnter } from "@/lib/mod-enter";
 import { submitWith } from "@/lib/submit-with";
-
-const MAX_TITLE_CHARS = 100;
 
 const timeZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll("_", " ");
@@ -104,7 +103,7 @@ function MaintenanceFields({
         <Input
           autoComplete="off"
           autoFocus={!maintenance}
-          maxLength={MAX_TITLE_CHARS}
+          maxLength={MAX_TITLE_LENGTH}
           onChange={(event) => form.change({ title: event.target.value })}
           placeholder="Database upgrade"
           value={form.draft.title}

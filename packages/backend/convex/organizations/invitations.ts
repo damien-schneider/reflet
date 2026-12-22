@@ -168,7 +168,7 @@ const assertInvitationSlotAvailable = async (
   const limit = PLAN_LIMITS[tier].maxMembers;
   if (currentMembers.length + pendingInvitations.length >= limit) {
     throw new ConvexError(
-      `Member limit reached. Your ${tier} plan allows ${limit} members.`
+      `The Free plan holds ${limit} members, pending invitations included. Remove one, or upgrade to Pro.`
     );
   }
 

@@ -1,8 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { requireOrgMember } from "../shared/access";
-
-const MAX_DECISION_CHARS = 2000;
+import { MAX_DECISION_LENGTH } from "../shared/constants";
 
 /**
  * What the team decided and why. Only the team ever sees it. An empty text
@@ -17,7 +16,7 @@ export const save = mutation({
     }
     const { user } = await requireOrgMember(ctx, feedback.organizationId);
     const decision = args.decision.trim();
-    if (decision.length > MAX_DECISION_CHARS) {
+    if (decision.length > MAX_DECISION_LENGTH) {
       throw new ConvexError("Keep the decision under 2,000 characters");
     }
     if (decision === (feedback.decision ?? "")) {

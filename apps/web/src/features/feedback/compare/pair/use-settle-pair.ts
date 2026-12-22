@@ -25,12 +25,14 @@ export function useSettlePair({ pairId }: Pick<Comparison, "pairId">) {
         targetFeedbackId: stays._id,
       });
       showUndoToast({
-        message: `Merged into “${stays.title}”.`,
+        message: `Merged into “${stays.title}”`,
         onUndo: () => undoMerge({ mergeId }),
       });
       return true;
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t merge the requests."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t merge the requests. Try again.")
+      );
       return false;
     }
   };
@@ -48,7 +50,9 @@ export function useSettlePair({ pairId }: Pick<Comparison, "pairId">) {
       });
       return true;
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t save that."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t save your answer. Try again.")
+      );
       return false;
     }
   };

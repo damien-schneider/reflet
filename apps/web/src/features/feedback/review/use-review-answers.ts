@@ -8,6 +8,7 @@ import { showUndoToast } from "@/components/state/undo-toast";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { countOf } from "@/lib/count-words";
 
 export type ReviewAnswer = "approved" | "internal" | "rejected";
 
@@ -20,8 +21,7 @@ const answeredText = (title: string, answer: ReviewAnswer): string =>
     rejected: `Rejected “${title}”. It is in the trash for 30 days.`,
   })[answer];
 
-const requestsText = (count: number): string =>
-  count === 1 ? "1 request" : `${count} requests`;
+const requestsText = (count: number): string => countOf(count, "request");
 
 /** Runs them all, also when one of them fails. */
 const settleAll = async (
@@ -72,7 +72,9 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
     } catch (error) {
       show([_id]);
       onReturn(_id);
-      toast.error(convexErrorMessage(error, "Couldn’t save your answer."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t save your answer. Try again.")
+      );
       return;
     }
     showUndoToast({
@@ -98,7 +100,7 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
     }
     if (approved.length > 0) {
       showUndoToast({
-        message: `Approved ${requestsText(approved.length)}.`,
+        message: `Approved ${requestsText(approved.length)}`,
         onUndo: () =>
           Promise.all(approved.map((id) => takeBack(id, "approved"))),
       });

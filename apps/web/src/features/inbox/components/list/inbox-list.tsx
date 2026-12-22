@@ -12,6 +12,7 @@ import { LISTED_CONVERSATIONS } from "@/features/inbox/hooks/use-inbox-list";
 import type { InboxNavigation } from "@/features/inbox/hooks/use-inbox-location";
 import { EVERYONE } from "@/features/inbox/lib/inbox-location";
 import type { InboxSummary } from "@/features/inbox/lib/inbox-types";
+import { countOf } from "@/lib/count-words";
 
 interface InboxListProps extends ConversationGroupsProps {
   closedHref: string;
@@ -38,9 +39,7 @@ function CountStatus({ groups }: Pick<InboxListData, "groups">) {
   const count = groups?.reduce((sum, { rows }) => sum + rows.length, 0);
   return (
     <p className="sr-only" role="status">
-      {count === undefined
-        ? ""
-        : `${count} ${count === 1 ? "conversation" : "conversations"}`}
+      {count === undefined ? "" : countOf(count, "conversation")}
     </p>
   );
 }

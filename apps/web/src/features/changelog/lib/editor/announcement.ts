@@ -4,6 +4,7 @@ import type { Announcement } from "@reflet/backend/convex/changelog/tableFields"
 import type { FunctionReturnType } from "convex/server";
 import type { SubscriberCount } from "@/features/changelog/lib/releases/release-copy";
 import { peopleText } from "@/features/changelog/lib/releases/release-copy";
+import { countOf, countText, wordFor } from "@/lib/count-words";
 import { nearDayLabel } from "@/lib/moment-label";
 
 export type Audience = NonNullable<
@@ -68,9 +69,6 @@ export interface Consequence {
   title: string;
 }
 
-const count = (value: number, isPartial = false): string =>
-  `${value.toLocaleString("en")}${isPartial ? "+" : ""}`;
-
 const alreadySent = ({ notifiedAt }: Audience): string =>
   notifiedAt === null
     ? "These emails already left."
@@ -84,7 +82,7 @@ export function subscribersConsequence(audience: Audience): Consequence {
   const title =
     subscribers === 0
       ? "Email your changelog subscribers"
-      : `Email ${count(subscribers, isPartial)} changelog ${subscribers === 1 ? "subscriber" : "subscribers"}`;
+      : `Email ${countOf({ count: subscribers, isPartial }, "changelog subscriber")}`;
   if (subscribersBlockedBy === "plan") {
     return { blockedBy: "plan", sub: PLAN_NOTE, title };
   }
@@ -101,7 +99,7 @@ export function subscribersConsequence(audience: Audience): Consequence {
   return {
     sub:
       inBoth > 0
-        ? `Includes ${count(inBoth, isPartial)} of the people who asked`
+        ? `Includes ${countText({ count: inBoth, isPartial })} of the people who asked`
         : "Everyone who subscribed on your changelog",
     title,
   };
@@ -113,9 +111,9 @@ const unreachableNote = ({
 }: Audience["unreachable"]) =>
   [
     noVerifiedEmail > 0
-      ? `${count(noVerifiedEmail)} more left no verified address.`
+      ? `${countText(noVerifiedEmail)} more left no verified address.`
       : null,
-    turnedOff > 0 ? `${count(turnedOff)} turned these emails off.` : null,
+    turnedOff > 0 ? `${countText(turnedOff)} turned these emails off.` : null,
   ]
     .filter((note) => note !== null)
     .join(" ");
@@ -128,7 +126,7 @@ export function requestersConsequence(audience: Audience): Consequence {
   if (requesters === 1) {
     title = "Tell the one person who asked";
   } else if (requesters > 1) {
-    title = `Tell the ${count(requesters, isPartial)} people who asked`;
+    title = `Tell the ${countText({ count: requesters, isPartial })} people who asked`;
   }
   if (requestersBlockedBy === "plan") {
     return { blockedBy: "plan", sub: PLAN_NOTE, title };
@@ -150,10 +148,11 @@ export function requestersConsequence(audience: Audience): Consequence {
       title,
     };
   }
-  const people =
-    requesters === 1
-      ? "They get an email."
-      : "Everyone who wrote, voted or follows gets an email.";
+  const people = wordFor(
+    requesters,
+    "They get an email.",
+    "Everyone who wrote, voted or follows gets an email."
+  );
   return { sub: note ? `${people} ${note}` : people, title };
 }
 
@@ -219,5 +218,5 @@ export function reachSentence(
   if (people === 0) {
     return "Nobody gets an email.";
   }
-  return `${peopleText(people, audience.isPartial)} ${people === 1 ? "gets" : "get"} an email. You have a minute to take it back.`;
+  return `${peopleText(people, audience.isPartial)} ${wordFor(people, "gets", "get")} an email. You have a minute to take it back.`;
 }

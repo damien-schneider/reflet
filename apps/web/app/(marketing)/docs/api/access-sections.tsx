@@ -115,7 +115,8 @@ export function LimitsSection() {
       />
       <DocsText>
         A secret key has 300 of these writes per minute in total. Reading has no
-        limit. A 429 carries no `Retry-After` header, so wait a minute.
+        limit. A 429 carries no `Retry-After` header. Its `error` says how long
+        to wait.
       </DocsText>
     </DocsSection>
   );

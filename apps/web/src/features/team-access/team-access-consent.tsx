@@ -4,13 +4,13 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { TeamOriginProblem } from "@reflet/backend/convex/team_access/origin";
 import { TEAM_ORIGIN_PROBLEM_MESSAGES } from "@reflet/backend/convex/team_access/origin";
 import { useConvexAuth, useQuery } from "convex/react";
-import { useSyncExternalStore } from "react";
 import {
   ConsentActions,
   ConsentProgress,
   ConsentSignIn,
 } from "@/features/devtools-connect/consent-parts";
 import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
+import { useBrowserValue } from "@/hooks/use-browser-value";
 import { readOpener } from "./team-access-delivery";
 import type { TeamAccessRequest } from "./team-access-request";
 import {
@@ -24,8 +24,6 @@ const ORIGIN_PROBLEM_TITLES = {
   no_allowed_domains: "Team tools are off for this app",
   not_allowed: "Team tools are off for this app",
 } as const satisfies Record<TeamOriginProblem, string>;
-
-const subscribeToNothing = () => () => undefined;
 
 function OriginProblem({ problem }: { problem: TeamOriginProblem }) {
   return (
@@ -69,11 +67,7 @@ function AfterDecision({
 function ConsentView(target: ConsentTarget) {
   const { allow, cancel, error, phase } = useConsentDecision(target);
   const user = useQuery(api.auth.queries.getCurrentUser);
-  const hasOpener = useSyncExternalStore(
-    subscribeToNothing,
-    () => readOpener() !== null,
-    () => true
-  );
+  const hasOpener = useBrowserValue<boolean>(() => readOpener() !== null, true);
   const canReachApp = target.request.returnTo !== null || hasOpener;
   const userLabel = user?.name || user?.email;
 

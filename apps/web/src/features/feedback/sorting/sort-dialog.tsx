@@ -16,6 +16,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useSortRequests } from "@/features/feedback/sorting/use-sort-requests";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { countOf } from "@/lib/count-words";
 
 interface SortDialogProps {
   onOpenChange: (isOpen: boolean) => void;
@@ -30,9 +31,7 @@ const newText = (count: number | undefined): string => {
   if (count === 0) {
     return "Every request is sorted already.";
   }
-  return count === 1
-    ? "1 request has never been sorted."
-    : `${count} requests have never been sorted.`;
+  return `${countOf(count, "request has", "requests have")} never been sorted.`;
 };
 
 function SortChoices({ onOpenChange, workspaceId }: SortDialogProps) {
@@ -49,8 +48,8 @@ function SortChoices({ onOpenChange, workspaceId }: SortDialogProps) {
       <DialogHeader>
         <DialogTitle>Sort requests with AI</DialogTitle>
         <DialogDescription>
-          Reflet reads each request, adds tags from your own list and suggests a
-          priority. What a teammate chose stays as it is.
+          Reflet reads each request and adds tags from your own list. What a
+          teammate chose stays as it is.
         </DialogDescription>
       </DialogHeader>
       <DialogBody>

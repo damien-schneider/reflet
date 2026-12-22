@@ -22,7 +22,6 @@ export const senderNamed = (name: string): string => {
 };
 
 export const REFLET_SENDER = senderNamed("Reflet");
-export const SUPPORT_EMAIL = "support@reflet.app";
 
 /** RFC 8058: the mail client shows its own unsubscribe button and posts to `url`. */
 export const oneClickUnsubscribe = (url: string) => [

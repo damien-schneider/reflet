@@ -34,7 +34,7 @@ export function runDoctor(
       ok: project.entryFile !== null,
     },
     {
-      hint: "add <RefletFeedback /> to your app entry — see `reflet prompt`",
+      hint: "add <RefletFeedback /> to your app entry, see `reflet prompt`",
       label: "widget mounted",
       ok: entrySource?.includes("RefletFeedback") ?? false,
     },

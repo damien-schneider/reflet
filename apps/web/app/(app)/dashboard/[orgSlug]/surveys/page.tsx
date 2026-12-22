@@ -4,6 +4,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { use } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import {
   SurveysPage,
   SurveysSkeleton,
@@ -24,7 +25,7 @@ export default function SurveysRoute({
     <OrgNotFound />
   ) : (
     <SurveysPage
-      isAdmin={org.role === "admin" || org.role === "owner"}
+      isAdmin={isWorkspaceAdmin(org.role)}
       organizationId={org._id}
       orgSlug={orgSlug}
     />

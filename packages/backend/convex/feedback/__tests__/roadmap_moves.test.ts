@@ -158,7 +158,7 @@ describe("moving a request on the roadmap", () => {
     await settle();
 
     expect(await authorNotifications()).toMatchObject([
-      { title: "Your feedback is now Done" },
+      { title: "Your request moved to Done" },
     ]);
     expect(await history()).toHaveLength(1);
     expect(await t.run((ctx) => scheduledFunctionNames(ctx))).toContain(
@@ -213,7 +213,7 @@ describe("moving a request on the roadmap", () => {
     await settle();
 
     expect(await authorNotifications()).toMatchObject([
-      { title: "Your feedback is now Planned" },
+      { title: "Your request moved to Planned" },
     ]);
     const [entry] = await history();
     expect(JSON.parse(entry?.details ?? "{}")).toMatchObject({
@@ -293,7 +293,7 @@ describe("moving a request on the roadmap", () => {
     await settle();
 
     expect(await authorNotifications()).toMatchObject([
-      { title: "Your feedback is now Planned" },
+      { title: "Your request moved to Planned" },
     ]);
   });
 
@@ -322,7 +322,7 @@ describe("moving a request on the roadmap", () => {
       })
     ).rejects.toThrow("Not authenticated");
     await expect(move(foreignStage)).rejects.toThrow(
-      "Invalid status for this workspace"
+      "This stage isn’t in this workspace"
     );
   });
 });

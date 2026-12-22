@@ -8,18 +8,33 @@ import { LegalTable } from "@/features/marketing/legal/legal-table";
 const THIRD_PARTY_SERVICES = [
   ["Stripe", "Payment processing", "Customer ID, subscription details"],
   ["Resend", "Email delivery", "Email addresses, notification content"],
-  ["Convex", "Database and backend", "All user and organization data"],
+  ["Convex", "Database and backend", "All account and workspace data"],
+  [
+    "Vercel",
+    "Hosting the web app",
+    "IP address, browser and page address of each visit",
+  ],
+  [
+    "PostHog",
+    "Product analytics and session replay, only after you allow analytics",
+    "Pages visited, clicks and browser, with form inputs masked",
+  ],
+  [
+    "Umami",
+    "Page view counts, without cookies",
+    "Page address, referrer, browser and country, not linked to a person",
+  ],
   ["GitHub", "OAuth and issue sync", "Account info, repository data"],
   ["Google", "OAuth", "Account info"],
   [
     "OpenRouter",
     "Routing AI requests to model providers",
-    "Feedback content, session audio and transcripts for AI processing. Session audio and transcripts only go to providers that keep nothing (zero data retention).",
+    "Request content, session audio and transcripts for AI processing. Session audio and transcripts only go to providers that keep nothing (zero data retention).",
   ],
   [
     "TypeSafe AI",
     "Suggesting tags and spotting spam, through OpenRouter",
-    "Feedback titles and descriptions",
+    "Request titles and descriptions",
   ],
   [
     "ElevenLabs",
@@ -41,6 +56,8 @@ const CHANGES: LegalChanges = {
   items: [
     "What a report carries is written out: screenshots, page elements, console errors, language and time zone (section 1).",
     "API logs hold the user agent, not the IP address, and are kept for 30 days, not 90 (sections 1 and 4).",
+    "Every service that receives data is listed: Vercel, PostHog and Umami are added (section 3).",
+    "To stop abuse, requests and email sign-ups are counted per network, under a code made from the IP address (section 1).",
     "The AI providers are listed as they are used today: TypeSafe AI is added, Anthropic is removed, and Google is used for sign-in only (section 3).",
   ],
   since: "October 23, 2026",
@@ -62,19 +79,19 @@ const SECTIONS: readonly LegalSection[] = [
         </p>
 
         <Heading level={3} size="heading-4">
-          Organization data
+          Workspace data
         </Heading>
         <p>
-          When you create or join an organization, we collect the organization
-          name, slug, logo, branding preferences (colors and styling), and team
-          member information including roles and email addresses.
+          When you create or join a workspace, we collect its name, address,
+          logo and branding (colors and styling), and the roles and email
+          addresses of its members.
         </p>
 
         <Heading level={3} size="heading-4">
-          Feedback and content
+          Requests and content
         </Heading>
         <p>
-          We collect feedback titles, descriptions, status updates, votes,
+          We collect request titles, descriptions, stage changes, votes,
           comments, survey answers, and any other content you submit through the
           Service.
         </p>
@@ -121,7 +138,10 @@ const SECTIONS: readonly LegalSection[] = [
           We automatically collect API request logs including endpoints
           accessed, HTTP methods, status codes, user agent strings, and
           timestamps. We also collect session data to keep you logged in,
-          including the IP address and browser of each login.
+          including the IP address and browser of each login. To stop abuse, we
+          count the requests and email sign-ups that come from one network. The
+          count is kept under a code made from the IP address, not under the
+          address itself.
         </p>
       </>
     ),
@@ -138,7 +158,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>Respond to your comments, questions, and requests</li>
           <li>
             Provide AI-powered features such as tag suggestions, spam detection,
-            feedback clarification, draft replies, and release notes
+            request clarification, draft replies, and release notes
           </li>
           <li>Monitor and analyze trends, usage, and activities</li>
           <li>Detect, investigate, and prevent security incidents</li>
@@ -177,9 +197,12 @@ const SECTIONS: readonly LegalSection[] = [
         </p>
         <ul>
           <li>Login session data: 30 days</li>
-          <li>Account data: Until you delete your account</li>
           <li>
-            Feedback and organization data: For the lifetime of the organization
+            Account data: Until you ask us to delete your account, at the
+            address below
+          </li>
+          <li>
+            Requests and workspace data: For the lifetime of the workspace
           </li>
           <li>API logs: 30 days</li>
           <li>Session voice audio: until transcribed, 24 hours at most</li>

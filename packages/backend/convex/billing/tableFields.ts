@@ -2,6 +2,12 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export const billingTables = {
+  /** The requests of a workspace with a large plan, counted now and then. */
+  requestCounts: defineTable({
+    organizationId: v.id("organizations"),
+    requests: v.number(),
+    startedAt: v.number(),
+  }).index("by_organization", ["organizationId"]),
   subscriptionCancellations: defineTable({
     comment: v.optional(v.string()),
     endedAt: v.optional(v.number()),

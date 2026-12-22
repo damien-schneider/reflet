@@ -6,7 +6,7 @@ import { isWaitingForAnswer } from "../first_answer";
 import { originOf, requestOrigin } from "../people/origin";
 import type { PersonResolver } from "../people/person";
 import { personValidator, teammateValidator } from "../people/person";
-import { projectFeedbackFor } from "../public_projection";
+import { noteCountFor, projectFeedbackFor } from "../public_projection";
 import { feedbackTables } from "../tableFields";
 import type { VoteCounts, VoteType } from "../voting/vote_counts";
 import { hasStoredCounters, voteCountsOf } from "../voting/vote_counts";
@@ -38,6 +38,8 @@ export const requestRow = v.object({
   isMember: v.boolean(),
   isWaiting: v.boolean(),
   milestones: v.array(requestMilestone),
+  /** Team notes, beside the replies of `commentCount`. Null for visitors. */
+  noteCount: v.union(v.number(), v.null()),
   organizationStatus: v.union(stageValidator, v.null()),
   similarTo: v.union(similarRequest, v.null()),
   tags: v.array(requestTag),
@@ -128,6 +130,7 @@ async function toRow(
     isMember,
     isWaiting,
     milestones: sources.milestones.get(_id) ?? [],
+    noteCount: noteCountFor(feedback, isMember),
     organizationStatus: toStage(
       organizationStatusId && sources.columns.get(organizationStatusId)
     ),

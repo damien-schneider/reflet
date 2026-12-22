@@ -2,6 +2,7 @@ const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const HEXTET_PATTERN = /^[0-9a-f]{1,4}$/;
 const BRACKETS_PATTERN = /^\[|\]$/g;
 const IPV6_HEXTET_COUNT = 8;
+const NETWORK_HEXTET_COUNT = 4;
 const IPV4_BITS = 32;
 const HEXTET_BITS = 16;
 
@@ -96,6 +97,20 @@ const expandIpv6 = (address: string): number[] | null => {
   return hextets.map((hextet) => Number.parseInt(hextet, 16));
 };
 
+const isIpv4Mapped = (hextets: number[]): boolean =>
+  hextets.slice(0, 5).every((hextet) => hextet === 0) && hextets[5] === 0xff_ff;
+
+/**
+ * The part of an address that stays the same for one connection: an IPv6
+ * network hands out more addresses than anybody can count.
+ */
+export const networkOf = (address: string): string => {
+  const hextets = expandIpv6(address.toLowerCase());
+  return hextets && !isIpv4Mapped(hextets)
+    ? hextets.slice(0, NETWORK_HEXTET_COUNT).join(":")
+    : address;
+};
+
 const hasFirstHextetPrefix = (
   firstHextet: number,
   { base, prefixLength }: { base: number; prefixLength: number }
@@ -111,7 +126,7 @@ const isNonPublicIpv6 = (hextets: number[]): boolean => {
 
   const embedsIpv4 =
     zeroUpTo(6) ||
-    (zeroUpTo(5) && hextets[5] === 0xff_ff) ||
+    isIpv4Mapped(hextets) ||
     (first === 0x64 &&
       second === 0xff_9b &&
       hextets.slice(2, 6).every((hextet) => hextet === 0));

@@ -5,6 +5,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { Person, PersonResolver } from "../people/person";
 import { externalPerson, personKind } from "../people/person";
 import { teamCommentAuthor } from "../team_comment_author";
+import { DELETED_COMMENT_BODY, withoutEmptyPlaces } from "./deleted_comment";
 
 const MAX_COMMENTS = 500;
 
@@ -24,6 +25,8 @@ export const listedComment = v.object({
   canDelete: v.boolean(),
   canEdit: v.boolean(),
   createdAt: v.number(),
+  /** Set when its author took it back. There are answers to it, so its place stays. */
+  deletedAt: v.optional(v.number()),
   feedbackId: v.id("feedback"),
   isInternal: v.boolean(),
   isOfficial: v.boolean(),
@@ -93,10 +96,12 @@ export async function listThread(
     .withIndex("by_feedback", (q) => q.eq("feedbackId", feedbackId))
     .order("desc")
     .take(MAX_COMMENTS);
-  const visible = latest
-    .filter((comment) => viewer.isMember || !comment.isInternal)
-    .reverse()
-    .sort((a, b) => a.createdAt - b.createdAt);
+  const visible = withoutEmptyPlaces(
+    latest
+      .filter((comment) => viewer.isMember || !comment.isInternal)
+      .reverse()
+      .sort((a, b) => a.createdAt - b.createdAt)
+  );
 
   return await Promise.all(
     visible.map(async (comment) => {
@@ -106,10 +111,11 @@ export async function listThread(
         _creationTime: comment._creationTime,
         _id: comment._id,
         attachments: comment.attachments ?? [],
-        body: comment.body,
+        body: comment.deletedAt ? DELETED_COMMENT_BODY : comment.body,
         canDelete: isOwn || viewer.isAdmin,
         canEdit: isOwn,
         createdAt: comment.createdAt,
+        deletedAt: comment.deletedAt,
         feedbackId: comment.feedbackId,
         isInternal: comment.isInternal === true,
         isOfficial: comment.isOfficial,

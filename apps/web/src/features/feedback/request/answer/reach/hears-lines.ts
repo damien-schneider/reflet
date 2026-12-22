@@ -1,5 +1,6 @@
 import type { RequestReach } from "@/features/feedback/request/answer/reach/use-reach";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { countOf, wordFor } from "@/lib/count-words";
 
 export interface HearsLine {
   channel: "changelog" | "email" | "notification";
@@ -16,13 +17,13 @@ interface HearsInput {
 }
 
 const peopleText = (count: number, isPartial: boolean): string => {
-  const noun = count === 1 ? "person" : "people";
-  return `${isPartial ? "more than " : ""}${count.toLocaleString("en")} ${noun}`;
+  const people = countOf(count, "person", "people");
+  return isPartial ? `more than ${people}` : people;
 };
 
 /** "1 person who voted or follows it", "11 people who voted or follow it". */
 const followersText = ({ followers, isPartial }: RequestReach): string => {
-  const verb = followers === 1 ? "follows" : "follow";
+  const verb = wordFor(followers, "follows", "follow");
   return `${peopleText(followers, isPartial)} who voted or ${verb} it`;
 };
 
@@ -114,9 +115,11 @@ const changelogLine = ({ reach, release }: HearsInput): HearsLine | null => {
   if (count === 0 || !releaseEmails) {
     return null;
   }
-  const people = `${count.toLocaleString("en")} changelog ${
-    count === 1 ? "subscriber gets" : "subscribers get"
-  }`;
+  const people = countOf(
+    count,
+    "changelog subscriber gets",
+    "changelog subscribers get"
+  );
   return {
     channel: "changelog",
     isSilent: false,

@@ -25,6 +25,7 @@ import {
 import { requestContactConfirmation } from "../support/email/contacts";
 import { markConversationRead } from "../support/inbox/read_state";
 import { messageViews } from "../support/thread/message_views";
+import { replaceGuestEmail } from "../support/thread_tokens";
 import { messageUpload, requireMessageFiles } from "../support/uploads/files";
 import {
   findActiveWidget,
@@ -294,12 +295,7 @@ export const setEmail = mutation({
       key: conversation._id,
       throws: true,
     });
-    await ctx.db.patch(conversation._id, {
-      guestEmail: email,
-      ...(email === conversation.guestEmail
-        ? {}
-        : { customerNoticeSentAt: undefined }),
-    });
+    await replaceGuestEmail(ctx, conversation, email);
     return await requestContactConfirmation(ctx, {
       email,
       organizationId: conversation.organizationId,

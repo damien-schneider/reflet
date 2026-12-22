@@ -16,7 +16,9 @@ describe("Notice", () => {
       </>
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t save.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn’t save. Your changes are still here."
+    );
     expect(screen.getByRole("alert")).toContainElement(
       screen.getByRole("button", { name: "Try again" })
     );

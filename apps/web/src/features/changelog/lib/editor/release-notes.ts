@@ -1,6 +1,7 @@
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { ReleaseSource } from "@reflet/backend/convex/changelog/source";
 import { z } from "zod";
+import { countOf, countText } from "@/lib/count-words";
 
 export type NotesPhase = "reading" | "saving" | "writing";
 
@@ -70,6 +71,6 @@ export const hasMaterial = ({
 
 /** "24 commits", or "24 of 310 commits" when only the newest were read. */
 export function commitCountText(used: number, total: number): string {
-  const noun = total === 1 ? "commit" : "commits";
-  return total > used ? `${used} of ${total} ${noun}` : `${used} ${noun}`;
+  const commits = countOf(total, "commit");
+  return total > used ? `${countText(used)} of ${commits}` : commits;
 }

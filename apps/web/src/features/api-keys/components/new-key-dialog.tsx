@@ -9,12 +9,11 @@ import {
 } from "@ctrl-ui/react/ui/dialog";
 import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
+import { MAX_KEY_NAME_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useState } from "react";
 import { DialogForm } from "@/components/ui/dialog-form";
 import { DomainEditor } from "@/features/api-keys/components/domain-editor";
 import type { NewKey } from "@/features/api-keys/hooks/use-keys";
-
-const MAX_NAME_LENGTH = 100;
 
 interface NewKeyFormProps {
   onCreate: (newKey: NewKey) => Promise<void>;
@@ -26,7 +25,7 @@ function NewKeyForm({ onCreate, onDone }: NewKeyFormProps) {
   const [domains, setDomains] = useState<string[]>([]);
   return (
     <DialogForm
-      failure="Couldn’t create the key."
+      failure="Couldn’t create the key. Try again."
       findProblem={() =>
         name.trim()
           ? null
@@ -47,7 +46,7 @@ function NewKeyForm({ onCreate, onDone }: NewKeyFormProps) {
           autoComplete="off"
           autoFocus
           id="new-key-name"
-          maxLength={MAX_NAME_LENGTH}
+          maxLength={MAX_KEY_NAME_LENGTH}
           onChange={(event) => setName(event.target.value)}
           placeholder="Production website"
           value={name}

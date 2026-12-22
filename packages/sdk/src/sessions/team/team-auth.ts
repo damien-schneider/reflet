@@ -31,7 +31,7 @@ const pendingSignInSchema = z.object({
 type PendingSignIn = z.infer<typeof pendingSignInSchema>;
 
 const SIGN_IN_FAILURE_MESSAGES = {
-  cancelled: "Sign-in was cancelled.",
+  cancelled: "Sign-in was canceled.",
   exchange_failed: "Couldn’t finish signing in to Reflet. Try again.",
   interrupted:
     "This sign-in was started in another tab or has expired. Sign in again.",

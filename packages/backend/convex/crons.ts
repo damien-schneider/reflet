@@ -35,10 +35,11 @@ crons.daily(
   internal.feedback.api_auth.pruneApiRequestLogs
 );
 
-crons.daily(
+crons.interval(
   "abandon stale survey responses",
-  { hourUTC: 5, minuteUTC: 0 },
-  internal.surveys.responses.abandonStaleResponses
+  { minutes: 5 },
+  internal.surveys.responses.abandonStaleResponses,
+  {}
 );
 
 crons.interval(
@@ -63,6 +64,13 @@ crons.interval(
   "check pending domain verification",
   { minutes: 5 },
   internal.domains.crons.checkPendingDomains
+);
+
+crons.daily(
+  "drop unproven domains",
+  { hourUTC: 5, minuteUTC: 15 },
+  internal.domains.claims.dropUnproven,
+  {}
 );
 
 crons.daily(
@@ -118,6 +126,13 @@ crons.daily(
   "forget unsubscribed changelog addresses",
   { hourUTC: 4, minuteUTC: 45 },
   internal.changelog.subscribers.retention.purgeUnsubscribed,
+  {}
+);
+
+crons.daily(
+  "remove unused uploads",
+  { hourUTC: 5, minuteUTC: 30 },
+  internal.uploads.sweep.removeUnusedFiles,
   {}
 );
 

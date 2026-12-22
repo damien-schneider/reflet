@@ -53,7 +53,9 @@ export function useSuggestedReply(
       await start({ feedbackId: _id });
     } catch (error) {
       setBefore(null);
-      toast.error(convexErrorMessage(error, "Couldn’t ask for a reply."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t ask for a reply. Try again.")
+      );
     }
   };
   return { isSuggesting, suggest };

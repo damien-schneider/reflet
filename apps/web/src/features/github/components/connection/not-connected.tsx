@@ -2,7 +2,8 @@
 
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import type { Icon } from "@phosphor-icons/react";
-import { GithubLogo, GitMerge, RocketLaunch, Tag } from "@phosphor-icons/react";
+import { GitMerge, RocketLaunch, Tag } from "@phosphor-icons/react";
+import { GithubMark } from "@/components/brand/github-mark";
 import { EmptyState } from "@/components/state/empty-state";
 import { Notice } from "@/components/state/notice";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
@@ -62,7 +63,7 @@ export function NotConnected() {
         <EmptyState
           action={<ConnectActions isCentered label="Connect GitHub" />}
           description="You choose the repository on GitHub, then come back here."
-          icon={<GithubLogo aria-hidden="true" />}
+          icon={<GithubMark />}
           title="Connect the repository you ship from"
         />
       ) : (

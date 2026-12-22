@@ -38,7 +38,9 @@ export function AddDomainForm() {
     try {
       await addDomain({ domain, organizationId });
     } catch (reason) {
-      setError(convexErrorMessage(reason, "Couldn’t add the domain."));
+      setError(
+        convexErrorMessage(reason, "Couldn’t add the domain. Try again.")
+      );
     }
     setIsAdding(false);
   };

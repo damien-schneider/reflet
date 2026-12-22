@@ -134,7 +134,7 @@ describe("approving everything at once", () => {
     );
     isAsking("BUY FOLLOWERS");
     expect(sentTo(SET_STATE)).toHaveLength(2);
-    expect(await screen.findByText("Approved 2 requests.")).toBeInTheDocument();
+    expect(await screen.findByText("Approved 2 requests")).toBeInTheDocument();
   });
 
   it("keeps the ones that failed and says how many", async () => {
@@ -154,7 +154,7 @@ describe("approving everything at once", () => {
         "Couldn’t approve 1 of 2. They still wait here."
       )
     ).not.toHaveLength(0);
-    expect(await screen.findByText("Approved 1 request.")).toBeInTheDocument();
+    expect(await screen.findByText("Approved 1 request")).toBeInTheDocument();
   });
 });
 

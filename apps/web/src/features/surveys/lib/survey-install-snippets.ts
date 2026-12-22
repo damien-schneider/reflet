@@ -1,6 +1,5 @@
 import type { TriggerConfig, TriggerType } from "@reflet/survey-core";
 
-export const PUBLIC_KEY_PLACEHOLDER = "fb_pub_xxx";
 const EVENT_NAME_PLACEHOLDER = "your_event_name";
 export const WIDGET_INSTANCE_GLOBAL = "window.__refletFeedbackWidgetInstance";
 

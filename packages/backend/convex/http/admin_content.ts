@@ -11,13 +11,14 @@ import {
   bool,
   num,
   optionalChoice,
+  optionalInt,
   optionalTagColor,
-  parseId,
   requireChoice,
   requireStr,
   requireTagColor,
   str,
 } from "./helpers";
+import { bodyId, optionalBodyId, requireId } from "./record_ids";
 
 const LINK_ACTIONS = ["link", "unlink"] as const;
 const DUPLICATE_ACTIONS = ["confirm", "reject"] as const;
@@ -63,7 +64,7 @@ const TAG_ENDPOINTS: ApiEndpoint[] = [
         isPublic: bool(body.isPublic),
         name: str(body.name),
         organizationId,
-        tagId: parseId<"tags">(str(body.tagId), "tagId"),
+        tagId: await bodyId(ctx, body, "tagId"),
       })
     ),
     method: "POST",
@@ -73,7 +74,7 @@ const TAG_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.tags.deleteTag, {
         organizationId,
-        tagId: parseId<"tags">(str(body.tagId), "tagId"),
+        tagId: await bodyId(ctx, body, "tagId"),
       })
     ),
     method: "POST",
@@ -84,27 +85,32 @@ const TAG_ENDPOINTS: ApiEndpoint[] = [
 const RELEASE_ENDPOINTS: ApiEndpoint[] = [
   {
     handler: adminGet(async (ctx, { organizationId }, url) => {
-      const statusParam = url.searchParams.get("status");
-      const limitParam = url.searchParams.get("limit");
-      const offsetParam = url.searchParams.get("offset");
+      const { searchParams } = url;
       return await ctx.runQuery(internal.admin_api.releases.listReleases, {
-        limit: limitParam ? Number.parseInt(limitParam, 10) : undefined,
-        offset: offsetParam ? Number.parseInt(offsetParam, 10) : undefined,
+        limit: optionalInt(searchParams.get("limit"), "limit", 1),
+        offset: optionalInt(searchParams.get("offset"), "offset", 0),
         organizationId,
-        status: optionalChoice(statusParam, "status", RELEASE_LIST_STATUSES),
+        status: optionalChoice(
+          searchParams.get("status"),
+          "status",
+          RELEASE_LIST_STATUSES
+        ),
       });
     }),
     method: "GET",
     path: "/api/v1/admin/releases",
   },
   {
-    handler: adminGet(async (ctx, { organizationId }, url) => {
-      const id = url.searchParams.get("id");
-      return await ctx.runQuery(internal.admin_api.releases.getRelease, {
-        organizationId,
-        releaseId: parseId<"releases">(id, "id"),
-      });
-    }),
+    handler: adminGet(
+      async (ctx, { organizationId }, url) =>
+        await ctx.runQuery(internal.admin_api.releases.getRelease, {
+          organizationId,
+          releaseId: await requireId(ctx, "releases", {
+            name: "id",
+            value: url.searchParams.get("id"),
+          }),
+        })
+    ),
     method: "GET",
     path: "/api/v1/admin/release",
   },
@@ -125,7 +131,7 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
       ctx.runMutation(internal.admin_api.releases.updateRelease, {
         description: str(body.description),
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
         title: str(body.title),
         version: str(body.version),
       })
@@ -137,7 +143,7 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.publishRelease, {
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
       })
     ),
     method: "POST",
@@ -147,7 +153,7 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.unpublishRelease, {
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
       })
     ),
     method: "POST",
@@ -157,7 +163,7 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.deleteRelease, {
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
       })
     ),
     method: "POST",
@@ -167,9 +173,9 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.linkReleaseFeedback, {
         action: requireChoice(body.action, "action", LINK_ACTIONS),
-        feedbackId: parseId<"feedback">(str(body.feedbackId), "feedbackId"),
+        feedbackId: await bodyId(ctx, body, "feedbackId"),
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
       })
     ),
     method: "POST",
@@ -184,7 +190,7 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
           FEEDBACK_STATUS_VALUES
         ),
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
         scheduledPublishAt: requireEpochMs(
           body.scheduledPublishAt,
           "scheduledPublishAt"
@@ -198,7 +204,7 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.cancelScheduledRelease, {
         organizationId,
-        releaseId: parseId<"releases">(str(body.releaseId), "releaseId"),
+        releaseId: await bodyId(ctx, body, "releaseId"),
       })
     ),
     method: "POST",
@@ -235,10 +241,7 @@ const STATUS_ENDPOINTS: ApiEndpoint[] = [
         icon: str(body.icon),
         name: str(body.name),
         organizationId,
-        statusId: parseId<"organizationStatuses">(
-          str(body.statusId),
-          "statusId"
-        ),
+        statusId: await bodyId(ctx, body, "statusId"),
       })
     ),
     method: "POST",
@@ -248,10 +251,7 @@ const STATUS_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.statuses.deleteStatus, {
         organizationId,
-        statusId: parseId<"organizationStatuses">(
-          str(body.statusId),
-          "statusId"
-        ),
+        statusId: await bodyId(ctx, body, "statusId"),
       })
     ),
     method: "POST",
@@ -274,7 +274,7 @@ const DUPLICATE_ENDPOINTS: ApiEndpoint[] = [
       ctx.runMutation(internal.admin_api.duplicates.resolveDuplicate, {
         action: requireChoice(body.action, "action", DUPLICATE_ACTIONS),
         organizationId,
-        pairId: parseId<"duplicatePairs">(str(body.pairId), "pairId"),
+        pairId: await bodyId(ctx, body, "pairId"),
         resolvedBy: "api-admin",
       })
     ),
@@ -286,17 +286,9 @@ const DUPLICATE_ENDPOINTS: ApiEndpoint[] = [
       ctx.runMutation(internal.admin_api.duplicates.mergeFeedback, {
         mergedBy: "api-admin",
         organizationId,
-        pairId: body.pairId
-          ? parseId<"duplicatePairs">(str(body.pairId), "pairId")
-          : undefined,
-        sourceFeedbackId: parseId<"feedback">(
-          str(body.sourceFeedbackId),
-          "sourceFeedbackId"
-        ),
-        targetFeedbackId: parseId<"feedback">(
-          str(body.targetFeedbackId),
-          "targetFeedbackId"
-        ),
+        pairId: await optionalBodyId(ctx, body, "pairId"),
+        sourceFeedbackId: await bodyId(ctx, body, "sourceFeedbackId"),
+        targetFeedbackId: await bodyId(ctx, body, "targetFeedbackId"),
       })
     ),
     method: "POST",
@@ -306,15 +298,18 @@ const DUPLICATE_ENDPOINTS: ApiEndpoint[] = [
 
 const SCREENSHOT_ENDPOINTS: ApiEndpoint[] = [
   {
-    handler: adminGet((ctx, { organizationId }, url) => {
-      const feedbackId = parseId<"feedback">(
-        requireStr(url.searchParams.get("feedbackId"), "feedbackId"),
-        "feedbackId"
-      );
-      return ctx.runQuery(internal.admin_api.screenshots.listScreenshots, {
-        feedbackId,
-        organizationId,
+    handler: adminGet(async (ctx, { organizationId }, url) => {
+      const feedbackId = await requireId(ctx, "feedback", {
+        name: "feedbackId",
+        value: url.searchParams.get("feedbackId"),
       });
+      return await ctx.runQuery(
+        internal.admin_api.screenshots.listScreenshots,
+        {
+          feedbackId,
+          organizationId,
+        }
+      );
     }),
     method: "GET",
     path: "/api/v1/admin/screenshots",
@@ -323,10 +318,7 @@ const SCREENSHOT_ENDPOINTS: ApiEndpoint[] = [
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.screenshots.deleteScreenshot, {
         organizationId,
-        screenshotId: parseId<"feedbackScreenshots">(
-          requireStr(body.screenshotId, "screenshotId"),
-          "screenshotId"
-        ),
+        screenshotId: await bodyId(ctx, body, "screenshotId"),
       })
     ),
     method: "POST",

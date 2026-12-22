@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { votesText } from "@/components/request/vote/format-count";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
 import type { RequestCard } from "@/features/feedback/workspace/types";
+import { countOf, wordFor } from "@/lib/count-words";
 
 export type MergePreview = NonNullable<
   FunctionReturnType<typeof api.duplicates.compare.previewMerge>
@@ -12,9 +13,8 @@ const bothText = (overlap: number): string => {
   if (overlap === 0) {
     return "";
   }
-  return overlap === 1
-    ? " 1 person voted on both and counts once."
-    : ` ${overlap} people voted on both and count once.`;
+  const people = countOf(overlap, "person", "people");
+  return ` ${people} voted on both and ${wordFor(overlap, "counts", "count")} once.`;
 };
 
 export const votesLine = ({
@@ -27,7 +27,7 @@ export const votesLine = ({
     return overlap === 0 ? "It has no votes to move." : both.trim();
   }
   if (movingAgainst === 0) {
-    const verb = movingFor === 1 ? "moves" : "move";
+    const verb = wordFor(movingFor, "moves", "move");
     return `${votesText(movingFor)} ${verb} in.${both}`;
   }
   return `${movingFor} for and ${movingAgainst} against move in.${both}`;
@@ -37,9 +37,7 @@ export const followersLine = (count: number): string => {
   if (count === 0) {
     return "It has no followers to move.";
   }
-  return count === 1
-    ? "1 more person follows it."
-    : `${count} more people follow it.`;
+  return `${countOf(count, "more person follows", "more people follow")} it.`;
 };
 
 /** What stays behind, and where to find it. */
@@ -52,9 +50,6 @@ export const historyLine = (
   if (repliesStaying === 0) {
     return kept;
   }
-  const replies =
-    repliesStaying === 1
-      ? "Its 1 reply doesn’t move."
-      : `Its ${repliesStaying} replies don’t move.`;
+  const replies = `Its ${countOf(repliesStaying, "reply doesn’t", "replies don’t")} move.`;
   return `${kept} ${replies}`;
 };

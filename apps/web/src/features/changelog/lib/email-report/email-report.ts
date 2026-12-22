@@ -2,6 +2,7 @@ import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { ReleaseReport } from "@/features/changelog/lib/editor/report";
 import type { ReleaseRow } from "@/features/changelog/lib/releases/release-copy";
+import { countOf, countText } from "@/lib/count-words";
 import { dayLabel } from "@/lib/moment-label";
 
 export type EmailStats = FunctionReturnType<
@@ -32,9 +33,6 @@ const HIGH_BOUNCE_RATE = 0.05;
 
 const DAY_MS = 86_400_000;
 
-const countText = (value: number, isPartial = false): string =>
-  `${value.toLocaleString("en")}${isPartial ? "+" : ""}`;
-
 export const percentText = (share: number): string =>
   `${Math.round(share * 100)}%`;
 
@@ -44,7 +42,7 @@ export function statsSentence(stats: EmailStats, period: Period): string {
   if (total === 0) {
     return `No email went out in the last ${period} days.`;
   }
-  const emails = `${countText(total, isPartial)} ${total === 1 ? "email" : "emails"} went out`;
+  const emails = `${countOf({ count: total, isPartial }, "email")} went out`;
   const openings =
     opened > 0 ? ` and ${percentText(openRate)} were opened` : "";
   return `In the last ${period} days, ${emails}${openings}.`;
@@ -76,7 +74,7 @@ export function releaseNumbers({
   return {
     arrived: share(delivered),
     opened: share(opened),
-    sent: countText(sent, isPartial),
+    sent: countText({ count: sent, isPartial }),
   };
 }
 

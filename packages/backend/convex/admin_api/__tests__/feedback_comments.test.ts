@@ -64,7 +64,7 @@ describe("admin_api_feedback - comment mutations", () => {
         commentId,
         organizationId: otherOrgId,
       })
-    ).rejects.toThrow("Comment not found in this workspace");
+    ).rejects.toThrow("Comment not found");
   });
 
   test("deleteComment should remove comment, replies, and update count", async () => {

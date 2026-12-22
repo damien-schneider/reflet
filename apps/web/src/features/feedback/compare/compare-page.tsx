@@ -22,11 +22,12 @@ import { COMPARE_SHORTCUTS } from "@/features/feedback/workspace/shortcut-lists"
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { WorkspaceGate } from "@/features/feedback/workspace/workspace-gate";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
+import { countOf } from "@/lib/count-words";
 
 const TITLE = "Are these the same request?";
 
 const pairsText = (total: number): string =>
-  total === 1 ? "1 pair that reads alike" : `${total} pairs that read alike`;
+  countOf(total, "pair that reads alike", "pairs that read alike");
 
 const summaryText = ({ position }: CompareState): string => {
   const choice = "Merge one into the other, or keep them apart.";

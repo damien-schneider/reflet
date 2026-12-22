@@ -6,10 +6,8 @@ import { useState } from "react";
 import type { TrackTone } from "@/features/surveys/components/results/visuals/share-track";
 import { ShareTrack } from "@/features/surveys/components/results/visuals/share-track";
 import type { QuestionStat } from "@/features/surveys/lib/results/analytics-types";
-import {
-  countWords,
-  percentWords,
-} from "@/features/surveys/lib/results/numbers";
+import { percentWords } from "@/features/surveys/lib/results/numbers";
+import { countText } from "@/lib/count-words";
 
 const OTHERS_SHOWN = 6;
 
@@ -32,7 +30,7 @@ function ChoiceRow({ answered, count, label, tone }: ChoiceRowProps) {
           {label}
         </Text>
         <Text as="span" numeric size="label" tone="foreground" weight="medium">
-          {countWords(count)}
+          {countText(count)}
         </Text>
         <Text
           as="span"
@@ -89,7 +87,7 @@ function OtherAnswers({ stat }: { stat: QuestionStat }) {
       ) : null}
       {showsAll && unread > 0 ? (
         <Text as="span" size="caption" tone="muted">
-          and {countWords(unread)} older ones
+          and {countText(unread)} older ones
         </Text>
       ) : null}
     </div>
@@ -129,7 +127,7 @@ export function ChoiceVisual({ stat }: { stat: QuestionStat }) {
       {stat.type === "multiple_choice" && stat.answered > 0 ? (
         <Text as="p" className="text-pretty" size="caption" tone="muted">
           People could pick several, so shares are of the{" "}
-          {countWords(stat.answered)} who answered and can add up to more than
+          {countText(stat.answered)} who answered and can add up to more than
           100%.
         </Text>
       ) : null}

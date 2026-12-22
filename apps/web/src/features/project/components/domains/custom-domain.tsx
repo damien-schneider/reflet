@@ -30,7 +30,9 @@ function RemoveDomain({
     try {
       await removeDomain({ organizationId });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t remove the domain."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t remove the domain. Try again.")
+      );
     }
   };
 

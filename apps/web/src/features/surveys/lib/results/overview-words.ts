@@ -3,11 +3,8 @@ import type {
   ResultsPeriod,
   SurveyAnalytics,
 } from "@/features/surveys/lib/results/analytics-types";
-import {
-  countWords,
-  percentOf,
-  personWords,
-} from "@/features/surveys/lib/results/numbers";
+import { percentOf, personWords } from "@/features/surveys/lib/results/numbers";
+import { countText } from "@/lib/count-words";
 
 /** Under this many responses "most people" would be a handful. */
 const ENOUGH_FOR_INSIGHT = 20;
@@ -40,7 +37,7 @@ export const totalWords = ({
   isTotalCapped,
   totalResponses,
 }: Pick<SurveyAnalytics, "isTotalCapped" | "totalResponses">): string =>
-  `${countWords(totalResponses)}${isTotalCapped ? "+" : ""}`;
+  `${countText(totalResponses)}${isTotalCapped ? "+" : ""}`;
 
 /** "57 responses since November 15.", or in the chosen period. */
 export const responsesSentence = (
@@ -82,7 +79,7 @@ export const insightOf = (analytics: SurveyAnalytics): Insight | null => {
   const index = analytics.questionStats.indexOf(worst);
   return {
     index,
-    text: `Step ${index + 1} loses the most people. ${countWords(worst.left)} of the ${countWords(worst.seen)} who saw it stopped there, ${percentOf(worst.left, worst.seen)}%.`,
+    text: `Step ${index + 1} loses the most people. ${countText(worst.left)} of the ${countText(worst.seen)} who saw it stopped there, ${percentOf(worst.left, worst.seen)}%.`,
   };
 };
 
@@ -95,7 +92,7 @@ const whereTheyLeft = (analytics: SurveyAnalytics): string => {
   const step = questionStats.indexOf(worst) + 1;
   return worst.left >= abandonedResponses
     ? `, all at step ${step}.`
-    : `. ${countWords(worst.left)} of them at step ${step}.`;
+    : `. ${countText(worst.left)} of them at step ${step}.`;
 };
 
 /** "11 left partway. 7 of them at step 1." */
@@ -104,7 +101,7 @@ export const leftSentence = (analytics: SurveyAnalytics): string | null => {
   const sentences: string[] = [];
   if (abandonedResponses > 0) {
     sentences.push(
-      `${countWords(abandonedResponses)} left partway${whereTheyLeft(analytics)}`
+      `${countText(abandonedResponses)} left partway${whereTheyLeft(analytics)}`
     );
   }
   if (inProgressResponses > 0) {

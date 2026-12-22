@@ -99,7 +99,7 @@ http.route({
     ).replace(TRAILING_SLASH_PATTERN, "");
 
     if (!orgSlug) {
-      return new Response("Organization slug required", { status: 400 });
+      return new Response("Add the address of a workspace", { status: 400 });
     }
 
     const org = await ctx.runQuery(
@@ -112,7 +112,7 @@ http.route({
     }
 
     if (!org.isPublic) {
-      return new Response("RSS feed not available for private organizations", {
+      return new Response("A private workspace has no RSS feed", {
         status: 404,
       });
     }

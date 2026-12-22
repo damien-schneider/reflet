@@ -6,7 +6,7 @@ import {
   setHours,
   startOfDay,
 } from "date-fns";
-import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
+import { clockLabel, nearMomentLabel } from "@/lib/moment-label";
 
 /** When people start reading their email. */
 const MORNING_HOUR = 9;
@@ -38,18 +38,18 @@ export function suggestedTimes(
     if (isAfter(at, now) && at < addDays(now, MILESTONE_SOON_DAYS).getTime()) {
       times.push({
         at,
-        label: `With ${milestone.name}, ${timeLabel(at, now)}`,
+        label: `With ${milestone.name}, ${nearMomentLabel(at, now)}`,
       });
     }
   }
   times.push({
     at: morningOf(tomorrow),
-    label: `Tomorrow at ${format(morningOf(tomorrow), "h:mm aaa")}`,
+    label: `Tomorrow at ${clockLabel(morningOf(tomorrow))}`,
   });
   if (morningOf(monday) !== morningOf(tomorrow)) {
     times.push({
       at: morningOf(monday),
-      label: `${format(monday, "EEEE")} at ${format(morningOf(monday), "h:mm aaa")}`,
+      label: `${format(monday, "EEEE")} at ${clockLabel(morningOf(monday))}`,
     });
   }
   return times;

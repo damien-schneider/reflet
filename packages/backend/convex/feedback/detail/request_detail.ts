@@ -7,8 +7,10 @@ import {
   toPublicOrganization,
 } from "../../organizations/queries";
 import { organizationTables } from "../../organizations/tableFields";
+import { isOrgAdmin } from "../../shared/membership";
 import { memberRole } from "../../shared/validators";
 import { getFeedbackCategories } from "../categories/visibility";
+import { isStillTheirs } from "../creation/author_change";
 import { isWaitingForAnswer, teamIdsOf } from "../first_answer";
 import { originOf, requestOrigin } from "../people/origin";
 import type { PersonResolver } from "../people/person";
@@ -18,7 +20,7 @@ import {
   teammateValidator,
 } from "../people/person";
 import { publicationState } from "../property_values";
-import { projectFeedbackFor } from "../public_projection";
+import { noteCountFor, projectFeedbackFor } from "../public_projection";
 import { requestMilestone, requestTag, similarRequest } from "../rows/links";
 import { publicationValidator } from "../rows/request_card";
 import { requestDocFields, voteTypeOrNull } from "../rows/request_row";
@@ -68,12 +70,16 @@ export const requestDetail = v.object({
   ...requestDocFields,
   ...teamFields,
   author: personValidator,
+  /** The viewer may change the words and move it to the trash. */
+  canChange: v.boolean(),
   downvoteCount: v.number(),
   hasVoted: v.boolean(),
   isAuthor: v.boolean(),
   isMember: v.boolean(),
   mergedInto: v.union(linkedRequest, v.null()),
   milestones: v.array(requestMilestone),
+  /** Team notes, beside the replies of `commentCount`. Null for visitors. */
+  noteCount: v.union(v.number(), v.null()),
   organization: publicOrganizationValidator,
   organizationStatus: v.union(
     v.object({
@@ -149,6 +155,7 @@ export async function toRequestDetail(
 ): Promise<Infer<typeof requestDetail>> {
   const { organization, role, userId } = viewer;
   const isMember = role !== null;
+  const isAuthor = userId !== undefined && userId === feedback.authorId;
   const teamIds = await teamIdsOf(ctx, organization._id);
   const people = createPersonResolver(ctx, { isMember, teamIds });
   const [vote] = userId ? await votesBy(ctx, feedback._id, { userId }) : [];
@@ -159,11 +166,15 @@ export async function toRequestDetail(
       : NOTHING_FOR_VISITORS),
     ...(await voteCountsOf(ctx, feedback)),
     author: await people.authorOf(feedback),
+    canChange:
+      isOrgAdmin(role ?? undefined) ||
+      (isAuthor && (isMember || (await isStillTheirs(ctx, feedback)))),
     hasVoted: vote !== undefined,
-    isAuthor: userId !== undefined && userId === feedback.authorId,
+    isAuthor,
     isMember,
     mergedInto: await mergedIntoOf(ctx, feedback, { isMember, organization }),
     milestones: await milestonesOf(ctx, feedback._id, isMember),
+    noteCount: noteCountFor(feedback, isMember),
     organization: await toPublicOrganization(ctx, organization),
     organizationStatus: feedback.organizationStatusId
       ? await ctx.db.get(feedback.organizationStatusId)

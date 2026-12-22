@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
+import { roomForRequests } from "../../billing/requests/room";
 import { requireOrgAdmin } from "../../shared/access";
 import { requireGithubConnection } from "./find_connection";
 import {
@@ -96,7 +97,10 @@ export const deleteLabelMapping = mutation({
   },
 });
 
-/** Manual "Sync issues now": every mapping imports; a mapping's autoSync only governs webhook-driven imports. */
+/**
+ * Manual "Sync issues now": every mapping imports, as far as the plan has room.
+ * A mapping's autoSync only governs webhook-driven imports.
+ */
 export const autoImportIssuesByLabel = internalMutation({
   args: {
     organizationId: v.id("organizations"),
@@ -119,12 +123,13 @@ export const autoImportIssuesByLabel = internalMutation({
       )
       .collect();
 
+    const room = await roomForRequests(ctx, args.organizationId);
     let imported = 0;
     for (const issue of issues) {
       const mapping = issue.refletFeedbackId
         ? undefined
         : findMatchingMapping(issue, mappings);
-      if (mapping) {
+      if (mapping && imported < room) {
         await importIssueAsFeedback(ctx, issue, mapping);
         imported++;
       }

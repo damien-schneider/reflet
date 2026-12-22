@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { FlowGlyph } from "@/features/surveys/components/create/flow-glyph";
 import { SURVEY_TEMPLATES } from "@/features/surveys/lib/templates/survey-templates";
 import type { SurveyTemplate } from "@/features/surveys/lib/templates/template-draft";
+import { countOf } from "@/lib/count-words";
 
 export const BLANK_KEY = "blank";
 
@@ -15,11 +16,9 @@ const sizeWords = ({ questions }: SurveyTemplate): string => {
     (total, question) => total + (question.logic?.length ?? 0),
     0
   );
-  const parts = [
-    `${questions.length} ${questions.length === 1 ? "question" : "questions"}`,
-  ];
+  const parts = [countOf(questions.length, "question")];
   if (branches > 0) {
-    parts.push(`${branches} ${branches === 1 ? "branch" : "branches"}`);
+    parts.push(countOf(branches, "branch", "branches"));
   }
   return parts.join(" · ");
 };

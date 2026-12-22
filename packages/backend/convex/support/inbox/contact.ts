@@ -7,6 +7,7 @@ import { rateLimiter } from "../../shared/rate_limits";
 import { isValidEmail } from "../../shared/validators";
 import { requestContactConfirmation } from "../email/contacts";
 import { didNotArrive, resendLastReply } from "../email/held_replies";
+import { replaceGuestEmail } from "../thread_tokens";
 
 /**
  * For an address the visitor mistyped. The new one starts unconfirmed: a team
@@ -39,10 +40,9 @@ export const changeGuestEmail = mutation({
       throws: true,
     });
 
-    await ctx.db.patch(conversation._id, {
-      customerNoticeSentAt: undefined,
-      guestEmail: email,
-    });
+    await replaceGuestEmail(ctx, conversation, email);
+    // Saving the same address again asks for the reply again, notice or not.
+    await ctx.db.patch(conversation._id, { customerNoticeSentAt: undefined });
     const { confirmationRequired } = await requestContactConfirmation(ctx, {
       email,
       organizationId,

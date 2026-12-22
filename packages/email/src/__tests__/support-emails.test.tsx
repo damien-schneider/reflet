@@ -24,7 +24,7 @@ describe("the support reply email", () => {
     );
 
     expect(text.match(/Yes\./g)?.length).toBeGreaterThanOrEqual(2);
-    expect(text).toContain("— Maya, Acme");
+    expect(text).toContain("Maya, Acme");
   });
 
   it("does not ask for a reply where nobody reads it", async () => {

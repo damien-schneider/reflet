@@ -7,6 +7,7 @@ import {
   inAppEligibilityIssue,
   listEligibleSurveys,
 } from "./respondent/eligibility";
+import { markPeopleWhoLeft } from "./respondent/leaving";
 import type { PublicSurveyRecord } from "./respondent/public_survey";
 import {
   completeSurveyResponse,
@@ -20,9 +21,6 @@ import {
   publicSurveyValidator,
   triggerTypeValidator,
 } from "./tableFields";
-
-const STALE_RESPONSE_MS = 24 * 60 * 60 * 1000;
-const STALE_RESPONSE_BATCH = 200;
 
 const respondentArgs = {
   externalUserId: v.optional(v.id("externalUsers")),
@@ -160,27 +158,20 @@ export const dismissResponse = internalMutation({
 });
 
 export const abandonStaleResponses = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const cutoff = Date.now() - STALE_RESPONSE_MS;
-    const staleResponses = await ctx.db
-      .query("surveyResponses")
-      .withIndex("by_status_started", (q) =>
-        q.eq("status", "in_progress").lt("startedAt", cutoff)
-      )
-      .take(STALE_RESPONSE_BATCH);
-
-    for (const response of staleResponses) {
-      await ctx.db.patch(response._id, { status: "abandoned" });
-    }
-    if (staleResponses.length === STALE_RESPONSE_BATCH) {
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const { abandoned, nextCursor } = await markPeopleWhoLeft(
+      ctx,
+      args.cursor ?? null
+    );
+    if (nextCursor !== null) {
       await ctx.scheduler.runAfter(
         0,
         internal.surveys.responses.abandonStaleResponses,
-        {}
+        { cursor: nextCursor }
       );
     }
-    return { abandoned: staleResponses.length };
+    return { abandoned };
   },
   returns: v.object({ abandoned: v.number() }),
 });

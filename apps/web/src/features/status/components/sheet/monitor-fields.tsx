@@ -16,6 +16,10 @@ import {
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { TextLink } from "@ctrl-ui/react/ui/typography";
+import {
+  MAX_MONITOR_KEYWORD_LENGTH,
+  MAX_TITLE_LENGTH,
+} from "@reflet/backend/convex/shared/constants";
 import Link from "next/link";
 import { useId } from "react";
 import { ChoiceField } from "@/features/status/components/sheet/choice-field";
@@ -23,8 +27,6 @@ import type { MonitorDraft } from "@/features/status/lib/health/monitor-draft";
 import {
   ALERT_THRESHOLDS,
   CHECK_INTERVALS,
-  MAX_KEYWORD_CHARS,
-  MAX_NAME_CHARS,
   SLOW_THRESHOLDS,
 } from "@/features/status/lib/health/monitor-draft";
 
@@ -47,7 +49,7 @@ export function NameField({
       <FieldLabel>Name</FieldLabel>
       <Input
         autoComplete="off"
-        maxLength={MAX_NAME_CHARS}
+        maxLength={MAX_TITLE_LENGTH}
         onChange={(event) => onChange({ name: event.target.value })}
         placeholder={placeholder}
         required={!placeholder}
@@ -68,7 +70,7 @@ export function GroupField({ draft, groupNames, onChange }: GroupFieldProps) {
       >
         <AutocompleteInput
           autoComplete="off"
-          maxLength={MAX_NAME_CHARS}
+          maxLength={MAX_TITLE_LENGTH}
           placeholder="No group"
         />
         {groupNames.length > 0 ? (
@@ -165,7 +167,7 @@ export function AnswerFields({ draft, onChange }: MonitorFieldsProps) {
         <Input
           autoComplete="off"
           id={keywordId}
-          maxLength={MAX_KEYWORD_CHARS}
+          maxLength={MAX_MONITOR_KEYWORD_LENGTH}
           onChange={(event) => onChange({ keyword: event.target.value })}
           placeholder="Any text"
           spellCheck={false}

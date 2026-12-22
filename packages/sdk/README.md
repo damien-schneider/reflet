@@ -12,7 +12,7 @@ The core client uses `fetch`. Server helpers require Node.js 18+ or a runtime wi
 
 ## Submit feedback
 
-Create an API key in your Reflet organization's settings. Use its public key in browser code and allow your app's origin in the key settings.
+Create an API key in your Reflet workspace, under Settings, Keys. Use its public key in browser code and allow your app's origin in the key settings.
 
 ```ts
 import { Reflet, RefletError } from "reflet-sdk";
@@ -25,7 +25,8 @@ try {
     description: "Opening an item and going back resets my selected filters.",
   });
 
-  const feedback = await reflet.get(result.feedbackId);
+  // False until your team lets it onto the public board. Until then only your team can read it.
+  console.log(result.feedbackId, result.isApproved);
 } catch (error) {
   if (error instanceof RefletError) {
     throw new Error(`Reflet ${error.status}: ${error.message}`);

@@ -14,7 +14,7 @@ import type { ReplyDraftState } from "@/features/feedback/request/reply/use-repl
 import { useReplyFiles } from "@/features/feedback/request/reply/use-reply-files";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
-import { EMPTY_DRAFT } from "@/store/requests";
+import { NO_WORDS } from "@/store/requests";
 
 interface AnsweringLineProps {
   name: string;
@@ -50,19 +50,19 @@ interface RequestComposerProps extends ReplyDraftState {
 }
 
 export function RequestComposer({
-  change,
-  draft,
   inputRef,
   isSuggesting,
   onSuggest,
   request,
+  ...replyDraft
 }: RequestComposerProps) {
+  const { drafts, setMode, write } = replyDraft;
+  const { mode } = drafts;
+  const draft = drafts[mode];
   const create = useMutation(api.feedback.comments.create);
   const reach = useReach(request._id);
-  const { addFiles, attachments, isUploading, removeFile } = useReplyFiles({
-    change,
-    draft,
-  });
+  const { addFiles, attachments, isUploading, removeFile } =
+    useReplyFiles(replyDraft);
   const recipientName = draft.replyTo?.name ?? firstNameOf(request.author);
 
   const send = async ({ text }: { text: string }) => {
@@ -70,10 +70,10 @@ export function RequestComposer({
       attachments: [...draft.files],
       body: text,
       feedbackId: request._id,
-      isInternal: draft.mode === "note",
+      isInternal: mode === "note",
       parentId: draft.replyTo?.id,
     });
-    change({ ...EMPTY_DRAFT, mode: draft.mode });
+    write(mode, () => NO_WORDS);
   };
 
   return (
@@ -81,7 +81,7 @@ export function RequestComposer({
       {draft.replyTo ? (
         <AnsweringLine
           name={draft.replyTo.name}
-          onClear={() => change({ replyTo: null })}
+          onClear={() => write(mode, () => ({ replyTo: null }))}
         />
       ) : null}
       <Composer
@@ -93,19 +93,19 @@ export function RequestComposer({
         hasAttachments={draft.files.length > 0 && !isUploading}
         inputRef={inputRef}
         isSuggesting={isSuggesting}
-        mode={draft.mode}
+        mode={mode}
         onFiles={addFiles}
-        onModeChange={(mode) => change({ mode })}
+        onModeChange={setMode}
         onSend={send}
         onSuggest={onSuggest}
-        onValueChange={(text) => change({ text })}
+        onValueChange={(text) => write(mode, () => ({ text }))}
         placeholder={
-          recipientName || draft.mode === "note"
+          recipientName || mode === "note"
             ? undefined
             : "Reply to this request…"
         }
         recipientName={recipientName}
-        sendLabel={draft.mode === "note" ? undefined : "Reply"}
+        sendLabel={mode === "note" ? undefined : "Reply"}
         value={draft.text}
       />
     </div>

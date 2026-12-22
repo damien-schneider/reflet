@@ -18,6 +18,7 @@ import { useState } from "react";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useHighlight } from "@/hooks/use-highlight";
+import { countOf } from "@/lib/count-words";
 
 const SEARCH_DELAY_MS = 200;
 const CREATE = "create a new request";
@@ -45,7 +46,7 @@ function FoundRequestItem({
       />
       <span className="min-w-0 flex-1 truncate">{title}</span>
       <Text as="span" className="shrink-0" numeric size="label" tone="muted">
-        {voteCount} {voteCount === 1 ? "vote" : "votes"}
+        {countOf(voteCount, "vote")}
       </Text>
     </CommandItem>
   );

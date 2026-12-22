@@ -7,9 +7,9 @@ import {
   CaretDown,
   CheckCircle,
   EnvelopeSimple,
-  GithubLogo,
   UserCheck,
 } from "@phosphor-icons/react";
+import { GithubMark } from "@/components/brand/github-mark";
 import { ArrowLink } from "@/components/list/arrow-link";
 import { StageMenu } from "@/components/request/stage/stage-menu";
 import { ConsequenceRow } from "@/features/changelog/components/publication/consequence-row";
@@ -121,7 +121,7 @@ export function WhenYouPublish({ editing }: { editing: Editing }) {
                 sub: `In ${repository}`,
                 title: "Create the release on GitHub",
               }}
-              icon={GithubLogo}
+              icon={GithubMark}
               isOn={announcement.pushToGithub}
               onToggle={(pushToGithub) => change({ pushToGithub })}
             />

@@ -85,6 +85,6 @@ describe("applyMove", () => {
     }).find(({ _id }) => _id === requestId("a"));
 
     expect(moved?.status).toBe("completed");
-    expect(moved?.organizationStatus?.name).toBe("Done");
+    expect(moved?.organizationStatus?.name).toBe("Shipped");
   });
 });

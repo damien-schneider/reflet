@@ -7,13 +7,20 @@ import { authComponent } from "../auth/auth";
 import { isWaitingForAnswer, teamIdsOf } from "../feedback/first_answer";
 import { publicationState } from "../feedback/property_values";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { listActiveIncidents } from "../status/lib/incidents/activeIncidents";
 import { listActiveMaintenances } from "../status/lib/maintenanceWindows";
+import {
+  TROUBLES_WORST_FIRST,
+  troubleOf,
+} from "../status/lib/monitors/monitor_health";
 import { listOrgMonitors } from "../status/lib/monitors/orgMonitors";
 import {
   overallStatusOf,
   overallStatusValidator,
   withMaintenanceStatus,
+  worstSeverityOf,
 } from "../status/lib/visibility";
+import { incidentSeverity } from "../status/tableFields";
 import {
   COUNT_LIMIT,
   countWaitingConversations,
@@ -139,12 +146,20 @@ const summarizeStatus = async (
     monitors.filter((monitor) => monitor.status !== "paused"),
     await listActiveMaintenances(ctx, organizationId, Date.now())
   );
+  const openIncidents = await listActiveIncidents(ctx, organizationId);
+  const trouble =
+    TROUBLES_WORST_FIRST.find((kind) =>
+      watched.some((monitor) => troubleOf(monitor) === kind)
+    ) ?? null;
   return {
     affectedMonitors: watched
-      .filter((monitor) => monitor.status !== "operational")
+      .filter((monitor) => trouble !== null && troubleOf(monitor) === trouble)
       .map((monitor) => monitor.name)
       .slice(0, MAX_NAMED_MONITORS),
-    level: overallStatusOf(watched),
+    level: overallStatusOf(watched, openIncidents),
+    openIncidents: openIncidents.length,
+    trouble,
+    worstSeverity: worstSeverityOf(openIncidents),
   };
 };
 
@@ -163,9 +178,18 @@ const waitingSummary = v.object({
 });
 
 const serviceStatus = v.object({
-  /** Up to three names, for "API is slow". */
+  /** Up to three monitors in the worst `trouble`, for "API is slow". */
   affectedMonitors: v.array(v.string()),
+  /** Weighs the monitors and the open incidents together. */
   level: overallStatusValidator,
+  openIncidents: v.number(),
+  trouble: v.union(
+    v.literal("down"),
+    v.literal("failing"),
+    v.literal("slow"),
+    v.null()
+  ),
+  worstSeverity: v.union(incidentSeverity, v.null()),
 });
 
 const findMembership = async (

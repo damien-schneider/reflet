@@ -167,7 +167,7 @@ export const pushReleaseToGithub = internalAction({
     }
     if (!release.version) {
       await markPushFailed(ctx, release._id, {
-        error: "Set a version before pushing — it becomes the git tag.",
+        error: "Set a version first. It becomes the git tag.",
         errorType: "missing_version",
       });
       return;

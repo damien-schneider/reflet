@@ -33,6 +33,8 @@ interface WeeklyDigestEmailProps {
 }
 
 const votes = (count: number) => (count === 1 ? "vote" : "votes");
+const newRequests = (count: number) =>
+  count === 1 ? "new request" : "new requests";
 
 function TopFeedback({ items }: { items: TopFeedbackItem[] }) {
   if (items.length === 0) {
@@ -80,12 +82,13 @@ export function WeeklyDigestEmail({
   return (
     <BaseLayout
       manageUrl={unsubscribeUrl}
-      preview={`${organizationName} weekly digest: ${newFeedbackCount} new feedback`}
+      preview={`Your week at ${organizationName}: ${newFeedbackCount} ${newRequests(newFeedbackCount)}`}
       reason={`You’re receiving this because you’re a member of ${organizationName}.`}
     >
       <EmailHeading>Your week at {organizationName}</EmailHeading>
       <EmailText>
-        <EmailStrong>{newFeedbackCount}</EmailStrong> new feedback ·{" "}
+        <EmailStrong>{newFeedbackCount}</EmailStrong>{" "}
+        {newRequests(newFeedbackCount)} ·{" "}
         <EmailStrong>{totalVotes}</EmailStrong> {votes(totalVotes)}
       </EmailText>
       <TopFeedback items={topFeedback} />

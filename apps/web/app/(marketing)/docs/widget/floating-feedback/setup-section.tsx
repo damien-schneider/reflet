@@ -91,8 +91,9 @@ export function SetupSection() {
         topic="framework"
       />
       <DocsText>
-        You need no provider. Open your app, press Feedback and send a line. It
-        waits for you under Feedback, Review.
+        You need no provider. Open your app, press Feedback and send a line. You
+        find it in your requests, or under Review when Approve requests first is
+        on.
       </DocsText>
     </DocsSection>
   );

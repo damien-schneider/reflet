@@ -48,7 +48,7 @@ function WebhookForm({
 
   return (
     <DialogForm
-      failure="Couldn’t save the webhook."
+      failure="Couldn’t save the webhook. Try again."
       findProblem={() => findProblem(values)}
       onDone={onDone}
       onSubmit={() =>

@@ -30,7 +30,7 @@ function PrivateLine({
     try {
       await setPublic(true);
       showUndoToast({
-        message: "Anyone with the link can now see this workspace.",
+        message: "Anyone with the link can now see this workspace",
         onUndo: () => setPublic(false),
       });
     } catch {

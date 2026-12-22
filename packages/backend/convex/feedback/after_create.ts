@@ -7,7 +7,10 @@ import {
   notifyTeamOfNewFeedback,
 } from "../notifications/new_feedback";
 import { announceCreated } from "./creation/announce";
-import { isFeedbackPublishable } from "./property_values";
+import {
+  isFeedbackPublishable,
+  isPublicationUpToTeam,
+} from "./property_values";
 
 /** Call it once the approval is stored: it reads the request as it is now. */
 export async function afterApproval(
@@ -62,9 +65,8 @@ export async function scheduleAfterCreate(
   if (!feedback) {
     return;
   }
-  // Triage decides for requests nobody reviewed. A teammate's own is decided.
-  const isReviewed = feedback.publicationReviewedAt !== undefined;
-  if (options.autoTagging && !isReviewed) {
+  // Triage decides about the requests of customers, so their alert waits for it.
+  if (options.autoTagging && !isPublicationUpToTeam(feedback)) {
     await awaitTriageBeforeAlert(ctx, feedbackId);
     return;
   }

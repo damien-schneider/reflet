@@ -58,6 +58,8 @@ const ALERT_EVENTS: Record<TeamNotificationType, IncidentAlertEvent> = {
 export const notifyIncidentChange = async (
   ctx: MutationCtx,
   args: {
+    /** The person who made the change. Left out when a check made it. */
+    actorId?: string;
     incidentId: Id<"statusIncidents">;
     updateId: Id<"statusIncidentUpdates">;
   }
@@ -201,6 +203,7 @@ const subscriberDeliveryFor = (
 
 export const fanOutIncidentChange = internalMutation({
   args: {
+    actorId: v.optional(v.string()),
     incidentId: v.id("statusIncidents"),
     updateId: v.id("statusIncidentUpdates"),
   },
@@ -219,6 +222,7 @@ export const fanOutIncidentChange = internalMutation({
     const teamNotificationType = teamNotificationTypeFor(update, isFirst);
     if (teamNotificationType) {
       await notifyOrgAdmins(ctx, {
+        actorId: args.actorId,
         incident,
         organization,
         type: teamNotificationType,
@@ -239,7 +243,7 @@ export const fanOutIncidentChange = internalMutation({
       await ctx.scheduler.runAfter(
         FLAP_GRACE_BEFORE_SUBSCRIBER_EMAIL_MS,
         internal.status.incidentNotifications.announceIfStillOpen,
-        args
+        { incidentId: incident._id, updateId: update._id }
       );
     }
     return null;

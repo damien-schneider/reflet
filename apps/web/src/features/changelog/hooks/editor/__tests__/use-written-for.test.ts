@@ -86,7 +86,7 @@ describe("the requests a release answers", () => {
       { feedbackId: darkModeId, releaseId },
     ]);
     const undo = vi.mocked(showUndoToast).mock.calls[0]?.[0];
-    expect(undo?.message).toBe("“Dark mode” is no longer linked.");
+    expect(undo?.message).toBe("“Dark mode” is no longer linked");
     await undo?.onUndo();
     expect(sentTo(linkFeedback)).toEqual([
       { feedbackId: darkModeId, releaseId },

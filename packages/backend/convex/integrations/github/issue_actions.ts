@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { internalAction, internalMutation } from "../../_generated/server";
+import { roomForRequests } from "../../billing/requests/room";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 import { feedbackIdFromIssueBody } from "./issue_body";
 import {
@@ -157,7 +158,7 @@ export const autoImportIssueToFeedback = internalMutation({
       issue,
       mappings.filter((candidate) => candidate.autoSync)
     );
-    if (mapping) {
+    if (mapping && (await roomForRequests(ctx, issue.organizationId)) > 0) {
       await importIssueAsFeedback(ctx, issue, mapping);
     }
     return null;

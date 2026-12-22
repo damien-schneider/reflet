@@ -1,0 +1,14 @@
+language js(typescript, jsx)
+
+// "Couldn’t save the tag." leaves people nowhere: say what they can do next.
+or {
+  JsStringLiteralExpression() as $text where {
+    $text <: r"^\"Couldn’t [^.]*\.\"$"
+  },
+  JsTemplateExpression() as $text where {
+    $text <: r"^\x60Couldn’t (?:[^.$]|\$\{[^}]*\})*\.\x60$"
+  },
+  JsxString() as $text where { $text <: r"^\"Couldn’t [^.]*\.\"$" }
+} where {
+  register_diagnostic(span=$text, message="Say what people can do next, for example: Try again.", severity="error")
+}

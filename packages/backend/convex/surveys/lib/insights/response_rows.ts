@@ -146,18 +146,16 @@ const toResponseRow = (
   respondent: respondentOf(response, users),
 });
 
-export const listResponseRows = async (
+interface ResponseList {
+  paginationOpts: PaginationOptions;
+  status?: Response["status"];
+  surveyId: Id<"surveys">;
+}
+
+export const paginateResponses = async (
   ctx: QueryCtx,
-  {
-    paginationOpts,
-    status,
-    surveyId,
-  }: {
-    paginationOpts: PaginationOptions;
-    status?: Response["status"];
-    surveyId: Id<"surveys">;
-  }
-): Promise<PaginationResult<Infer<typeof responseRowValidator>>> => {
+  { paginationOpts, status, surveyId }: ResponseList
+): Promise<PaginationResult<Response>> => {
   const responsesQuery = status
     ? ctx.db
         .query("surveyResponses")
@@ -167,11 +165,17 @@ export const listResponseRows = async (
     : ctx.db
         .query("surveyResponses")
         .withIndex("by_survey_started", (q) => q.eq("surveyId", surveyId));
-  const result = await responsesQuery.order("desc").paginate({
+  return await responsesQuery.order("desc").paginate({
     ...paginationOpts,
     numItems: Math.min(paginationOpts.numItems, MAX_RESPONSE_PAGE_SIZE),
   });
+};
 
+export const toResponseRows = async (
+  ctx: QueryCtx,
+  surveyId: Id<"surveys">,
+  result: PaginationResult<Response>
+): Promise<PaginationResult<Infer<typeof responseRowValidator>>> => {
   const [questions, users, answersPerResponse] = await Promise.all([
     loadSurveyQuestions(ctx, surveyId),
     loadExternalUsers(ctx, result.page),
@@ -191,6 +195,12 @@ export const listResponseRows = async (
     ),
   };
 };
+
+export const listResponseRows = async (
+  ctx: QueryCtx,
+  list: ResponseList
+): Promise<PaginationResult<Infer<typeof responseRowValidator>>> =>
+  await toResponseRows(ctx, list.surveyId, await paginateResponses(ctx, list));
 
 export const toExportRow = (
   response: Response,

@@ -161,7 +161,7 @@ const applyPassedCheck = async (
     status: check.isSlow ? "degraded" : "operational",
     updatedAt: check.checkedAt,
   });
-  await resolveOutageIncident(ctx, monitor, "monitor_recovered");
+  await resolveOutageIncident(ctx, monitor, { reason: "monitor_recovered" });
 };
 
 export const recordCheck = internalMutation({

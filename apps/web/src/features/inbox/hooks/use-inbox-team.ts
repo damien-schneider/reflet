@@ -2,13 +2,14 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import type { InboxTeam, TeamMember } from "@/features/inbox/lib/inbox-types";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 
 type Members = FunctionReturnType<typeof api.organizations.members.list>;
 
 /** Only admins and owners answer customers, so only they can be assigned. */
 const whoCanAnswer = (members: Members | undefined): TeamMember[] =>
   (members ?? [])
-    .filter(({ role }) => role === "admin" || role === "owner")
+    .filter(({ role }) => isWorkspaceAdmin(role))
     .map(({ user, userId }) => ({
       email: user?.email ?? "",
       id: userId,

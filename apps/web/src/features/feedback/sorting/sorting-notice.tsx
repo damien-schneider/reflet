@@ -7,13 +7,13 @@ import type { FunctionReturnType } from "convex/server";
 import { Notice } from "@/components/state/notice";
 import { useSortRequests } from "@/features/feedback/sorting/use-sort-requests";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { countOf } from "@/lib/count-words";
 
 type SortingJob = NonNullable<
   FunctionReturnType<typeof api.feedback.auto_tagging.getActiveJob>
 >;
 
-const requests = (count: number) =>
-  count === 1 ? "1 request" : `${count} requests`;
+const requests = (count: number) => countOf(count, "request");
 
 const resultText = ({ failedItems, successfulItems }: SortingJob): string => {
   if (failedItems === 0) {

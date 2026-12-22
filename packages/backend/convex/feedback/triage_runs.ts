@@ -8,6 +8,7 @@ import { settleNewFeedbackAlert } from "../notifications/new_feedback";
 import { requireOrgMember } from "../shared/access";
 import { afterApproval } from "./after_create";
 import {
+  isPublicationUpToTeam,
   NEEDS_CLARIFICATION_THRESHOLD,
   publicationState,
 } from "./property_values";
@@ -47,7 +48,7 @@ export const start = internalMutation({
       ...args,
       applyModeration:
         publicationState(feedback) === "pending" &&
-        feedback.publicationReviewedAt === undefined,
+        !isPublicationUpToTeam(feedback),
       criteriaVersion: TRIAGE_CRITERIA_VERSION,
       inputVersion: TRIAGE_INPUT_VERSION,
       model: EVALUATION_MODEL,

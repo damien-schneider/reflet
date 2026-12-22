@@ -7,6 +7,7 @@ import {
 import { organizationTables } from "../organizations/tableFields";
 import { logVisibilityChange } from "../organizations/visibility_log";
 import { API_ACTOR_ID } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
 
 const orgFields = organizationTables.organizations.validator.fields;
 
@@ -73,7 +74,7 @@ export const updateOrganization = internalMutation({
     const name = parseOrganizationName(args.name);
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Workspace not found");
+      throw apiError("not_found", "Workspace not found");
     }
     await assertPlanAllowsBranding(ctx, {
       id: org._id,

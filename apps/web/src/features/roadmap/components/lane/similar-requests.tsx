@@ -4,6 +4,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { SimilarRequest } from "@/features/roadmap/hooks/use-new-request";
 import type { BoardStage } from "@/features/roadmap/lib/board";
+import { wordFor } from "@/lib/count-words";
 
 interface SimilarRequestsProps {
   onPick: (request: SimilarRequest) => void;
@@ -35,7 +36,7 @@ export function SimilarRequests({
                   <Text as="span" numeric size="label" weight="semibold">
                     {request.voteCount}
                     <span className="sr-only">
-                      {request.voteCount === 1 ? "vote" : "votes"}
+                      {wordFor(request.voteCount, "vote", "votes")}
                     </span>
                   </Text>
                   <Text

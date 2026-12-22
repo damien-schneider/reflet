@@ -7,11 +7,10 @@ import { registerEndpoints } from "../endpoint";
 import {
   errorResponse,
   jsonResponse,
-  optionalId,
   optionalStorageId,
-  parseId,
   parseStorageId,
 } from "../helpers";
+import { bodyId, optionalBodyId } from "../record_ids";
 import type { ApiAuthContext } from "./auth";
 import { checkWriteQuota } from "./auth";
 import { publicApiRoute, readJsonBody } from "./route";
@@ -77,7 +76,7 @@ const followRoute = (change: FollowMutation) =>
     }
     const result = await ctx.runMutation(change, {
       externalUserId: auth.externalUserId,
-      feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
+      feedbackId: await bodyId(ctx, body.data, "feedbackId"),
       hasPrivateAccess: auth.hasPrivateAccess,
       organizationId: auth.organizationId,
     });
@@ -93,7 +92,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
         return body.response;
       }
 
-      const { title, description, tagId, context } = body.data;
+      const { title, description, context } = body.data;
       const isInternal =
         "devtoolsTokenId" in auth.credential || body.data.internal === true;
       if (isInternal && !auth.hasPrivateAccess) {
@@ -121,10 +120,12 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
           context,
           description,
           externalUserId: auth.externalUserId ?? auth.unverifiedExternalUserId,
+          hasPrivateAccess: auth.hasPrivateAccess,
           isInternal,
           organizationId: auth.organizationId,
+          signedUserId: auth.externalUserId,
           source: isSentByWidget(auth, body.data) ? "widget" : "api",
-          tagId: optionalId<"tags">(tagId),
+          tagId: await optionalBodyId(ctx, body.data, "tagId"),
           title,
         }
       );
@@ -160,7 +161,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
         internal.feedback.api_public_write.voteFeedbackByOrganization,
         {
           externalUserId: auth.externalUserId,
-          feedbackId: parseId<"feedback">(feedbackId, "feedbackId"),
+          feedbackId: await bodyId(ctx, body.data, "feedbackId"),
           hasPrivateAccess: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
           voteType,
@@ -198,10 +199,10 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
         {
           body: body.data.body,
           externalUserId: auth.externalUserId,
-          feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
+          feedbackId: await bodyId(ctx, body.data, "feedbackId"),
           hasPrivateAccess: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
-          parentId: optionalId<"comments">(body.data.parentId),
+          parentId: await optionalBodyId(ctx, body.data, "parentId"),
         }
       );
 
@@ -273,7 +274,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
           annotations: body.data.annotations,
           captureSource: body.data.captureSource ?? "widget",
           externalUserId: auth.externalUserId ?? auth.unverifiedExternalUserId,
-          feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
+          feedbackId: await bodyId(ctx, body.data, "feedbackId"),
           filename: body.data.filename ?? "screenshot.png",
           height: body.data.height,
           organizationId: auth.organizationId,

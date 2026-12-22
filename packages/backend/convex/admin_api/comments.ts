@@ -1,8 +1,10 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { postComment } from "../feedback/thread/post_comment";
+import { apiError } from "../shared/api_errors";
 import { MAX_COMMENT_LENGTH } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
+import { requireOwned, requireOwnedComment } from "./owned_record";
 
 const MAX_AGENT_NAME_LENGTH = 200;
 
@@ -23,18 +25,23 @@ export const createComment = internalMutation({
   handler: async (ctx, args) => {
     const body = args.body.trim();
     if (!body) {
-      throw new Error("Comment body can’t be empty");
+      throw new ConvexError("Comment body can’t be empty");
     }
     validateInputLength(body, MAX_COMMENT_LENGTH, "Comment body");
     validateInputLength(args.agentName, MAX_AGENT_NAME_LENGTH, "Agent name");
 
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (
-      !feedback ||
-      feedback.organizationId !== args.organizationId ||
-      feedback.deletedAt
-    ) {
-      throw new Error("Feedback not found");
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
+    if (feedback.deletedAt) {
+      throw apiError("not_found", "Feedback not found");
+    }
+    if (args.parentId) {
+      await requireOwnedComment(ctx, {
+        commentId: args.parentId,
+        organizationId: args.organizationId,
+      });
     }
     const id = await postComment(ctx, feedback, {
       draft: {

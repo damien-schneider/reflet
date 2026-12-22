@@ -52,12 +52,24 @@ describe("legal documents", () => {
     render(<TermsDocument title="Terms of service" />);
     const { maxFeedback, maxMembers } = PLAN_LIMITS.free;
     expect(
-      screen.getByText(`Maximum ${maxMembers} team members per organization`)
+      screen.getByText(`Maximum ${maxMembers} members per workspace`)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`Maximum ${maxFeedback} feedback items`)
+      screen.getByText(`Maximum ${maxFeedback} requests`)
     ).toBeInTheDocument();
     expect(screen.queryByText("No API access")).not.toBeInTheDocument();
+  });
+
+  it("lists every service that sees data, wherever another page names it", () => {
+    const { unmount } = render(<PrivacyDocument title="Privacy policy" />);
+    const named = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+    unmount();
+    expect(named).toEqual(
+      expect.arrayContaining(["Convex", "Vercel", "Stripe", "PostHog", "Umami"])
+    );
   });
 
   it("links the three documents and marks the one you read", () => {

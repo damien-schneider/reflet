@@ -18,7 +18,7 @@ export const teamChoices = {
   assigneeId: v.optional(v.string()),
   /** Only the team sees it. */
   isInternal: v.optional(v.boolean()),
-  /** Holds it for publication review, like a request from a customer. */
+  /** Nobody outside sees it before a person approved it. */
   needsReview: v.optional(v.boolean()),
   onBehalfOf: v.optional(askerValidator),
   organizationStatusId: v.optional(v.id("organizationStatuses")),
@@ -122,7 +122,7 @@ async function chosenStage(
   }
   const column = await ctx.db.get(columnId);
   if (column?.organizationId !== organization._id) {
-    throw new ConvexError("Invalid status for this workspace");
+    throw new ConvexError("This stage isn’t in this workspace");
   }
   const now = Date.now();
   return {
@@ -146,7 +146,7 @@ async function applyTags(
   for (const tagId of chosen) {
     const tag = await ctx.db.get(tagId);
     if (tag?.organizationId !== feedback.organizationId) {
-      throw new ConvexError("Tag does not belong to this workspace");
+      throw new ConvexError("This tag isn’t in this workspace");
     }
     await ctx.db.insert("feedbackTags", {
       appliedByAi: false,
@@ -162,10 +162,10 @@ async function assertAssignable(
   assigneeId: string
 ): Promise<void> {
   if (!isOrgAdmin(author.role)) {
-    throw new ConvexError("Only admins can assign feedback");
+    throw new ConvexError("Only admins can assign requests");
   }
   if (!(await getOrgMembership(ctx, author.organizationId, assigneeId))) {
-    throw new ConvexError("Assignee must be a member of this workspace");
+    throw new ConvexError("Only a member of this workspace can own a request");
   }
 }
 
@@ -179,9 +179,14 @@ const publicationOf = (
   | "isInternal"
   | "publicationReviewedAt"
   | "publicationReviewedBy"
+  | "reviewRequestedBy"
 > =>
   choices.needsReview
-    ? { isApproved: false, isInternal: choices.isInternal || undefined }
+    ? {
+        isApproved: false,
+        isInternal: choices.isInternal || undefined,
+        reviewRequestedBy: authorId,
+      }
     : {
         isApproved: !choices.isInternal,
         isInternal: choices.isInternal || undefined,

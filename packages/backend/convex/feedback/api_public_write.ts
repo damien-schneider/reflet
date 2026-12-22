@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
+import { apiError } from "../shared/api_errors";
 import {
   MAX_COMMENT_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -12,6 +13,7 @@ import { validateInputLength } from "../shared/validators";
 import { scheduleAfterCreate } from "./after_create";
 import { isFeedbackPubliclyVisible } from "./public_projection";
 import { statusFieldsFor } from "./status_target";
+import { enforceFeedbackLimit, refusalForOutsider } from "./submission_limits";
 import { feedbackContextValidator } from "./tableFields";
 import { postComment } from "./thread/post_comment";
 import { follow, unfollow } from "./voting/follows";
@@ -181,8 +183,28 @@ export async function insertOrganizationFeedback(
 }
 
 export const createFeedbackByOrganization = internalMutation({
-  args: createFeedbackArgs,
-  handler: (ctx, args) => insertOrganizationFeedback(ctx, args),
+  args: {
+    ...createFeedbackArgs,
+    /** The team’s own secret key, which has a limit of its own. */
+    hasPrivateAccess: v.boolean(),
+    /** The author, when the server of the customer vouched for them. */
+    signedUserId: v.optional(v.id("externalUsers")),
+  },
+  handler: async (ctx, { hasPrivateAccess, signedUserId, ...args }) => {
+    const { organizationId } = args;
+    const refusal = hasPrivateAccess
+      ? null
+      : await refusalForOutsider(ctx, organizationId, signedUserId);
+    if (refusal) {
+      throw apiError("too_many_requests", refusal);
+    }
+    await enforceFeedbackLimit(
+      ctx,
+      organizationId,
+      hasPrivateAccess ? "team" : "outsider"
+    );
+    return await insertOrganizationFeedback(ctx, args);
+  },
   returns: v.object({ feedbackId: v.id("feedback"), isApproved: v.boolean() }),
 });
 

@@ -38,7 +38,7 @@ describe("the claim of an agent", () => {
 
   it("says when it is free again", () => {
     expect(claimText({ ...claim, expiresAt: NOW + 2 * HOUR }, NOW)).toMatch(
-      /^Claimed today, \d+:\d\d\. Free again at \d+:\d\d\.$/
+      /^Claimed today, \d+:\d\d [ap]m\. Free again at \d+:\d\d [ap]m\.$/
     );
   });
 

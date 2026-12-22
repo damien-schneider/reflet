@@ -4,6 +4,7 @@ import { ChatCircle, Plus } from "@phosphor-icons/react";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { LiftVote } from "@/components/request/vote/lift-vote";
 import type { Idea } from "@/features/marketing/product/demos/collect/ideas";
+import { wordFor } from "@/lib/count-words";
 
 interface IdeaListProps {
   ideas: readonly Idea[];
@@ -58,7 +59,7 @@ export function IdeaList({
                   {comments}
                 </Text>
                 <span className="sr-only">
-                  {comments === 1 ? "comment" : "comments"}
+                  {wordFor(comments, "comment", "comments")}
                 </span>
               </span>
             </li>

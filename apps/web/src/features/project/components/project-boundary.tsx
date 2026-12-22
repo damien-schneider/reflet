@@ -5,6 +5,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Page } from "@/components/page/page-frame";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import { ProjectContext } from "@/features/project/components/project-context";
 
 /** The bar, the title and the first section, where the page will put them. */
@@ -46,7 +47,7 @@ export function ProjectBoundary({ children, orgSlug }: ProjectBoundaryProps) {
   return (
     <ProjectContext
       value={{
-        isAdmin: org.role === "admin" || org.role === "owner",
+        isAdmin: isWorkspaceAdmin(org.role),
         isOwner: org.role === "owner",
         organizationId: org._id,
         orgSlug,

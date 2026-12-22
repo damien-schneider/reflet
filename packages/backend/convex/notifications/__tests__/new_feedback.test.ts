@@ -52,6 +52,7 @@ const setup = async (organization: Partial<Doc<"organizations">> = {}) => {
       {
         description: "Exporting a 4K recording freezes at 99%",
         externalUserId,
+        hasPrivateAccess: false,
         organizationId,
         title: "Export freezes",
       }
@@ -206,7 +207,7 @@ describe("team alert for new feedback", () => {
     expect(
       await t.action(internal.notifications.push.sendPushNotification, {
         message: "Export freezes",
-        title: "New feedback",
+        title: "New request",
         type: "new_feedback",
         userId: OWNER._id,
       })

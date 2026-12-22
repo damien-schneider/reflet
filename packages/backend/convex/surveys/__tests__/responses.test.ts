@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { seedOrganization } from "../../test.fixtures";
@@ -10,7 +10,11 @@ import {
 } from "./branching_seed.fixture";
 import { insertQuestion, insertSurvey } from "./survey_seed.fixture";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 async function setupBranching(overrides = {}) {
   const t = setupTest();
@@ -50,6 +54,44 @@ async function setupBranching(overrides = {}) {
         .collect()
     );
   return { ...seeded, answer, answersOf, complete, start, t };
+}
+
+async function setupLeaving() {
+  const seeded = await setupBranching();
+  const { organizationId, surveyId, t } = seeded;
+  const seedResponse = (seed: {
+    answers?: [questionId: Id<"surveyQuestions">, minutesAgo: number][];
+    startedMinutesAgo: number;
+  }) =>
+    t.run(async (ctx) => {
+      const now = Date.now();
+      const responseId = await ctx.db.insert("surveyResponses", {
+        organizationId,
+        startedAt: now - seed.startedMinutesAgo * MINUTE_MS,
+        status: "in_progress",
+        surveyId,
+      });
+      for (const [questionId, minutesAgo] of seed.answers ?? []) {
+        await ctx.db.insert("surveyAnswers", {
+          answeredAt: now - minutesAgo * MINUTE_MS,
+          organizationId,
+          questionId,
+          responseId,
+          surveyId,
+          value: 3,
+        });
+      }
+      return responseId;
+    });
+  const statusOf = (responseId: Id<"surveyResponses">) =>
+    t.run(async (ctx) => (await ctx.db.get(responseId))?.status);
+  const sweep = async () => {
+    vi.useFakeTimers();
+    await t.mutation(internal.surveys.responses.abandonStaleResponses, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+  };
+  return { ...seeded, seedResponse, statusOf, sweep };
 }
 
 describe("survey response counters", () => {
@@ -252,29 +294,65 @@ describe("leaving a survey", () => {
     );
   });
 
-  it("the daily sweep abandons only responses idle for over a day", async () => {
-    const { organizationId, surveyId, t } = await setupBranching();
-    const [stale, fresh] = await t.run(async (ctx) => {
-      const base = { organizationId, status: "in_progress" as const, surveyId };
-      return [
-        await ctx.db.insert("surveyResponses", {
-          ...base,
-          startedAt: Date.now() - 2 * DAY_MS,
-        }),
-        await ctx.db.insert("surveyResponses", {
-          ...base,
-          startedAt: Date.now() - DAY_MS / 2,
-        }),
-      ];
+  it("takes half an hour without an answer to count as left", async () => {
+    const { score, seedResponse, statusOf, sweep } = await setupLeaving();
+    const neverAnswered = await seedResponse({ startedMinutesAgo: 31 });
+    const stoppedAnswering = await seedResponse({
+      answers: [[score, 40]],
+      startedMinutesAgo: 90,
+    });
+    const slowButAnswering = await seedResponse({
+      answers: [[score, 5]],
+      startedMinutesAgo: 90,
+    });
+    const justStarted = await seedResponse({ startedMinutesAgo: 29 });
+
+    await sweep();
+
+    expect(await statusOf(neverAnswered)).toBe("abandoned");
+    expect(await statusOf(stoppedAnswering)).toBe("abandoned");
+    expect(await statusOf(slowButAnswering)).toBe("in_progress");
+    expect(await statusOf(justStarted)).toBe("in_progress");
+  });
+
+  it("lets a person who comes back answer on and finish", async () => {
+    const { answer, complete, fix, score, seedResponse, statusOf, sweep } =
+      await setupLeaving();
+    const responseId = await seedResponse({ startedMinutesAgo: 60 });
+    await sweep();
+
+    await answer(responseId, score, 2);
+    expect(await statusOf(responseId)).toBe("in_progress");
+    await answer(responseId, fix, "Load times");
+    await complete(responseId);
+    expect(await statusOf(responseId)).toBe("completed");
+  });
+
+  it("closing the survey after the break still ends it for good", async () => {
+    const { answer, organizationId, score, seedResponse, sweep, t } =
+      await setupLeaving();
+    const responseId = await seedResponse({ startedMinutesAgo: 60 });
+    await sweep();
+
+    await t.mutation(internal.surveys.responses.dismissResponse, {
+      organizationId,
+      responseId,
     });
 
-    expect(
-      await t.mutation(internal.surveys.responses.abandonStaleResponses, {})
-    ).toEqual({ abandoned: 1 });
-    const statuses = await t.run(async (ctx) => [
-      (await ctx.db.get(stale))?.status,
-      (await ctx.db.get(fresh))?.status,
-    ]);
-    expect(statuses).toEqual(["abandoned", "in_progress"]);
+    await expect(answer(responseId, score, 5)).rejects.toThrow(
+      "no longer accepting answers"
+    );
+  });
+
+  it("looks past a full batch of people who are still answering", async () => {
+    const { score, seedResponse, statusOf, sweep } = await setupLeaving();
+    for (let index = 0; index < 101; index++) {
+      await seedResponse({ answers: [[score, 1]], startedMinutesAgo: 120 });
+    }
+    const left = await seedResponse({ startedMinutesAgo: 60 });
+
+    await sweep();
+
+    expect(await statusOf(left)).toBe("abandoned");
   });
 });

@@ -8,8 +8,6 @@ import {
   isRateLimitedError,
 } from "@/lib/convex-error-message";
 
-export const MAX_PROMPT_CHARS = 2000;
-
 export type AiSurveyDraft = FunctionReturnType<
   typeof api.surveys.ai.generateDraft
 >;

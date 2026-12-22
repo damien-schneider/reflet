@@ -4,6 +4,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import { HealthSkeleton } from "@/features/status/components/health/health-skeleton";
 import type { HealthScope } from "@/features/status/lib/health/health-types";
 
@@ -22,7 +23,7 @@ export function HealthGate({ children, orgSlug }: HealthGateProps) {
     return <OrgNotFound />;
   }
   return children({
-    isAdmin: org.role === "admin" || org.role === "owner",
+    isAdmin: isWorkspaceAdmin(org.role),
     isPublic: org.isPublic,
     organizationId: org._id,
     orgSlug,

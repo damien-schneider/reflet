@@ -17,6 +17,7 @@ import {
 } from "@/features/portal/idea/comments/comment-list";
 import { IdeaComment } from "@/features/portal/idea/comments/idea-comment";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
+import { countOf } from "@/lib/count-words";
 
 interface CommentsProps {
   comments: readonly Reply[];
@@ -66,7 +67,7 @@ const headingFor = (comments: readonly Reply[] | undefined): string => {
   if (!comments || comments.length === 0) {
     return "Comments";
   }
-  return comments.length === 1 ? "1 comment" : `${comments.length} comments`;
+  return countOf(comments.length, "comment");
 };
 
 export function IdeaDiscussion({

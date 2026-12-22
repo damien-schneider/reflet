@@ -45,12 +45,18 @@ export function useBackfill(organizationId: Id<"organizations">) {
   return {
     cancel: async () => {
       if (jobId) {
-        await run(() => cancelJob({ jobId }), "Couldn’t stop it. Try again.");
+        await run(
+          () => cancelJob({ jobId }),
+          "Couldn’t stop the import. Try again."
+        );
       }
     },
     dismiss: async () => {
       if (jobId) {
-        await run(() => dismissJob({ jobId }), "Couldn’t hide it. Try again.");
+        await run(
+          () => dismissJob({ jobId }),
+          "Couldn’t hide this message. Try again."
+        );
       }
     },
     isBusy,
@@ -64,7 +70,7 @@ export function useBackfill(organizationId: Id<"organizations">) {
             organizationId,
             skipExistingVersions: skipsExisting,
           }),
-        "Couldn’t start. Try again."
+        "Couldn’t start the import. Try again."
       ),
   };
 }

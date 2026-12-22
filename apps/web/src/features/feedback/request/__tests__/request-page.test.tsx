@@ -1,6 +1,13 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import {
@@ -17,7 +24,7 @@ import type { Reply } from "@/features/feedback/request/thread/replies";
 import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { reach } from "@/features/feedback/testing/reach";
 import { reply } from "@/features/feedback/testing/replies";
-import { detail } from "@/features/feedback/testing/requests";
+import { detail, STAGES } from "@/features/feedback/testing/requests";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { toId, toOrgId } from "@/lib/convex-helpers";
 import {
@@ -74,6 +81,7 @@ const replyField = () => screen.getByRole("textbox", { name: "Message" });
 beforeAll(pretendLayout);
 beforeEach(() => {
   resetConvex();
+  window.sessionStorage.clear();
   visit("/dashboard/acme/feedback/dark");
 });
 afterEach(() => {
@@ -157,6 +165,25 @@ describe("the answer of the team", () => {
     expect(screen.getByRole("button", write)).toHaveFocus();
   });
 
+  it("leads to the release it shipped in", () => {
+    openRequest({
+      request: {
+        release: {
+          _id: toId("releases", "r1"),
+          publishedAt: 1,
+          title: "January",
+          version: "4.1",
+        },
+        organizationStatus: STAGES.find(
+          ({ semanticStatus }) => semanticStatus === "completed"
+        ),
+      },
+    });
+    expect(
+      screen.getByRole("link", { name: "Shipped in 4.1" })
+    ).toHaveAttribute("href", "/dashboard/acme/changelog/r1/edit");
+  });
+
   it("says who hears about it", () => {
     openRequest();
     expect(
@@ -193,6 +220,27 @@ describe("a reply", () => {
     expect(sentTo(CREATE_REPLY)).toEqual([
       expect.objectContaining({ body: "Soon", parentId: "a" }),
     ]);
+  });
+
+  it("never holds what was written as a note", async () => {
+    openRequest();
+    await userEvent.click(screen.getByRole("button", { name: "Note" }));
+    const note = () => screen.getByRole("textbox", { name: "Team note" });
+    expect(note()).toHaveFocus();
+    await userEvent.keyboard("Ask Jonas first");
+    await userEvent.click(screen.getByRole("button", { name: "Note" }));
+    expect(replyField()).toHaveValue("");
+    await userEvent.keyboard("Coming soon");
+    await userEvent.click(screen.getByRole("button", { name: "Note" }));
+    expect(note()).toHaveValue("Ask Jonas first");
+  });
+
+  it("is still there after a reload", async () => {
+    openRequest();
+    await userEvent.type(replyField(), "Half a sente");
+    cleanup();
+    openRequest();
+    expect(replyField()).toHaveValue("Half a sente");
   });
 
   it("starts from the drafted one without sending it", async () => {

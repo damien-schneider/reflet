@@ -14,7 +14,7 @@ const COVER_TYPES = "image/png,image/jpeg,image/webp,image/avif";
 
 const COVERS = [
   { label: "No cover", value: "none" },
-  { label: "Grey cover", value: "pill" },
+  { label: "Gray cover", value: "pill" },
   { label: "Cream cover", value: "cream" },
   { label: "Image", value: "image" },
 ] as const;

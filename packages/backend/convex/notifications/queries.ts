@@ -21,6 +21,8 @@ const listItemFields = {
   href: v.optional(v.string()),
   isRead: v.boolean(),
   message: v.string(),
+  /** Missing on rows about a workspace or a request that is gone. */
+  organizationName: v.optional(v.string()),
   title: v.string(),
   type: notificationType,
 };
@@ -64,14 +66,29 @@ const pendingInvitationsFor = async (
   );
 };
 
+/** Rows about a request don’t all carry their workspace, the request does. */
+const subjectOf = async (
+  ctx: QueryCtx,
+  { feedbackId, organizationId }: Doc<"notifications">
+): Promise<{
+  feedback: Doc<"feedback"> | null;
+  organization: Doc<"organizations"> | null;
+}> => {
+  const feedback = feedbackId ? await ctx.db.get(feedbackId) : null;
+  const ownerId = organizationId ?? feedback?.organizationId;
+  return {
+    feedback,
+    organization: ownerId ? await ctx.db.get(ownerId) : null,
+  };
+};
+
 /** Rows stored before they carried ids open nothing, as they always did. */
 const notificationHref = async (
   ctx: QueryCtx,
-  notification: Doc<"notifications">
+  notification: Doc<"notifications">,
+  { feedback, organization }: Awaited<ReturnType<typeof subjectOf>>
 ): Promise<string | undefined> => {
-  const { conversationId, feedbackId, organizationId, type, userId } =
-    notification;
-  const feedback = feedbackId && (await ctx.db.get(feedbackId));
+  const { conversationId, type, userId } = notification;
   if (feedback) {
     return await feedbackNotificationUrl(ctx, feedback, userId);
   }
@@ -80,7 +97,6 @@ const notificationHref = async (
       conversationId && (await findThreadToken(ctx, conversationId));
     return token ? `/support/t/${token}` : undefined;
   }
-  const organization = organizationId && (await ctx.db.get(organizationId));
   if (!organization) {
     return;
   }
@@ -107,6 +123,7 @@ const invitationListItem = async (
     isRead: false,
     kind: "invitation",
     message: `You’re invited to join ${organization.name} as ${invitation.role === "admin" ? "an admin" : "a member"}.`,
+    organizationName: organization.name,
     title: `Invitation to join ${organization.name}`,
     type: "invitation",
   };
@@ -148,17 +165,19 @@ export const list = query({
       }
     }
     for (const notification of notifications) {
+      const subject = await subjectOf(ctx, notification);
       items.push({
         _id: notification._id,
         conversationId: notification.conversationId,
         createdAt: notification.createdAt,
         feedbackId: notification.feedbackId,
-        href: await notificationHref(ctx, notification),
+        href: await notificationHref(ctx, notification, subject),
         incidentId: notification.incidentId,
         isRead: notification.isRead,
         kind: "notification",
         message: notification.message,
         organizationId: notification.organizationId,
+        organizationName: subject.organization?.name,
         releaseId: notification.releaseId,
         title: notification.title,
         type: notification.type,

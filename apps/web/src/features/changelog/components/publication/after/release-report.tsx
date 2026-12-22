@@ -11,7 +11,8 @@ import {
   emptyReport,
   reportLines,
 } from "@/features/changelog/lib/editor/report";
-import { timeLabel } from "@/features/changelog/lib/releases/release-copy";
+import { countText } from "@/lib/count-words";
+import { nearMomentLabel } from "@/lib/moment-label";
 
 const HEADING_ID = "release-report";
 
@@ -34,7 +35,7 @@ function ReportBody({ report }: { report: Report }) {
             </Text>
             <dd className="flex items-baseline gap-2">
               <Text numeric weight="semibold">
-                {count.toLocaleString("en")}
+                {countText(count)}
                 {report.isPartial ? "+" : ""}
               </Text>
               {share === undefined ? null : (
@@ -48,8 +49,8 @@ function ReportBody({ report }: { report: Report }) {
       </dl>
       {report.notifiedAt === null ? null : (
         <Text as="p" size="caption" tone="muted">
-          The emails left on {timeLabel(report.notifiedAt)}. They only leave
-          once, so a change to the text does not send them again.
+          The emails left on {nearMomentLabel(report.notifiedAt)}. They only
+          leave once, so a change to the text does not send them again.
         </Text>
       )}
     </>

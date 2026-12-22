@@ -2,14 +2,14 @@
 
 import { describe, expect, test } from "vitest";
 import { hashSecretKey } from "../../feedback/api_auth";
-import { seedOrganization } from "../../test.fixtures";
+import { seedFeedback, seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
 const SECRET_KEY = "fb_sec_enums";
 
 async function setup() {
   const t = setupTest();
-  await t.run(async (ctx) => {
+  const ids = await t.run(async (ctx) => {
     const organizationId = await seedOrganization(ctx);
     await ctx.db.insert("organizationApiKeys", {
       createdAt: Date.now(),
@@ -19,8 +19,18 @@ async function setup() {
       publicKey: "fb_pub_enums",
       secretKeyHash: await hashSecretKey(SECRET_KEY),
     });
+    const now = Date.now();
+    return {
+      feedbackId: await seedFeedback(ctx, organizationId),
+      releaseId: await ctx.db.insert("releases", {
+        createdAt: now,
+        organizationId,
+        title: "Autumn",
+        updatedAt: now,
+      }),
+    };
   });
-  return async (path: string, body?: Record<string, unknown>) => {
+  const call = async (path: string, body?: Record<string, unknown>) => {
     const response = await t.fetch(path, {
       body: body ? JSON.stringify(body) : undefined,
       headers: { Authorization: `Bearer ${SECRET_KEY}` },
@@ -28,11 +38,12 @@ async function setup() {
     });
     return { body: await response.json(), status: response.status };
   };
+  return { call, ids };
 }
 
 describe("admin routes name the allowed values of an unknown choice", () => {
   test("milestone list status", async () => {
-    const call = await setup();
+    const { call } = await setup();
     const response = await call("/api/v1/admin/milestones?status=done");
     expect(response.status).toBe(400);
     expect(response.body.error).toBe(
@@ -48,17 +59,17 @@ describe("admin routes name the allowed values of an unknown choice", () => {
     ],
     [
       "/api/v1/admin/release/link-feedback",
-      { action: "attach", feedbackId: "f", releaseId: "r" },
+      { action: "attach" },
       "action must be one of: link, unlink",
     ],
     [
       "/api/v1/admin/feedback/set-status",
-      { feedbackId: "f", status: "done" },
+      { status: "done" },
       "status must be one of: open, under_review, planned, in_progress, completed, closed",
     ],
   ])("POST %s → 400", async (path, body, message) => {
-    const call = await setup();
-    const response = await call(path, body);
+    const { call, ids } = await setup();
+    const response = await call(path, { ...ids, ...body });
     expect(response.status).toBe(400);
     expect(response.body.error).toBe(message);
   });
@@ -69,9 +80,9 @@ describe("scheduling a release", () => {
     ["missing", {}],
     ["an ISO string", { scheduledPublishAt: "2030-01-01" }],
   ])("refuses a scheduledPublishAt that is %s", async (_case, extra) => {
-    const call = await setup();
+    const { call, ids } = await setup();
     const response = await call("/api/v1/admin/release/schedule", {
-      releaseId: "r",
+      releaseId: ids.releaseId,
       ...extra,
     });
     expect(response.status).toBe(400);

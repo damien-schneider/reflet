@@ -114,7 +114,11 @@ export const createIncident = mutation({
     title: v.string(),
   },
   handler: async (ctx, args) => {
-    await requireOrgAdmin(ctx, args.organizationId, "declare incidents");
+    const { user } = await requireOrgAdmin(
+      ctx,
+      args.organizationId,
+      "declare incidents"
+    );
     const title = parseRequiredText(args.title, MAX_TITLE_LENGTH, "Title");
     const message = parseRequiredText(
       args.message,
@@ -149,7 +153,11 @@ export const createIncident = mutation({
       organizationId: args.organizationId,
       status: "investigating",
     });
-    await notifyIncidentChange(ctx, { incidentId, updateId });
+    await notifyIncidentChange(ctx, {
+      actorId: user._id,
+      incidentId,
+      updateId,
+    });
 
     return incidentId;
   },
@@ -168,7 +176,7 @@ export const postIncidentUpdate = mutation({
       throw new Error("Incident not found");
     }
 
-    await requireOrgAdmin(
+    const { user } = await requireOrgAdmin(
       ctx,
       incident.organizationId,
       "post incident updates"
@@ -194,7 +202,11 @@ export const postIncidentUpdate = mutation({
       organizationId: incident.organizationId,
       status: args.status,
     });
-    await notifyIncidentChange(ctx, { incidentId: args.incidentId, updateId });
+    await notifyIncidentChange(ctx, {
+      actorId: user._id,
+      incidentId: args.incidentId,
+      updateId,
+    });
     return null;
   },
   returns: v.null(),

@@ -1,12 +1,11 @@
 import { ConvexError, v } from "convex/values";
 import { internalQuery, mutation, query } from "../_generated/server";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { MAX_WIDGET_LABEL_LENGTH } from "../shared/constants";
 import { validateInputLength, widgetPosition } from "../shared/validators";
 import { getEffectiveBranding } from "./branding";
 import { widgetLauncher, widgetPosters } from "./tableFields";
 import { getWidgetConfig, widgetConfigValidator } from "./widget_config";
-
-const MAX_LABEL_LENGTH = 40;
 
 /** What the Widgets settings page edits. */
 export const get = query({
@@ -42,7 +41,7 @@ export const update = mutation({
       throw new ConvexError("Workspace not found");
     }
     const trimmedLabel = label?.trim();
-    validateInputLength(trimmedLabel, MAX_LABEL_LENGTH, "Label");
+    validateInputLength(trimmedLabel, MAX_WIDGET_LABEL_LENGTH, "Label");
 
     const saved = org.feedbackWidgetSettings ?? {};
     await ctx.db.patch(organizationId, {

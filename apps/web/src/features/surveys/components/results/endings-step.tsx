@@ -3,11 +3,11 @@ import { SurveyStep } from "@/features/surveys/components/path/survey-step";
 import { ShareTrack } from "@/features/surveys/components/results/visuals/share-track";
 import type { SurveyAnalytics } from "@/features/surveys/lib/results/analytics-types";
 import {
-  countWords,
   percentWords,
   personWords,
 } from "@/features/surveys/lib/results/numbers";
 import { leftSentence } from "@/features/surveys/lib/results/overview-words";
+import { countText } from "@/lib/count-words";
 
 const LEFT_ID = "left-partway";
 
@@ -73,7 +73,7 @@ export function EndingsStep({ analytics }: { analytics: SurveyAnalytics }) {
                   {title}
                 </Text>
                 <Text as="span" numeric size="label" tone="muted">
-                  {countWords(count)} · {percentWords(count, seen)}
+                  {countText(count)} · {percentWords(count, seen)}
                 </Text>
               </div>
               <ShareTrack tone="olive" value={seen > 0 ? count / seen : 0} />

@@ -181,18 +181,17 @@ describe("survey analytics", () => {
     );
 
     expect(
-      questionStats.map(({ answered, dropOffs, questionId, reached }) => ({
-        answered,
-        dropOffs,
+      questionStats.map(({ answered, dropOffs, questionId, reached }) => [
         questionId,
-        reached,
-      }))
+        { answered, dropOffs, reached },
+      ])
     ).toEqual([
-      { answered: 6, dropOffs: 1, questionId: intro, reached: 7 },
-      { answered: 6, dropOffs: 0, questionId: score, reached: 6 },
-      { answered: 2, dropOffs: 1, questionId: loved, reached: 3 },
-      { answered: 1, dropOffs: 1, questionId: fix, reached: 2 },
-      { answered: 2, dropOffs: 0, questionId: contact, reached: 2 },
+      // Reached by 7: 6 went on, the seventh is still there.
+      [intro, { answered: 6, dropOffs: 0, reached: 7 }],
+      [score, { answered: 6, dropOffs: 0, reached: 6 }],
+      [loved, { answered: 2, dropOffs: 1, reached: 3 }],
+      [fix, { answered: 1, dropOffs: 1, reached: 2 }],
+      [contact, { answered: 2, dropOffs: 0, reached: 2 }],
     ]);
   });
 

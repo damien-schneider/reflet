@@ -212,6 +212,8 @@ export const surveyTables = {
   surveyResponses: defineTable({
     channel: v.optional(responseChannelValidator),
     completedAt: v.optional(v.number()),
+    /** When the person closed the survey themselves. They can’t answer on. */
+    dismissedAt: v.optional(v.number()),
     endingId: v.optional(v.string()),
     externalUserId: v.optional(v.id("externalUsers")),
     metadata: v.optional(

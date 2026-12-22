@@ -24,7 +24,7 @@ interface CopyButtonProps {
 
 const STATUS_TEXT: Record<CopyState, string> = {
   copied: "Copied to clipboard",
-  failed: "Couldn’t copy. Select the text and copy it manually.",
+  failed: "Couldn’t copy. Select the text and copy it yourself.",
   idle: "",
 };
 

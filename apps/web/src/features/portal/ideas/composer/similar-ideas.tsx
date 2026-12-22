@@ -10,6 +10,7 @@ import { StageIcon } from "@/components/request/stage/stage-icon";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { countOf } from "@/lib/count-words";
 
 const PAUSE_MS = 250;
 const MIN_LETTERS = 3;
@@ -42,9 +43,7 @@ export function SimilarIdeas({
   return (
     <section aria-label="Ideas like yours">
       <p className="sr-only" role="status">
-        {count === 0
-          ? ""
-          : `${count} similar ${count === 1 ? "idea" : "ideas"} on the board`}
+        {count === 0 ? "" : `${countOf(count, "similar idea")} on the board`}
       </p>
       {count === 0 ? null : (
         <div className="motion-safe:animate-in motion-safe:fade-in-0 border-line flex flex-col gap-1 border-t px-4 pt-3 pb-2">

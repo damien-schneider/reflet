@@ -4,6 +4,7 @@ import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { MAX_SUPPORT_SUBJECT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useAtom } from "jotai";
@@ -13,8 +14,6 @@ import type { ConversationId } from "@/features/inbox/lib/inbox-types";
 import { isRateLimitedError } from "@/lib/convex-error-message";
 import type { NewEmailDraft } from "@/store/inbox-drafts";
 import { EMPTY_EMAIL, newEmailDraftAtom } from "@/store/inbox-drafts";
-
-const MAX_SUBJECT_LENGTH = 200;
 
 const missingPart = ({ subject, to }: NewEmailDraft): string | null => {
   if (!to.trim()) {
@@ -75,7 +74,7 @@ export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
         <FieldLabel htmlFor={`${id}-subject`}>Subject</FieldLabel>
         <Input
           id={`${id}-subject`}
-          maxLength={MAX_SUBJECT_LENGTH}
+          maxLength={MAX_SUPPORT_SUBJECT_LENGTH}
           onChange={(event) => change({ subject: event.currentTarget.value })}
           value={draft.subject}
         />

@@ -145,7 +145,7 @@ describe("getting started", () => {
     render(<StartPage slug="acme" />);
     const field = screen.getByLabelText(/What did a customer ask/);
     await user.type(field, "Dark mode{Enter}");
-    expect(await screen.findByText(/Couldn’t add it/)).toBeVisible();
+    expect(await screen.findByText(/Couldn’t add the request/)).toBeVisible();
     expect(field).toHaveValue("Dark mode");
   });
 

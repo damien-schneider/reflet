@@ -9,7 +9,7 @@ import type { DraftsByWorkspace } from "@/store/settings-drafts";
 
 type SaveStatus = "failed" | "idle" | "saved" | "saving";
 
-const SAVE_FAILED = "Couldn’t save.";
+const SAVE_FAILED = "Couldn’t save. Your changes are still here. Try again.";
 
 interface SettingsDraftOptions<Values extends object> {
   drafts: PrimitiveAtom<DraftsByWorkspace<Values>>;

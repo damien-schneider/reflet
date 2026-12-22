@@ -1,3 +1,5 @@
+import { countOf } from "@/lib/count-words";
+
 /** From here on the number stands out. */
 const SOON_DAYS = 3;
 
@@ -8,5 +10,5 @@ export const daysLeftText = (days: number): string => {
   if (days < 1) {
     return "Gone today";
   }
-  return days === 1 ? "1 day left" : `${days} days left`;
+  return countOf(days, "day left", "days left");
 };

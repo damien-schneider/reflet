@@ -5,6 +5,7 @@ import type {
   SearchRow,
 } from "@/features/command-palette/lib/rows/search-row";
 import { withRows } from "@/features/command-palette/lib/rows/search-row";
+import { countText } from "@/lib/count-words";
 
 export type PersonProfile = NonNullable<
   FunctionReturnType<typeof api.people.profile.get>
@@ -15,8 +16,8 @@ interface Counted {
   hasMore: boolean;
 }
 
-const countOf = ({ count, hasMore }: Counted): string =>
-  `${count}${hasMore ? "+" : ""}`;
+const howMany = ({ count, hasMore }: Counted): string =>
+  countText({ count, isPartial: hasMore });
 
 type Asked = PersonProfile["requests"]["latest"][number];
 type Voted = PersonProfile["votes"]["latest"][number];
@@ -41,7 +42,7 @@ export const personGroups = (
   const base = `/dashboard/${slug}`;
   return withRows([
     {
-      count: conversations ? countOf(conversations) : undefined,
+      count: conversations ? howMany(conversations) : undefined,
       id: "conversations",
       label: "Conversations",
       rows: (conversations?.latest ?? []).map(
@@ -57,13 +58,13 @@ export const personGroups = (
       ),
     },
     {
-      count: countOf(requests),
+      count: howMany(requests),
       id: "requests",
       label: "Asked for",
       rows: requests.latest.map((request) => requestRow(base, request)),
     },
     {
-      count: countOf(votes),
+      count: howMany(votes),
       id: "votes",
       label: "Voted on",
       rows: votes.latest.map((vote) => ({

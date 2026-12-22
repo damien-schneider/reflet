@@ -156,6 +156,8 @@ export const organizationTables = {
     customDomainChallengeToken: v.optional(v.string()),
     customDomainError: v.optional(v.string()),
     customDomainLastCheckedAt: v.optional(v.number()),
+    /** Since when nobody proved the domain. Missing while it is active. */
+    customDomainPendingSince: v.optional(v.number()),
     customDomainStatus: v.optional(domainStatus),
     customDomainVerification: v.optional(
       v.array(
@@ -229,7 +231,8 @@ export const organizationTables = {
   })
     .index("by_slug", ["slug"])
     .index("by_public", ["isPublic"])
-    .index("by_custom_domain", ["customDomain"])
+    .index("by_custom_domain", ["customDomain", "customDomainStatus"])
+    .index("by_domain_pending_since", ["customDomainPendingSince"])
     .index("by_stripe_customer", ["stripeCustomerId"])
     .index("by_portal_cover", ["portalSettings.coverStorageId"])
     .searchIndex("search_name", { searchField: "name" }),

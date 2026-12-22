@@ -1,6 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { SectionId } from "@/features/dashboard/lib/navigation/section-table";
+import { countOf, wordFor } from "@/lib/count-words";
 import { andWords } from "@/lib/list-words";
 
 export type WaitingSummary = NonNullable<
@@ -24,7 +25,7 @@ export interface SectionSignal {
 
 /** The counts of the server stop here. */
 const COUNT_LIMIT = 100;
-export const formatCount = (count: number): string =>
+export const cappedCount = (count: number): string =>
   count >= COUNT_LIMIT ? `${COUNT_LIMIT - 1}+` : String(count);
 
 const waitingSignal = (
@@ -34,7 +35,7 @@ const waitingSignal = (
   if (count === 0) {
     return undefined;
   }
-  const shown = formatCount(count);
+  const shown = cappedCount(count);
   return { count: shown, detail: describe(shown), tone: "waiting" };
 };
 
@@ -43,8 +44,8 @@ const feedbackSignal = ({
   pendingReview,
 }: WaitingSummary["feedback"]): SectionSignal | undefined => {
   const parts = [
-    pendingReview > 0 ? `${formatCount(pendingReview)} to review` : null,
-    firstAnswer > 0 ? `${formatCount(firstAnswer)} without an answer` : null,
+    pendingReview > 0 ? `${cappedCount(pendingReview)} to review` : null,
+    firstAnswer > 0 ? `${cappedCount(firstAnswer)} without an answer` : null,
   ].filter((part) => part !== null);
   return waitingSignal(firstAnswer + pendingReview, () => parts.join(", "));
 };
@@ -54,46 +55,65 @@ const changelogSignal = ({
   scheduled,
 }: WaitingSummary["changelog"]): SectionSignal | undefined => {
   if (drafts > 0) {
-    return waitingSignal(drafts, (count) =>
-      drafts === 1 ? "1 draft" : `${count} drafts`
+    return waitingSignal(
+      drafts,
+      (count) => `${count} ${wordFor(drafts, "draft", "drafts")}`
     );
   }
   return scheduled > 0
-    ? { detail: `${formatCount(scheduled)} scheduled` }
+    ? { detail: `${cappedCount(scheduled)} scheduled` }
     : undefined;
 };
 
 const surveysSignal = (responses: number): SectionSignal | undefined =>
   responses > 0
     ? {
-        detail: `${formatCount(responses)} ${responses === 1 ? "answer" : "answers"} this week`,
+        detail: `${cappedCount(responses)} ${wordFor(responses, "answer", "answers")} this week`,
       }
     : undefined;
 
+const TROUBLE = {
+  down: { tone: "down", words: "down" },
+  failing: { tone: "slow", words: "having trouble" },
+  slow: { tone: "slow", words: "slow" },
+} as const satisfies Record<
+  NonNullable<ServiceStatus["trouble"]>,
+  { tone: SignalTone; words: string }
+>;
+
+const troubleSignal = (
+  trouble: NonNullable<ServiceStatus["trouble"]>,
+  affectedMonitors: string[]
+): SectionSignal => {
+  const { tone, words } = TROUBLE[trouble];
+  const verb = affectedMonitors.length > 1 ? "are" : "is";
+  const names = andWords(affectedMonitors) || "Something";
+  return { detail: `${names} ${verb} ${words}`, tone };
+};
+
+/** What the checks see comes first, then what the team has announced. */
 const statusSignal = ({
   affectedMonitors,
   level,
+  openIncidents,
+  trouble,
+  worstSeverity,
 }: ServiceStatus): SectionSignal => {
-  const names = andWords(affectedMonitors);
-  const verb = affectedMonitors.length > 1 ? "are" : "is";
-  switch (level) {
-    case "operational":
-      return { detail: "All systems up", tone: "live" };
-    case "degraded":
-      return {
-        detail: names ? `${names} ${verb} slow` : "Something is slow",
-        tone: "slow",
-      };
-    case "major_outage":
-      return {
-        detail: names ? `${names} ${verb} down` : "Something is down",
-        tone: "down",
-      };
-    case "maintenance":
-      return { detail: "Maintenance in progress", tone: "slow" };
-    default:
-      return { detail: "Not set up" };
+  if (trouble) {
+    return troubleSignal(trouble, affectedMonitors);
   }
+  if (openIncidents > 0) {
+    return {
+      detail: countOf(openIncidents, "open incident"),
+      tone: worstSeverity === "minor" ? "slow" : "down",
+    };
+  }
+  if (level === "no_monitors") {
+    return { detail: "Not set up" };
+  }
+  return level === "maintenance"
+    ? { detail: "Maintenance in progress", tone: "slow" }
+    : { detail: "All systems up", tone: "live" };
 };
 
 /** What waits in each section. A section with nothing to say is left out. */
@@ -111,7 +131,7 @@ export const sectionSignals = (
         ),
         roadmap:
           waiting.roadmap.inReview > 0
-            ? { detail: `${formatCount(waiting.roadmap.inReview)} in review` }
+            ? { detail: `${cappedCount(waiting.roadmap.inReview)} in review` }
             : undefined,
         surveys: surveysSignal(waiting.surveys.responsesThisWeek),
       }
@@ -124,5 +144,5 @@ export const workspaceWaiting = (
   waiting: { conversations: number; reviews: number } | null | undefined
 ): string | undefined => {
   const count = waiting ? waiting.conversations + waiting.reviews : 0;
-  return count > 0 ? `${formatCount(count)} waiting` : undefined;
+  return count > 0 ? `${cappedCount(count)} waiting` : undefined;
 };

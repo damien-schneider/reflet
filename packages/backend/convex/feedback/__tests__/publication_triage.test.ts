@@ -27,7 +27,7 @@ async function submission(organization: Partial<Doc<"organizations">> = {}) {
   });
   const { feedbackId } = await t.mutation(
     internal.feedback.api_public_write.createFeedbackByOrganization,
-    { description: "", organizationId, title: "i" }
+    { description: "", hasPrivateAccess: false, organizationId, title: "i" }
   );
   const member = t.withIdentity({ sessionId: admin._id, subject: admin._id });
   return { feedbackId, member, organizationId, t };

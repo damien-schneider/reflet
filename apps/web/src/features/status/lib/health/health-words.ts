@@ -4,6 +4,7 @@ import type {
   Monitor,
   MonitorList,
 } from "@/features/status/lib/health/health-types";
+import { countOf, wordFor } from "@/lib/count-words";
 
 type MonitorState = Pick<Monitor, "consecutiveFailures" | "status">;
 
@@ -127,15 +128,9 @@ export const intervalWords = (minutes: readonly number[]): string => {
   return shortest === 1 ? "every minute" : `every ${shortest} minutes`;
 };
 
-/** "2,000+" when the count stopped there. */
-export const cappedWords = ({ count, isCapped }: CappedCount): string =>
-  `${count.toLocaleString("en")}${isCapped ? "+" : ""}`;
-
 /** "1 person", "128 people", "2,000+ people". */
-export const peopleWords = (counted: CappedCount): string =>
-  counted.count === 1 && !counted.isCapped
-    ? "1 person"
-    : `${cappedWords(counted)} people`;
+export const peopleWords = ({ count, isCapped }: CappedCount): string =>
+  countOf({ count, isPartial: isCapped }, "person", "people");
 
 const followerSentence = (
   followers: CappedCount,
@@ -147,7 +142,7 @@ const followerSentence = (
   if (followers.count === 0) {
     return "Nobody follows the public page yet.";
   }
-  const verb = followers.count === 1 ? "follows" : "follow";
+  const verb = wordFor(followers.count, "follows", "follow");
   return `${peopleWords(followers)} ${verb} the public page.`;
 };
 
@@ -164,7 +159,7 @@ export const healthSummary = ({
 }: HealthSummaryInput): string => {
   const watched = monitors.filter((monitor) => monitor.status !== "paused");
   const paused = monitors.length - watched.length;
-  const count = `${watched.length} ${watched.length === 1 ? "monitor" : "monitors"}`;
+  const count = countOf(watched.length, "monitor");
   const facts = [
     watched.length > 0
       ? `${count}, checked ${intervalWords(watched.map((monitor) => monitor.checkIntervalMinutes))}`

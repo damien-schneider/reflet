@@ -22,7 +22,7 @@ export function useFinishWelcome(organizationId: Id<"organizations">) {
         await work();
       } catch (error) {
         toast.error(
-          convexErrorMessage(error, "Couldn’t save that. Try again.")
+          convexErrorMessage(error, "Couldn’t save your answers. Try again.")
         );
       }
     });

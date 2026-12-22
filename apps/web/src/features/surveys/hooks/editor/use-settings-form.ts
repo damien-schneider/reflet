@@ -60,7 +60,7 @@ export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
         toast.success("Saved");
       } catch (error) {
         toast.error(
-          convexErrorMessage(error, "Couldn’t save that. Try again.")
+          convexErrorMessage(error, "Couldn’t save the settings. Try again.")
         );
       }
     });

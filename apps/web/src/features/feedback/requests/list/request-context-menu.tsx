@@ -8,7 +8,6 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "@ctrl-ui/react/ui/context-menu";
-import { toast } from "@ctrl-ui/react/ui/toast";
 import { publicationState } from "@reflet/backend/convex/feedback/property_values";
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
@@ -22,6 +21,7 @@ import {
   requestHref,
 } from "@/features/feedback/workspace/request-links";
 import type { RequestRow } from "@/features/feedback/workspace/types";
+import { copyLink } from "@/lib/copy-link";
 
 interface MenuItemsProps {
   actions: RequestListActions;
@@ -58,16 +58,16 @@ function MenuItems({ actions, request }: MenuItemsProps) {
   const router = useRouter();
   const { isAdmin, slug } = actions.workspace;
   const href = requestHref(slug, request._id);
-  const copyLink = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}${href}`);
-    toast.success("Link copied.");
-  };
   return (
     <>
       <ContextMenuItem onClick={() => window.open(href, "_blank", "noopener")}>
         Open in a new tab
       </ContextMenuItem>
-      <ContextMenuItem onClick={copyLink}>Copy link</ContextMenuItem>
+      <ContextMenuItem
+        onClick={() => copyLink(`${window.location.origin}${href}`)}
+      >
+        Copy link
+      </ContextMenuItem>
       <ContextMenuItem
         onClick={() => router.push(compareHref(slug, { firstId: request._id }))}
       >

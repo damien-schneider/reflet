@@ -83,7 +83,9 @@ describe("the tags of a workspace", () => {
       screen.getByRole("textbox", { name: "Name" }),
       "Billing{Enter}"
     );
-    expect(await screen.findByText("Couldn’t save the tag.")).toBeVisible();
+    expect(
+      await screen.findByText("Couldn’t save the tag. Try again.")
+    ).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
       "Billing"
     );

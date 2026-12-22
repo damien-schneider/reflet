@@ -40,7 +40,9 @@ export function DeleteReplyDialog({
     try {
       await remove({ id: reply._id });
     } catch (error) {
-      toast.error(convexErrorMessage(error, `Couldn’t delete the ${noun}.`));
+      toast.error(
+        convexErrorMessage(error, `Couldn’t delete the ${noun}. Try again.`)
+      );
     }
   };
   return (

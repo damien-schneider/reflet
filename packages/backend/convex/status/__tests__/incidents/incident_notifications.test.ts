@@ -8,6 +8,7 @@ import { setupTest } from "../../../test.helpers";
 
 const INCIDENT_EMAIL = "email/renderer:sendStatusIncidentEmail";
 const OWNER = { _id: "user_owner", email: "owner@example.com" };
+const ADMIN_ID = "user_admin";
 const MEMBER_ID = "user_member";
 const CONFIRMED = "confirmed@example.com";
 const UNCONFIRMED = "unconfirmed@example.com";
@@ -34,18 +35,19 @@ const setup = async () => {
   const t = setupTest({ authUsers: [OWNER] });
   const ids = await t.run(async (ctx) => {
     const organizationId = await seedOrganization(ctx);
-    await ctx.db.insert("organizationMembers", {
-      createdAt: Date.now(),
-      organizationId,
-      role: "owner",
-      userId: OWNER._id,
-    });
-    await ctx.db.insert("organizationMembers", {
-      createdAt: Date.now(),
-      organizationId,
-      role: "member",
-      userId: MEMBER_ID,
-    });
+    const roles = [
+      [OWNER._id, "owner"],
+      [ADMIN_ID, "admin"],
+      [MEMBER_ID, "member"],
+    ] as const;
+    for (const [userId, role] of roles) {
+      await ctx.db.insert("organizationMembers", {
+        createdAt: Date.now(),
+        organizationId,
+        role,
+        userId,
+      });
+    }
     for (const email of [CONFIRMED, UNCONFIRMED]) {
       await ctx.db.insert("statusSubscribers", {
         confirmationToken: email === UNCONFIRMED ? "pending" : undefined,
@@ -101,6 +103,8 @@ const setup = async () => {
   };
 };
 
+type Owner = Awaited<ReturnType<typeof setup>>["owner"];
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -112,7 +116,7 @@ afterEach(() => {
 const AUTO_ANNOUNCE_DELAY_MS = 5 * 60 * 1000;
 
 describe("status incident notifications", () => {
-  test("a public incident emails confirmed subscribers at every step and alerts admins on open and resolve", async () => {
+  test("a public incident emails confirmed subscribers at every step and alerts the other admins on open and resolve", async () => {
     const {
       declareIncident,
       deliverNotifications,
@@ -127,7 +131,7 @@ describe("status incident notifications", () => {
 
     expect(await emailedSubscribers()).toEqual([CONFIRMED]);
     expect(await teamNotifications()).toEqual([
-      { type: "incident_detected", userId: OWNER._id },
+      { type: "incident_detected", userId: ADMIN_ID },
     ]);
 
     await owner.mutation(api.status.incidents.postIncidentUpdate, {
@@ -153,12 +157,12 @@ describe("status incident notifications", () => {
       CONFIRMED,
     ]);
     expect(await teamNotifications()).toEqual([
-      { type: "incident_detected", userId: OWNER._id },
-      { type: "incident_resolved", userId: OWNER._id },
+      { type: "incident_detected", userId: ADMIN_ID },
+      { type: "incident_resolved", userId: ADMIN_ID },
     ]);
   });
 
-  test("an incident on private monitors only emails nobody but still alerts admins", async () => {
+  test("an incident on private monitors only emails nobody but still alerts the other admins", async () => {
     const {
       declareIncident,
       deliverNotifications,
@@ -172,7 +176,7 @@ describe("status incident notifications", () => {
 
     expect(await emailedSubscribers()).toEqual([]);
     expect(await teamNotifications()).toEqual([
-      { type: "incident_detected", userId: OWNER._id },
+      { type: "incident_detected", userId: ADMIN_ID },
     ]);
   });
 
@@ -201,8 +205,54 @@ describe("status incident notifications", () => {
     await deliverNotifications();
 
     expect(await emailedSubscribers()).toEqual([]);
-    expect(await teamNotifications()).toHaveLength(6);
+    // Nobody did it, so both admins hear of each of the three flaps.
+    expect(await teamNotifications()).toHaveLength(12);
   });
+
+  test.each([
+    {
+      act: "pausing the monitor",
+      close: (owner: Owner, monitorId: Id<"statusMonitors">) =>
+        owner.mutation(api.status.monitors.setMonitorPaused, {
+          monitorId,
+          paused: true,
+        }),
+    },
+    {
+      act: "deleting the monitor",
+      close: (owner: Owner, monitorId: Id<"statusMonitors">) =>
+        owner.mutation(api.status.monitors.deleteMonitor, { monitorId }),
+    },
+  ])(
+    "closing an outage by $act alerts everyone but the person who did it",
+    async ({ close }) => {
+      const {
+        deliverNotifications,
+        owner,
+        publicMonitorId,
+        t,
+        teamNotifications,
+      } = await setup();
+      for (const _failure of [1, 2, 3]) {
+        await t.mutation(internal.status.healthCheck.recordCheck, {
+          isUp: false,
+          monitorId: publicMonitorId,
+        });
+      }
+      await deliverNotifications();
+
+      await close(owner, publicMonitorId);
+      await deliverNotifications();
+
+      const alerts = await teamNotifications();
+      expect(
+        alerts.filter(({ type }) => type === "incident_detected")
+      ).toHaveLength(2);
+      expect(alerts.filter(({ type }) => type === "incident_resolved")).toEqual(
+        [{ type: "incident_resolved", userId: ADMIN_ID }]
+      );
+    }
+  );
 
   test("a lasting automatic outage emails subscribers once announced and again on recovery", async () => {
     const { deliverNotifications, emailedSubscribers, publicMonitorId, t } =

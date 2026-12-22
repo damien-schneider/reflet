@@ -6,6 +6,7 @@ import { RowCell, RowTitle } from "@/components/list/rows/row-card";
 import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
 import { workspaceWaiting } from "@/features/dashboard/lib/navigation/waiting";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
+import { countOf } from "@/lib/count-words";
 
 export type Workspace = FunctionReturnType<
   typeof api.organizations.queries.list
@@ -19,7 +20,7 @@ const ROLE_LABELS = {
 
 const describe = ({ isPublic, memberCount, plan }: Workspace): string =>
   [
-    `${memberCount} ${memberCount === 1 ? "member" : "members"}`,
+    countOf(memberCount, "member"),
     plan === "pro" ? "Pro" : "Free",
     isPublic ? "Public page" : "Private",
   ].join(", ");

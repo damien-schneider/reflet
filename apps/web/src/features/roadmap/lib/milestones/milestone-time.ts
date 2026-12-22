@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, format } from "date-fns";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
+import { countOf } from "@/lib/count-words";
 import { nearDayLabel } from "@/lib/moment-label";
 
 /** Three answers to "when": everybody understands them. */
@@ -121,10 +122,7 @@ export function milestonesSentence(
   if (open.length === 0) {
     return "Group requests that ship together, and see if they make the date.";
   }
-  const count =
-    open.length === 1
-      ? "1 milestone is open."
-      : `${open.length} milestones are open.`;
+  const count = `${countOf(open.length, "milestone is", "milestones are")} open.`;
   const [next] = open
     .filter(({ targetDate }) => targetDate !== undefined)
     .sort(byDate);

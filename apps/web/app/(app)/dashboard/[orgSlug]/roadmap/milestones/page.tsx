@@ -7,6 +7,7 @@ import { ListSkeleton } from "@/components/list/list-skeleton";
 import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import { MilestonesPage } from "@/features/roadmap/components/milestones/milestones-page";
 
 export default function MilestonesRoute({
@@ -33,7 +34,7 @@ export default function MilestonesRoute({
   }
   return (
     <MilestonesPage
-      isAdmin={org.role === "admin" || org.role === "owner"}
+      isAdmin={isWorkspaceAdmin(org.role)}
       organizationId={org._id}
       orgSlug={orgSlug}
     />

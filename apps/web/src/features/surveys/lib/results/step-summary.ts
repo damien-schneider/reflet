@@ -13,7 +13,6 @@ import {
 } from "@/features/surveys/lib/results/logic-line";
 import {
   averageWords,
-  countWords,
   percentWords,
   signedWords,
 } from "@/features/surveys/lib/results/numbers";
@@ -22,6 +21,7 @@ import {
   highWords,
   scaleRows,
 } from "@/features/surveys/lib/results/scale-rows";
+import { countOf, countText } from "@/lib/count-words";
 import { orWords } from "@/lib/list-words";
 import type { SurveyQuestion } from "@/store/surveys";
 
@@ -82,7 +82,7 @@ export const npsOf = (stat: Pick<QuestionStat, "distribution">): NpsBreakdown =>
   );
 
 const tooEarly = (answered: number): Headline => ({
-  caption: `${answered === 1 ? "1 answer" : `${answered} answers`} so far. The score shows from ${ENOUGH_ANSWERS}.`,
+  caption: `${countOf(answered, "answer")} so far. The score shows from ${ENOUGH_ANSWERS}.`,
   figure: null,
 });
 
@@ -103,7 +103,7 @@ const ratingHeadline = (
 ): Headline => {
   const rows = scaleRows(question, stat);
   const { max, min } = ratingRange(question.config);
-  const high = `${countWords(highCount(rows))} of ${countWords(stat.answered)}`;
+  const high = `${countText(highCount(rows))} of ${countText(stat.answered)}`;
   const average = averageWords(stat.averageValue ?? 0);
   const style = question.config?.ratingStyle ?? "number";
   if (style === "emoji") {
@@ -133,7 +133,7 @@ const choiceHeadline = (stat: QuestionStat): Headline => {
   if (!top || top.count === 0) {
     return {
       caption: "wrote their own answer",
-      figure: `${countWords(stat.answered)} of ${countWords(stat.answered)}`,
+      figure: `${countText(stat.answered)} of ${countText(stat.answered)}`,
     };
   }
   const isTied = second?.count === top.count;
@@ -148,14 +148,14 @@ const choiceHeadline = (stat: QuestionStat): Headline => {
 const yesNoHeadline = (stat: QuestionStat): Headline => {
   const yes = stat.distribution?.[0]?.count ?? 0;
   return {
-    caption: `said yes, ${countWords(yes)} of ${countWords(stat.answered)}`,
+    caption: `said yes, ${countText(yes)} of ${countText(stat.answered)}`,
     figure: percentWords(yes, stat.answered),
   };
 };
 
 const textHeadline = (stat: QuestionStat, who: string | null): Headline => ({
   caption: who ? `${who} wrote something` : "wrote something",
-  figure: `${countWords(stat.answered)} of ${countWords(stat.seen)}`,
+  figure: `${countText(stat.answered)} of ${countText(stat.seen)}`,
 });
 
 const headlineOf = (
@@ -166,7 +166,7 @@ const headlineOf = (
   if (question.type === "statement") {
     return {
       caption: "continued past it",
-      figure: `${countWords(stat.answered)} of ${countWords(stat.seen)}`,
+      figure: `${countText(stat.answered)} of ${countText(stat.seen)}`,
     };
   }
   if (stat.answered === 0) {
@@ -201,7 +201,7 @@ const attendanceLine = (
   ];
   return parts
     .filter(([count]) => count > 0)
-    .map(([count, what]) => `${countWords(count)} ${what}`)
+    .map(([count, what]) => `${countText(count)} ${what}`)
     .join(" · ");
 };
 

@@ -71,7 +71,7 @@ export const accept = mutation({
     const limit = PLAN_LIMITS[tier].maxMembers;
     if (currentMembers.length >= limit) {
       throw new ConvexError(
-        `Cannot join: workspace has reached its member limit of ${limit}`
+        "This workspace is full. Ask the person who invited you to make room."
       );
     }
 

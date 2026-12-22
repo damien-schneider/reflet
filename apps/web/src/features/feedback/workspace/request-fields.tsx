@@ -2,8 +2,17 @@
 
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import dynamic from "next/dynamic";
 import { useId } from "react";
-import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
+
+/** The editor is a third of the page. It comes when somebody starts to write. */
+const DetailsEditor = dynamic(
+  () =>
+    import("@/components/ui/tiptap/markdown-editor").then(
+      (module) => module.TiptapMarkdownEditor
+    ),
+  { loading: () => <div className="min-h-24" />, ssr: false }
+);
 
 export interface RequestText {
   description: string;
@@ -49,7 +58,7 @@ export function RequestFields({
             value={title}
           />
         </div>
-        <TiptapMarkdownEditor
+        <DetailsEditor
           className="max-h-[40dvh] min-h-24 overflow-y-auto px-1.5 pb-1"
           minimal
           onChange={(next) => onChange({ description: next })}

@@ -75,9 +75,7 @@ export const notifyTeamOfNewFeedback = async (
     return;
   }
   const awaitingApproval = publicationState(feedback) === "pending";
-  const title = awaitingApproval
-    ? "New feedback awaiting approval"
-    : "New feedback";
+  const title = awaitingApproval ? "New request to approve" : "New request";
   const email = {
     authorEmail: await authorEmailOf(ctx, feedback),
     awaitingApproval,

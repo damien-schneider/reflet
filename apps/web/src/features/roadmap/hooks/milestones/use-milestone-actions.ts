@@ -66,7 +66,7 @@ function useMilestoneRequests() {
       const args = { feedbackId: request._id, milestoneId: milestone._id };
       await removeFeedback(args);
       showUndoToast({
-        message: `“${request.title}” is out of ${milestone.name}.`,
+        message: `“${request.title}” is out of ${milestone.name}`,
         onUndo: () => addFeedback(args),
       });
     }, "Couldn’t unlink this request. Try again.");
@@ -92,7 +92,7 @@ export function useMilestoneActions(organizationId: Id<"organizations">) {
       showUndoToast({
         message:
           next === "completed"
-            ? `${name} is marked as shipped.`
+            ? `${name} is marked as shipped`
             : `${name} is open again.`,
         onUndo: () => update({ id: _id, status }),
       });

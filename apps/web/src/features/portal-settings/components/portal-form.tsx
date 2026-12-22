@@ -3,6 +3,7 @@
 import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
+import { MAX_PORTAL_HEADLINE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { TextMenu } from "@/components/list/text-menu";
 import { ColorField } from "@/components/ui/color-field";
 import { CoverPicker } from "@/features/portal-settings/components/cover-picker";
@@ -11,7 +12,6 @@ import type { SliderStop } from "@/features/portal-settings/components/stop-slid
 import { StopSlider } from "@/features/portal-settings/components/stop-slider";
 import { PORTAL_FONTS } from "@/features/portal-settings/lib/portal-look";
 import type { PortalValues } from "@/features/portal-settings/lib/portal-values";
-import { MAX_HEADLINE_LENGTH } from "@/features/portal-settings/lib/portal-values";
 import { OptionRow } from "@/features/project/components/option-row";
 import { ProNote } from "@/features/project/components/pro-note";
 
@@ -136,7 +136,7 @@ export function PortalForm(props: PortalFormProps) {
         <Input
           disabled={isReadOnly}
           id="portal-header"
-          maxLength={MAX_HEADLINE_LENGTH}
+          maxLength={MAX_PORTAL_HEADLINE_LENGTH}
           onChange={(event) => onEdit({ headline: event.target.value })}
           placeholder="What could we improve?"
           size="lg"

@@ -27,7 +27,7 @@ describe("NewFeedbackAlertEmail", () => {
       plainText: true,
     });
 
-    expect(text).toMatch(/New feedback: Export freezes/i);
+    expect(text).toMatch(/New request: Export freezes/i);
     expect(text).toContain("Organization: Acme");
     expect(text).toContain("From: visitor@example.com");
     expect(text).toContain("“Exporting a 4K recording freezes at 99%”");

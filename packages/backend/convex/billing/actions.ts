@@ -44,8 +44,11 @@ export const createCheckoutSession = action({
 
     const priceId = STRIPE_PRICES[args.priceKey];
     if (!priceId) {
+      console.error(
+        `No Stripe price for ${args.priceKey}. Set STRIPE_PRICE_PRO_MONTHLY and STRIPE_PRICE_PRO_YEARLY.`
+      );
       throw new ConvexError(
-        `Invalid price key: ${args.priceKey}. Check STRIPE_PRICE_PRO_MONTHLY and STRIPE_PRICE_PRO_YEARLY environment variables.`
+        "This price isn’t available right now. Try again later."
       );
     }
 
@@ -106,7 +109,7 @@ export const createCustomerPortalSession = action({
 
     if (!org?.stripeCustomerId) {
       throw new ConvexError(
-        "No billing account found. Please subscribe first."
+        "This workspace has no paid plan yet. Upgrade to Pro first."
       );
     }
 

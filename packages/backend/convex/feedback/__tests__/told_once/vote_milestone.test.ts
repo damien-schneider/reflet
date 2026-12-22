@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../../_generated/api";
 import type { Doc } from "../../../_generated/dataModel";
+import { voteMilestoneTitle } from "../../../notifications/told_words";
 import { seedFeedback } from "../../../test.fixtures";
 import { CUSTOMER, MEMBER, setupWorkspace } from "../workspace.fixtures";
 
@@ -22,15 +23,12 @@ const setup = async (counters: Partial<Doc<"feedback">>) => {
   ) => voter.mutation(api.feedback.votes.toggle, { feedbackId, voteType });
   const told = () =>
     t.run(async (ctx) =>
-      (await ctx.db.query("notifications").collect()).map(
-        ({ message }) => message
-      )
+      (await ctx.db.query("notifications").collect()).map(({ title }) => title)
     );
   return { feedbackId, member, outsider, t, told, vote };
 };
 
-const reached = (votes: number) =>
-  `Your feedback "Dark mode" has reached ${votes} votes!`;
+const reached = (votes: number) => voteMilestoneTitle(votes);
 
 describe("the vote milestone notification", () => {
   test("is not repeated when a vote is taken back and given again", async () => {

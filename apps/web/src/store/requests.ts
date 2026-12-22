@@ -1,23 +1,31 @@
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
+import { z } from "zod";
 import type { NewRequestDraft } from "@/features/feedback/new-request/request-draft";
 import { NEW_REQUEST } from "@/features/feedback/new-request/request-draft";
+import { tabAtom } from "@/store/tab-atom";
 
 type RequestId = Id<"feedback">;
 
+const requestId = z.custom<RequestId>((value) => typeof value === "string");
+
 /** The list as it was left, so a request knows its way back and its neighbours. */
-export interface ListVisit {
+const listVisit = z.object({
   /** With its search and filters. Null when nobody came from the list. */
-  href: string | null;
+  href: z.string().nullable(),
   /** The request opened last. The list returns to its row. */
-  openedId: RequestId | null;
+  openedId: requestId.nullable(),
   /** In the order they were on screen, for J and K on a request. */
-  order: RequestId[];
-}
+  order: z.array(requestId),
+});
 
-const NO_VISIT: ListVisit = { href: null, openedId: null, order: [] };
+type ListVisit = z.infer<typeof listVisit>;
 
-export const listVisitAtom = atom<ListVisit>(NO_VISIT);
+export const listVisitAtom = tabAtom<ListVisit>(
+  "reflet:list-visit",
+  listVisit,
+  { href: null, openedId: null, order: [] }
+);
 
 /** Groups people folded or unfolded themselves, by group id. */
 export const openRequestGroupsAtom = atom<Readonly<Record<string, boolean>>>(
@@ -29,24 +37,43 @@ export const fullRequestGroupsAtom = atom<ReadonlySet<string>>(
   new Set<string>()
 );
 
-export interface ReplyDraft {
+const replyWords = z.object({
   /** The files are up already, these are their addresses. */
-  files: readonly string[];
-  mode: "note" | "reply";
+  files: z.array(z.string()).readonly(),
   /** The reply this one answers. */
-  replyTo: { id: Id<"comments">; name: string } | null;
-  text: string;
-}
+  replyTo: z
+    .object({
+      id: z.custom<Id<"comments">>((value) => typeof value === "string"),
+      name: z.string(),
+    })
+    .nullable(),
+  text: z.string(),
+});
 
-export const EMPTY_DRAFT: ReplyDraft = {
-  files: [],
+/**
+ * A reply and a note are two drafts, so words meant for the team can never be
+ * sitting in the reply when somebody sends it.
+ */
+const replyDrafts = z.object({
+  mode: z.enum(["note", "reply"]),
+  note: replyWords,
+  reply: replyWords,
+});
+
+export type ReplyWords = z.infer<typeof replyWords>;
+export type ReplyDrafts = z.infer<typeof replyDrafts>;
+
+export const NO_WORDS: ReplyWords = { files: [], replyTo: null, text: "" };
+export const NO_DRAFTS: ReplyDrafts = {
   mode: "reply",
-  replyTo: null,
-  text: "",
+  note: NO_WORDS,
+  reply: NO_WORDS,
 };
 
-/** What somebody was writing, one draft for each request. */
-export const replyDraftsAtom = atom<Readonly<Record<RequestId, ReplyDraft>>>(
+/** What somebody was writing, for each request. */
+export const replyDraftsAtom = tabAtom<Readonly<Record<string, ReplyDrafts>>>(
+  "reflet:request-drafts",
+  z.record(z.string(), replyDrafts),
   {}
 );
 

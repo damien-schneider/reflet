@@ -37,6 +37,12 @@ export const mayHearAbout = async (
   return isFeedbackPubliclyVisible(await ctx.db.get(organizationId), feedback);
 };
 
+/** Null for everybody else: not even their number leaves the team. */
+export const noteCountFor = (
+  feedback: Doc<"feedback">,
+  isMember: boolean
+): number | null => (isMember ? (feedback.noteCount ?? 0) : null);
+
 export const toPublicFeedback = (
   feedback: Doc<"feedback">
 ): Doc<"feedback"> => ({

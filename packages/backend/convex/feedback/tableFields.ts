@@ -109,6 +109,8 @@ export const feedbackTables = {
     authorId: v.optional(v.string()),
     body: v.string(),
     createdAt: v.number(),
+    // Its author took it back while others had answered it. Nothing of it is left.
+    deletedAt: v.optional(v.number()),
     externalUserId: v.optional(v.id("externalUsers")),
     feedbackId: v.id("feedback"),
     // A team note. It never leaves the members of the organization.
@@ -187,6 +189,8 @@ export const feedbackTables = {
       })
     ),
     mergedIntoId: v.optional(v.id("feedback")),
+    // Team notes. `commentCount` only counts what everybody can read.
+    noteCount: v.optional(v.number()),
     needsClarification: v.optional(v.boolean()),
     newFeedbackAlertPending: v.optional(v.boolean()),
     organizationId: v.id("organizations"),
@@ -204,6 +208,8 @@ export const feedbackTables = {
     publicationRejectedAt: v.optional(v.number()),
     publicationReviewedAt: v.optional(v.number()),
     publicationReviewedBy: v.optional(v.string()),
+    // The member who asked for a review first. Only a person can publish it.
+    reviewRequestedBy: v.optional(v.string()),
     roadmapOrder: v.optional(v.number()),
     sessionProposalId: v.optional(v.id("sessionProposals")),
     source: v.optional(
@@ -220,6 +226,13 @@ export const feedbackTables = {
     voteMilestoneTold: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_org_counted", [
+      "organizationId",
+      "deletedAt",
+      "isMerged",
+      "isApproved",
+      "isInternal",
+    ])
     .index("by_org_approved", ["organizationId", "isApproved"])
     .index("by_org_approved_votes", [
       "organizationId",

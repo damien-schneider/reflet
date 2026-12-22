@@ -32,6 +32,19 @@ describe("team notifications for customer messages", () => {
     expect(await alertedEmails()).toEqual([ADMIN.email, OWNER.email]);
   });
 
+  test("an admin who writes to support themselves is not told about it", async () => {
+    const { alertedEmails, as, inAppRecipients, organizationId } =
+      await setup();
+
+    await as(ADMIN).mutation(api.support.conversations.create, {
+      initialMessage: "Trying the form",
+      organizationId,
+    });
+
+    expect(await inAppRecipients()).toEqual([OWNER._id]);
+    expect(await alertedEmails()).toEqual([OWNER.email]);
+  });
+
   test("an assigned conversation notifies only the assignee, emailing once per unread burst", async () => {
     const {
       alertedEmails,

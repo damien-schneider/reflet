@@ -2,6 +2,7 @@
 
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
+import { MAX_WIDGET_LABEL_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { TextMenu } from "@/components/list/text-menu";
 import { OptionRow } from "@/features/project/components/option-row";
 import { InstallLink } from "@/features/widget-settings/components/options/install-link";
@@ -19,8 +20,6 @@ const POSTERS = [
   { label: "Everyone", value: "everyone" },
   { label: "Signed in users", value: "signed" },
 ] as const;
-
-const MAX_LABEL_LENGTH = 40;
 
 /** Where the feedback widget sits, what its button says and who may use it. */
 export function FeedbackOptions({
@@ -63,7 +62,7 @@ export function FeedbackOptions({
             className="w-44"
             disabled={isReadOnly}
             id="launcher-label"
-            maxLength={MAX_LABEL_LENGTH}
+            maxLength={MAX_WIDGET_LABEL_LENGTH}
             onChange={(event) => onEdit({ label: event.target.value })}
             placeholder="Feedback"
             value={values.label}

@@ -6,6 +6,7 @@ import { RelativeAge } from "@/components/list/relative-age";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
+import { wordFor } from "@/lib/count-words";
 
 /** Somebody without an account wrote it, and we keep their address to us. */
 const authorName = ({ author }: Pick<PortalIdea, "author">): string =>
@@ -18,7 +19,7 @@ export function CommentCount({ count }: { count: number }) {
       <Text as="span" numeric size="label">
         {count}
         <span className="sr-only">
-          {count === 1 ? " comment" : " comments"}
+          {` ${wordFor(count, "comment", "comments")}`}
         </span>
       </Text>
     </span>

@@ -3,6 +3,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { PersonResolver } from "../people/person";
 import { externalPerson } from "../people/person";
 import { teamCommentAuthor } from "../team_comment_author";
+import { DELETED_COMMENT_BODY, withoutEmptyPlaces } from "./deleted_comment";
 
 const MAX_COMMENTS = 1000;
 
@@ -69,17 +70,20 @@ export async function publicThread(
     .withIndex("by_feedback", (q) => q.eq("feedbackId", feedback._id))
     .order("desc")
     .take(MAX_COMMENTS);
-  const oldestFirst = comments
-    .filter((comment) => !comment.isInternal)
-    .reverse()
-    .sort((a, b) => a.createdAt - b.createdAt);
+  const oldestFirst = withoutEmptyPlaces(
+    comments
+      .filter((comment) => !comment.isInternal)
+      .reverse()
+      .sort((a, b) => a.createdAt - b.createdAt)
+  );
   const shared =
     reader.sortBy === "newest" ? oldestFirst.reverse() : oldestFirst;
 
   const shape = async (comment: Doc<"comments">) => ({
     author: await writerOf(ctx, comment, reader),
-    body: comment.body,
+    body: comment.deletedAt ? DELETED_COMMENT_BODY : comment.body,
     createdAt: comment.createdAt,
+    deletedAt: comment.deletedAt,
     id: comment._id,
     isOfficial: comment.isOfficial,
     isTeam:

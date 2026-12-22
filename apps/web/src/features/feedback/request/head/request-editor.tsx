@@ -47,7 +47,10 @@ function useRequestEditor({ onDone, request }: RequestEditorProps) {
       onDone();
     } catch (error) {
       setProblem(
-        convexErrorMessage(error, "Couldn’t save. Your text is still here.")
+        convexErrorMessage(
+          error,
+          "Couldn’t save. Your text is still here. Try again."
+        )
       );
     }
   };

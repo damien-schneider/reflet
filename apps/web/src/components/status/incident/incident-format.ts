@@ -2,6 +2,7 @@ import {
   formatUtcDay,
   formatUtcTime,
 } from "@/components/status/uptime/uptime-format";
+import { countOf } from "@/lib/count-words";
 import { andWords } from "@/lib/list-words";
 
 export type IncidentSeverity = "critical" | "major" | "minor";
@@ -51,19 +52,16 @@ const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 1440;
 
-const plural = (count: number, unit: string): string =>
-  `${count} ${unit}${count === 1 ? "" : "s"}`;
-
 /** "9 minutes", "2 hours", "3 days": one unit is enough in a sentence. */
 export const durationWords = (ms: number): string => {
   const minutes = Math.max(1, Math.round(ms / MINUTE_MS));
   if (minutes < 2 * MINUTES_PER_HOUR) {
-    return plural(minutes, "minute");
+    return countOf(minutes, "minute");
   }
   if (minutes < 2 * MINUTES_PER_DAY) {
-    return plural(Math.round(minutes / MINUTES_PER_HOUR), "hour");
+    return countOf(Math.round(minutes / MINUTES_PER_HOUR), "hour");
   }
-  return plural(Math.round(minutes / MINUTES_PER_DAY), "day");
+  return countOf(Math.round(minutes / MINUTES_PER_DAY), "day");
 };
 
 /** "Public API and Dashboard", "All services". */
@@ -109,5 +107,5 @@ export const noticeWords = ({
   }
   return count === 0
     ? "Nobody follows the public page yet"
-    : `${plural(count, "subscriber").replace(String(count), count.toLocaleString("en"))} emailed at ${time}`;
+    : `${countOf(count, "subscriber")} emailed at ${time}`;
 };

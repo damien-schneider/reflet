@@ -1,4 +1,5 @@
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
+import { countOf } from "@/lib/count-words";
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -116,10 +117,10 @@ export const agoWords = (elapsedMs: number): string => {
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
   const days = Math.floor(hours / HOURS_PER_DAY);
   if (days > 0) {
-    return `${days} ${days === 1 ? "day" : "days"} ago`;
+    return `${countOf(days, "day")} ago`;
   }
   if (hours > 0) {
-    return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    return `${countOf(hours, "hour")} ago`;
   }
-  return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  return `${countOf(minutes, "minute")} ago`;
 };

@@ -35,7 +35,9 @@ export function useChangeDetails(feedbackId: RequestId) {
     try {
       await save({ ...change, feedbackId });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t save that."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t save the details. Try again.")
+      );
     }
   };
 }

@@ -11,13 +11,13 @@ import {
 } from "@reflet/survey-core";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { formatFullDate } from "@/components/list/relative-age-format";
 import { useDayAge } from "@/features/surveys/hooks/use-day-age";
 import type {
   PrecedingScore,
   ResultQuestion,
 } from "@/features/surveys/lib/results/analytics-types";
-import { countWords } from "@/features/surveys/lib/results/numbers";
+import { countText } from "@/lib/count-words";
+import { fullMomentLabel } from "@/lib/moment-label";
 
 /** What three lines of the column hold, give or take a word. */
 const LONG_ANSWER_CHARS = 280;
@@ -97,7 +97,7 @@ function QuoteText({ value }: { value: string }) {
         >
           {isOpen
             ? "Show less"
-            : `Read all ${countWords(value.length)} characters`}
+            : `Read all ${countText(value.length)} characters`}
         </Button>
       ) : null}
     </div>
@@ -136,7 +136,7 @@ export function Quote({ answer, href, questions }: QuoteProps) {
         <Text as="span" size="caption" tone="muted">
           <time
             dateTime={new Date(answer.answeredAt).toISOString()}
-            title={formatFullDate(answer.answeredAt)}
+            title={fullMomentLabel(answer.answeredAt)}
           >
             {age}
           </time>

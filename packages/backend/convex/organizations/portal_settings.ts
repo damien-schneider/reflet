@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { MAX_PORTAL_HEADLINE_LENGTH } from "../shared/constants";
 import { inspectFreshUpload } from "../shared/fresh_upload";
 import { validateInputLength } from "../shared/validators";
 import {
@@ -11,7 +12,6 @@ import {
 } from "./portal_appearance";
 import { portalCover, portalFont } from "./tableFields";
 
-const MAX_HEADLINE_LENGTH = 80;
 const CORNERS = { label: "Corners", max: 24, min: 0 };
 const SPACING = { label: "Spacing", max: 24, min: 8 };
 
@@ -117,7 +117,7 @@ export const update = mutation({
       throw new ConvexError("Workspace not found");
     }
     const trimmedHeadline = headline?.trim();
-    validateInputLength(trimmedHeadline, MAX_HEADLINE_LENGTH, "Header");
+    validateInputLength(trimmedHeadline, MAX_PORTAL_HEADLINE_LENGTH, "Header");
     assertInRange(changes.corners, CORNERS);
     assertInRange(changes.spacing, SPACING);
 

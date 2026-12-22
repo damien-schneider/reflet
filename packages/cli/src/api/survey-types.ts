@@ -113,6 +113,8 @@ export interface SurveyAnalyticsResponse {
     reached: number;
     answered: number;
     dropOffs: number;
+    left: number;
+    stillAnswering: number;
     averageValue?: number;
     distribution?: Array<{ label: string; count: number }>;
     otherAnswers?: string[];

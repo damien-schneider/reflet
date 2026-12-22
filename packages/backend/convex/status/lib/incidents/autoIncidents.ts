@@ -55,10 +55,11 @@ export const openOutageIncident = async (
 };
 
 type OutageResolution =
-  "monitor_recovered" | "monitoring_paused" | "monitor_deleted";
+  | { reason: "monitor_recovered" }
+  | { actorId: string; reason: "monitoring_paused" | "monitor_deleted" };
 
 const RESOLUTION_MESSAGES: Record<
-  OutageResolution,
+  OutageResolution["reason"],
   (monitorName: string) => string
 > = {
   monitor_deleted: (monitorName) =>
@@ -95,11 +96,12 @@ export const resolveOutageIncident = async (
   const updateId = await ctx.db.insert("statusIncidentUpdates", {
     createdAt: now,
     incidentId: outageIncident._id,
-    message: RESOLUTION_MESSAGES[resolution](monitor.name),
+    message: RESOLUTION_MESSAGES[resolution.reason](monitor.name),
     organizationId: monitor.organizationId,
     status: "resolved",
   });
   await notifyIncidentChange(ctx, {
+    actorId: "actorId" in resolution ? resolution.actorId : undefined,
     incidentId: outageIncident._id,
     updateId,
   });

@@ -33,7 +33,7 @@ describe("CopyButton", () => {
 
     expect(
       await screen.findByText(
-        "Couldn’t copy. Select the text and copy it manually."
+        "Couldn’t copy. Select the text and copy it yourself."
       )
     ).toBeInTheDocument();
   });

@@ -14,12 +14,6 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: HOUR,
     rate: 60,
   },
-  anonymousFeedbackPerOrg: {
-    capacity: 20,
-    kind: "token bucket",
-    period: HOUR,
-    rate: 60,
-  },
   authEmailSendGlobal: {
     capacity: 2000,
     kind: "token bucket",
@@ -57,10 +51,16 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     rate: 20,
   },
   emailSubscriptionPerOrg: {
-    capacity: 20,
+    capacity: 300,
     kind: "token bucket",
     period: HOUR,
-    rate: 60,
+    rate: 1000,
+  },
+  emailSubscriptionPerVisitor: {
+    capacity: 5,
+    kind: "token bucket",
+    period: HOUR,
+    rate: 10,
   },
   feedbackInteractionPerUser: {
     capacity: 30,
@@ -73,6 +73,18 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     kind: "token bucket",
     period: HOUR,
     rate: 60,
+  },
+  freeRequestPerOrg: {
+    capacity: 30,
+    kind: "token bucket",
+    period: DAY,
+    rate: 30,
+  },
+  freeRequestPerVisitor: {
+    capacity: 10,
+    kind: "token bucket",
+    period: DAY,
+    rate: 10,
   },
   invitationEmailPerOrg: {
     capacity: 20,
@@ -103,6 +115,18 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     kind: "token bucket",
     period: HOUR,
     rate: 1,
+  },
+  proRequestPerOrg: {
+    capacity: 500,
+    kind: "token bucket",
+    period: DAY,
+    rate: 1000,
+  },
+  proRequestPerVisitor: {
+    capacity: 30,
+    kind: "token bucket",
+    period: DAY,
+    rate: 100,
   },
   publicApiScreenshotUploadPerPublicKey: {
     capacity: 300,

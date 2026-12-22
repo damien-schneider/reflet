@@ -28,7 +28,7 @@ export function WidgetConfigSection() {
       <CodeBlock code={WIDGET_CONFIG} language="json" title="Response" />
       <DocsList
         items={[
-          '`position` is `bottom-right` or `bottom-left`. `launcher` is `icon_text`, `icon`, `text` or `hidden`. A `label` of `null` means the word "Feedback" in the visitor\'s language.',
+          "`position` is `bottom-right` or `bottom-left`. `launcher` is `icon_text`, `icon`, `text` or `hidden`. A `label` of `null` means the default label, Feedback.",
           'With `whoCanPost` set to `"signed"`, `POST /feedback/create` answers 401 unless the call has a signed `X-User-Token`.',
           "With `allowScreenshots` off, both screenshot endpoints answer 403.",
           "A secret key is never held back by these settings.",

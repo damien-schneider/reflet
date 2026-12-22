@@ -60,7 +60,7 @@ function PutAwayButton({
         router.push(`/dashboard/${org.slug}`);
       } catch (error) {
         toast.error(
-          convexErrorMessage(error, "Couldn’t put it away. Try again.")
+          convexErrorMessage(error, "Couldn’t hide the checklist. Try again.")
         );
       }
     });

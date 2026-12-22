@@ -1,4 +1,5 @@
 import type { SurveyAnalytics } from "@/features/surveys/lib/results/analytics-types";
+import { countOf } from "@/lib/count-words";
 
 const PERCENT = 100;
 const MS_PER_SECOND = 1000;
@@ -6,11 +7,9 @@ const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 const MIN_PREVIOUS_WEEK = 5;
 
-export const countWords = (count: number): string => count.toLocaleString("en");
-
 /** "1 person", "46 people". */
 export const personWords = (count: number): string =>
-  `${countWords(count)} ${count === 1 ? "person" : "people"}`;
+  countOf(count, "person", "people");
 
 export const percentOf = (count: number, total: number): number =>
   total > 0 ? Math.round((count / total) * PERCENT) : 0;

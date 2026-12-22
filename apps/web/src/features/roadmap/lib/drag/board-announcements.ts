@@ -15,12 +15,12 @@ export function createAnnouncements(
     stages.find(({ _id }) => _id === stageIdOf(id));
 
   return {
-    onDragCancel: () => "Drag cancelled",
+    onDragCancel: () => "Drag canceled",
     onDragEnd({ active, over }) {
       const stage = stageOf(over?.id);
       return stage
         ? `Dropped ${titleOf(active.id)} in ${stage.name}`
-        : "Drag cancelled";
+        : "Drag canceled";
     },
     onDragOver({ over }) {
       const stage = stageOf(over?.id);

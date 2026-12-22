@@ -15,7 +15,9 @@ export function useSortRequests(workspaceId: RequestWorkspace["id"]) {
     try {
       await start({ organizationId: workspaceId, scope });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t start sorting."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t start sorting. Try again.")
+      );
     }
   };
 }

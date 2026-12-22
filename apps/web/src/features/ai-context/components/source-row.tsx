@@ -61,7 +61,9 @@ function SourceActions({ name, source }: { name: string; source: AiSource }) {
     try {
       await refresh({ id: source._id });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t read the page again."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t read the page. Try again.")
+      );
     }
   };
 
@@ -73,7 +75,9 @@ function SourceActions({ name, source }: { name: string; source: AiSource }) {
         onUndo: () => create({ organizationId, url: source.url }),
       });
     } catch (error) {
-      toast.error(convexErrorMessage(error, "Couldn’t remove the page."));
+      toast.error(
+        convexErrorMessage(error, "Couldn’t remove the page. Try again.")
+      );
     }
   };
 

@@ -34,8 +34,8 @@ export function skillDiscovery(markdown: string) {
           displayName: name,
           identifier: `urn:air:${new URL(BASE_URL).hostname}:skill:${name}`,
           representativeQueries: [
-            "Read the feedback queue for my Reflet organization",
-            "Update the status of a Reflet feedback item",
+            "Read the queue of requests in my Reflet workspace",
+            "Move a Reflet request to another stage",
           ],
           type: "application/ai-skill+md",
           url,

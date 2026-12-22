@@ -3,7 +3,6 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { NPS_DETRACTOR_MAX, NPS_PROMOTER_MIN } from "@reflet/survey-core";
 import type { QuestionStat } from "@/features/surveys/lib/results/analytics-types";
 import {
-  countWords,
   percentWords,
   personWords,
 } from "@/features/surveys/lib/results/numbers";
@@ -13,6 +12,7 @@ import {
   peoplePerBlock,
   unitWords,
 } from "@/features/surveys/lib/results/unit-scale";
+import { countText } from "@/lib/count-words";
 
 const GROUPS = [
   {
@@ -66,7 +66,7 @@ function ScoreColumn({
         className="flex flex-col items-center gap-1.5 text-center"
       >
         <Text as="span" numeric size="caption" tone="muted">
-          {count > 0 ? countWords(count) : ""}
+          {count > 0 ? countText(count) : ""}
         </Text>
         <div className="flex w-full max-w-7.5 flex-col-reverse gap-0.5">
           {blocks.length === 0 ? (
@@ -123,7 +123,7 @@ export function NpsVisual({ stat }: { stat: QuestionStat }) {
               {label}
             </Text>
             <Text as="span" numeric size="caption" tone="muted">
-              {countWords(breakdown[key])} ·{" "}
+              {countText(breakdown[key])} ·{" "}
               {percentWords(breakdown[key], breakdown.total)}
             </Text>
           </li>

@@ -78,7 +78,7 @@ export function AgentTranscript() {
           </Heading>
         </div>
         <Text as="p" tone="muted">
-          GitHub tells Reflet, and the request is marked completed. 50 minutes
+          GitHub tells Reflet, and the request moves to Shipped. 50 minutes
           after the report.
         </Text>
       </div>

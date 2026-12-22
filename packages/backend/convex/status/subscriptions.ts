@@ -2,13 +2,13 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import {
+  enforceSubscriptionLimits,
   isCallerVerifiedEmail,
   normalizeSubscriberEmail,
   sendSubscriptionConfirmation,
 } from "../email/subscription_confirmation";
 import { requireOrgMember } from "../shared/access";
 import { cappedCountValidator, countUpTo } from "../shared/capped_count";
-import { rateLimiter } from "../shared/rate_limits";
 
 const MAX_COUNTED_SUBSCRIBERS = 2000;
 
@@ -42,10 +42,7 @@ export const subscribe = mutation({
     if (!organization?.isPublic) {
       throw new Error("Workspace not found");
     }
-    await rateLimiter.limit(ctx, "emailSubscriptionPerOrg", {
-      key: args.organizationId,
-      throws: true,
-    });
+    await enforceSubscriptionLimits(ctx, args.organizationId);
 
     const existing = await ctx.db
       .query("statusSubscribers")

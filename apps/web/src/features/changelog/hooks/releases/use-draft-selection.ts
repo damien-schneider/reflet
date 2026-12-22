@@ -7,6 +7,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import type { ReleaseRow } from "@/features/changelog/lib/releases/release-copy";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { countOf } from "@/lib/count-words";
 import { withPending } from "@/lib/with-pending";
 
 /** Backfilled drafts come by the dozen, so they are published by the dozen. */
@@ -39,7 +40,7 @@ export function useDraftSelection(drafts: readonly ReleaseRow[]) {
       }
     });
 
-  const countText = `${releaseIds.length} ${releaseIds.length === 1 ? "release" : "releases"}`;
+  const countText = countOf(releaseIds.length, "release");
 
   return {
     discard: () =>

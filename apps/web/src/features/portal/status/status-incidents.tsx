@@ -14,6 +14,7 @@ import {
   toPublicIncidentView,
 } from "@/features/portal/status/status-words";
 import { incidentAnchor } from "@/features/status/hooks/use-scroll-to-incident";
+import { countOf } from "@/lib/count-words";
 
 const FIRST_SHOWN = 4;
 
@@ -104,7 +105,7 @@ export function PastIncidents({
           size="md"
           variant="surface"
         >
-          {`Show ${left} older ${left === 1 ? "incident" : "incidents"}`}
+          {`Show ${countOf(left, "older incident")}`}
         </Button>
       ) : null}
     </section>

@@ -25,6 +25,7 @@ import {
 } from "@ctrl-ui/react/ui/responsive-dialog";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useId } from "react";
 import { Notice } from "@/components/state/notice";
 import type { IncidentSeverity } from "@/components/status/incident/incident-format";
@@ -48,8 +49,6 @@ const SEVERITIES: readonly { detail: string; value: IncidentSeverity }[] = [
   { detail: "Part of the product doesn’t work.", value: "major" },
   { detail: "Nobody can use it.", value: "critical" },
 ];
-
-const MAX_TITLE_CHARS = 100;
 
 function SeverityField({ form }: { form: ReportIncidentForm }) {
   const id = useId();
@@ -102,7 +101,7 @@ function ReportFields({
         <Input
           autoComplete="off"
           autoFocus
-          maxLength={MAX_TITLE_CHARS}
+          maxLength={MAX_TITLE_LENGTH}
           onChange={(event) => change({ title: event.target.value })}
           placeholder="Reports are slow to load"
           value={draft.title}
