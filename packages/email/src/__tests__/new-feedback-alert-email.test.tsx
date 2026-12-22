@@ -28,11 +28,11 @@ describe("NewFeedbackAlertEmail", () => {
     });
 
     expect(text).toMatch(/New request: Export freezes/i);
-    expect(text).toContain("Organization: Acme");
+    expect(text).toContain("In Acme");
     expect(text).toContain("From: visitor@example.com");
     expect(text).toContain("“Exporting a 4K recording freezes at 99%”");
     expect(text).toContain(
-      "This feedback is waiting for your approval before it’s published."
+      "It waits for your approval before anyone else sees it."
     );
     expect(text).toContain(FEEDBACK_URL);
   });
