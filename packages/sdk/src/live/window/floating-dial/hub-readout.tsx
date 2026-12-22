@@ -1,5 +1,5 @@
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { RefletMarkIcon } from "../../../feedback/ui/icons";
+import { RefletMarkIcon } from "../../../reflet-mark";
 import type {
   RecorderSnapshot,
   SessionRecorder,

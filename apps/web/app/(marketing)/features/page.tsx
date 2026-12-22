@@ -9,7 +9,7 @@ const PAGE = {
   description:
     "In-app feedback, AI triage, a public board and roadmap, a queue for coding agents, release notes and a status page. Try each part on the page.",
   path: "/features",
-  title: "Features",
+  title: "Features: feedback, roadmap and release notes",
 };
 
 export const metadata: Metadata = generatePageMetadata({
@@ -27,7 +27,7 @@ export const metadata: Metadata = generatePageMetadata({
 export default function Features() {
   return (
     <MarketingPage>
-      <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
+      <JsonLd data={pageJsonLd({ ...PAGE, name: "Features" })} />
       <FeaturesPage />
     </MarketingPage>
   );

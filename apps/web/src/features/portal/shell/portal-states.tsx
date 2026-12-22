@@ -82,3 +82,20 @@ export function PortalMissing({ source }: { source: PortalSource }) {
     </main>
   );
 }
+
+/** A mistyped address inside a portal. The header still leads everywhere. */
+export function PortalPageMissing({ home }: { home: string }) {
+  return (
+    <EmptyState
+      action={
+        <ButtonLink render={<Link href={home} />} size="lg" variant="solid">
+          See the ideas
+        </ButtonLink>
+      }
+      className="flex-1"
+      description="The address may be mistyped, or the page was removed."
+      headingLevel={1}
+      title="This page isn't here"
+    />
+  );
+}

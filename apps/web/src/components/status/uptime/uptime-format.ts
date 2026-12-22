@@ -33,11 +33,19 @@ export const formatUtcRange = (startsAt: number, endsAt: number): string => {
   } UTC`;
 };
 
-/** "99.98%". Rounds down, so nothing is rounded up to a clean record. */
-export const formatUptime = (uptime: number | null): string =>
-  uptime === null
-    ? "No checks yet"
-    : `${Math.floor(uptime * 100 + Number.EPSILON) / 100}%`;
+/**
+ * "99.90%", or "100%". Rounds down, so nothing is rounded up to a clean
+ * record, and always writes two decimals, so figures line up in a column.
+ */
+export const formatUptime = (uptime: number | null): string => {
+  if (uptime === null) {
+    return "No checks yet";
+  }
+  // 99.57 * 100 is 9956.999…, which must not lose its last hundredth.
+  const hundredths = Math.floor(Number((uptime * 100).toFixed(6)));
+  const isWhole = hundredths === 0 || hundredths === 10_000;
+  return `${(hundredths / 100).toFixed(isWhole ? 0 : 2)}%`;
+};
 
 export const formatLatency = (ms: number): string =>
   `${Math.round(ms).toLocaleString("en")} ms`;

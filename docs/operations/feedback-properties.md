@@ -23,7 +23,7 @@ Columns sort in this lifecycle order, then by their stored `order` within the sa
 
 Publication is one of `internal`, `pending`, `approved`, or `rejected`. Internal audience takes precedence over approval; rejected publication takes precedence over the approval flag. Public feedback must be approved and not soft-deleted. Reaching Done does not publish an item.
 
-Normal web and external feedback submissions start unapproved and schedule asynchronous triage. Internal submissions remain internal. Triage can approve an unreviewed pending submission, but it does not override a human audience or publication decision.
+Requests from the portal, the widgets and the API start unapproved and schedule asynchronous triage. A request written by a member is reviewed already: it is public at once unless they keep it internal or choose to hold it for review. Internal submissions remain internal. Triage can approve an unreviewed pending submission, but it does not override a human audience or publication decision.
 
 - A junk probability of at least `0.5` holds the submission pending and recommends rejection. Triage does not archive or delete it.
 - Otherwise, the organization's `feedbackSettings.requireApproval` determines whether it stays pending or is approved.

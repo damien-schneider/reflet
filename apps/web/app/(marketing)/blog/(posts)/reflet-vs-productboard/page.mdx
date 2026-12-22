@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Productboard: Which Product Management Tool Fits Your Team?",
-  description: "A detailed comparison of Reflet and Productboard for product feedback and roadmap management. Compare features, pricing, and find the best fit for your team.",
+  title: "Reflet vs Productboard: which one fits your team?",
+  description: "Productboard is a suite for product managers. Reflet collects requests, shows a roadmap and tells people what shipped. Here is how to choose.",
   date: "2026-02-20",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["productboard alternative", "comparison", "product feedback", "product management"],
-  readingTime: "9 min read",
-  seoKeywords: ["productboard alternative", "reflet vs productboard", "productboard comparison", "open source productboard alternative", "productboard free alternative"],
+  competitor: "Productboard",
+  tags: ["comparison", "Productboard", "product management", "alternatives"],
+  readingTime: "2 min read",
+  seoKeywords: ["Productboard alternative", "Reflet vs Productboard", "product roadmap tool"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,105 +26,66 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-productboard">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-productboard">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-Productboard is one of the most established product management platforms on the market, used by companies like Microsoft and Zendesk. Reflet takes a different approach — focused, open-source, and built for teams that want simplicity over complexity.
+Productboard helps product managers decide. It gathers notes from sales calls, support and research, links them to features, and scores what matters.
 
-This comparison breaks down where each tool shines and which is the better fit for your workflow.
+Reflet starts at the other end, with the people who use your product. They post, vote and follow, and they hear when it ships. The two overlap on roadmaps and requests, and that is where teams compare them.
 
-## Quick Summary
-
-| Aspect | Reflet | Productboard |
-|--------|--------|--------------|
-| **Pricing** | Free tier + Pro at €15/mo | Free (50 notes) / $75/maker/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **Focus** | Feedback collection & roadmaps | Full product management suite |
-| **Best For** | Startups, indie devs, growing teams | Enterprise product organizations |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="Productboard"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "strong", competitor: "partial", description: "Public voting on feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "yes", description: "Share product direction with users" },
-    { name: "Changelog", reflet: "yes", competitor: "partial", description: "Announce updates and new features" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "partial", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "Prioritization Framework", reflet: "partial", competitor: "strong", description: "Weighted scoring and frameworks" },
-    { name: "Customer Insights Portal", reflet: "partial", competitor: "strong", description: "Deep customer intelligence features" },
-    { name: "Jira/GitHub Integration", reflet: "yes", competitor: "yes", description: "Sync with development tools" },
-    { name: "Custom Branding", reflet: "yes", competitor: "yes", description: "White-label your feedback portal" },
-    { name: "API Access", reflet: "yes", competitor: "yes", description: "Programmatic access to your data" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "partial",
+    roadmap: "yes",
+    changelog: "partial",
+    liveUpdates: "partial",
+    github: "yes",
+    jira: "yes",
+    scoring: "yes",
+    revenue: "yes",
+    api: "yes",
+    branding: "yes",
+    sourceCode: "no",
+    selfHosting: "no",
+  }}
 />
 
-### Where Reflet Excels
-
-**Simplicity and Focus**: Reflet does one thing exceptionally well — collecting user feedback, managing feature requests, and sharing roadmaps. There's no learning curve for advanced product management frameworks you may not need.
-
-**Cost Efficiency**: Reflet Pro costs €15/mo for the whole team, compared to Productboard's $75/maker/month. A 5-person team would pay €15/mo with Reflet vs $375/mo with Productboard.
-
-**Open Source Transparency**: With Reflet, you can inspect every line of code, self-host for complete data ownership, and customize the platform to your needs.
-
-**Public Feature Voting**: Reflet's voting system is a first-class feature, making it easy for users to express which features matter most. Productboard's voting is more limited in comparison.
-
-### Where Productboard Excels
-
-**Prioritization Frameworks**: Productboard offers sophisticated prioritization with weighted scoring, RICE framework, and value-vs-effort matrices — ideal for large product organizations.
-
-**Customer Intelligence**: Productboard's Insights portal aggregates feedback from sales calls, support tickets, and research into a unified view tied to customer segments and revenue data.
-
-**Enterprise Scale**: Built for large organizations with multiple product lines, Productboard handles complex hierarchies, permissions, and cross-team coordination.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="Productboard"
   competitorPricing={{
-    free: "50 notes only",
-    paid: "$75/maker/mo",
+    free: "50 notes",
+    paid: "$75 a month for each maker",
     enterprise: "Custom",
   }}
 />
 
-<Callout type="tip" title="Significant Cost Savings">
-  A 5-person product team saves over $3,900/year by choosing Reflet over Productboard's paid plans — while keeping the core feedback and roadmap features they actually use.
-</Callout>
+Productboard charges for each maker, the people who edit. Five makers at $75 come to $375 a month. Reflet Pro has one price for the whole workspace, however many members it has. See [pricing](/pricing).
 
-## When to Choose Reflet
+## Where Reflet fits better
 
-Reflet is the better choice when:
+- **People can answer you.** Your portal is public. People vote, comment and follow a request, and they see what others asked for.
+- **It is quick to learn.** Requests, stages, a roadmap and a changelog. There is no hierarchy to design before you start.
+- **Developers use it too.** Requests become GitHub issues, and a merged pull request marks them as shipped. A coding agent can claim one from the [command line](/docs/cli).
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
 
-- **You need feedback-focused tools**: Your primary need is collecting user feedback and sharing roadmaps, not full product management
-- **Budget matters**: You want powerful tools without enterprise-level pricing
-- **Open source is important**: You value code transparency, data ownership, and self-hosting
-- **You're a startup or indie dev**: You need to move fast with a lightweight, focused tool
-- **Real-time collaboration is key**: Your team works closely and needs instant updates
+## Where Productboard fits better
 
-## When to Choose Productboard
+- **Scoring.** Productboard works out weighted scores and lets you compare options against your goals. Reflet has priority and effort fields, and you judge.
+- **Research.** Notes from calls and interviews, sorted by customer segment, are at the center of Productboard. Reflet doesn’t store research.
+- **Several product lines.** Portfolios, shared objectives and permissions across teams need a tool of that size.
 
-Productboard might be better when:
+## Which one to choose
 
-- **You need advanced prioritization**: RICE scoring, value-effort matrices, and weighted frameworks are essential
-- **Customer intelligence is critical**: You need to tie feedback to customer segments and revenue
-- **You're a large product org**: Multiple product lines with complex team structures
-- **Budget is flexible**: You can invest $75+/maker/month for a comprehensive suite
+Choose **Reflet** if you want to hear from users, show them what is next and close the loop, without a new process.
 
-## The Verdict
-
-Productboard is a powerful, enterprise-grade product management platform — but that power comes with complexity and cost that many teams don't need.
-
-**Choose Reflet** if you want a focused, affordable, open-source feedback platform that does the core job brilliantly.
-
-**Choose Productboard** if you need enterprise-scale product management with advanced prioritization and customer intelligence.
-
-For most startups, indie developers, and growing teams, Reflet delivers the feedback and roadmap features they need at a fraction of the cost.
-
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+Choose **Productboard** if product management is a department in your company and prioritization is its daily work. Some teams use both: a public board for users, and Productboard for the planning behind it.

@@ -1,6 +1,6 @@
 import { ogCrowd } from "./og-crowd";
 import { OgLockup, renderOg } from "./og-frame";
-import { OG_COLORS, truncate } from "./og-theme";
+import { OG_COLORS, shorten } from "./og-theme";
 
 const LONG_TITLE = 40;
 const VERY_LONG_TITLE = 60;
@@ -39,15 +39,16 @@ export function renderPageOg({
               fontWeight: 500,
               letterSpacing: "-0.04em",
               lineHeight: 1.04,
+              textWrap: "balance",
             }}
           >
-            {truncate(title, 80)}
+            {shorten(title, 80)}
           </span>
           {description ? (
             <span
               style={{ color: OG_COLORS.muted, fontSize: 26, lineHeight: 1.45 }}
             >
-              {truncate(description, 130)}
+              {shorten(description, 160)}
             </span>
           ) : null}
         </div>

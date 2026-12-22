@@ -10,6 +10,7 @@ import type { ActionCtx } from "../../_generated/server";
 import { action } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import { isOrgAdmin } from "../../shared/membership";
+import { CONNECT_GITHUB_FIRST } from "./find_connection";
 
 interface RepoAccess {
   repositoryFullName: string;
@@ -41,11 +42,11 @@ async function requireRepoAccess(
     { organizationId }
   );
   if (!connection) {
-    throw new ConvexError("No GitHub connection found");
+    throw new ConvexError(CONNECT_GITHUB_FIRST);
   }
 
   if (!connection.repositoryFullName) {
-    throw new ConvexError("No repository connected");
+    throw new ConvexError("Pick a repository first.");
   }
 
   const { token } = await ctx.runAction(

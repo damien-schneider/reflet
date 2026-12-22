@@ -5,7 +5,7 @@ import { responseChecksFromDraft } from "@/features/status/lib/response-checks";
 export const MAX_NAME_CHARS = 100;
 export const MAX_KEYWORD_CHARS = 200;
 
-export const SLOW_OFF = 0;
+const SLOW_OFF = 0;
 
 export const CHECK_INTERVALS = [
   { label: "Every minute", value: 1 },

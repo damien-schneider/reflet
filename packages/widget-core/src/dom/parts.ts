@@ -1,15 +1,7 @@
 import { closeIcon } from "../icons/icons";
+import { initialOf, isPicture } from "../text/names";
 import type { Markup } from "./markup";
 import { html } from "./markup";
-
-const PICTURE = /^(?:https?:\/\/|data:image\/)/;
-
-/** Anything else than a picture on the web is left out. */
-const isPicture = (url: string | null | undefined): url is string =>
-  typeof url === "string" && PICTURE.test(url);
-
-const initialOf = (name: string | null | undefined): string =>
-  [...(name?.trim() ?? "")][0]?.toUpperCase() ?? "?";
 
 /** The workspace: its logo, or its initial when it has none. Its name is written next to it. */
 export const workspaceLogo = ({

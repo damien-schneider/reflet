@@ -73,6 +73,7 @@ export const findActiveSection = (
 /** Pages of the dashboard that belong to you, not to a workspace. */
 const PERSONAL_PAGES: ReadonlySet<string | undefined> = new Set([
   "account",
+  "start-pro",
   "workspaces",
 ]);
 

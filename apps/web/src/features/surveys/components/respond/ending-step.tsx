@@ -50,7 +50,12 @@ export function EndingStep({
         ) : null}
       </div>
       {href ? (
-        <ButtonLink href={href} rel="noopener noreferrer" size="lg">
+        <ButtonLink
+          href={href}
+          rel="noopener noreferrer"
+          size="lg"
+          variant="solid"
+        >
           {ending.buttonLabel ?? "Continue"}
         </ButtonLink>
       ) : null}

@@ -121,7 +121,7 @@ export function MilestoneEntry({
           {name}
         </Heading>
         {when ? (
-          <Text as="p" size="label" tone="muted">
+          <Text as="p" size="label" suppressHydrationWarning tone="muted">
             {when}
           </Text>
         ) : null}

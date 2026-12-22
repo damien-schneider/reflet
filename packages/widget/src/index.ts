@@ -24,7 +24,7 @@ function initWidget(): void {
 
   const { theme } = loaderScript.dataset;
   const widget = new RefletWidget(widgetId, {
-    theme: theme === "light" || theme === "dark" ? theme : "auto",
+    theme: theme === "dark" || theme === "auto" ? theme : "light",
   });
   window.__refletWidgetInstance = widget;
   widget.init();

@@ -31,7 +31,7 @@ const outcomeOf = (check: RecentCheck): string => {
 };
 
 /** Neighbours that ended the same way are one line: nobody reads twenty "Answered". */
-export const toCheckRuns = (checks: readonly RecentCheck[]): CheckRun[] => {
+const toCheckRuns = (checks: readonly RecentCheck[]): CheckRun[] => {
   const runs: CheckRun[] = [];
   for (const check of checks) {
     const outcome = outcomeOf(check);

@@ -26,7 +26,7 @@ const LIST = `
 .search:focus-visible{outline:none}
 .search::placeholder{color:var(--rf-muted)}
 .search::-webkit-search-cancel-button{display:none}
-.tools:has(.search:focus-visible){border-radius:10px;box-shadow:inset 0 0 0 2px var(--rf-ring)}
+.tools:has(.search:focus-visible){border-radius:10px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rf-ring) 62%,transparent)}
 .ideas{transition:opacity .14s}
 .refreshing{opacity:.5}
 .idea{display:flex;align-items:center;gap:6px;min-height:74px}

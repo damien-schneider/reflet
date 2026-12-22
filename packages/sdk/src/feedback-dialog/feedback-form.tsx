@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { FeedbackDialogLabels } from "../react-feedback-dialog-types";
 import type { FeedbackDialogState } from "./use-feedback-dialog";
 import type { FeedbackDraft } from "./use-feedback-draft";
@@ -7,33 +7,33 @@ type Labels = Required<FeedbackDialogLabels>;
 
 function TitleField({
   draft,
-  inputRef,
   onEdit,
   placeholder,
 }: {
   draft: FeedbackDraft;
-  inputRef: RefObject<HTMLInputElement | null>;
   onEdit: () => void;
   placeholder: string;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
   return (
-    <div className="reflet-field">
-      <input
-        aria-label="Feedback title"
-        autoComplete="off"
-        className="reflet-input"
-        maxLength={100}
-        onChange={(e) => {
-          draft.setTitle(e.target.value);
-          onEdit();
-        }}
-        placeholder={placeholder}
-        ref={inputRef}
-        required
-        type="text"
-        value={draft.title}
-      />
-    </div>
+    <input
+      aria-label="Feedback title"
+      autoComplete="off"
+      className="field"
+      maxLength={100}
+      onChange={(e) => {
+        draft.setTitle(e.target.value);
+        onEdit();
+      }}
+      placeholder={placeholder}
+      ref={inputRef}
+      required
+      type="text"
+      value={draft.title}
+    />
   );
 }
 
@@ -44,27 +44,32 @@ function EmailField({
   draft: FeedbackDraft;
   labels: Labels;
 }) {
+  const id = useId();
   return (
-    <div className="reflet-field">
-      <label className="reflet-label" htmlFor="reflet-email">
+    <div className="email">
+      <label className="label" htmlFor={id}>
         {labels.emailLabel}
       </label>
       <input
+        aria-describedby={`${id}-hint`}
         autoComplete="email"
-        className="reflet-input"
-        id="reflet-email"
+        className="field"
+        id={id}
         onChange={(e) => draft.setEmail(e.target.value)}
         placeholder={labels.emailPlaceholder}
         type="email"
         value={draft.email}
       />
+      <p className="hint" id={`${id}-hint`}>
+        {labels.emailHint}
+      </p>
     </div>
   );
 }
 
 function HoneypotField({ draft }: { draft: FeedbackDraft }) {
   return (
-    <div aria-hidden="true" className="reflet-hp">
+    <div aria-hidden="true" className="trap">
       <input
         autoComplete="off"
         name="website"
@@ -89,20 +94,18 @@ function FormActions({
   onCancel: () => void;
 }) {
   return (
-    <div className="reflet-footer">
-      <button
-        className="reflet-btn reflet-btn-secondary"
-        onClick={onCancel}
-        type="button"
-      >
+    <div className="actions">
+      <button className="button quiet" onClick={onCancel} type="button">
         {labels.cancel}
       </button>
       <button
-        className="reflet-btn reflet-btn-primary"
+        aria-busy={isSubmitting}
+        className="button"
         disabled={!canSubmit}
         type="submit"
       >
-        {isSubmitting ? <span className="reflet-spinner" /> : labels.submit}
+        {isSubmitting && <span className="spinner" />}
+        {labels.submit}
       </button>
     </div>
   );
@@ -112,27 +115,28 @@ export function FeedbackForm({ dialog }: { dialog: FeedbackDialogState }) {
   const { draft, labels, submission } = dialog;
   const { error, isSubmitting } = submission;
   return (
-    <form className="reflet-form" onSubmit={submission.submit}>
+    <form className="form" onSubmit={submission.submit}>
       <TitleField
         draft={draft}
-        inputRef={dialog.titleInputRef}
         onEdit={submission.clearError}
         placeholder={labels.titlePlaceholder}
       />
-      <div className="reflet-field">
-        <textarea
-          aria-label="Feedback description"
-          className="reflet-textarea"
-          maxLength={2000}
-          onChange={(e) => draft.setDescription(e.target.value)}
-          placeholder={labels.descriptionPlaceholder}
-          rows={3}
-          value={draft.description}
-        />
-      </div>
+      <textarea
+        aria-label="Feedback description"
+        className="field"
+        maxLength={2000}
+        onChange={(e) => draft.setDescription(e.target.value)}
+        placeholder={labels.descriptionPlaceholder}
+        rows={4}
+        value={draft.description}
+      />
       {dialog.isAnonymous && <EmailField draft={draft} labels={labels} />}
       <HoneypotField draft={draft} />
-      {error && <p className="reflet-error-msg">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <FormActions
         canSubmit={!isSubmitting && draft.title.trim() !== ""}
         isSubmitting={isSubmitting}

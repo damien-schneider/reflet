@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
@@ -21,7 +21,7 @@ import {
   stopEmails,
 } from "./subscribers/by_token";
 
-const EXPIRED_UNSUBSCRIBE_LINK = "Invalid or expired unsubscribe token";
+const EXPIRED_UNSUBSCRIBE_LINK = "This link has expired.";
 
 /** Release notes reach subscribers by email, so only an audience that may read the changelog can subscribe. */
 const requireChangelogAudience = async (
@@ -214,7 +214,9 @@ export const confirmByToken = mutation({
   handler: async (ctx, args) => {
     const result = await confirmSubscription(ctx, args.token);
     if (!result) {
-      throw new Error("Invalid or expired confirmation link");
+      throw new ConvexError(
+        "This link has expired. Subscribe again to get a new one."
+      );
     }
     return result;
   },
@@ -227,7 +229,7 @@ export const unsubscribeByToken = mutation({
   handler: async (ctx, args) => {
     const result = await stopEmails(ctx, args.token);
     if (!result) {
-      throw new Error(EXPIRED_UNSUBSCRIBE_LINK);
+      throw new ConvexError(EXPIRED_UNSUBSCRIBE_LINK);
     }
     return result;
   },
@@ -240,7 +242,7 @@ export const resubscribeByToken = mutation({
   handler: async (ctx, args) => {
     const result = await resumeEmails(ctx, args.token);
     if (!result) {
-      throw new Error(EXPIRED_UNSUBSCRIBE_LINK);
+      throw new ConvexError(EXPIRED_UNSUBSCRIBE_LINK);
     }
     return result;
   },

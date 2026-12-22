@@ -43,7 +43,10 @@ function MovedPortal({
   return <PortalSkeleton />;
 }
 
-/** A tint behind the header, or the workspace's own picture above the page. */
+/**
+ * The workspace's own picture above the page, or a tint that fades out behind
+ * its head: a headline has one line or three, so no edge can cut through it.
+ */
 function PortalCover({ org }: Pick<Portal, "org">) {
   const { cover, coverUrl } = org.portal;
   if (cover === "none" || (cover === "image" && !coverUrl)) {
@@ -54,7 +57,9 @@ function PortalCover({ org }: Pick<Portal, "org">) {
       aria-hidden="true"
       className={cn(
         "absolute inset-x-0 top-0 -z-10",
-        cover === "image" ? "top-14 h-30 md:top-18 md:h-46" : "h-34 md:h-46",
+        cover === "image"
+          ? "top-14 h-30 md:top-18 md:h-46"
+          : "h-80 mask-b-from-35% md:h-96",
         COVER_CLASS[cover]
       )}
       style={

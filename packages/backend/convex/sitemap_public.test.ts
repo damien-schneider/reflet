@@ -33,7 +33,10 @@ describe("sitemap_public", () => {
 
     const result = await t.query(api.sitemap_public.getPublicOrgSlugs, {});
     expect(result).toHaveLength(1);
-    expect(result[0]?.slug).toBe("public-org");
+    expect(result[0]).toMatchObject({
+      hasStatusPage: false,
+      slug: "public-org",
+    });
   });
 
   test("getPublicFeedbackForSitemap returns approved feedback from public orgs", async () => {

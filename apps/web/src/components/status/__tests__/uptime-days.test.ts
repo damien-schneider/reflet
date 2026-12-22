@@ -78,6 +78,13 @@ describe("uptime days", () => {
     );
     expect(formatUptime(99.286)).toBe("99.28%");
     expect(formatUptime(100)).toBe("100%");
+    expect(formatUptime(0)).toBe("0%");
+  });
+
+  it("writes two decimals, so figures line up in a column", () => {
+    expect(formatUptime(99.9)).toBe("99.90%");
+    expect(formatUptime(98)).toBe("98.00%");
+    expect(formatUptime(99.57)).toBe("99.57%");
   });
 
   it("stands a day taller the longer the trouble lasted", () => {

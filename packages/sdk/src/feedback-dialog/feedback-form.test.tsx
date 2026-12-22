@@ -3,12 +3,12 @@ import {
   cleanup,
   fireEvent,
   render,
-  screen,
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedbackDialog } from "../react-feedback-dialog";
 import type { FeedbackDialogProps } from "../react-feedback-dialog-types";
+import { dialog, dialogRoot } from "./opened-dialog";
 
 let answerPost: () => Response;
 const request = vi.fn((_url: string, init?: RequestInit) =>
@@ -43,11 +43,11 @@ function openDialog(props: Partial<FeedbackDialogProps> = {}) {
 }
 
 const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(dialog().getByLabelText(label), { target: { value } });
 
 const submit = () =>
   act(async () => {
-    const form = screen.getByLabelText("Feedback title").closest("form");
+    const form = dialog().getByLabelText("Feedback title").closest("form");
     if (form) {
       fireEvent.submit(form);
     }
@@ -69,23 +69,23 @@ describe("the feedback dialog's form", () => {
       }),
     ]);
     expect(onSubmit).toHaveBeenCalledWith({ feedbackId: "feedback_1" });
-    expect(screen.getByText("Thank you!")).toBeTruthy();
+    expect(dialog().getByText("Feedback sent")).toBeTruthy();
   });
 
   it("does not ask an identified user for an email", () => {
     openDialog({ user: { email: "ada@example.com", id: "ada" } });
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(dialog().queryByLabelText("Email")).toBeNull();
   });
 
   it("asks for a title instead of sending without one", async () => {
     openDialog({ labels: { required: "Give it a title" } });
     type("Feedback title", "   ");
     await submit();
-    expect(screen.getByText("Give it a title")).toBeTruthy();
+    expect(dialog().getByText("Give it a title")).toBeTruthy();
     expect(sentFeedback()).toEqual([]);
 
     type("Feedback title", "Export");
-    expect(screen.queryByText("Give it a title")).toBeNull();
+    expect(dialog().queryByText("Give it a title")).toBeNull();
   });
 
   it("keeps what was typed and says why sending failed", async () => {
@@ -95,9 +95,9 @@ describe("the feedback dialog's form", () => {
     type("Feedback title", "Export");
     await submit();
     await waitFor(() =>
-      expect(screen.getByText("Too many requests")).toBeTruthy()
+      expect(dialog().getByText("Too many requests")).toBeTruthy()
     );
-    expect(screen.getByLabelText("Feedback title")).toHaveProperty(
+    expect(dialog().getByLabelText("Feedback title")).toHaveProperty(
       "value",
       "Export"
     );
@@ -106,12 +106,12 @@ describe("the feedback dialog's form", () => {
   it("thanks a bot that filled the hidden field and sends nothing", async () => {
     openDialog();
     type("Feedback title", "Cheap watches");
-    const trap = document.querySelector('input[name="website"]');
+    const trap = dialogRoot().querySelector('input[name="website"]');
     if (trap) {
       fireEvent.change(trap, { target: { value: "https://spam.test" } });
     }
     await submit();
-    expect(screen.getByText("Thank you!")).toBeTruthy();
+    expect(dialog().getByText("Feedback sent")).toBeTruthy();
     expect(sentFeedback()).toEqual([]);
   });
 });

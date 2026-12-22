@@ -18,7 +18,7 @@ import type { ConversationStatus } from "@/features/support/lib/conversation-sta
 import { heldUnreadAtom } from "@/store/inbox-drafts";
 
 /** What an action needs to know, from a row or from the open conversation. */
-export interface ActionTarget extends ConversationPersonSource {
+interface ActionTarget extends ConversationPersonSource {
   _id: ConversationId;
   status: ConversationStatus;
 }

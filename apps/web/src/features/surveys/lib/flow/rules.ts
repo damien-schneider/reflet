@@ -28,7 +28,7 @@ const MISSING_VALUE = "…";
 const quoted = (value: RuleValue | undefined) =>
   value === undefined || value === "" ? MISSING_VALUE : `“${String(value)}”`;
 
-export const scaleRange = (question: RuleSubject) =>
+const scaleRange = (question: RuleSubject) =>
   question.type === "nps"
     ? { max: NPS_MAX, min: NPS_MIN }
     : ratingRange(question.config);

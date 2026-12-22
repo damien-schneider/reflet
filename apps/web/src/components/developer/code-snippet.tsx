@@ -38,7 +38,11 @@ export function CodeSnippet({
         </div>
       ) : null}
       <pre
-        className="overflow-x-auto rounded-[inherit] px-4.5 py-3.5 pe-12"
+        className={cn(
+          "overflow-x-auto py-3.5 ps-4.5",
+          // Without a title the button sits next to the first line.
+          title ? "rounded-[inherit] pe-4.5" : "me-11 rounded-s-[inherit]"
+        )}
         data-language={language}
       >
         <Text as="code" className="whitespace-pre" mono size="label">

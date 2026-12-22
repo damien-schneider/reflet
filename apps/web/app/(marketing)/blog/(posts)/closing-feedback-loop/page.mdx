@@ -3,9 +3,10 @@ import { Callout } from "@/features/blog/components/callout";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "The Product Manager's Guide to Closing the Feedback Loop",
-  description: "Learn why closing the feedback loop is critical for customer satisfaction, discover response templates and automation strategies, and measure the impact of your communication efforts.",
+  title: "Closing the feedback loop: tell people what happened",
+  description: "When to write, what to say when the answer is no, and templates for every step.",
   date: "2025-01-08",
+  updated: "2026-12-22",
   author: "Damien Schneider",
   authorRole: "Founder",
   category: "guide",
@@ -27,21 +28,21 @@ export default function Layout({ children }) {
 
 Collecting feedback is only half the job. The other half, often neglected, is closing the loop: letting customers know what happened to their input. Did you build their requested feature? Did you decide against it? Is it still under consideration?
 
-Companies that excel at closing the feedback loop see higher customer satisfaction, better retention, and more valuable future feedback. Those that do not find customers stop providing input altogether, silently churning while feeling ignored.
+People who hear back keep writing, and what they write gets better. People who don’t hear back stop.
 
-## Why Closing the Loop Matters
+## Why closing the loop matters
 
 Let us understand the stakes before diving into tactics.
 
-### The Silent Majority
+### The silent majority
 
-Research consistently shows that most dissatisfied customers never complain; they simply leave. The customers who do provide feedback are giving you a gift: an opportunity to improve and retain their business.
+Many unhappy customers never complain. They leave. The customers who do provide feedback are giving you a gift: an opportunity to improve and retain their business.
 
-<Callout type="info" title="The Feedback Paradox">
-Customers who provide feedback are more likely to churn if ignored, but more likely to become advocates if acknowledged. The same behavior leads to opposite outcomes based entirely on your response.
+<Callout type="info" title="The feedback paradox">
+Someone who writes to you still believes it can get better. Your answer, or your silence, decides whether they were right.
 </Callout>
 
-### The Psychology of Being Heard
+### The psychology of being heard
 
 When someone provides feedback, they are investing their time and trust. They believe their input might matter. Ignoring that input sends a clear message: you do not matter.
 
@@ -52,19 +53,15 @@ Conversely, acknowledgment creates connection:
 - Willingness to provide future feedback grows
 - Tolerance for product limitations improves
 
-### The Competitive Advantage
+### The competitive advantage
 
-Most companies are bad at closing the loop. Doing it well differentiates you:
+Think of the last time you sent feedback to a company. Did anyone tell you what became of it? A short answer stands out because it is rare.
 
-- 70% of feedback goes unacknowledged industry-wide
-- Companies that close the loop see 20-30% higher NPS
-- Customers who receive responses are 3x more likely to recommend
-
-## The Feedback Loop Timeline
+## The feedback loop timeline
 
 Closing the loop is not a single event but a series of touchpoints.
 
-### Stage 1: Immediate Acknowledgment
+### Stage 1: immediate acknowledgment
 
 When feedback is submitted, acknowledge it immediately:
 
@@ -79,7 +76,7 @@ When feedback is submitted, acknowledge it immediately:
 
 > "Thank you for your feedback about [topic]. We have logged your input and our product team will review it. You will receive an update when we have made a decision or if we need more information from you."
 
-### Stage 2: Status Updates
+### Stage 2: status updates
 
 As feedback moves through your process, communicate changes:
 
@@ -91,7 +88,7 @@ As feedback moves through your process, communicate changes:
 
 **Not Planned**: "After careful consideration, we have decided not to build this."
 
-### Stage 3: Resolution Communication
+### Stage 3: resolution communication
 
 When the feedback reaches a terminal state, close the loop fully:
 
@@ -101,15 +98,15 @@ When the feedback reaches a terminal state, close the loop fully:
 
 **Merged**: If feedback was combined with similar requests, explain the consolidated approach
 
-<Callout type="tip" title="The Rule of Three">
+<Callout type="tip" title="The rule of three">
 At minimum, communicate three times: when feedback is received, when a decision is made, and when the outcome is delivered.
 </Callout>
 
-## Response Templates
+## Response templates
 
 Use these templates as starting points, customizing for your voice and context.
 
-### Acknowledgment Template
+### Acknowledgment template
 
 ```
 Subject: We received your feedback about [Topic]
@@ -132,14 +129,14 @@ Best,
 [Your Name]
 ```
 
-### Planned Template
+### Planned template
 
 ```
-Subject: Your feature request is on our roadmap!
+Subject: Your feature request is on our roadmap
 
 Hi [Name],
 
-Great news! Remember when you requested [feature]? We have decided to build it.
+Remember when you requested [feature]? We have decided to build it.
 
 Based on feedback from you and other customers, we have added this to our roadmap for [timeframe]. Here is what we are planning:
 
@@ -153,14 +150,14 @@ Best,
 [Your Name]
 ```
 
-### Shipped Template
+### Shipped template
 
 ```
-Subject: The feature you requested is live!
+Subject: The feature you requested is live
 
 Hi [Name],
 
-Remember when you asked for [feature]? It is now available!
+Remember when you asked for [feature]? It is now available.
 
 Here is what you can do:
 - [Key capability 1]
@@ -177,7 +174,7 @@ Best,
 [Your Name]
 ```
 
-### Declined Template
+### Declined template
 
 ```
 Subject: Update on your feature request
@@ -202,45 +199,45 @@ Best,
 [Your Name]
 ```
 
-<Callout type="warning" title="Personalization Matters">
+<Callout type="warning" title="Personalization matters">
 Templates save time, but overly generic messages feel impersonal. Always customize the specific feedback topic and add relevant context.
 </Callout>
 
-## Automation Strategies
+## Automation strategies
 
 Manual communication does not scale. Here is how to automate effectively.
 
-### Triggered Emails
+### Triggered emails
 
 Set up automated emails triggered by status changes:
 
 ```
-Trigger: Feedback status changed to "Planned"
+Trigger: Request moved to Planned
 Action: Send "Planned" email template to submitter
-Delay: 1 hour (to allow status to stabilize)
+Delay: 1 hour (in case someone moves it back)
 ```
 
-### Batch Communications
+### Batch communications
 
 For major releases, batch notifications:
 
-1. Gather all shipped feedback items
+1. Gather all shipped requests
 2. Group by feature area
 3. Send consolidated announcements
 4. Include personal context for each item
 
-### Segmented Updates
+### Segmented updates
 
 Different customers deserve different communications:
 
-| Customer Type | Communication Style |
+| Customer type | Communication style |
 |--------------|---------------------|
 | Enterprise | Personal email from account manager |
 | Power users | Detailed technical announcement |
 | Casual users | Brief, friendly notification |
 | Churned | "We built what you asked for" win-back |
 
-### In-App Notifications
+### In-app notifications
 
 Complement email with in-app messages:
 
@@ -248,11 +245,11 @@ Complement email with in-app messages:
 - Feature announcement modals
 - Dashboard widgets showing shipped requests
 
-## Building the Process
+## Building the process
 
 Closing the loop requires process discipline.
 
-### Define Trigger Points
+### Define trigger points
 
 Document when communication should happen:
 
@@ -261,7 +258,7 @@ Document when communication should happen:
 3. **Major milestone**: Manual review and communication
 4. **Resolution**: Personalized final message
 
-### Assign Ownership
+### Assign ownership
 
 Who communicates with customers?
 
@@ -270,7 +267,7 @@ Who communicates with customers?
 - **Automated systems**: High-volume, routine updates
 - **Support**: Issue-related feedback
 
-### Create Communication SLAs
+### Create communication SLAs
 
 Set expectations and measure against them:
 
@@ -281,7 +278,7 @@ Set expectations and measure against them:
 | Ship notification | 48 hours after release |
 | Decline notification | 2 weeks after decision |
 
-### Track Communication
+### Track communication
 
 Log all customer communications:
 
@@ -290,17 +287,17 @@ Log all customer communications:
 - Whether it was opened
 - Customer response
 
-<Callout type="success" title="The Feedback on Feedback">
+<Callout type="success" title="The feedback on feedback">
 Ask customers how they feel about your communication. A quick "Was this update helpful?" link provides valuable meta-feedback.
 </Callout>
 
-## Measuring Success
+## Measuring success
 
 How do you know if your feedback loop is working?
 
-### Communication Metrics
+### Communication metrics
 
-**Coverage rate**: Percentage of feedback items with customer communication
+**Coverage rate**: Percentage of requests with customer communication
 
 **Response time**: Average time from feedback to acknowledgment
 
@@ -308,7 +305,7 @@ How do you know if your feedback loop is working?
 
 **Completion rate**: Percentage of resolved items with final communication
 
-### Customer Impact Metrics
+### Customer impact metrics
 
 **NPS correlation**: Do customers who receive updates have higher NPS?
 
@@ -318,7 +315,7 @@ How do you know if your feedback loop is working?
 
 **Response sentiment**: Are customers satisfied with your communications?
 
-### Operational Metrics
+### Operational metrics
 
 **Email open rates**: Are customers reading your updates?
 
@@ -328,7 +325,7 @@ How do you know if your feedback loop is working?
 
 **Unsubscribe rates**: Are you communicating too much or poorly?
 
-## Common Mistakes
+## Common mistakes
 
 Avoid these pitfalls when closing the feedback loop.
 
@@ -340,7 +337,7 @@ Not every status change needs communication. Sending too many updates leads to:
 - Unsubscribes from important notifications
 - Diluted impact of meaningful messages
 
-### Generic Messages
+### Generic messages
 
 Messages that could apply to anyone feel impersonal. Always include:
 
@@ -348,19 +345,19 @@ Messages that could apply to anyone feel impersonal. Always include:
 - Why it matters
 - What specifically is happening
 
-### Promising and Not Delivering
+### Promising and not delivering
 
 If you say you will update customers, do it. Broken promises are worse than no promises.
 
-### Ignoring Declined Items
+### Ignoring declined items
 
 Companies often communicate when shipping features but go silent when declining. Customers notice this pattern.
 
-### Delayed Communication
+### Delayed communication
 
 Telling someone you shipped their feature six months ago feels hollow. Timely communication matters.
 
-## The Compound Effect
+## The compound effect
 
 Closing the feedback loop creates compound benefits over time:
 
@@ -373,6 +370,16 @@ Closing the feedback loop creates compound benefits over time:
 **Ongoing loops**: Customer provides higher-quality feedback, knowing it matters
 
 Each closed loop builds on the previous ones. The cumulative effect transforms your relationship with customers from transactional to collaborative.
+
+## How Reflet closes the loop
+
+Everyone who posts, votes on or follows a request in Reflet is on the list for it. When you publish a release:
+
+1. The requests in it are marked as shipped.
+2. The release shows in What’s New inside your app, and on your public changelog.
+3. On Pro, the people behind those requests get an email, if they have a Reflet account or your app signed them in with an email.
+
+For a no, write a public comment on the request before you close it. Everyone who follows it sees the reason. The [user guide](/docs/using-reflet#releases) has the steps.
 
 ## Conclusion
 

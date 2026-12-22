@@ -4,6 +4,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Check } from "@phosphor-icons/react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
   formatPrice,
@@ -14,6 +15,9 @@ import type { CompareCell } from "@/features/marketing/pricing/compare/compare-d
 import { COMPARE_DIFFERENCES } from "@/features/marketing/pricing/compare/compare-data";
 import { SettingsSection } from "@/features/project/components/settings-page";
 import { useStripeLinks } from "@/features/project/hooks/use-stripe-links";
+
+/** The period picked on the pricing page: `?period=monthly`, else yearly. */
+export const PERIOD_PARAM = "period";
 
 const DIFFERENCES = COMPARE_DIFFERENCES.flatMap(({ rows }) => rows);
 
@@ -77,7 +81,10 @@ interface ProSectionProps {
 
 /** What Pro changes compared to what the workspace has now, and its price. */
 export function ProSection({ canUpgrade }: ProSectionProps) {
-  const [isYearly, setIsYearly] = useState(true);
+  const searchParams = useSearchParams();
+  const [isYearly, setIsYearly] = useState(
+    searchParams.get(PERIOD_PARAM) !== "monthly"
+  );
   return (
     <SettingsSection
       description="For teams that ship often, under their own brand."

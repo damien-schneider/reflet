@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { recordDemoRequests, sendWithoutEmail } from "./sdk/demo-requests";
 import {
   drawSpotlight,
   expectWidgetInViewport,
+  openEditor,
   openWidget,
 } from "./sdk/preview";
 
@@ -16,8 +18,8 @@ test.describe("Compact SDK on desktop", () => {
       name: "What would you like to share?",
     });
     const footprint = await page.locator(".root").boundingBox();
-    expect(footprint?.width).toBeLessThanOrEqual(360);
-    expect(footprint?.height).toBeLessThanOrEqual(240);
+    expect(footprint?.width).toBeLessThanOrEqual(372);
+    expect(footprint?.height).toBeLessThanOrEqual(380);
     await page.screenshot({
       animations: "disabled",
       path: testInfo.outputPath("desktop-compact.png"),
@@ -25,23 +27,19 @@ test.describe("Compact SDK on desktop", () => {
     await message.fill(
       "Manage plan does nothing when I click it. I expected to see my subscription settings."
     );
-    await expect(message).toHaveCSS("height", "76px");
     await drawSpotlight(page);
-    await page.getByLabel("More drawing tools", { exact: true }).focus();
+    const color = page.getByLabel("Annotation color", { exact: true });
+    const black = page.getByRole("button", { exact: true, name: "Black" });
+    await black.focus();
     await page.keyboard.press("Tab");
-    await expect(
-      page.getByLabel("Annotation color", { exact: true })
-    ).toBeFocused();
+    await expect(color).toBeFocused();
+    // The page behind the editor cannot take the keyboard.
     await page
       .getByRole("button", { name: "Manage plan" })
       .evaluate((button) => button.focus());
-    await expect(
-      page.getByLabel("Annotation color", { exact: true })
-    ).toBeFocused();
+    await expect(color).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(
-      page.getByLabel("More drawing tools", { exact: true })
-    ).toBeFocused();
+    await expect(black).toBeFocused();
     await page.screenshot({
       animations: "disabled",
       path: testInfo.outputPath("desktop-spotlight.png"),
@@ -57,7 +55,7 @@ test.describe("Compact SDK on desktop", () => {
     await expect(message).toHaveValue(
       "Manage plan does nothing when I click it. I expected to see my subscription settings."
     );
-    await expect(page.locator(".annotation-count")).toHaveText("1");
+    await expect(page.locator(".annotation-count")).toHaveText("1 mark drawn");
     const handle = page.getByRole("button", { name: "Move feedback" });
     const before = await handle.boundingBox();
     if (!before) {
@@ -97,18 +95,19 @@ test.describe("Compact SDK on desktop", () => {
   test("keeps feedback editable after a failed submission", async ({
     page,
   }) => {
+    await page.route("**/api/sdk-demo/**/feedback/create", (route) =>
+      route.fulfill({
+        json: { error: "This key was turned off." },
+        status: 401,
+      })
+    );
     await openWidget(page);
     await page
       .getByRole("textbox", { name: "What would you like to share?" })
       .fill("My invoice is incorrect.");
-    await page
-      .getByRole("button", { exact: true, name: "Send feedback" })
-      .click();
-    await page
-      .getByRole("button", { exact: true, name: "Send without email" })
-      .click();
+    await sendWithoutEmail(page);
     await expect(page.locator(".composer").getByRole("alert")).toContainText(
-      "This is a preview. No feedback was sent."
+      "This key was turned off."
     );
     await expect(
       page.getByRole("textbox", { name: "What would you like to share?" })
@@ -140,10 +139,6 @@ test.describe("Compact SDK on touch screens", () => {
     await page
       .getByRole("textbox", { name: "What would you like to share?" })
       .fill("I can’t open my plan details from my phone.");
-    await expect(page.locator(".message-row textarea")).toHaveCSS(
-      "height",
-      "76px"
-    );
     await page.screenshot({
       animations: "disabled",
       path: testInfo.outputPath("mobile-expanded.png"),
@@ -174,9 +169,7 @@ test.describe("Compact SDK on touch screens", () => {
     page,
   }, testInfo) => {
     await openWidget(page);
-    await page
-      .locator('.capture-action[aria-label="Point at an element"]')
-      .tap();
+    await page.getByRole("button", { name: "Point at an element" }).tap();
     const target = page.getByRole("button", { name: "Manage plan" });
     await target.tap();
 
@@ -207,7 +200,7 @@ test.describe("Compact SDK on touch screens", () => {
     await expect(page.locator(".selection-badge")).toHaveCount(1);
     await expect(page.locator(".selection-outline")).toBeVisible();
     await expect(page.locator(".annotation-count")).toHaveCount(0);
-    await page.locator(".annotate-action").last().tap();
+    await openEditor(page, 1);
     await expect(
       page.getByRole("textbox", { name: "Comment on the picked element" })
     ).toHaveValue("This does nothing on my phone.");
@@ -223,47 +216,26 @@ test.describe("Compact SDK on touch screens", () => {
 
 test.describe("SDK submission and constrained layouts", () => {
   test("sends the annotated screenshot with the report", async ({ page }) => {
-    const submissions: unknown[] = [];
-    const screenshots: unknown[] = [];
-    await page.route("**/api/sdk-demo/**", async (route) => {
-      const url = route.request().url();
-      if (url.endsWith("/create")) {
-        submissions.push(route.request().postDataJSON());
-        await route.fulfill({ json: { feedbackId: "demo-report" } });
-      } else if (url.endsWith("/upload-url")) {
-        await route.fulfill({
-          json: { uploadUrl: "http://localhost:3003/api/sdk-demo/upload" },
-        });
-      } else if (url.endsWith("/save")) {
-        screenshots.push(route.request().postDataJSON());
-        await route.fulfill({ json: { screenshotId: "demo-screenshot" } });
-      } else {
-        await route.fulfill({ json: { storageId: "demo-image" } });
-      }
-    });
+    const sent = recordDemoRequests(page);
     await openWidget(page);
     await drawSpotlight(page);
     await page.getByRole("button", { exact: true, name: "Done" }).click();
     await page
       .getByRole("textbox", { name: "What would you like to share?" })
       .fill("Let me download all invoices together.");
-    await page
-      .getByRole("button", { exact: true, name: "Send feedback" })
-      .click();
-    await page
-      .getByRole("button", { exact: true, name: "Send without email" })
-      .click();
+    await sendWithoutEmail(page);
     await expect(
       page.getByRole("heading", { name: "Feedback sent" })
     ).toBeVisible();
-    expect(submissions).toHaveLength(1);
-    expect(submissions[0]).toMatchObject({
+    await expect(page.getByText("1 screenshot")).toBeVisible();
+    expect(sent.created).toHaveLength(1);
+    expect(sent.created[0]).toMatchObject({
       description: "Let me download all invoices together.",
       title: "Let me download all invoices together.",
     });
-    expect(screenshots).toHaveLength(1);
-    expect(screenshots[0]).toMatchObject({
-      annotatedStorageId: "demo-image",
+    expect(sent.saved).toHaveLength(1);
+    expect(sent.saved[0]).toMatchObject({
+      annotatedStorageId: "demo",
       annotations: [expect.objectContaining({ type: "spotlight" })],
     });
   });
@@ -271,51 +243,30 @@ test.describe("SDK submission and constrained layouts", () => {
   test("sends one selection per picked element and uses the first note as the body", async ({
     page,
   }) => {
-    const submissions: Record<string, unknown>[] = [];
-    await page.route("**/api/sdk-demo/**", async (route) => {
-      const url = route.request().url();
-      if (url.endsWith("/create")) {
-        submissions.push(route.request().postDataJSON());
-        await route.fulfill({ json: { feedbackId: "demo-report" } });
-      } else if (url.endsWith("/upload-url")) {
-        await route.fulfill({
-          json: { uploadUrl: "http://localhost:3003/api/sdk-demo/upload" },
-        });
-      } else {
-        await route.fulfill({ json: { storageId: "demo-image" } });
-      }
-    });
+    const sent = recordDemoRequests(page);
     await openWidget(page);
-    await page
-      .locator('.capture-action[aria-label="Point at an element"]')
-      .click();
+    await page.getByRole("button", { name: "Point at an element" }).click();
     await page.getByRole("button", { name: "Manage plan" }).click();
     await page
       .getByRole("textbox", { name: "Comment on the picked element" })
       .fill("Opens nothing.");
     await page.keyboard.press("Enter");
     await expect(page.locator(".selection-badge")).toHaveCount(1);
-    await page
-      .locator('.capture-action[aria-label="Point at an element"]')
-      .click();
+    await page.getByRole("button", { name: "Point at an element" }).click();
     await page.getByText("Visa ending in 4242").click();
     await page
       .getByRole("textbox", { name: "Comment on the picked element" })
       .fill("Wrong card shown.");
     await page.keyboard.press("Enter");
     await expect(page.locator(".selection-badge")).toHaveCount(2);
-    await page
-      .getByRole("button", { exact: true, name: "Send feedback" })
-      .click();
-    await page
-      .getByRole("button", { exact: true, name: "Send without email" })
-      .click();
+    await sendWithoutEmail(page);
     await expect(
       page.getByRole("heading", { name: "Feedback sent" })
     ).toBeVisible();
+    await expect(page.getByText("1 screenshot, 2 elements")).toBeVisible();
 
-    expect(submissions).toHaveLength(1);
-    expect(submissions[0]).toMatchObject({
+    expect(sent.created).toHaveLength(1);
+    expect(sent.created[0]).toMatchObject({
       context: {
         selections: [
           {
@@ -359,7 +310,6 @@ test.describe("SDK submission and constrained layouts", () => {
   }) => {
     await openWidget(page);
     await drawSpotlight(page);
-    await page.getByLabel("More drawing tools", { exact: true }).click();
     await page.getByRole("button", { exact: true, name: "Retake" }).click();
     await expect(page.locator(".overlay")).not.toBeVisible();
     await expect(page.locator(".screenshot-preview")).toBeVisible();

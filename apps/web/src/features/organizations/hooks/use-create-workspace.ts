@@ -8,8 +8,17 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 
 const ADDRESS_DELAY_MS = 250;
 
+interface CreateWorkspaceOptions {
+  /** The page of the new workspace that opens, "start" for its setup. */
+  nextPage?: string;
+  onCreated: () => void;
+}
+
 /** A name in, a workspace out. The address follows the name while you type. */
-export const useCreateWorkspace = (onCreated: () => void) => {
+export const useCreateWorkspace = ({
+  nextPage = "start",
+  onCreated,
+}: CreateWorkspaceOptions) => {
   const router = useRouter();
   const create = useMutation(api.organizations.mutations.create);
   const remember = useRememberOrganization();
@@ -40,7 +49,7 @@ export const useCreateWorkspace = (onCreated: () => void) => {
       const workspace = await create({ name: trimmed, slug });
       remember(workspace.id);
       onCreated();
-      router.push(`/dashboard/${workspace.slug}/start`);
+      router.push(`/dashboard/${workspace.slug}/${nextPage}`);
     } catch (failure) {
       setError(
         convexErrorMessage(failure, "Couldn’t create the workspace. Try again.")

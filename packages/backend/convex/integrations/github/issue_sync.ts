@@ -5,7 +5,7 @@ import type { MutationCtx } from "../../_generated/server";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import { feedbackStatus } from "../../shared/validators";
-import { findGithubConnection } from "./find_connection";
+import { requireGithubConnection } from "./find_connection";
 import { promoteTrigger } from "./tableFields";
 import { syncLinkedFeedback } from "./webhook_events";
 
@@ -18,11 +18,7 @@ export const toggleIssuesSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure issues sync");
 
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.db.patch(connection._id, {
       autoSyncIssues: args.autoSync ?? args.enabled,
@@ -50,10 +46,7 @@ export const setPromoteTrigger = mutation({
       throw new ConvexError("Pick the status that creates the issue");
     }
 
-    const connection = await findGithubConnection(ctx, args.organizationId);
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.db.patch(connection._id, {
       promoteStatus:
@@ -149,11 +142,7 @@ export const saveSyncedIssues = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     for (const issue of args.issues) {
       await saveSyncedIssue(ctx, connection, issue);

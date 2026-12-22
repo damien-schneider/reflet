@@ -4,10 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { CookiePreferences } from "@/components/cookie-preferences";
 import { CONSENT_KEY, hasAnalyticsConsent } from "@/lib/cookie-consent";
+import { visit } from "@/testing/fake-navigation";
 
-const page = vi.hoisted(() => ({ pathname: "/" }));
-
-vi.mock("next/navigation", () => ({ usePathname: () => page.pathname }));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const banner = () => screen.queryByRole("region", { name: "Cookie consent" });
 
@@ -23,7 +22,7 @@ const scrollTo = (top: number) =>
   });
 
 beforeEach(() => {
-  page.pathname = "/";
+  visit("/");
   setScreen(1440);
   vi.stubGlobal(
     "matchMedia",
@@ -81,26 +80,22 @@ describe("CookieConsentBanner", () => {
 
   it("never covers the dashboard of a phone", () => {
     setScreen(390);
-    page.pathname = "/dashboard/acme/inbox";
+    visit("/dashboard/acme/inbox");
     render(<CookieConsentBanner />);
     scrollTo(2000);
     expect(banner()).toBeNull();
   });
 
   it("stands right of the rail in the dashboard", () => {
-    page.pathname = "/dashboard/acme";
+    visit("/dashboard/acme");
     render(<CookieConsentBanner />);
     expect(banner()).toHaveClass("md:left-18");
   });
 
   it("stays out of the preview of another page", () => {
     vi.stubGlobal("top", {});
-    vi.spyOn(window, "self", "get").mockReturnValue({
-      ...window,
-    } as unknown as typeof globalThis & Window);
     render(<CookieConsentBanner />);
     expect(banner()).toBeNull();
-    vi.restoreAllMocks();
   });
 });
 

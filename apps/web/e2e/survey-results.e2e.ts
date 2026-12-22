@@ -25,8 +25,8 @@ const answerAsVisitor = async (browser: Browser, url: string) => {
   const answer = page.getByRole("textbox");
   await expect(page.getByText(SECOND_QUESTION)).toBeVisible();
   await answer.fill("The export button");
-  await page.getByRole("button", { exact: true, name: "Submit" }).click();
-  await expect(page.getByText("Thank you!")).toBeVisible();
+  await page.getByRole("button", { exact: true, name: "Send answers" }).click();
+  await expect(page.getByText("Thank you")).toBeVisible();
   await visitor.close();
 };
 

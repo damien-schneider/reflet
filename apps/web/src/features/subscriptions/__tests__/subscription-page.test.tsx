@@ -1,21 +1,24 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-  params: new URLSearchParams(),
-  run: vi.fn(),
-}));
-
-vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.params }));
-vi.mock("convex/react", () => ({
-  useMutation:
-    (reference: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
-      mocks.run(getFunctionName(reference), args),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 import { SubscriptionPage } from "@/features/subscriptions/components/subscription-page";
+import {
+  allSent,
+  answer,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
+
+const { confirmByToken, resubscribeByToken, unsubscribeByToken } =
+  api.changelog.subscriptions;
+const status = api.status.subscriptions;
 
 const releases = {
   alreadyDone: false,
@@ -23,16 +26,16 @@ const releases = {
   list: "changelog",
   organizationName: "Acme",
   organizationSlug: "acme",
-};
+} as const;
 
 beforeEach(() => {
-  mocks.run.mockReset();
-  mocks.params = new URLSearchParams("list=changelog&token=t1");
+  resetConvex();
+  visit("/subscriptions?list=changelog&token=t1");
 });
 
 describe("SubscriptionPage", () => {
   it("confirms once and names the company", async () => {
-    mocks.run.mockResolvedValue(releases);
+    answer(confirmByToken, releases);
     render(<SubscriptionPage action="confirm" />);
     expect(
       await screen.findByRole("heading", { name: "You’re subscribed" })
@@ -43,14 +46,14 @@ describe("SubscriptionPage", () => {
     expect(
       screen.getByRole("link", { name: "Read the changelog" })
     ).toHaveAttribute("href", "https://acme.test/changelog");
-    expect(mocks.run).toHaveBeenCalledExactlyOnceWith(
-      "changelog/subscriptions:confirmByToken",
-      { token: "t1" }
-    );
+    expect(allSent()).toEqual([
+      ["changelog/subscriptions:confirmByToken", { token: "t1" }],
+    ]);
   });
 
   it("unsubscribes someone who asked for something, and takes it back", async () => {
-    mocks.run.mockResolvedValue({ ...releases, list: "requests" });
+    answer(unsubscribeByToken, { ...releases, list: "requests" });
+    answer(resubscribeByToken, { ...releases, list: "requests" });
     const user = userEvent.setup();
     render(<SubscriptionPage action="unsubscribe" />);
     expect(
@@ -59,18 +62,15 @@ describe("SubscriptionPage", () => {
       )
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: /undo/ }));
-    expect(mocks.run).toHaveBeenLastCalledWith(
-      "changelog/subscriptions:resubscribeByToken",
-      { token: "t1" }
-    );
+    expect(sentTo(resubscribeByToken)).toEqual([{ token: "t1" }]);
     expect(
       await screen.findByRole("heading", { name: "You’re subscribed" })
     ).toBeVisible();
   });
 
   it("says so when the way back is closed", async () => {
-    mocks.run.mockResolvedValueOnce(releases);
-    mocks.run.mockRejectedValueOnce(new Error("[Request ID: 1] Server Error"));
+    answer(unsubscribeByToken, releases);
+    refuse(resubscribeByToken, new Error("[Request ID: 1] Server Error"));
     const user = userEvent.setup();
     render(<SubscriptionPage action="unsubscribe" />);
     await user.click(await screen.findByRole("button", { name: /undo/ }));
@@ -80,8 +80,8 @@ describe("SubscriptionPage", () => {
   });
 
   it("treats a second unsubscribe from status emails as done", async () => {
-    mocks.params = new URLSearchParams("list=status&token=t2");
-    mocks.run.mockResolvedValue({ organizationName: null, success: false });
+    visit("/subscriptions?list=status&token=t2");
+    answer(status.unsubscribe, { organizationName: null, success: false });
     render(<SubscriptionPage action="unsubscribe" />);
     expect(
       await screen.findByRole("heading", {
@@ -92,8 +92,8 @@ describe("SubscriptionPage", () => {
   });
 
   it("explains a used status link without server noise", async () => {
-    mocks.params = new URLSearchParams("list=status&token=t2");
-    mocks.run.mockRejectedValue(new Error("[Request ID: 1] Server Error"));
+    visit("/subscriptions?list=status&token=t2");
+    refuse(status.confirm, new Error("[Request ID: 1] Server Error"));
     render(<SubscriptionPage action="confirm" />);
     expect(
       await screen.findByText(/If you confirmed before, you are on the list/)
@@ -102,11 +102,11 @@ describe("SubscriptionPage", () => {
   });
 
   it("does not call the server for an incomplete link", () => {
-    mocks.params = new URLSearchParams("list=changelog");
+    visit("/subscriptions?list=changelog");
     render(<SubscriptionPage action="unsubscribe" />);
     expect(
       screen.getByRole("heading", { name: "This link doesn’t work" })
     ).toBeVisible();
-    expect(mocks.run).not.toHaveBeenCalled();
+    expect(allSent()).toEqual([]);
   });
 });

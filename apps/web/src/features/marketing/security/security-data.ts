@@ -120,7 +120,7 @@ export const SECURITY_GROUPS: readonly SecurityGroup[] = [
       },
       {
         id: "webhooks",
-        link: { href: "/docs/api#webhooks", label: "Verify a webhook" },
+        link: { href: "/docs/webhooks", label: "Verify a webhook" },
         text: "Each payload is signed, and Reflet never sends one to an address inside a private network.",
         title: "Webhooks",
       },

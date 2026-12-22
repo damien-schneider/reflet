@@ -121,13 +121,9 @@ const mockHookReturn = {
   videoInputRef: { current: null },
 };
 
+const readEditor = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/tiptap/hooks/use-editor", () => ({
-  useTiptapMarkdownEditor: vi.fn(() => mockHookReturn),
-}));
-
-vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn().mockResolvedValue("mock-url"),
-  useQuery: () => null,
+  useTiptapMarkdownEditor: readEditor,
 }));
 
 import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
@@ -135,6 +131,7 @@ import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
 describe("TiptapMarkdownEditor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    readEditor.mockReturnValue(mockHookReturn);
   });
 
   describe("ImageBubbleMenu visibility", () => {
@@ -177,13 +174,8 @@ describe("TiptapMarkdownEditor", () => {
   });
 
   describe("upload progress", () => {
-    it("shows upload progress when uploading", async () => {
-      const { useTiptapMarkdownEditor } = (await import(
-        "@/components/ui/tiptap/hooks/use-editor"
-      )) as {
-        useTiptapMarkdownEditor: ReturnType<typeof vi.fn>;
-      };
-      useTiptapMarkdownEditor.mockReturnValueOnce({
+    it("shows upload progress when uploading", () => {
+      readEditor.mockReturnValue({
         ...mockHookReturn,
         isUploading: true,
         uploadProgress: "Uploading image…",

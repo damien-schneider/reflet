@@ -9,7 +9,7 @@ const PAGE = {
   description:
     "Connect Reflet to GitHub, your own code and your coding agents: issue and release sync, a REST API, signed webhooks, a React SDK and a CLI.",
   path: "/integrations",
-  title: "Integrations",
+  title: "Integrations: GitHub, REST API, webhooks and SDK",
 };
 
 export const metadata: Metadata = generatePageMetadata({
@@ -20,7 +20,7 @@ export const metadata: Metadata = generatePageMetadata({
 export default function Integrations() {
   return (
     <MarketingPage>
-      <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
+      <JsonLd data={pageJsonLd({ ...PAGE, name: "Integrations" })} />
       <IntegrationsPage />
     </MarketingPage>
   );

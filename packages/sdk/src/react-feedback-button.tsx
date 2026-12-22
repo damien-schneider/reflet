@@ -1,20 +1,11 @@
-import type { CSSProperties, ReactNode } from "react";
-import { cloneElement, isValidElement, useCallback, useState } from "react";
+import { accentStyle } from "@reflet/widget-core/theme/accent-style";
+import type { MouseEvent, MouseEventHandler, ReactNode } from "react";
+import { cloneElement, isValidElement, useState } from "react";
+import { ChatIcon } from "./feedback/ui/icons";
 import type { FeedbackDialogLabels } from "./react-feedback-dialog";
 import { FeedbackDialog } from "./react-feedback-dialog";
-import { injectFeedbackStyles } from "./react-feedback-styles";
+import { injectTriggerStyles } from "./react-feedback-styles";
 import type { CreateFeedbackResponse, RefletUser } from "./types";
-
-const accentStyle = (
-  color: string
-): CSSProperties & Record<`--${string}`, string> => ({
-  "--reflet-primary": color,
-  "--reflet-primary-hover": color,
-});
-
-// ============================================
-// Types
-// ============================================
 
 export interface FeedbackButtonProps {
   /**
@@ -30,7 +21,7 @@ export interface FeedbackButtonProps {
   className?: string;
   /** Custom labels / i18n */
   labels?: FeedbackDialogLabels & { trigger?: string };
-  /** Called when dialog closes */
+  /** Called when the dialog has closed. After sending, that is when the person closes the confirmation. */
   onClose?: () => void;
   /** Called when dialog opens */
   onOpen?: () => void;
@@ -47,32 +38,6 @@ export interface FeedbackButtonProps {
   /** Pre-signed user token */
   userToken?: string;
 }
-
-// ============================================
-// Feedback Icon SVG
-// ============================================
-
-function FeedbackIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      height="16"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      width="16"
-    >
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
-
-// ============================================
-// Component
-// ============================================
 
 export function FeedbackButton({
   publicKey,
@@ -93,19 +58,17 @@ export function FeedbackButton({
 
   // Inject styles so the trigger button is styled
   useState(() => {
-    injectFeedbackStyles();
+    injectTriggerStyles();
   });
 
-  const handleClick = useCallback(() => {
-    setOpen(true);
-  }, []);
-
-  // Render trigger
   let trigger: ReactNode;
 
-  if (asChild && isValidElement<{ onClick?: () => void }>(children)) {
+  if (asChild && isValidElement<{ onClick?: MouseEventHandler }>(children)) {
     trigger = cloneElement(children, {
-      onClick: handleClick,
+      onClick: (event: MouseEvent) => {
+        children.props.onClick?.(event);
+        setOpen(true);
+      },
     });
   } else {
     const triggerLabel = labels?.trigger ?? "Feedback";
@@ -114,11 +77,11 @@ export function FeedbackButton({
         <button
           aria-label={triggerLabel}
           className={className ?? "reflet-trigger"}
-          onClick={handleClick}
-          style={primaryColor ? accentStyle(primaryColor) : undefined}
+          onClick={() => setOpen(true)}
+          style={accentStyle(theme, primaryColor)}
           type="button"
         >
-          <FeedbackIcon />
+          <ChatIcon />
           {triggerLabel}
         </button>
       </div>

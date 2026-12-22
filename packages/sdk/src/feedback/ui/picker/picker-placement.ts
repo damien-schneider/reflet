@@ -1,7 +1,7 @@
 import type { VisibleViewport } from "../visible-viewport";
 
-const LABEL_HEIGHT = 24;
-const LABEL_GAP = 6;
+const LABEL_HEIGHT = 28;
+const LABEL_GAP = 8;
 const NOTE_GAP = 10;
 const EDGE_GAP = 12;
 

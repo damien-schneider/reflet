@@ -23,9 +23,7 @@ import { nearDayLabel } from "@/lib/moment-label";
 
 const AND_LIST = new Intl.ListFormat("en", { type: "conjunction" });
 
-export const milestoneText = (
-  milestones: readonly { name: string }[]
-): string =>
+const milestoneText = (milestones: readonly { name: string }[]): string =>
   milestones.length === 0
     ? "No milestone yet"
     : `In ${AND_LIST.format(milestones.map(({ name }) => name))}`;

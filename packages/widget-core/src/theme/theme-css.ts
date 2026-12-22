@@ -46,7 +46,8 @@ const variableName = (key: string): string =>
 const declarations = (palette: Palette, color?: string | null): string => {
   const values = { ...palette, ...accentOn(palette, color) };
   return [
-    `color-scheme:${palette === DARK_PALETTE ? "dark" : "light"}`,
+    // Important, because the host resets itself with an important `all`.
+    `color-scheme:${palette === DARK_PALETTE ? "dark" : "light"}!important`,
     ...Object.entries(values).map(
       ([key, value]) => `${variableName(key)}:${value}`
     ),

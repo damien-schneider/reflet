@@ -41,7 +41,7 @@ describe("ChangelogWidget", () => {
     expect(configs).toEqual([
       expect.objectContaining({
         mode: "card",
-        position: "bottom-right",
+        position: undefined,
         publicKey: "pk",
         theme: "light",
       }),
@@ -58,7 +58,7 @@ describe("ChangelogWidget", () => {
     expect(destroy).toHaveBeenCalledTimes(2);
   });
 
-  it("loads the script once and starts when it arrives", () => {
+  it("loads one script for every widget, and leaves the starting to React", () => {
     const { unmount } = render(
       <>
         <ChangelogWidget publicKey="pk" />
@@ -67,12 +67,28 @@ describe("ChangelogWidget", () => {
     );
     const [script, ...others] = widgetScripts();
     expect(others).toEqual([]);
+    expect(script?.src).toBe(
+      "https://www.reflet.app/widget/reflet-changelog.v1.js"
+    );
+    expect(script?.dataset.manual).toBe("");
 
     const { configs, destroy } = installWidgetScript();
     script?.dispatchEvent(new Event("load"));
-    expect(configs).toEqual([expect.objectContaining({ publicKey: "pk" })]);
+    expect(configs).toEqual([
+      expect.objectContaining({ publicKey: "pk" }),
+      expect.objectContaining({ publicKey: "other" }),
+    ]);
 
     unmount();
-    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(destroy).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts nothing for a widget that left before the script arrived", () => {
+    const { unmount } = render(<ChangelogWidget publicKey="pk" />);
+    const [script] = widgetScripts();
+    unmount();
+    const { configs } = installWidgetScript();
+    script?.dispatchEvent(new Event("load"));
+    expect(configs).toEqual([]);
   });
 });

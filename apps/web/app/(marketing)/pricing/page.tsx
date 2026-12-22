@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { MarketingPage } from "@/components/marketing/marketing-page";
+import {
+  formatPrice,
+  planPrice,
+} from "@/features/homepage/components/pricing/pricing-plans";
 import { PricingFaq } from "@/features/marketing/pricing/pricing-faq";
 import { PricingPlans } from "@/features/marketing/pricing/pricing-plans";
 import { PRICING_QUESTIONS } from "@/features/marketing/pricing/pricing-questions";
@@ -11,11 +15,13 @@ import {
 } from "@/features/marketing/structured-data/page-json-ld";
 import { generatePageMetadata } from "@/lib/seo-config";
 
+const PRO_FROM = planPrice("pro", true).amount;
+
 const PAGE = {
   description:
     "Start for free, with no card and no time limit. Pro adds more room, your own domain and branding, and emails to the people who asked.",
   path: "/pricing",
-  title: "Pricing",
+  title: `Pricing: free to start, Pro from ${formatPrice(PRO_FROM)} a month`,
 };
 
 export const metadata: Metadata = generatePageMetadata({
@@ -26,7 +32,7 @@ export const metadata: Metadata = generatePageMetadata({
 export default function PricingPage() {
   return (
     <MarketingPage>
-      <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
+      <JsonLd data={pageJsonLd({ ...PAGE, name: "Pricing" })} />
       <JsonLd data={plansJsonLd()} />
       <JsonLd data={questionsJsonLd(PRICING_QUESTIONS)} />
       <PricingPlans />

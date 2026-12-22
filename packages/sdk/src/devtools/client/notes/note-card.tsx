@@ -232,7 +232,7 @@ function NoteHoverActions({
       {!(note.sent || isSending) && (
         <button
           aria-label="Edit note"
-          className="icon-btn glass"
+          className="icon-btn raised"
           onClick={onEdit}
           title="Edit note"
           type="button"
@@ -242,7 +242,7 @@ function NoteHoverActions({
       )}
       <button
         aria-label="Delete note"
-        className="icon-btn glass"
+        className="icon-btn raised"
         disabled={isSending}
         onClick={() => deleteNote(note)}
         title="Delete note"

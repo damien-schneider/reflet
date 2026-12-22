@@ -1,92 +1,29 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
+import {
+  allSent,
+  answer,
+  answerPart,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
-const notificationState = vi.hoisted(() => ({
-  dismissPrompt: vi.fn<() => Promise<void>>(),
-  hasInvitation: false,
-  hasUnreadComment: false,
+const push = vi.hoisted(() => ({
   isLoading: false,
-  isNotificationsLoading: false,
   isSubscribed: false,
   isSupported: true,
-  markAllAsRead: vi.fn<() => Promise<null>>(),
-  markAsRead: vi.fn<(args: { notificationId: string }) => Promise<null>>(),
   permissionState: "default",
-  preferencesLoaded: true,
-  pushEnabled: false,
-  pushPromptDismissed: false,
   subscribe: vi.fn<() => Promise<boolean>>(),
-  updatePreferences:
-    vi.fn<(preferences: { pushEnabled: boolean }) => Promise<void>>(),
 }));
 
-vi.mock("convex/react", () => {
-  const listedNotifications = () => [
-    ...(notificationState.hasInvitation
-      ? [
-          {
-            _id: "invitation1",
-            createdAt: Date.now(),
-            href: "/invite/join-acme",
-            isRead: false,
-            kind: "invitation",
-            message: "Join Acme as a member",
-            title: "Acme invitation",
-            type: "invitation",
-          },
-        ]
-      : []),
-    ...(notificationState.hasUnreadComment
-      ? [
-          {
-            _id: "notification1",
-            createdAt: Date.now(),
-            href: "/acme/feedback/feedback1",
-            isRead: false,
-            kind: "notification",
-            message: "Dark mode",
-            title: "New comment on your feedback",
-            type: "new_comment",
-          },
-        ]
-      : []),
-  ];
-  const mutations: Record<string, unknown> = {
-    "notifications/preferences:dismissPushPrompt":
-      notificationState.dismissPrompt,
-    "notifications/queries:markAllAsRead": notificationState.markAllAsRead,
-    "notifications/queries:markAsRead": notificationState.markAsRead,
-  };
-  return {
-    useMutation: (mutation: Parameters<typeof getFunctionName>[0]) =>
-      mutations[getFunctionName(mutation)] ??
-      notificationState.updatePreferences,
-    useQuery: (query: Parameters<typeof getFunctionName>[0]) => {
-      switch (getFunctionName(query)) {
-        case "notifications/queries:list":
-          return notificationState.isNotificationsLoading
-            ? undefined
-            : listedNotifications();
-        case "notifications/queries:getUnreadCount":
-          return notificationState.isNotificationsLoading
-            ? undefined
-            : listedNotifications().length;
-        case "notifications/preferences:getPreferences":
-          return notificationState.preferencesLoaded
-            ? notificationState
-            : undefined;
-        default:
-          throw new Error(`Unexpected query: ${getFunctionName(query)}`);
-      }
-    },
-  };
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@/hooks/use-push-notifications", () => ({
-  usePushNotifications: () => notificationState,
+  usePushNotifications: () => push,
 }));
 vi.mock("next/link", () => ({
   default: ({
@@ -110,25 +47,46 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const { dismissPushPrompt, getPreferences, updatePreferences } =
+  api.notifications.preferences;
+const { list, markAllAsRead, markAsRead } = api.notifications.queries;
+
+const INVITATION = {
+  _id: "invitation1",
+  createdAt: Date.now(),
+  href: "/invite/join-acme",
+  isRead: false,
+  kind: "invitation",
+  message: "Join Acme as a member",
+  title: "Acme invitation",
+  type: "invitation",
+} as const;
+const UNREAD_COMMENT = {
+  _id: "notification1",
+  createdAt: Date.now(),
+  href: "/acme/feedback/feedback1",
+  isRead: false,
+  kind: "notification",
+  message: "Dark mode",
+  title: "New comment on your feedback",
+  type: "new_comment",
+} as const;
+
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(notificationState, {
-    hasInvitation: false,
-    hasUnreadComment: false,
-    isLoading: false,
-    isNotificationsLoading: false,
-    isSubscribed: false,
-    isSupported: true,
-    permissionState: "default",
-    preferencesLoaded: true,
+  resetConvex();
+  answer(list, []);
+  answerPart(getPreferences, {
     pushEnabled: false,
     pushPromptDismissed: false,
   });
-  notificationState.subscribe.mockResolvedValue(true);
-  notificationState.updatePreferences.mockResolvedValue();
-  notificationState.dismissPrompt.mockResolvedValue();
-  notificationState.markAsRead.mockResolvedValue(null);
-  notificationState.markAllAsRead.mockResolvedValue(null);
+  Object.assign(push, {
+    isLoading: false,
+    isSubscribed: false,
+    isSupported: true,
+    permissionState: "default",
+  });
+  push.subscribe.mockResolvedValue(true);
 });
 
 const onLeave = vi.fn();
@@ -149,16 +107,14 @@ async function openNotifications() {
 
 describe("Notifications popover", () => {
   it("marks a notification read when it is opened and closes the inbox", async () => {
-    notificationState.hasUnreadComment = true;
+    answerPart(list, [UNREAD_COMMENT]);
     const { popover, user } = await openNotifications();
     await user.click(
       within(popover).getByRole("link", {
         name: /New comment on your feedback/,
       })
     );
-    expect(notificationState.markAsRead).toHaveBeenCalledWith({
-      notificationId: "notification1",
-    });
+    expect(sentTo(markAsRead)).toEqual([{ notificationId: "notification1" }]);
     expect(onLeave).toHaveBeenCalledOnce();
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Notifications" })).toBeNull()
@@ -177,7 +133,7 @@ describe("Notifications popover", () => {
   });
 
   it("does not offer mark all as read when only invitations wait", async () => {
-    notificationState.hasInvitation = true;
+    answerPart(list, [INVITATION]);
     const { popover } = await openNotifications();
     expect(
       within(popover).queryByRole("button", { name: "Mark all as read" })
@@ -185,12 +141,12 @@ describe("Notifications popover", () => {
   });
 
   it("marks every notification read from the header", async () => {
-    notificationState.hasUnreadComment = true;
+    answerPart(list, [UNREAD_COMMENT]);
     const { popover, user } = await openNotifications();
     await user.click(
       within(popover).getByRole("button", { name: "Mark all as read" })
     );
-    expect(notificationState.markAllAsRead).toHaveBeenCalledWith({});
+    expect(sentTo(markAllAsRead)).toEqual([{}]);
   });
 
   it("offers browser notifications beside the inbox and links directly to its settings", async () => {
@@ -207,21 +163,19 @@ describe("Notifications popover", () => {
   it("enables push notifications and persists the preference", async () => {
     const { popover, user } = await openNotifications();
     await user.click(within(popover).getByRole("button", { name: "Turn on" }));
-    expect(notificationState.subscribe).toHaveBeenCalledOnce();
-    expect(notificationState.updatePreferences).toHaveBeenCalledWith({
-      pushEnabled: true,
-    });
+    expect(push.subscribe).toHaveBeenCalledOnce();
+    expect(sentTo(updatePreferences)).toEqual([{ pushEnabled: true }]);
     expect(
       within(popover).queryByRole("button", { name: "Turn on" })
     ).toBeNull();
   });
 
   it("keeps a preference save failure visible after the browser subscribes", async () => {
-    notificationState.subscribe.mockImplementation(async () => {
-      notificationState.isSubscribed = true;
+    push.subscribe.mockImplementation(async () => {
+      push.isSubscribed = true;
       return true;
     });
-    notificationState.updatePreferences.mockRejectedValue(new Error("Offline"));
+    refuse(updatePreferences);
     const { popover, user } = await openNotifications();
     await user.click(within(popover).getByRole("button", { name: "Turn on" }));
     expect(within(popover).getByRole("alert")).toHaveTextContent(/try again/i);
@@ -231,7 +185,7 @@ describe("Notifications popover", () => {
   });
 
   it("distinguishes a loading inbox from an empty inbox", async () => {
-    notificationState.isNotificationsLoading = true;
+    answer(list, undefined);
     const { popover } = await openNotifications();
     expect(within(popover).getByRole("status")).toHaveTextContent(
       "Loading notifications"
@@ -241,7 +195,7 @@ describe("Notifications popover", () => {
   });
 
   it("keeps invitations actionable in a populated inbox", async () => {
-    notificationState.hasInvitation = true;
+    answerPart(list, [INVITATION]);
     const { popover } = await openNotifications();
     expect(
       within(popover).getByRole("link", { name: /Acme invitation/ })
@@ -250,20 +204,20 @@ describe("Notifications popover", () => {
   });
 
   it("keeps a failed enable actionable without saving a false success", async () => {
-    notificationState.subscribe.mockResolvedValue(false);
+    push.subscribe.mockResolvedValue(false);
     const { popover, user } = await openNotifications();
     await user.click(within(popover).getByRole("button", { name: "Turn on" }));
     expect(within(popover).getByRole("alert")).toHaveTextContent(
       /browser settings/i
     );
-    expect(notificationState.updatePreferences).not.toHaveBeenCalled();
+    expect(allSent()).toEqual([]);
     expect(
       within(popover).getByRole("button", { name: "Turn on" })
     ).toBeEnabled();
   });
 
   it("restores the prompt when dismissal fails", async () => {
-    notificationState.dismissPrompt.mockRejectedValue(new Error("Offline"));
+    refuse(dismissPushPrompt);
     const { popover, user } = await openNotifications();
     await user.click(
       within(popover).getByRole("button", {
@@ -276,25 +230,34 @@ describe("Notifications popover", () => {
     ).toBeEnabled();
   });
 
+  const expectNoPrompt = async () => {
+    const { popover } = await openNotifications();
+    expect(
+      within(popover).queryByRole("button", { name: "Turn on" })
+    ).toBeNull();
+    expect(
+      within(popover).getByRole("link", { name: "Notification settings" })
+    ).toBeVisible();
+  };
+
   it.each([
     { isSubscribed: true },
-    { pushPromptDismissed: true },
-    { pushEnabled: true },
     { isSupported: false },
     { permissionState: "denied" },
-    { preferencesLoaded: false },
     { isLoading: true },
   ])(
-    "keeps settings available without an enable prompt for %j",
-    async (state) => {
-      Object.assign(notificationState, state);
-      const { popover } = await openNotifications();
-      expect(
-        within(popover).queryByRole("button", { name: "Turn on" })
-      ).toBeNull();
-      expect(
-        within(popover).getByRole("link", { name: "Notification settings" })
-      ).toBeVisible();
+    "keeps settings available without an enable prompt in a browser with %j",
+    async (browser) => {
+      Object.assign(push, browser);
+      await expectNoPrompt();
+    }
+  );
+
+  it.each([{ pushPromptDismissed: true }, { pushEnabled: true }, undefined])(
+    "keeps settings available without an enable prompt for the preferences %j",
+    async (preferences) => {
+      answerPart(getPreferences, preferences);
+      await expectNoPrompt();
     }
   );
 });

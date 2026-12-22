@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { MAX_SUPPORT_MESSAGE_LENGTH } from "../shared/constants";
@@ -18,7 +19,7 @@ export const requireMessageBody = (
 ): string => {
   const body = raw.trim();
   if (!body && files.length === 0) {
-    throw new Error("Message cannot be empty");
+    throw new ConvexError("Write something or attach a file.");
   }
   validateInputLength(body, MAX_SUPPORT_MESSAGE_LENGTH, "Message");
   return body;

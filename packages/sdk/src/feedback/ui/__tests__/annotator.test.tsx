@@ -1,7 +1,13 @@
-import { act, cleanup, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AnnotationCanvasContext } from "../../core/annotation-renderer";
-import type { CapturedImage } from "../../types";
+import type { Annotation, CapturedImage } from "../../types";
 import { DEFAULT_WIDGET_LABELS } from "../../types";
 import { Annotator } from "../annotator";
 
@@ -149,5 +155,72 @@ describe("Annotator", () => {
     expect(
       context.calls.filter((call) => call.startsWith("drawImage")).length
     ).toBeGreaterThan(paintsBefore);
+  });
+
+  const button = (name: string) =>
+    screen.getByRole("button", { hidden: true, name });
+  const drawn = (id: string): Annotation => ({
+    color: "#ff5757",
+    end: { x: 200, y: 150 },
+    id,
+    start: { x: 20, y: 30 },
+    tool: "rectangle",
+  });
+
+  it("offers every tool by name and keeps one of them pressed", () => {
+    mount();
+    for (const name of [
+      "Rectangle",
+      "Arrow",
+      "Draw",
+      "Highlight",
+      "Spotlight",
+      "Text",
+      "Hide",
+    ]) {
+      fireEvent.click(button(name));
+      expect(button(name).getAttribute("aria-pressed")).toBe("true");
+      expect(
+        screen
+          .getByRole("group", { hidden: true, name: "Drawing tools" })
+          .querySelectorAll('[aria-pressed="true"]')
+      ).toHaveLength(1);
+    }
+  });
+
+  it("says what hiding is for while that tool is on", () => {
+    mount();
+    expect(screen.getByText(DEFAULT_WIDGET_LABELS.annotateHint)).toBeTruthy();
+    fireEvent.click(button("Hide"));
+    expect(screen.getByText(DEFAULT_WIDGET_LABELS.hideHint)).toBeTruthy();
+  });
+
+  it("takes back the last mark with the button and with the keyboard", () => {
+    const onChange = vi.fn();
+    mount({
+      editor: {
+        annotations: [drawn("first"), drawn("second")],
+        onChange,
+        onDone: vi.fn(),
+      },
+    });
+    fireEvent.click(button("Undo"));
+    fireEvent.keyDown(screen.getByRole("dialog", { hidden: true }), {
+      key: "z",
+      ctrlKey: true,
+    });
+    expect(onChange.mock.calls).toEqual([
+      [[drawn("first")]],
+      [[drawn("first")]],
+    ]);
+
+    fireEvent.click(button("Clear drawing"));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("has nothing to undo on a clean screenshot", () => {
+    mount();
+    expect(button("Undo")).toHaveProperty("disabled", true);
+    expect(button("Clear drawing")).toHaveProperty("disabled", true);
   });
 });

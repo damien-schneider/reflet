@@ -19,6 +19,7 @@ import {
   orgHasSupportEmailDomainPlan,
   resolveCustomerDelivery,
 } from "./delivery_policy";
+import { sendHeldReplies } from "./held_replies";
 
 const VERIFICATION_TOKEN_BYTES = 16;
 
@@ -38,6 +39,7 @@ export const markContactVerified = async (
         verificationToken: undefined,
         verifiedAt: now,
       });
+      await sendHeldReplies(ctx, contact);
     }
     return;
   }
@@ -178,10 +180,7 @@ export const confirmContact = mutation({
         "This confirmation link is invalid or has expired."
       );
     }
-    await ctx.db.patch(contact._id, {
-      verificationToken: undefined,
-      verifiedAt: Date.now(),
-    });
+    await markContactVerified(ctx, contact);
     return { orgName: organization.name, orgSlug: organization.slug };
   },
   returns: v.object({ orgName: v.string(), orgSlug: v.string() }),

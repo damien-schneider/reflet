@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
@@ -64,7 +64,7 @@ export const getSourceContext = internalQuery({
     );
     const connection = await findGithubConnection(ctx, release.organizationId);
     if (!connection?.repositoryFullName) {
-      throw new Error("No repository connected");
+      throw new ConvexError("Connect a GitHub repository first.");
     }
     const organization = await ctx.db.get(release.organizationId);
     return {

@@ -30,7 +30,7 @@ const PLACEHOLDER: Record<IncidentStage, string> = {
 };
 
 /** Stages only move forward, one at a time, unless someone picks another. */
-export const nextStage = (stage: IncidentStage): IncidentStage =>
+const nextStage = (stage: IncidentStage): IncidentStage =>
   INCIDENT_STAGES[INCIDENT_STAGES.indexOf(stage) + 1] ?? "resolved";
 
 /** Channels hear about the start and the end; followers about every step. */

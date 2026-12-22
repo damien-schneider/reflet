@@ -4,30 +4,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { InstallPage } from "@/features/in-app/components/install/install-page";
 import type { InstallStatus } from "@/features/in-app/lib/install-state";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { aWorkspace } from "@/features/project/testing/workspace-fixture";
 import { toId } from "@/lib/convex-helpers";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { api_admin, install_status } = api.feedback;
 const KEY_ID = toId("organizationApiKeys", "website");
@@ -60,7 +46,8 @@ const withKey = (isActive: boolean) =>
   ]);
 
 beforeEach(() => {
-  resetBackend();
+  resetConvex();
+  visit("/dashboard/acme/in-app");
   withKey(true);
   answer(install_status.get, NOTHING_YET);
   answer(api.organizations.queries.getBySlug, aWorkspace());
@@ -78,7 +65,7 @@ it("gives an agent and a terminal the real key", () => {
 });
 
 it("makes the first key by itself, and says when it can’t", async () => {
-  sent.mockRejectedValue(new Error("offline"));
+  refuse(api_admin.ensurePublicKey);
   answer(api_admin.getApiKeys, []);
   renderInWorkspace(<InstallPage />);
   expect(await screen.findByRole("alert")).toHaveTextContent(

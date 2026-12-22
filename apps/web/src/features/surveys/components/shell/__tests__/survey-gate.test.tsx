@@ -1,17 +1,13 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  answers,
-  forgetAll,
-} from "@/features/surveys/__tests__/convex-fixture";
 import { aSurvey } from "@/features/surveys/__tests__/survey-fixture";
 import { SurveyGate } from "@/features/surveys/components/shell/survey-gate";
+import { answer, answerPart, resetConvex } from "@/testing/fake-convex";
 
-vi.mock(
-  "convex/react",
-  () => import("@/features/surveys/__tests__/convex-fixture")
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
+const { getBySlug } = api.organizations.queries;
 const survey = aSurvey([], { title: "Globex onboarding" });
 
 const renderGate = () =>
@@ -25,14 +21,12 @@ const renderGate = () =>
     </SurveyGate>
   );
 
-beforeEach(forgetAll);
+beforeEach(resetConvex);
 
 describe("SurveyGate", () => {
   it("shows the survey in its own workspace", () => {
-    answers.set("organizations/queries:getBySlug", () => ({
-      _id: survey.organizationId,
-    }));
-    answers.set("surveys/queries:get", () => survey);
+    answerPart(getBySlug, { _id: survey.organizationId });
+    answer(api.surveys.queries.get, survey);
     renderGate();
     expect(
       screen.getByRole("heading", { name: "Globex onboarding" })
@@ -40,8 +34,8 @@ describe("SurveyGate", () => {
   });
 
   it("does not show a survey under another workspace's address", () => {
-    answers.set("organizations/queries:getBySlug", () => ({ _id: "acme" }));
-    answers.set("surveys/queries:get", () => survey);
+    answerPart(getBySlug, { _id: "acme" });
+    answer(api.surveys.queries.get, survey);
     renderGate();
     expect(
       screen.getByRole("heading", { level: 1, name: "Survey not found" })

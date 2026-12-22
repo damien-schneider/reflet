@@ -1,8 +1,7 @@
-import { api } from "@reflet/backend/convex/_generated/api";
-import { fetchQuery } from "convex/nextjs";
 import type { MetadataRoute } from "next";
 
 import { DOCS_PAGES } from "@/components/docs/catalogue/navigation";
+import { portalSitemap } from "@/features/portal/server/portal-sitemap";
 import { getAllBlogPosts } from "@/lib/blog";
 import { BASE_URL } from "@/lib/seo-config";
 
@@ -30,55 +29,15 @@ async function blogPages(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllBlogPosts();
   return posts.map(({ meta, slug }) => ({
     changeFrequency: "monthly",
-    lastModified: new Date(meta.date),
+    lastModified: new Date(meta.updated ?? meta.date),
     priority: postPriority(meta.category),
     url: `${BASE_URL}/blog/${slug}`,
   }));
 }
 
-/** Portals and their requests. Empty when the backend cannot be reached. */
-async function portalPages(): Promise<MetadataRoute.Sitemap> {
-  try {
-    const [workspaces, requests] = await Promise.all([
-      fetchQuery(api.sitemap_public.getPublicOrgSlugs, {}),
-      fetchQuery(api.sitemap_public.getPublicFeedbackForSitemap, {}),
-    ]);
-    return [
-      ...workspaces.flatMap(({ slug, updatedAt }): MetadataRoute.Sitemap => {
-        const lastModified = new Date(updatedAt);
-        return [
-          {
-            changeFrequency: "daily",
-            lastModified,
-            priority: 0.7,
-            url: `${BASE_URL}/${slug}`,
-          },
-          {
-            changeFrequency: "weekly",
-            lastModified,
-            priority: 0.6,
-            url: `${BASE_URL}/${slug}/changelog`,
-          },
-        ];
-      }),
-      ...requests.map(
-        ({ feedbackId, orgSlug, updatedAt }) =>
-          ({
-            changeFrequency: "weekly",
-            lastModified: new Date(updatedAt),
-            priority: 0.5,
-            url: `${BASE_URL}/${orgSlug}/feedback/${feedbackId}`,
-          }) as const
-      ),
-    ];
-  } catch {
-    return [];
-  }
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
-  const [posts, portals] = await Promise.all([blogPages(), portalPages()]);
+  const [posts, portals] = await Promise.all([blogPages(), portalSitemap()]);
 
   return [
     ...STATIC_PAGES.map(([path, changeFrequency, priority]) => ({

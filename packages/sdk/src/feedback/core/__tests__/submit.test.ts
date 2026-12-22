@@ -218,7 +218,7 @@ describe("submitWidgetFeedback", () => {
       submission({ screenshots: [screenshot(), screenshot({ id: "second" })] })
     );
     expect(result.pendingScreenshots).toHaveLength(1);
-    expect(result.pendingScreenshots[0]?.storageId).toBe("storage_2");
+    expect(result.pendingScreenshots[0]?.upload.storageId).toBe("storage_2");
     expect(await attachPreparedScreenshots(transport, result)).toEqual({
       feedbackId: "fb_1",
       pendingScreenshots: [],

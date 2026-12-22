@@ -50,7 +50,7 @@ export function DevtoolsSheet({
   return (
     <aside
       aria-label={label}
-      className="dt-sheet glass"
+      className="dt-sheet raised"
       data-entered={hasEntered}
       data-moved={isMoved}
       data-side={side}

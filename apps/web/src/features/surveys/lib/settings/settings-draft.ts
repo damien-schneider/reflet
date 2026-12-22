@@ -51,7 +51,7 @@ export interface SettingsDraft {
   triggerType: TriggerType;
 }
 
-export type SettingsField =
+type SettingsField =
   | "delaySeconds"
   | "endsAt"
   | "eventName"

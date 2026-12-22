@@ -286,7 +286,7 @@ export const setEmail = mutation({
     }
     const conversation = await findVisitorConversation(ctx, args);
     if (!conversation) {
-      throw new Error("Send a message before adding your email");
+      throw new ConvexError("Send a message before you add your email.");
     }
     await rateLimiter.limit(ctx, "widgetEmailChangePerConversation", {
       key: conversation._id,

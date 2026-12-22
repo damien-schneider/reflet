@@ -5,29 +5,21 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { SourcesPage } from "@/features/ai-context/components/sources-page";
 import type { AiSource } from "@/features/ai-context/lib/source-facts";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { toId } from "@/lib/convex-helpers";
+import {
+  allSent,
+  answer,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { create, list, refresh, remove } = api.integrations.website_references;
 const SOURCE_ID = toId("websiteReferences", "docs");
@@ -52,7 +44,8 @@ const add = (url: string) => {
 };
 
 beforeEach(() => {
-  resetBackend();
+  resetConvex();
+  visit("/dashboard/acme/project/ai-context");
   answer(list, []);
 });
 
@@ -69,9 +62,9 @@ it("keeps what you typed when it is wrong or refused", async () => {
   renderInWorkspace(<SourcesPage />);
   add("acme");
   expect(screen.getByRole("alert")).toHaveTextContent("the address of a page");
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 
-  sent.mockRejectedValue(new ConvexError("This page is already on the list"));
+  refuse(create, new ConvexError("This page is already on the list"));
   add("acme.com/docs");
   expect(
     await screen.findByText("This page is already on the list")

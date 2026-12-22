@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
@@ -73,7 +73,7 @@ async function requireOpenPair(
   }
   const { user } = await requireOrgMember(ctx, pair.organizationId);
   if (pair.status === "merged") {
-    throw new Error("These requests are already merged");
+    throw new ConvexError("These two are merged already.");
   }
   return { pair, userId: user._id };
 }

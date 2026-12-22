@@ -10,11 +10,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Reflet Live: `openLiveWindow(url, { shellPath })` opens the Live window in the native dial shell at `shellPath` on macOS when that file exists, and in a Chrome/Edge app window otherwise. reflet-cli ships the shell (`reflet-live-shell`, a 1.5 MB universal macOS binary).
+- `RefletFeedback` follows Settings → Widgets: position, launcher, label, color, screenshots, who can post, and on or off. It asks once when it mounts and keeps its defaults when the answer does not come. A prop you pass wins over the setting; a widget turned off in the settings stays off.
+- `RefletFeedback` after sending: what went with the report, and who can reply to which address. Screenshots that did not upload have their own step with a retry.
+- `RefletFeedback` labels for the new steps, among them `drawTitle`, `pointedAt`, `markDrawn`, `marksDrawn`, `notUploaded`, `contactLine`, `noContactLine`, `closeAnyway` and `offline`. No label was renamed.
+- `FeedbackDialog` and `FeedbackButton`: the `emailHint` label, under the email field.
 
 ### Changed
 
+- New look for `RefletFeedback`, `FeedbackDialog`, `FeedbackButton`, `ChangelogWidget` and the survey cards. They share one set of colors with the script widgets, light and dark, and pick a readable text color for your `primaryColor`.
+- `FeedbackDialog` renders in a shadow root, so the styles of your page no longer reach it. CSS that targeted its inner classes has no effect anymore: use `primaryColor`, `theme` and `labels`.
+- `FeedbackDialog` and `RefletFeedback` keep the confirmation on screen until the person closes it. `onSubmit` still fires as soon as the feedback is sent, `onClose` when the confirmation is closed.
+- Closing `RefletFeedback` or `FeedbackDialog` keeps what was typed. "Discard feedback" under More options empties the report.
+- `RefletFeedback`: the note on a picked element, the drawing tools and the email question each have their own step. The default drawing colors are red, yellow and black; any other color is one click away.
+- `ChangelogWidget` takes its position from the workspace settings unless you pass one.
 - Reflet Live: the Live window is now only the dial, shaped like the Reflet mark: two arcs around a hub carrying the Reflet logo, in Reflet's cream, olive and charcoal. On macOS it floats above your apps in a transparent, frameless window at the top right; drag it by its centre. One arc holds Record; the other names the organization you record into, written along the ring, next to Close. Pressing the name lists every connected organization by name, the current one in olive. While recording, Pause/Resume and Stop sit around the timer and mic level. A pill under the dial shows the page being recorded and the latest passage, what you just pointed at, or what to do next. Another open window, no connected organization, a revoked connection or a failed command covers the dial with a short notice and a way out. The app list, the passage list and the Picture-in-Picture dial are gone.
 - Devtools account menu: opens on your name and email. Without the app's own connection, it lists the organizations under "Record sessions as", each with its initial, and says why Add to board is off; the footer carries a "Sessions only" badge. Disconnect has an icon.
+
+### Fixed
+
+- `comment()` and `useAddComment` are typed as what the API answers, `{ id }`. The old type promised a `commentId` that was never there.
+- `FeedbackButton` with `asChild` also calls the `onClick` of your own button.
+- Every `ChangelogWidget` on a page starts, not only the first one, and none starts after it was removed. The console no longer reports a missing public key.
+- Without a connection or during an outage, the widget and the dialog say what to do next instead of showing the technical error.
+- `FeedbackDialog` no longer moves the page by the width of a scrollbar the page does not have.
 
 ## [0.8.2] - 2026-10-26
 

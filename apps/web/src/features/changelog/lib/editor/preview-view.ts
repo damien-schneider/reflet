@@ -1,4 +1,4 @@
-export const PREVIEW_PARAM = "preview";
+const PREVIEW_PARAM = "preview";
 
 export const PREVIEW_VIEWS = [
   { label: "Page", value: "page" },

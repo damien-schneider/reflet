@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { ogCrowd } from "../og-crowd";
 import { renderOg } from "../og-frame";
-import { OG_COLORS, truncate } from "../og-theme";
+import { OG_COLORS, shorten } from "../og-theme";
 
 export const runtime = "edge";
 
@@ -14,7 +14,7 @@ export function GET(request: NextRequest) {
   const feedback = searchParams.get("feedback") ?? "Feature request";
   const release = searchParams.get("release");
   const team = searchParams.get("org");
-  const source = [team, release && truncate(release, 60)]
+  const source = [team, release && shorten(release, 60)]
     .filter(Boolean)
     .join(", ");
 
@@ -54,7 +54,7 @@ export function GET(request: NextRequest) {
             textAlign: "center",
           }}
         >
-          {truncate(feedback, 80)}
+          {shorten(feedback, 80)}
         </div>
         <span style={{ color: OG_COLORS.muted, fontSize: 26, marginTop: 22 }}>
           {source || "reflet.app"}

@@ -1,3 +1,4 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,19 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
   env: { NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION: "false" },
-  lookUp: vi.fn(),
-  push: vi.fn(),
   signIn: vi.fn(),
   signUp: vi.fn(),
   social: vi.fn(),
 }));
 
-vi.mock("convex/react", () => ({
-  useConvex: () => ({ query: mocks.lookUp }),
-}));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mocks.push }),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@reflet/env/web", () => ({ env: mocks.env }));
 vi.mock("@/lib/analytics", () => ({ capture: mocks.capture }));
 vi.mock("@/lib/auth-client", () => ({
@@ -28,13 +23,17 @@ vi.mock("@/lib/auth-client", () => ({
 }));
 
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
+import { answer, refuse, resetConvex } from "@/testing/fake-convex";
+import { currentAddress, router, visit } from "@/testing/fake-navigation";
+
+const { checkEmailExists } = api.auth.helpers;
 
 const accepted = { data: {}, error: null };
 
 /** Types an address and goes on to the step that follows from it. */
 const continueAs = async (email: string, exists: boolean) => {
   const user = userEvent.setup();
-  mocks.lookUp.mockResolvedValue({ exists });
+  answer(checkEmailExists, { exists });
   await user.type(screen.getByLabelText("Email"), `${email}{Enter}`);
   await screen.findByLabelText("Password");
   return user;
@@ -42,6 +41,8 @@ const continueAs = async (email: string, exists: boolean) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetConvex();
+  visit("/auth/sign-in");
   mocks.env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION = "false";
   mocks.signIn.mockResolvedValue(accepted);
   mocks.signUp.mockResolvedValue(accepted);
@@ -65,6 +66,8 @@ describe("email step", () => {
   });
 
   it("does not look up something that is not an address", async () => {
+    const lookUp = vi.fn(() => ({ exists: false }));
+    answer(checkEmailExists, lookUp);
     const user = userEvent.setup();
     render(<UnifiedAuthForm />);
     await user.type(screen.getByLabelText("Email"), "ada");
@@ -72,12 +75,12 @@ describe("email step", () => {
     expect(
       await screen.findByText(/Enter a valid email address/)
     ).toBeVisible();
-    expect(mocks.lookUp).not.toHaveBeenCalled();
+    expect(lookUp).not.toHaveBeenCalled();
   });
 
   it("stays put and says so when the lookup fails", async () => {
     const user = userEvent.setup();
-    mocks.lookUp.mockRejectedValue(new Error("offline"));
+    refuse(checkEmailExists);
     render(<UnifiedAuthForm />);
     await user.type(screen.getByLabelText("Email"), "ada@acme.com{Enter}");
     expect(await screen.findByText(/Couldn’t check this email/)).toBeVisible();
@@ -100,9 +103,7 @@ describe("someone with an account", () => {
     expect(screen.getByLabelText("Password")).toHaveFocus();
 
     await user.type(screen.getByLabelText("Password"), "short{Enter}");
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/pending-invitations")
-    );
+    await waitFor(() => expect(currentAddress()).toBe("/pending-invitations"));
     expect(mocks.signIn).toHaveBeenCalledWith({
       email: "ada@acme.com",
       password: "short",
@@ -117,16 +118,14 @@ describe("someone with an account", () => {
     const { unmount } = render(<UnifiedAuthForm redirectTo="/acme/roadmap" />);
     let user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/acme/roadmap")
-    );
+    await waitFor(() => expect(currentAddress()).toBe("/acme/roadmap"));
     unmount();
 
     render(<UnifiedAuthForm redirectTo="//evil.test" />);
     user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenLastCalledWith("/pending-invitations")
+      expect(router.push).toHaveBeenLastCalledWith("/pending-invitations")
     );
   });
 
@@ -139,7 +138,7 @@ describe("someone with an account", () => {
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "wrong{Enter}");
     expect(await screen.findByText(/This password is not right/)).toBeVisible();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
     expect(
       screen.getByRole("link", { name: "Forgot password?" })
     ).toHaveAttribute("href", "/auth/forgot-password?email=ada%40acme.com");
@@ -154,9 +153,7 @@ describe("someone with an account", () => {
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        "/auth/check-email?email=ada%40acme.com"
-      )
+      expect(currentAddress()).toBe("/auth/check-email?email=ada%40acme.com")
     );
   });
 
@@ -186,9 +183,7 @@ describe("someone new", () => {
       "password123{Enter}"
     );
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        "/auth/check-email?email=new%40acme.com"
-      )
+      expect(currentAddress()).toBe("/auth/check-email?email=new%40acme.com")
     );
     expect(mocks.signUp).toHaveBeenCalledWith({
       callbackURL: "/invite/abc",
@@ -210,9 +205,7 @@ describe("someone new", () => {
       screen.getByLabelText("Confirm password"),
       "password123{Enter}"
     );
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/pending-invitations")
-    );
+    await waitFor(() => expect(currentAddress()).toBe("/pending-invitations"));
   });
 
   it("explains a button it disables", async () => {

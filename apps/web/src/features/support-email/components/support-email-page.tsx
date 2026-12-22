@@ -10,6 +10,7 @@ import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
 import { SendingDomain } from "@/features/support-email/components/domain/sending-domain";
+import { TeamProfile } from "@/features/support-email/components/profile/team-profile";
 import { Forwarding } from "@/features/support-email/components/receive/forwarding";
 import { InboundAddress } from "@/features/support-email/components/receive/inbound-address";
 import { SendingPausedNotice } from "@/features/support-email/components/sending-paused-notice";
@@ -93,7 +94,10 @@ export function SupportEmailPage() {
       title="Support email"
     >
       {isAdmin ? (
-        <Setup organizationId={organizationId} />
+        <>
+          <Setup organizationId={organizationId} />
+          <TeamProfile />
+        </>
       ) : (
         <ReadOnlyNotice
           membersHref={`/dashboard/${orgSlug}/project/members`}

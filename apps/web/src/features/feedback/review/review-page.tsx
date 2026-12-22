@@ -26,7 +26,7 @@ import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
 
 const TITLE = "Should people see this?";
 
-export const summaryText = (count: number): string =>
+const summaryText = (count: number): string =>
   count === 1
     ? "One request waits for approval. Only your team sees it until then."
     : `${count} requests wait for approval. Only your team sees them until then.`;

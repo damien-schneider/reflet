@@ -175,7 +175,7 @@ export function LiveFeed({ snapshot }: { snapshot: RecorderSnapshot }) {
   return (
     <section
       aria-label="Live transcript and intentions"
-      className="dt-rec-live glass"
+      className="dt-rec-live raised"
     >
       {snapshot.sessionId === null ? (
         <WaitingFeed

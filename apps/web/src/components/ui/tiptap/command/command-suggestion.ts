@@ -112,7 +112,7 @@ interface SlashCommandOptions {
   suggestion: Omit<SuggestionOptions<CommandItem>, "editor">;
 }
 
-export const SlashCommand = Extension.create<SlashCommandOptions>({
+const SlashCommand = Extension.create<SlashCommandOptions>({
   addOptions() {
     return {
       suggestion: createSuggestion({}),

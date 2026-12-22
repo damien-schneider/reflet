@@ -14,7 +14,7 @@ import type {
 } from "@/features/status/lib/health/health-types";
 import { cappedWords } from "@/features/status/lib/health/health-words";
 
-export const INCIDENT_DAYS = 90;
+const INCIDENT_DAYS = 90;
 const SHOWN = 4;
 
 /** Resolved incidents of the window, for the list and for the days that link to them. */

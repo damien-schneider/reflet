@@ -1,26 +1,20 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlanNotice } from "@/features/feedback/requests/state/plan-notice";
-import {
-  answerQuery,
-  resetServer,
-} from "@/features/feedback/testing/fakes/server";
 import { workspace } from "@/features/feedback/testing/requests";
+import { answerPart, resetConvex } from "@/testing/fake-convex";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-afterEach(resetServer);
+afterEach(resetConvex);
 
 const showNotice = (feedback: number, isOwner = true) => {
-  answerQuery("billing/queries:getStatus", () => ({
+  answerPart(api.billing.queries.getStatus, {
     isOwner,
     limits: { maxFeedback: 100 },
     usage: { feedback },
-  }));
+  });
   return render(<PlanNotice workspace={workspace()} />);
 };
 

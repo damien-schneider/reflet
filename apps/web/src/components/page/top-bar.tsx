@@ -13,7 +13,7 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Fragment } from "react";
 
-export interface Crumb {
+interface Crumb {
   href?: string;
   label: string;
   /** Replaces the label, e.g. a TextMenu that jumps to a sibling page. */

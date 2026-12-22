@@ -174,9 +174,7 @@ export function Composer(props: ComposerProps) {
         onFiles={props.onFiles}
         sendOnEnter={sendOnEnter}
       >
-        {isInline ? (
-          <InlineEnd composer={props} sendButton={sendButton} />
-        ) : null}
+        {isInline && <InlineEnd composer={props} sendButton={sendButton} />}
       </ComposerWell>
       <ComposerRow
         foot={<ComposerStatus composer={props} error={error} id={footId} />}

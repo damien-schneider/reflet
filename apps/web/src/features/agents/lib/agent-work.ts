@@ -2,7 +2,7 @@ import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { format } from "date-fns";
 
-export type AgentWork = FunctionReturnType<typeof api.feedback.agent_work.list>;
+type AgentWork = FunctionReturnType<typeof api.feedback.agent_work.list>;
 export type Claim = AgentWork["claimed"][number];
 export type QueuedRequest = AgentWork["next"][number];
 export type FinishedWork = AgentWork["recent"][number];

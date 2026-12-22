@@ -6,14 +6,11 @@ import { ShortcutSheet } from "@/features/dashboard/components/shortcuts/shortcu
 import { workspaceSections } from "@/features/dashboard/lib/navigation/sections";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
+import { router, visit } from "@/testing/fake-navigation";
 
-const { closeConversation, push } = vi.hoisted(() => ({
-  closeConversation: vi.fn<() => void>(),
-  push: vi.fn<(href: string) => void>(),
-}));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-
+const closeConversation = vi.fn<() => void>();
 const PAGE_KEYS = {
   shortcuts: [{ keys: ["E"], label: "Close conversation" }],
   title: "Inbox",
@@ -37,14 +34,16 @@ const renderPage = () =>
 
 describe("the keys of the dashboard", () => {
   beforeEach(() => {
-    push.mockReset();
+    visit("/dashboard/acme");
     closeConversation.mockReset();
   });
 
   it("open a section with G and its letter, and nothing else", async () => {
     renderPage();
     await userEvent.keyboard("gi");
-    expect(push).toHaveBeenCalledExactlyOnceWith("/dashboard/acme/inbox");
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(
+      "/dashboard/acme/inbox"
+    );
     expect(closeConversation).not.toHaveBeenCalled();
   });
 
@@ -52,7 +51,7 @@ describe("the keys of the dashboard", () => {
     renderPage();
     await userEvent.keyboard("e");
     expect(closeConversation).toHaveBeenCalledOnce();
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("are words while somebody writes", async () => {
@@ -60,7 +59,7 @@ describe("the keys of the dashboard", () => {
     const reply = screen.getByRole("textbox", { name: "Reply" });
     await userEvent.type(reply, "gi?");
     expect(reply).toHaveValue("gi?");
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

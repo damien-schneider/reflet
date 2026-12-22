@@ -6,13 +6,6 @@ import type {
 } from "@reflet/survey-core";
 import { atom } from "jotai";
 
-export type {
-  QuestionConfig,
-  QuestionType,
-  SurveyEnding,
-  TriggerType,
-} from "@reflet/survey-core";
-
 export type SurveyStatus = "draft" | "active" | "paused" | "closed";
 
 export type SurveyStatusFilter = "all" | SurveyStatus;

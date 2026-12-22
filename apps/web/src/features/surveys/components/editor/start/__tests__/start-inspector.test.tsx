@@ -1,22 +1,17 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  forgetAll,
-  mutationOf,
-} from "@/features/surveys/__tests__/convex-fixture";
 import { aSurvey } from "@/features/surveys/__tests__/survey-fixture";
 import { SaveFoot } from "@/features/surveys/components/editor/start/save-foot";
 import { StartInspector } from "@/features/surveys/components/editor/start/start-inspector";
 import { useSettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
+import { resetConvex, sentTo } from "@/testing/fake-convex";
 
-vi.mock(
-  "convex/react",
-  () => import("@/features/surveys/__tests__/convex-fixture")
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-const UPDATE = "surveys/mutations:update";
+const { update } = api.surveys.mutations;
 
 const survey = aSurvey([], {
   completedCount: 12,
@@ -34,7 +29,7 @@ function Start({ survey: shown }: { survey: FlowSurvey }) {
   );
 }
 
-beforeEach(forgetAll);
+beforeEach(resetConvex);
 
 describe("the start of a survey", () => {
   it("offers every moment as one choice and saves the picked one", async () => {
@@ -50,12 +45,12 @@ describe("the start of a survey", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(mutationOf(UPDATE)).toHaveBeenCalledWith(
+    expect(sentTo(update)).toEqual([
       expect.objectContaining({
         surveyId: survey._id,
         triggerType: "exit_intent",
-      })
-    );
+      }),
+    ]);
   });
 
   it("does not undo a change somebody else saved meanwhile", async () => {
@@ -69,12 +64,12 @@ describe("the start of a survey", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(mutationOf(UPDATE)).toHaveBeenCalledWith(
+    expect(sentTo(update)).toEqual([
       expect.objectContaining({
         description: "Set by Ada",
         display: expect.objectContaining({ position: "center" }),
-      })
-    );
+      }),
+    ]);
   });
 
   it("warns that a limit already reached closes the survey", async () => {

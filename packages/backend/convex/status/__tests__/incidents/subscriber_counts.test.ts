@@ -134,7 +134,7 @@ describe("subscription links", () => {
 
     await expect(
       t.mutation(api.status.subscriptions.confirm, { token: "unknown" })
-    ).rejects.toThrow("Invalid or expired confirmation link");
+    ).rejects.toThrow("This link has expired.");
     expect(
       await t.mutation(api.status.subscriptions.unsubscribe, {
         token: "unknown",

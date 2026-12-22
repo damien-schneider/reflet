@@ -3,42 +3,57 @@ import type {
   AnnotationTool,
   FeedbackWidgetLabels,
 } from "../../types";
-import { ArrowIcon, CheckIcon, SquareIcon, TextIcon, UndoIcon } from "../icons";
+import {
+  ArrowIcon,
+  EraserIcon,
+  EyeOffIcon,
+  HighlightIcon,
+  PencilIcon,
+  SpotlightIcon,
+  SquareIcon,
+  TextIcon,
+  UndoIcon,
+} from "../icons";
 import { ColorPicker } from "./color-picker";
+import { ColorSwatches } from "./color-swatches";
 import type { AnnotationColor } from "./color-value";
-import { DrawingToolMenu } from "./tool-menu";
 
-const QUICK_TOOLS = [
+const TOOLS = [
   { Icon: SquareIcon, id: "rectangle", label: "Rectangle" },
   { Icon: ArrowIcon, id: "arrow", label: "Arrow" },
+  { Icon: PencilIcon, id: "pen", label: "Draw" },
+  { Icon: HighlightIcon, id: "highlight", label: "Highlight" },
+  { Icon: SpotlightIcon, id: "spotlight", label: "Spotlight" },
   { Icon: TextIcon, id: "text", label: "Text" },
+  { Icon: EyeOffIcon, id: "blur", label: "Hide" },
 ] as const;
 
 export interface AnnotationEditor {
   annotations: Annotation[];
   onChange: (annotations: Annotation[]) => void;
-  onDone: () => void;
-  onRetake?: () => void;
 }
 
+interface Drawing {
+  color: AnnotationColor;
+  setColor: (color: AnnotationColor) => void;
+  setTool: (tool: AnnotationTool) => void;
+  tool: AnnotationTool;
+}
+
+/** Every tool in sight: the one that hides something private is no use behind a menu. */
 export function AnnotationToolbar({
+  drawing,
   editor,
   labels,
-  drawing,
 }: {
+  drawing: Drawing;
   editor: AnnotationEditor;
   labels: FeedbackWidgetLabels;
-  drawing: {
-    color: AnnotationColor;
-    setColor: (color: AnnotationColor) => void;
-    tool: AnnotationTool;
-    setTool: (tool: AnnotationTool) => void;
-  };
 }) {
   return (
-    <div className="toolbar">
-      <div className="group glass">
-        {QUICK_TOOLS.map(({ id, label, Icon }) => (
+    <div className="toolbar raised">
+      <fieldset aria-label="Drawing tools" className="group">
+        {TOOLS.map(({ Icon, id, label }) => (
           <button
             aria-label={label}
             aria-pressed={drawing.tool === id}
@@ -51,30 +66,46 @@ export function AnnotationToolbar({
             <Icon />
           </button>
         ))}
-        <DrawingToolMenu drawing={drawing} editor={editor} labels={labels} />
-      </div>
-      <div className="group glass">
+      </fieldset>
+      <div className="group">
+        <ColorSwatches onChange={drawing.setColor} selection={drawing.color} />
         <ColorPicker onChange={drawing.setColor} selection={drawing.color} />
-        <button
-          aria-label={labels.undo}
-          className="tool"
-          disabled={editor.annotations.length === 0}
-          onClick={() => editor.onChange(editor.annotations.slice(0, -1))}
-          title={labels.undo}
-          type="button"
-        >
-          <UndoIcon />
-        </button>
-        <button
-          aria-label={labels.done}
-          className="done-btn"
-          onClick={editor.onDone}
-          title={labels.done}
-          type="button"
-        >
-          <CheckIcon size={18} />
-        </button>
+        <HistoryButtons editor={editor} labels={labels} />
       </div>
     </div>
+  );
+}
+
+function HistoryButtons({
+  editor: { annotations, onChange },
+  labels,
+}: {
+  editor: AnnotationEditor;
+  labels: FeedbackWidgetLabels;
+}) {
+  const isEmpty = annotations.length === 0;
+  return (
+    <>
+      <button
+        aria-label={labels.undo}
+        className="tool undo"
+        disabled={isEmpty}
+        onClick={() => onChange(annotations.slice(0, -1))}
+        title={labels.undo}
+        type="button"
+      >
+        <UndoIcon />
+      </button>
+      <button
+        aria-label={labels.clearAnnotations}
+        className="tool"
+        disabled={isEmpty}
+        onClick={() => onChange([])}
+        title={labels.clearAnnotations}
+        type="button"
+      >
+        <EraserIcon />
+      </button>
+    </>
   );
 }

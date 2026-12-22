@@ -195,7 +195,7 @@ describe("Auto-tagging database operations", () => {
       });
 
     await start();
-    await expect(start()).rejects.toThrow("Triage is already in progress");
+    await expect(start()).rejects.toThrow("Triage is already running.");
 
     const jobs = await t.run(
       async (ctx) => await ctx.db.query("autoTaggingJobs").collect()

@@ -36,7 +36,10 @@ export const whoReplies = (
 
 /** What we can prove about how fast and when. Empty when we cannot. */
 export const replyFacts = (
-  profile: SupportProfile | null | undefined
+  profile:
+    | Pick<SupportProfile, "hoursText" | "medianFirstReplyMs">
+    | null
+    | undefined
 ): string[] =>
   [
     profile?.medianFirstReplyMs === undefined

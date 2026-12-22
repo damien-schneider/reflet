@@ -9,7 +9,7 @@ interface PageHeadProps {
   aside?: ReactNode;
   className?: string;
   kicker: string;
-  lead: string;
+  lead?: string;
   /** One entry per line of the headline on a wide screen. */
   title: readonly string[];
 }
@@ -40,11 +40,13 @@ export function PageHead({
         >
           <TitleLines lines={title} />
         </Heading>
-        <div className="text-prose max-w-[45rem]">
-          <Text as="p" className="text-pretty" size="body-lg">
-            {lead}
-          </Text>
-        </div>
+        {lead ? (
+          <div className="text-prose max-w-[45rem]">
+            <Text as="p" className="text-pretty" size="body-lg">
+              {lead}
+            </Text>
+          </div>
+        ) : null}
       </div>
       {aside ? <div className="shrink-0">{aside}</div> : null}
     </MarketingContainer>

@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
-import { findGithubConnection } from "./find_connection";
+import { CONNECT_GITHUB_FIRST, findGithubConnection } from "./find_connection";
 import {
   applyGithubEdit,
   findMirror,
@@ -41,7 +41,7 @@ export const saveSyncedReleases = internalMutation({
   handler: async (ctx, args) => {
     const connection = await ctx.db.get(args.connectionId);
     if (!connection) {
-      throw new ConvexError("No GitHub connection found");
+      throw new ConvexError(CONNECT_GITHUB_FIRST);
     }
 
     for (const release of args.releases) {

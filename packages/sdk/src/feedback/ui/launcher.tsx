@@ -1,31 +1,37 @@
-import type { Ref } from "react";
-import { ChatIcon, CloseIcon } from "./icons";
+import type { ReactNode, Ref } from "react";
+import { ChatIcon } from "./icons";
 
+const ICON_AND_TEXT = "icon_text";
+
+/** The button that waits on the page. An icon alone still has its word, as its name and its tooltip. */
 export function Launcher({
-  isOpen,
+  buttonRef,
   label,
   onClick,
-  buttonRef,
+  shape,
 }: {
-  isOpen: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
   label: string;
   onClick: () => void;
-  buttonRef?: Ref<HTMLButtonElement>;
+  shape: "icon" | "icon_text" | "text";
 }) {
+  const isIconOnly = shape === "icon";
+  const parts: ReactNode[] = [
+    (isIconOnly || shape === ICON_AND_TEXT) && <ChatIcon key="icon" />,
+    !isIconOnly && <span key="label">{label}</span>,
+  ];
   return (
     <button
-      aria-expanded={isOpen}
-      className="launcher glass"
-      data-open={isOpen}
+      aria-expanded={false}
+      aria-label={isIconOnly ? label : undefined}
+      className="launcher"
+      data-shape={shape}
       onClick={onClick}
       ref={buttonRef}
+      title={isIconOnly ? label : undefined}
       type="button"
     >
-      <span className="launcher-icon">
-        <ChatIcon className="on-open" />
-        <CloseIcon className="on-close" />
-      </span>
-      {label}
+      {parts}
     </button>
   );
 }

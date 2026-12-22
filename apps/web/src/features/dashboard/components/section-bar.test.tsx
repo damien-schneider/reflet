@@ -2,15 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const route = vi.hoisted(() => ({ pathname: "" }));
-
-vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 import { SectionBar } from "@/features/dashboard/components/section-bar";
+import { visit } from "@/testing/fake-navigation";
 
-beforeEach(() => {
-  route.pathname = "/dashboard/acme/project/portal";
-});
+beforeEach(() => visit("/dashboard/acme/project/portal"));
 
 describe("SectionBar", () => {
   it("names the page and opens the others of its section", async () => {
@@ -31,7 +28,7 @@ describe("SectionBar", () => {
   });
 
   it("leaves out what a member may not open", async () => {
-    route.pathname = "/dashboard/acme/project/members";
+    visit("/dashboard/acme/project/members");
     render(<SectionBar isAdmin={false} orgSlug="acme" />);
     await userEvent.click(screen.getByRole("button", { name: /^Settings:/ }));
     await screen.findByRole("menuitem", { name: "Members" });
@@ -41,7 +38,7 @@ describe("SectionBar", () => {
   });
 
   it("names a page a member came to by a link, without a menu", () => {
-    route.pathname = "/dashboard/acme/project/api-keys";
+    visit("/dashboard/acme/project/api-keys");
     render(<SectionBar isAdmin={false} orgSlug="acme" />);
     const bar = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(bar).toHaveTextContent(/Developers.*Keys/);

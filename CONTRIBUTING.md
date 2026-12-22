@@ -4,7 +4,7 @@ Use a development Convex deployment and test service credentials. Do not connect
 
 ## Run the app locally
 
-You need Git, Bun 1.3.14 (the version in `package.json`), and Node.js `^22.18.0 || >=24.11.0`. The setup below uses a managed [Convex](https://www.convex.dev/) project. See [self-hosting](docs/self-hosting.md) for deployment options.
+You need Git, Bun 1.5.0 (the version in `package.json`), and Node.js `^22.18.0 || >=24.11.0`. The setup below uses a managed [Convex](https://www.convex.dev/) project. See [self-hosting](docs/self-hosting.md) for deployment options.
 
 Building on macOS also needs a [Rust](https://rustup.rs/) toolchain with the `aarch64-apple-darwin` and `x86_64-apple-darwin` targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) for the Reflet Live window shell in `packages/live-shell`. Other systems skip it.
 

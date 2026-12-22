@@ -4,45 +4,52 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { HourglassMediumIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { RelativeAge } from "@/components/list/relative-age";
 import { Notice } from "@/components/state/notice";
-import type { Posted } from "@/features/portal/ideas/composer/use-post-idea";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 
-/** Says where the idea went, in the place it was written. */
+/** Says where the idea is, and says so again once it is on the board. */
+function WhereItIs({ id, portal }: { id: Id<"feedback">; portal: Portal }) {
+  const idea = useQuery(api.feedback.queries.get, { id });
+  if (!idea?.isApproved) {
+    return (
+      <Notice>
+        Thanks, the {portal.org.name} team has your idea. It goes on the board
+        after a first check.
+      </Notice>
+    );
+  }
+  return (
+    <Notice
+      action={
+        <ButtonLink
+          render={<Link href={portal.links.idea(id)} />}
+          size="sm"
+          variant="surface"
+        >
+          Open it
+        </ButtonLink>
+      }
+    >
+      Your idea is on the board.
+    </Notice>
+  );
+}
+
 export function PostedNote({
-  portal: { links, org },
-  posted,
+  portal,
+  postedId,
 }: {
   portal: Portal;
-  posted: Posted | null;
+  postedId: Id<"feedback"> | null;
 }) {
   return (
     <div role="status">
-      {posted?.kind === "published" ? (
-        <Notice
-          action={
-            <ButtonLink
-              render={<Link href={links.idea(posted.ideaId)} />}
-              size="sm"
-              variant="surface"
-            >
-              Open it
-            </ButtonLink>
-          }
-        >
-          Your idea is on the board.
-        </Notice>
-      ) : null}
-      {posted?.kind === "held" || posted?.kind === "sent" ? (
-        <Notice>
-          Thanks. Your idea is with the {org.name} team, and it goes on the
-          board once they publish it.
-        </Notice>
-      ) : null}
+      {postedId ? <WhereItIs id={postedId} portal={portal} /> : null}
     </div>
   );
 }
@@ -75,7 +82,7 @@ export function HeldIdeas({
         />
         <h2 className="min-w-0" id="held-ideas">
           <Text as="span" size="label" tone="muted">
-            Waiting for the {org.name} team. Only you and they can see{" "}
+            Not on the board yet. Only you and the {org.name} team can see{" "}
             {held.length === 1 ? "this" : "these"}.
           </Text>
         </h2>

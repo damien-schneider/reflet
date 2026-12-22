@@ -78,6 +78,7 @@ function StepActions({
           rel="noopener noreferrer"
           size="lg"
           target="_blank"
+          variant="solid"
         >
           {label}
         </ButtonLink>

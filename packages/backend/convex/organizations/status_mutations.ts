@@ -12,7 +12,7 @@ import { movePhaseOfRequests } from "./status_requests";
 const requireStatusName = (name: string): string => {
   const trimmed = name.trim();
   if (!trimmed) {
-    throw new Error("Status name can’t be empty");
+    throw new ConvexError("Name the stage first.");
   }
   return trimmed;
 };
@@ -153,7 +153,7 @@ export const remove = mutation({
       "delete statuses"
     );
     if (args.moveToStatusId === args.id) {
-      throw new Error("Move feedback to a different status before deleting");
+      throw new ConvexError("Pick another stage for its requests.");
     }
     const target = await ctx.db.get(args.moveToStatusId);
     if (target?.organizationId !== status.organizationId) {

@@ -56,21 +56,32 @@ export function SurveySteps({
       />
     );
   }
-  return phase === "start_failed" ? (
-    <EmptyState
-      action={
-        canRetryStart ? (
-          <Button onClick={() => session.start()} size="md" type="button">
+  if (phase === "start_failed") {
+    return canRetryStart ? (
+      <EmptyState
+        action={
+          <Button
+            onClick={() => session.start()}
+            size="md"
+            type="button"
+            variant="solid"
+          >
             Try again
           </Button>
-        ) : null
-      }
-      description={canRetryStart ? "Your connection may be down." : undefined}
-      headingLevel={1}
-      icon={<WarningCircleIcon aria-hidden="true" />}
-      title={error ?? "Couldn’t load this survey"}
-    />
-  ) : (
-    <StartingStep question={firstQuestion} />
-  );
+        }
+        description="Check your connection, then try again."
+        headingLevel={1}
+        icon={<WarningCircleIcon aria-hidden="true" />}
+        title="Couldn’t load this survey"
+      />
+    ) : (
+      <EmptyState
+        description="Ask the person who shared it what happened."
+        headingLevel={1}
+        icon={<WarningCircleIcon aria-hidden="true" />}
+        title={error ?? "This survey isn’t taking answers"}
+      />
+    );
+  }
+  return <StartingStep question={firstQuestion} />;
 }

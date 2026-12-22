@@ -4,14 +4,13 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { PortalIdea } from "@reflet/backend/convex/feedback/portal_idea";
 import { useConvexAuth, useMutation } from "convex/react";
-import { useSetAtom } from "jotai";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { LiftVote } from "@/components/request/vote/lift-vote";
+import { useSignInFor } from "@/features/portal/hooks/use-sign-in-for";
 import { showVote } from "@/features/portal/ideas/vote/show-vote";
 import { capture } from "@/lib/analytics";
 import { convexErrorMessage } from "@/lib/convex-error-message";
-import { signInForAtom } from "@/store/portal";
 
 type VotableIdea = Pick<PortalIdea, "_id" | "title" | "voteCount" | "voteType">;
 
@@ -23,8 +22,8 @@ export function IdeaVote({
   ComponentProps<typeof LiftVote>,
   "className" | "direction" | "size"
 >) {
-  const { isAuthenticated, isLoading } = useConvexAuth();
-  const signInFor = useSetAtom(signInForAtom);
+  const { isAuthenticated } = useConvexAuth();
+  const { isKept, signInFor } = useSignInFor();
   const toggle = useMutation(api.feedback.votes.toggle).withOptimisticUpdate(
     showVote
   );
@@ -47,10 +46,10 @@ export function IdeaVote({
     <LiftVote
       {...look}
       count={idea.voteCount}
-      isPending={isPending || isLoading}
+      isPending={isPending || isKept}
       isVoted={idea.voteType === "upvote"}
       onSignInNeeded={
-        isAuthenticated || isLoading
+        isAuthenticated
           ? undefined
           : () => signInFor({ feedbackId: idea._id, kind: "vote" })
       }

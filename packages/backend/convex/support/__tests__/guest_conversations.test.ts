@@ -71,7 +71,7 @@ describe("guest support conversations", () => {
         initialMessage: "   ",
         organizationId,
       })
-    ).rejects.toThrow("Message cannot be empty");
+    ).rejects.toThrow("Write something or attach a file.");
   });
 
   test("stores a preview and an unread count for the admin", async () => {

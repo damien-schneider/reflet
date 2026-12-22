@@ -1,35 +1,23 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, renderHook } from "@testing-library/react";
-import type { FunctionReference } from "convex/server";
-import { getFunctionName } from "convex/server";
 import { ConvexError } from "convex/values";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { showUndoToast } from "@/components/state/undo-toast";
 import { usePublication } from "@/features/changelog/hooks/publication/use-publication";
 import { capture } from "@/lib/analytics";
 import { toId } from "@/lib/convex-helpers";
+import { resetConvex, sentTo } from "@/testing/fake-convex";
 
-const { mutations } = vi.hoisted(() => ({
-  mutations: new Map<string, ReturnType<typeof vi.fn>>(),
-}));
-
-vi.mock("convex/react", () => ({
-  useMutation: (reference: FunctionReference<"mutation">) => {
-    const name = getFunctionName(reference);
-    const mutation = mutations.get(name) ?? vi.fn();
-    mutations.set(name, mutation);
-    return mutation;
-  },
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@ctrl-ui/react/ui/toast", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 vi.mock("@/components/state/undo-toast", () => ({ showUndoToast: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
 
-const PUBLISH = "changelog/actions:publish";
-const SCHEDULE = "changelog/scheduling:schedulePublish";
-const CANCEL = "changelog/scheduling:cancelScheduledPublish";
+const { publish } = api.changelog.actions;
+const { cancelScheduledPublish, schedulePublish } = api.changelog.scheduling;
 
 const releaseId = toId("releases", "rel_1");
 const announcement = {
@@ -53,9 +41,9 @@ const renderPublication = (hasTitle = true) =>
     })
   ).result;
 
-afterEach(() => {
+beforeEach(() => {
   vi.clearAllMocks();
-  mutations.clear();
+  resetConvex();
 });
 
 describe("publishing", () => {
@@ -64,10 +52,7 @@ describe("publishing", () => {
     const result = renderPublication();
     await act(() => result.current.publish(announcement));
     expect(saveRelease).toHaveBeenCalledOnce();
-    expect(mutations.get(PUBLISH)).toHaveBeenCalledWith({
-      announcement,
-      id: releaseId,
-    });
+    expect(sentTo(publish)).toEqual([{ announcement, id: releaseId }]);
     expect(capture).toHaveBeenCalledWith("release_published", {
       has_version: true,
     });
@@ -77,7 +62,7 @@ describe("publishing", () => {
     const result = renderPublication(false);
     await act(() => result.current.publish(announcement));
     expect(onTitleMissing).toHaveBeenCalledOnce();
-    expect(mutations.get(PUBLISH)).not.toHaveBeenCalled();
+    expect(sentTo(publish)).toEqual([]);
   });
 
   it("says why it failed and lets go of the button", async () => {
@@ -85,7 +70,7 @@ describe("publishing", () => {
     const result = renderPublication();
     await act(() => result.current.publish(announcement));
     expect(toast.error).toHaveBeenCalledWith("You are signed out.");
-    expect(mutations.get(PUBLISH)).not.toHaveBeenCalled();
+    expect(sentTo(publish)).toEqual([]);
     expect(capture).not.toHaveBeenCalled();
     expect(result.current.isBusy).toBe(false);
   });
@@ -96,23 +81,19 @@ describe("a schedule", () => {
     saveRelease.mockResolvedValue(releaseId);
     const result = renderPublication();
     await act(() => result.current.schedule(500, announcement));
-    expect(mutations.get(SCHEDULE)).toHaveBeenCalledWith({
-      announcement,
-      id: releaseId,
-      scheduledPublishAt: 500,
-    });
+    expect(sentTo(schedulePublish)).toEqual([
+      { announcement, id: releaseId, scheduledPublishAt: 500 },
+    ]);
   });
 
   it("comes back the way it was when somebody undoes the cancel", async () => {
     const result = renderPublication();
     await act(() => result.current.cancelSchedule(500, announcement));
-    expect(mutations.get(CANCEL)).toHaveBeenCalledWith({ id: releaseId });
+    expect(sentTo(cancelScheduledPublish)).toEqual([{ id: releaseId }]);
     const [offer] = vi.mocked(showUndoToast).mock.lastCall ?? [];
     await offer?.onUndo();
-    expect(mutations.get(SCHEDULE)).toHaveBeenCalledWith({
-      announcement,
-      id: releaseId,
-      scheduledPublishAt: 500,
-    });
+    expect(sentTo(schedulePublish)).toEqual([
+      { announcement, id: releaseId, scheduledPublishAt: 500 },
+    ]);
   });
 });

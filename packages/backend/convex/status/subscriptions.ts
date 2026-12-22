@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import {
@@ -99,7 +99,9 @@ export const confirm = mutation({
       .unique();
 
     if (!subscriber) {
-      throw new Error("Invalid or expired confirmation link");
+      throw new ConvexError(
+        "This link has expired. Subscribe again to get a new one."
+      );
     }
 
     await ctx.db.patch(subscriber._id, { confirmationToken: undefined });

@@ -6,7 +6,7 @@ import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import NumberFlow from "@number-flow/react";
 import { Check } from "@phosphor-icons/react";
 import Link from "next/link";
-import { START_HREF } from "@/components/marketing/site-links";
+import { startPlanHref } from "@/components/marketing/site-links";
 import type { PricingPlan } from "@/features/homepage/components/pricing/pricing-plans";
 import {
   formatPrice,
@@ -68,7 +68,7 @@ export function PlanCard({ isYearly, plan }: PlanCardProps) {
       </div>
       <ButtonLink
         className="w-full"
-        render={<Link href={START_HREF} />}
+        render={<Link href={startPlanHref(tier, isYearly)} />}
         size="lg"
         tone={isPro ? "primary" : undefined}
         variant={isPro ? "solid" : "surface"}

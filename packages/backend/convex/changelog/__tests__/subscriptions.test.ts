@@ -103,7 +103,7 @@ describe("changelog email subscriptions", () => {
       t.mutation(api.changelog.subscriptions.confirmByToken, {
         token: "unknown",
       })
-    ).rejects.toThrow("Invalid or expired confirmation link");
+    ).rejects.toThrow("This link has expired.");
   });
 
   test("subscribers stored before double opt-in keep receiving releases", async () => {
@@ -160,7 +160,7 @@ describe("changelog email subscriptions", () => {
         email: `${"a".repeat(250)}@example.com`,
         organizationId,
       })
-    ).rejects.toThrow("Invalid email format");
+    ).rejects.toThrow("Enter a valid email address.");
   });
 
   test("a signed-in user subscribing their own verified address skips confirmation", async () => {

@@ -18,7 +18,7 @@ type Workspace = FunctionReturnType<
 const MAX_LISTED = 7;
 
 /** The one you are in stays, whatever its place in a long list. */
-export const listedWorkspaces = (
+const listedWorkspaces = (
   workspaces: readonly Workspace[],
   currentSlug: string | undefined
 ): Workspace[] => {

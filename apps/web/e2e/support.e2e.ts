@@ -9,6 +9,9 @@ import {
 
 const SLOW = { timeout: 20_000 };
 const FIRST_LINE = "Please call me back.";
+const CALL_BACK = "Please call me back";
+const INVOICE = "Where is my invoice?";
+const SLOW_EXPORT = "The export is slow";
 
 const messageOf = (page: Page, text: string) =>
   page.getByRole("article").filter({ hasText: text });
@@ -52,23 +55,20 @@ async function openWorkspaceForMessages(page: Page) {
   return slug;
 }
 
+/** Nobody is asked for a subject: the first sentence is the title. */
 interface FirstMessage {
   email: string;
   message: string;
-  subject: string;
 }
 
 async function writeAsGuest(guest: Page, slug: string, first: FirstMessage) {
   await guest.goto(`/${slug}/support`);
   await expect(
-    guest.getByRole("heading", { name: "Contact support" })
+    guest.getByRole("heading", { level: 1, name: "How can we help?" })
   ).toBeVisible(SLOW);
-  await guest.getByLabel("Email").fill(first.email);
-  await guest.getByLabel("Subject (optional)").fill(first.subject);
-  await guest
-    .getByPlaceholder("What do you need help with?")
-    .fill(first.message);
-  await guest.getByRole("button", { exact: true, name: "Send" }).click();
+  await guest.getByRole("textbox", { name: "Message" }).fill(first.message);
+  await guest.getByRole("textbox", { name: "Reply to" }).fill(first.email);
+  await guest.getByRole("button", { name: "Send message" }).click();
   await expect(messageOf(guest, first.message)).toBeVisible(SLOW);
 }
 
@@ -116,12 +116,13 @@ test.describe("Public support page", () => {
     const slug = await openWorkspaceForMessages(page);
     const guest = await newGuest(browser, slug, {
       email: "guest@example.com",
-      message: "My CSV export is empty.",
-      subject: "Broken export",
+      message: "Broken export. My CSV file is empty.",
     });
 
     await expect(guest.getByRole("textbox", { name: "Reply" })).toBeVisible();
-    await expect(guest.getByText("Broken export")).toBeVisible();
+    await expect(
+      guest.getByRole("heading", { level: 1, name: "Broken export" })
+    ).toBeVisible();
 
     // A picture travels without a word, and the team sees the real thing.
     await guest.getByLabel("Attach files").setInputFiles({
@@ -129,7 +130,7 @@ test.describe("Public support page", () => {
       mimeType: "image/png",
       name: "rows.png",
     });
-    await guest.getByRole("button", { exact: true, name: "Send" }).click();
+    await guest.getByRole("button", { name: "Send reply" }).click();
     await expect(
       guest.getByRole("article").getByRole("img", { name: "rows.png" })
     ).toBeVisible(SLOW);
@@ -138,10 +139,12 @@ test.describe("Public support page", () => {
       page.getByRole("article").getByRole("img", { name: "rows.png" })
     ).toHaveJSProperty("naturalWidth", 1, SLOW);
 
-    await guest
-      .getByRole("button", { exact: true, name: "All conversations" })
-      .click();
-    await expect(guest.getByText("Your conversations")).toBeVisible(SLOW);
+    await guest.getByRole("link", { name: "All conversations" }).click();
+    await expect(
+      guest
+        .getByRole("list", { name: "Your conversations" })
+        .getByRole("link", { name: "Broken export" })
+    ).toBeVisible(SLOW);
     await guest.context().close();
   });
 });
@@ -156,15 +159,14 @@ test.describe("Inbox", () => {
     const guest = await newGuest(browser, slug, {
       email: "inbox@example.com",
       message: FIRST_LINE,
-      subject: "Needs a human",
     });
 
     // It arrives without a reload, in the group of people who wait.
     const waiting = page.getByRole("region", { name: "Waiting for you" });
-    await expect(
-      waiting.getByRole("link", { name: "Needs a human" })
-    ).toBeVisible(SLOW);
-    await rowOf(page, "Needs a human").click();
+    await expect(waiting.getByRole("link", { name: CALL_BACK })).toBeVisible(
+      SLOW
+    );
+    await rowOf(page, CALL_BACK).click();
     await expect(messageOf(page, FIRST_LINE)).toBeVisible(SLOW);
 
     // The keyboard reaches the note and the reply without the mouse.
@@ -192,9 +194,9 @@ test.describe("Inbox", () => {
     await expect(
       page.getByText("Conversation with inbox@example.com closed")
     ).toBeVisible(SLOW);
-    await expect(rowOf(page, "Needs a human")).toHaveCount(0);
+    await expect(rowOf(page, CALL_BACK)).toHaveCount(0);
     await page.getByRole("button", { exact: true, name: "Undo" }).click();
-    await expect(rowOf(page, "Needs a human")).toBeVisible(SLOW);
+    await expect(rowOf(page, CALL_BACK)).toBeVisible(SLOW);
     await guest.context().close();
   });
 
@@ -206,36 +208,31 @@ test.describe("Inbox", () => {
     const slug = await openWorkspaceForMessages(page);
     const first = await newGuest(browser, slug, {
       email: "first@example.com",
-      message: "Where is my invoice?",
-      subject: "Invoice",
+      message: INVOICE,
     });
     const second = await newGuest(browser, slug, {
       email: "second@example.com",
-      message: "The export is slow.",
-      subject: "Slow export",
+      message: `${SLOW_EXPORT}.`,
     });
 
-    await rowOf(page, "Invoice").click();
-    await expect(messageOf(page, "Where is my invoice?")).toBeVisible(SLOW);
+    await rowOf(page, INVOICE).click();
+    await expect(messageOf(page, INVOICE)).toBeVisible(SLOW);
     const reply = page.getByRole("textbox", { name: "Reply" });
     await reply.fill("Let me look");
     await reply.press("Escape");
 
     // The newest conversation is above, so K goes to it and J comes back.
     await page.keyboard.press("k");
-    await expect(messageOf(page, "The export is slow.")).toBeVisible(SLOW);
+    await expect(messageOf(page, SLOW_EXPORT)).toBeVisible(SLOW);
     await expect(reply).toHaveValue("");
     await page.keyboard.press("j");
-    await expect(messageOf(page, "Where is my invoice?")).toBeVisible(SLOW);
+    await expect(messageOf(page, INVOICE)).toBeVisible(SLOW);
     await expect(reply).toHaveValue("Let me look");
-    await expect(rowOf(page, "Invoice")).toHaveAttribute(
-      "aria-current",
-      "true"
-    );
+    await expect(rowOf(page, INVOICE)).toHaveAttribute("aria-current", "true");
 
     // A reload keeps the conversation and the words.
     await page.reload();
-    await expect(messageOf(page, "Where is my invoice?")).toBeVisible(SLOW);
+    await expect(messageOf(page, INVOICE)).toBeVisible(SLOW);
     await expect(reply).toHaveValue("Let me look");
     await first.context().close();
     await second.context().close();

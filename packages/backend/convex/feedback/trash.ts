@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
@@ -16,7 +16,6 @@ import { publicationValidator } from "./rows/request_card";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const THIRTY_DAYS_MS = 30 * DAY_MS;
 const MAX_LISTED = 200;
-const MAX_COUNTED = 1000;
 
 const trashedRequest = v.object({
   _creationTime: v.number(),
@@ -90,16 +89,6 @@ export const listDeleted = query({
   returns: v.array(trashedRequest),
 });
 
-/** How many requests are in the trash, for admins. Stops at 1,000. */
-export const getDeletedCount = query({
-  args: { organizationId: v.id("organizations") },
-  handler: async (ctx, { organizationId }) =>
-    (await isAdminOf(ctx, organizationId))
-      ? (await readTrash(ctx, organizationId, MAX_COUNTED)).length
-      : 0,
-  returns: v.number(),
-});
-
 /**
  * Delete trashed feedback for good, without waiting for the 30-day purge.
  */
@@ -116,7 +105,9 @@ export const permanentlyDelete = mutation({
       "delete feedback permanently"
     );
     if (!feedback.deletedAt) {
-      throw new Error("Move feedback to the trash before deleting it");
+      throw new ConvexError(
+        "Move the request to the trash before you delete it."
+      );
     }
     await purgeFeedback(ctx, args.id);
     return null;

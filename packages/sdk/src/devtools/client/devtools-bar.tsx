@@ -56,7 +56,7 @@ export function DevtoolsBar({
   return (
     <div
       aria-label={label}
-      className="dt-bar glass"
+      className="dt-bar raised"
       data-edge={edge}
       data-moved={floating.position !== null}
       data-side={side}

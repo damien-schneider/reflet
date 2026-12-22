@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
+import { listOrgMonitors } from "./status/lib/monitors/orgMonitors";
+import { isShownOnStatusPage } from "./status/lib/visibility";
 
 const MAX_SITEMAP_ORGS = 500;
 const MAX_FEEDBACK_PER_ORG = 200;
@@ -15,9 +17,23 @@ export const getPublicOrgSlugs = query({
       .query("organizations")
       .withIndex("by_public", (q) => q.eq("isPublic", true))
       .take(MAX_SITEMAP_ORGS);
-    return orgs.map((org) => ({ slug: org.slug, updatedAt: org.createdAt }));
+    return await Promise.all(
+      orgs.map(async (org) => ({
+        hasStatusPage: (await listOrgMonitors(ctx, org._id)).some(
+          isShownOnStatusPage
+        ),
+        slug: org.slug,
+        updatedAt: org.createdAt,
+      }))
+    );
   },
-  returns: v.array(v.object({ slug: v.string(), updatedAt: v.number() })),
+  returns: v.array(
+    v.object({
+      hasStatusPage: v.boolean(),
+      slug: v.string(),
+      updatedAt: v.number(),
+    })
+  ),
 });
 
 export const getPublicFeedbackForSitemap = query({

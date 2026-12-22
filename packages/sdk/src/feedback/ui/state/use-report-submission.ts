@@ -1,6 +1,6 @@
 import { collectPageContext } from "../../core/page-context";
 import type { RefletFeedbackProps, WidgetStep } from "../../types";
-import { DEFAULT_WIDGET_LABELS, SDK_VERSION } from "../../types";
+import { SDK_VERSION } from "../../types";
 import { useConsoleEvents } from "./use-console-events";
 import { useFeedbackSubmission } from "./use-feedback-submission";
 import type { ReportDraft } from "./use-report-draft";
@@ -21,18 +21,21 @@ export function useReportSubmission({
   setStep: (step: WidgetStep) => void;
 }) {
   const { email, gallery, honeypot } = draft;
-  const { isAnonymous } = config;
+  const { isAnonymous, settings } = config;
+  const { labels } = settings;
   const consoleEvents = useConsoleEvents(props.captureConsole);
   const { submit: send, ...submission } = useFeedbackSubmission({
     client: config.client,
+    copy: {
+      failed: labels.errorGeneric,
+      offline: labels.offline,
+      partialUpload: labels.attachmentUploadFailed,
+    },
     onError: draft.setError,
     onSubmitted,
-    partialUploadMessage:
-      props.labels?.attachmentUploadFailed ??
-      DEFAULT_WIDGET_LABELS.attachmentUploadFailed,
   });
 
-  const submit = () => {
+  const sendWith = (contactEmail: string) => {
     if (honeypot) {
       setStep("success");
       return;
@@ -46,12 +49,14 @@ export function useReportSubmission({
         metadata: props.metadata,
         selections: draft.selections,
       },
-      email,
+      email: contactEmail,
       isAnonymous,
       message: draft.reportedMessage,
-      screenshots: gallery.screenshots,
+      screenshots: settings.allowScreenshots ? gallery.screenshots : [],
     });
   };
+
+  const submit = () => sendWith(email);
 
   const requestSubmit = () => {
     const needsEmail =
@@ -63,5 +68,10 @@ export function useReportSubmission({
     return submit();
   };
 
-  return { ...submission, requestSubmit, submit };
+  return {
+    ...submission,
+    requestSubmit,
+    submit,
+    submitWithoutEmail: () => sendWith(""),
+  };
 }

@@ -1,4 +1,5 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
@@ -12,33 +13,26 @@ import {
   vi,
 } from "vitest";
 import { NewRequestDialog } from "@/features/feedback/new-request/new-request-dialog";
-import { pretendLayout } from "@/features/feedback/testing/fakes/layout";
-import {
-  answerMutation,
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
-import { answerWorkspace } from "@/features/feedback/testing/fakes/workspace-server";
+import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { card, workspace } from "@/features/feedback/testing/requests";
+import { toId } from "@/lib/convex-helpers";
+import {
+  answer,
+  answerPart,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
-vi.mock(
-  "next/navigation",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/navigation"))
-      .nextNavigation
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/lib/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "user-me" } } }) },
 }));
 
-const CREATE = "feedback/mutations:create";
-const ADD_FOR_CUSTOMER = "feedback/votes:addForCustomer";
+const CREATE = api.feedback.mutations.create;
+const ADD_FOR_CUSTOMER = api.feedback.votes.addForCustomer;
 
 const store = createStore();
 
@@ -61,7 +55,7 @@ const title = () =>
   screen.getByRole("textbox", { name: "What do people need?" });
 
 const chooseAda = async () => {
-  answerQuery("organizations/content_search:searchWorkspace", () => ({
+  answerPart(api.organizations.content_search.searchWorkspace, {
     people: {
       items: [
         {
@@ -73,7 +67,7 @@ const chooseAda = async () => {
         },
       ],
     },
-  }));
+  });
   await userEvent.click(screen.getByRole("button", { name: "For a customer" }));
   await userEvent.type(
     await screen.findByRole("combobox", { name: "Find a customer" }),
@@ -84,9 +78,9 @@ const chooseAda = async () => {
 
 beforeAll(pretendLayout);
 beforeEach(() => {
-  resetServer();
+  resetConvex();
   answerWorkspace();
-  answerMutation(CREATE, () => "new-one");
+  answer(CREATE, toId("feedback", "new-one"));
 });
 afterEach(() => {
   act(() => toast.dismiss());
@@ -129,9 +123,7 @@ describe("a new request", () => {
   });
 
   it("keeps the words when the server refuses", async () => {
-    answerMutation(CREATE, () => {
-      throw new Error("offline");
-    });
+    refuse(CREATE);
     const onOpenChange = showDialog();
     await userEvent.type(title(), "Dark mode{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -157,7 +149,7 @@ describe("a request for a customer", () => {
   });
 
   it("can count on one that is there already", async () => {
-    answerQuery("duplicates/compare:search", () => [
+    answer(api.duplicates.compare.search, [
       card("night", { title: "Night mode in reports" }),
       card("pay", { description: "", title: "Pay for the year" }),
     ]);

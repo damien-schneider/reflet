@@ -28,9 +28,8 @@ export const portalSectionOf = (
   pathname: string,
   basePath: string
 ): PortalSection => {
-  const path = pathname.startsWith(`${basePath}/`)
-    ? pathname.slice(basePath.length)
-    : pathname;
+  const isInside = pathname === basePath || pathname.startsWith(`${basePath}/`);
+  const path = isInside ? pathname.slice(basePath.length) : pathname;
   const [, first] = path.split("/");
   return SECTIONS.find((section) => section === first) ?? "feedback";
 };

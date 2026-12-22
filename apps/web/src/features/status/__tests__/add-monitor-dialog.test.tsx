@@ -1,21 +1,15 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ORG_ID } from "@/features/status/__tests__/monitor-fixture";
+import { monitorId, ORG_ID } from "@/features/status/__tests__/monitor-fixture";
 import { AddMonitorDialog } from "@/features/status/components/add-monitor/add-monitor-dialog";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 
-const createMonitor = vi.fn();
-const testMonitor = vi.fn();
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-vi.mock("convex/react", () => ({
-  useAction: (reference: Parameters<typeof getFunctionName>[0]) => {
-    expect(getFunctionName(reference)).toBe("status/monitorTest:testMonitor");
-    return testMonitor;
-  },
-  useMutation: () => createMonitor,
-}));
-
+const { createMonitor } = api.status.monitors;
+const { testMonitor } = api.status.monitorTest;
 const GOOD = {
   failureReason: null,
   isUp: true,
@@ -41,8 +35,9 @@ const setup = () => {
 const address = () => screen.getByLabelText("Address to check");
 
 beforeEach(() => {
-  createMonitor.mockReset().mockResolvedValue("new");
-  testMonitor.mockReset().mockResolvedValue(GOOD);
+  resetConvex();
+  answer(createMonitor, monitorId("new"));
+  answer(testMonitor, GOOD);
 });
 
 describe("AddMonitorDialog", () => {
@@ -51,22 +46,23 @@ describe("AddMonitorDialog", () => {
     await user.type(address(), "httpbin.org/get");
     await user.click(screen.getByRole("button", { name: "Add monitor" }));
 
-    await waitFor(() => expect(createMonitor).toHaveBeenCalledOnce());
-    expect(testMonitor).toHaveBeenCalledWith(
-      expect.objectContaining({ url: "https://httpbin.org/get" })
+    await waitFor(() =>
+      expect(sentTo(createMonitor)).toEqual([
+        expect.objectContaining({
+          degradedResponseTimeMs: 500,
+          name: "httpbin.org/get",
+          url: "https://httpbin.org/get",
+        }),
+      ])
     );
-    expect(createMonitor).toHaveBeenCalledWith(
-      expect.objectContaining({
-        degradedResponseTimeMs: 500,
-        name: "httpbin.org/get",
-        url: "https://httpbin.org/get",
-      })
-    );
+    expect(sentTo(testMonitor)).toEqual([
+      expect.objectContaining({ url: "https://httpbin.org/get" }),
+    ]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("says why it failed and leaves the choice to the person", async () => {
-    testMonitor.mockResolvedValue({
+    answer(testMonitor, {
       failureReason: "Answered with 503",
       isUp: false,
       responseTimeMs: 80,
@@ -77,9 +73,9 @@ describe("AddMonitorDialog", () => {
     await user.click(screen.getByRole("button", { name: "Add monitor" }));
 
     expect(await screen.findByText(/Answered with 503/)).toBeVisible();
-    expect(createMonitor).not.toHaveBeenCalled();
+    expect(sentTo(createMonitor)).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Add anyway" }));
-    expect(createMonitor).toHaveBeenCalledOnce();
+    expect(sentTo(createMonitor)).toHaveLength(1);
   });
 
   it("forgets the answer once the address changes", async () => {
@@ -93,12 +89,12 @@ describe("AddMonitorDialog", () => {
   });
 
   it("keeps the form when the server refuses it", async () => {
-    createMonitor.mockRejectedValue(new Error("no"));
+    refuse(createMonitor);
     const { onOpenChange, user } = setup();
     await user.type(address(), "api.example.com");
     await user.click(screen.getByRole("button", { name: "Add monitor" }));
 
-    await waitFor(() => expect(createMonitor).toHaveBeenCalled());
+    await waitFor(() => expect(sentTo(createMonitor)).toHaveLength(1));
     expect(address()).toHaveValue("api.example.com");
     expect(onOpenChange).not.toHaveBeenCalled();
   });

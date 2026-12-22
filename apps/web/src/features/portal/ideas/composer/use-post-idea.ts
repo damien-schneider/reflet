@@ -14,12 +14,6 @@ import {
 } from "@/lib/convex-error-message";
 import type { IdeaDraft } from "@/store/portal";
 
-/** Where the idea is now. Nobody should look for it on a board it isn't on. */
-export type Posted =
-  | { ideaId: Id<"feedback">; kind: "published" }
-  | { kind: "held" }
-  | { kind: "sent" };
-
 const emailAddress = z.email();
 
 /** Why it cannot go out yet, in words that say what to do. */
@@ -51,46 +45,45 @@ export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
   const postAsPerson = useMutation(api.feedback.mutations.create);
   const [state, setState] = useState<{
     isPosting: boolean;
-    posted: Posted | null;
+    postedId: Id<"feedback"> | null;
     problem: string | null;
-  }>({ isPosting: false, posted: null, problem: null });
+  }>({ isPosting: false, postedId: null, problem: null });
 
-  const send = async (draft: IdeaDraft): Promise<Posted> => {
+  const isTeam = viewer.kind === "person" && viewer.isTeam;
+
+  const send = (draft: IdeaDraft): Promise<Id<"feedback">> => {
     const content = {
       attachments: draft.files.length > 0 ? [...draft.files] : undefined,
       description: draft.description.trim(),
       organizationId: portal.org._id,
       title: draft.title.trim(),
     };
-    if (viewer.kind !== "person") {
-      await postAsVisitor({
-        ...content,
-        email: draft.email.trim() || undefined,
-      });
-      return { kind: "sent" };
-    }
-    const ideaId = await postAsPerson(content);
-    return viewer.isTeam ? { ideaId, kind: "published" } : { kind: "held" };
+    return viewer.kind === "person"
+      ? postAsPerson(content)
+      : postAsVisitor({
+          ...content,
+          email: draft.email.trim() || undefined,
+        });
   };
 
   const post = async (draft: IdeaDraft) => {
     const problem = draftProblem(draft);
     if (problem) {
-      setState({ isPosting: false, posted: null, problem });
+      setState({ isPosting: false, postedId: null, problem });
       return;
     }
-    setState({ isPosting: true, posted: null, problem: null });
+    setState({ isPosting: true, postedId: null, problem: null });
     try {
-      const posted = await send(draft);
+      const postedId = await send(draft);
       capture("feedback_created", {
-        source: posted.kind === "published" ? "admin" : "public_board",
+        source: isTeam ? "admin" : "public_board",
       });
-      setState({ isPosting: false, posted, problem: null });
+      setState({ isPosting: false, postedId, problem: null });
       onPosted();
     } catch (error) {
       setState({
         isPosting: false,
-        posted: null,
+        postedId: null,
         problem: sendProblem(error),
       });
     }
@@ -100,8 +93,8 @@ export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
     ...state,
     /** Typing answers a problem and starts the next idea. */
     forget: () => {
-      if (state.posted || state.problem) {
-        setState({ isPosting: false, posted: null, problem: null });
+      if (state.postedId || state.problem) {
+        setState({ isPosting: false, postedId: null, problem: null });
       }
     },
     post,

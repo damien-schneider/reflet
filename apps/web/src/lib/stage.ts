@@ -10,9 +10,7 @@ export type StageStatus = FeedbackStatusValue;
 /** How many of the four segments are lit. */
 export type StagePhase = 0 | 1 | 2 | 3 | 4;
 
-export type StageGroup = ReturnType<typeof statusGroup>;
-
-export const STAGE_PHASE_COUNT = 4;
+type StageGroup = ReturnType<typeof statusGroup>;
 
 interface StageMeaning {
   label: string;

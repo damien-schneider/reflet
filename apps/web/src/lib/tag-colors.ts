@@ -44,7 +44,7 @@ const COLOR_VALUES: Record<TagColor, ColorValue> = {
   yellow: tagValue("yellow"),
 };
 
-export function resolveTagColor(color: string): TagColor {
+function resolveTagColor(color: string): TagColor {
   return isTagColor(color) ? color : "default";
 }
 

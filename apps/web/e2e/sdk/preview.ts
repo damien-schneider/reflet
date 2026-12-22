@@ -9,6 +9,8 @@ export async function openWidget(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Plans & billing" })
   ).toBeVisible();
+  // The dev server draws its own badge over the launcher while it compiles.
+  await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
   await page.getByRole("button", { exact: true, name: "Feedback" }).click();
   await expect(page.locator(".screenshot-preview")).toBeVisible({
     timeout: 20_000,
@@ -16,13 +18,17 @@ export async function openWidget(page: Page) {
   await page.mouse.move(0, 0);
 }
 
-export async function drawSpotlight(page: Page, screenshotIndex = 0) {
-  await page.locator(".annotate-action").nth(screenshotIndex).click();
+/** Opens a screenshot from its thumbnail, and waits until it stands still. */
+export async function openEditor(page: Page, screenshotIndex = 0) {
+  await page.locator(".screenshot-preview").nth(screenshotIndex).click();
   await expect(page.locator(".overlay")).toHaveAttribute(
     "data-opening",
     "false"
   );
-  await page.getByLabel("More drawing tools", { exact: true }).click();
+}
+
+export async function drawSpotlight(page: Page, screenshotIndex = 0) {
+  await openEditor(page, screenshotIndex);
   await page.getByRole("button", { exact: true, name: "Spotlight" }).click();
   const bounds = await page.locator(".editor canvas").boundingBox();
   if (!bounds) {

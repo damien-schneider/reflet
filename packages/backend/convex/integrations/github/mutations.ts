@@ -5,7 +5,10 @@ import {
   deleteConnectionCascade,
   forgetPreviousRepository,
 } from "./connection_cleanup";
-import { findGithubConnection } from "./find_connection";
+import {
+  findGithubConnection,
+  requireGithubConnection,
+} from "./find_connection";
 import { isRepositoryAccessible } from "./user_access";
 
 export const selectRepository = mutation({
@@ -22,11 +25,7 @@ export const selectRepository = mutation({
       "configure GitHub repository"
     );
 
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     const canUseRepository = isRepositoryAccessible(
       connection.accessibleRepositories ?? [],
@@ -81,11 +80,7 @@ export const toggleAutoSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure sync settings");
 
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.db.patch(connection._id, {
       autoSyncReleases: args.enabled,

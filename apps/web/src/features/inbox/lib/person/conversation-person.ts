@@ -28,7 +28,7 @@ export const pageLabel = (pageUrl: string | undefined): string | null => {
 };
 
 /** "Visitor on /billing" is all we can call somebody who gave no name. */
-export const visitorName = (pageUrl: string | undefined): string => {
+const visitorName = (pageUrl: string | undefined): string => {
   const section = parsePage(pageUrl)?.pathname.split("/").find(Boolean);
   return section ? `Visitor on /${section}` : "Visitor";
 };

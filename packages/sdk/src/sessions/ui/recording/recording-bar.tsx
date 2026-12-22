@@ -331,7 +331,7 @@ export function RecordingBar({
   return (
     <div
       aria-label="Session recording"
-      className="dt-rec glass"
+      className="dt-rec raised"
       data-phase={snapshot.phase}
       ref={barRef}
       role="toolbar"

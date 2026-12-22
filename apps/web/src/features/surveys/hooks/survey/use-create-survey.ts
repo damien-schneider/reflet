@@ -14,7 +14,7 @@ export type SurveyBlueprint = Omit<
   "organizationId"
 >;
 
-export const BLANK_TITLE = "Untitled survey";
+const BLANK_TITLE = "Untitled survey";
 
 export const BLANK_SURVEY: SurveyBlueprint = {
   questions: [],

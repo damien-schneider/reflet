@@ -6,10 +6,10 @@ import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { BellIcon, BellRingingIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
-import { useSetAtom } from "jotai";
 import { RelativeAge } from "@/components/list/relative-age";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { useFollow } from "@/features/feedback/request/bar/use-follow";
+import { useSignInFor } from "@/features/portal/hooks/use-sign-in-for";
 import type { IdeaDetail } from "@/features/portal/idea/use-idea";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
 import { showVote } from "@/features/portal/ideas/vote/show-vote";
@@ -17,7 +17,6 @@ import { portalPerson } from "@/features/portal/lib/portal-person";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { personName } from "@/lib/person";
-import { signInForAtom } from "@/store/portal";
 
 function FollowButton({
   idea,
@@ -26,7 +25,7 @@ function FollowButton({
   idea: IdeaDetail;
   viewer: PortalViewer;
 }) {
-  const signInFor = useSetAtom(signInForAtom);
+  const { signInFor } = useSignInFor();
   const { isFollowing, toggleFollow } = useFollow(idea._id);
   const BellMark = isFollowing ? BellRingingIcon : BellIcon;
   return (
@@ -34,9 +33,9 @@ function FollowButton({
       aria-pressed={viewer.kind === "person" ? isFollowing : undefined}
       className="shrink-0 pointer-coarse:min-h-11"
       onClick={
-        viewer.kind === "visitor"
-          ? () => signInFor({ feedbackId: idea._id, kind: "follow" })
-          : toggleFollow
+        viewer.kind === "person"
+          ? toggleFollow
+          : () => signInFor({ feedbackId: idea._id, kind: "follow" })
       }
       variant={isFollowing ? "surface" : "quiet"}
     >

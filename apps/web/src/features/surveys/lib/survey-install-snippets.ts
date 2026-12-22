@@ -1,7 +1,7 @@
 import type { TriggerConfig, TriggerType } from "@reflet/survey-core";
 
 export const PUBLIC_KEY_PLACEHOLDER = "fb_pub_xxx";
-export const EVENT_NAME_PLACEHOLDER = "your_event_name";
+const EVENT_NAME_PLACEHOLDER = "your_event_name";
 export const WIDGET_INSTANCE_GLOBAL = "window.__refletFeedbackWidgetInstance";
 
 export interface InstallTarget {
@@ -16,7 +16,7 @@ export interface TriggerCall {
   method: "showSurvey" | "track";
 }
 
-export const eventNameOf = (survey: InstallTarget): string | null =>
+const eventNameOf = (survey: InstallTarget): string | null =>
   survey.triggerConfig?.eventName?.trim() || null;
 
 export const triggerCallOf = (survey: InstallTarget): TriggerCall | null => {

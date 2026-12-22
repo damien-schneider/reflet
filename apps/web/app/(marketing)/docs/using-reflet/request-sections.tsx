@@ -9,8 +9,8 @@ export function ReviewSection() {
     <DocsSection id="review" page={PAGE}>
       <DocsText>
         Open a request to answer it, give it an owner, and set its stage,
-        priority, tags and date. Reflet can suggest tags and a priority. You
-        have the last word.
+        priority, tags and date. Reflet can suggest tags. You have the last
+        word.
       </DocsText>
       <DocsText>
         Similar requests shows the ones that may ask for the same thing. Merge
@@ -47,6 +47,11 @@ export function PlanSection() {
         A milestone groups the requests that ship together, with a time frame
         and a date if you have one. You decide which milestones your portal
         shows.
+      </DocsText>
+      <DocsText>
+        Developers, GitHub connects a repository. Issues become requests, and
+        requests become issues. Write `fixes reflet:` and the request ID in a
+        pull request, and merging it marks the request as shipped.
       </DocsText>
       <DocsText>
         A coding agent can take requests from the same board. Set it up in

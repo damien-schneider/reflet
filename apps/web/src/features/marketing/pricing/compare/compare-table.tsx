@@ -3,7 +3,7 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Check, Minus } from "@phosphor-icons/react";
 import Link from "next/link";
-import { START_HREF } from "@/components/marketing/site-links";
+import { startPlanHref } from "@/components/marketing/site-links";
 import {
   formatPrice,
   PRICING_PLANS,
@@ -43,7 +43,7 @@ function PlanHead({ isYearly }: { isYearly: boolean }) {
               </span>
               <span className="max-md:hidden">
                 <ButtonLink
-                  render={<Link href={START_HREF} />}
+                  render={<Link href={startPlanHref(tier, isYearly)} />}
                   size="sm"
                   tone={tier === "pro" ? "primary" : undefined}
                   variant={tier === "pro" ? "solid" : "surface"}

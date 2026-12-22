@@ -37,9 +37,6 @@ describe("the trash", () => {
       author: { kind: "customer", name: CUSTOMER.name },
       publication: "pending",
     });
-    expect(
-      await admin.query(api.feedback.trash.getDeletedCount, { organizationId })
-    ).toBe(2);
   });
 
   test("shows nothing to anybody but admins", async () => {
@@ -50,11 +47,6 @@ describe("the trash", () => {
       expect(
         await viewer.query(api.feedback.trash.listDeleted, { organizationId })
       ).toEqual([]);
-      expect(
-        await viewer.query(api.feedback.trash.getDeletedCount, {
-          organizationId,
-        })
-      ).toBe(0);
     }
   });
 });

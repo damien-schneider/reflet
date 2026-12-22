@@ -30,6 +30,8 @@ export interface RequestGroup<Request extends GroupableRequest> {
   /** Nothing left to do: starts folded. */
   isDone: boolean;
   label: string;
+  /** Said next to the label when this group has an order of its own. */
+  note?: string;
   requests: Request[];
 }
 
@@ -72,8 +74,8 @@ const isPinnedFirst: Compare = (first, second) =>
  * The people without an answer come first, and whoever waited longest leads,
  * until somebody asks for another order.
  */
-const compareIn = (group: RequestGroupId, sort: RequestSort): Compare =>
-  group === "waiting" && sort === DEFAULT_SORT ? oldestFirst : COMPARE[sort];
+const isLongestWaitFirst = (group: RequestGroupId, sort: RequestSort) =>
+  group === "waiting" && sort === DEFAULT_SORT;
 
 interface GroupOptions {
   /** Rows that were just moved stay where they were for a moment. */
@@ -86,11 +88,13 @@ export const groupRequests = <Request extends GroupableRequest>(
   { held, sort }: GroupOptions
 ): RequestGroup<Request>[] =>
   GROUPS.map(({ id, isDone, label }) => {
-    const compare = compareIn(id, sort);
+    const hasOwnOrder = isLongestWaitFirst(id, sort);
+    const compare = hasOwnOrder ? oldestFirst : COMPARE[sort];
     return {
       id,
       isDone,
       label,
+      note: hasOwnOrder ? "Longest wait first" : undefined,
       requests: requests
         .filter(
           (request) => (held?.get(request._id) ?? groupOf(request)) === id

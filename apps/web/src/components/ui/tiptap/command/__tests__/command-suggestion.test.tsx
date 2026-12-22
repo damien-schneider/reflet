@@ -2,11 +2,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   createSlashCommandExtension,
   findAppendTarget,
 } from "@/components/ui/tiptap/command/command-suggestion";
+import { pretendLayout } from "@/testing/fake-layout";
 
 let editor: Editor | null = null;
 
@@ -24,15 +25,7 @@ Object.assign(Range.prototype, {
   getBoundingClientRect: () => new DOMRect(),
   getClientRects: () => [],
 });
-Object.assign(Element.prototype, { scrollIntoView: vi.fn() });
-vi.stubGlobal(
-  "ResizeObserver",
-  class {
-    disconnect = vi.fn();
-    observe = vi.fn();
-    unobserve = vi.fn();
-  }
-);
+pretendLayout();
 
 const type = async (text: string) => {
   render(<Page />);

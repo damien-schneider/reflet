@@ -1,4 +1,5 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
@@ -13,40 +14,29 @@ import {
 } from "vitest";
 import { RequestPage } from "@/features/feedback/request/request-page";
 import type { Reply } from "@/features/feedback/request/thread/replies";
-import { pretendLayout } from "@/features/feedback/testing/fakes/layout";
-import {
-  currentAddress,
-  visit,
-} from "@/features/feedback/testing/fakes/navigation";
-import {
-  answerMutation,
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
-import { answerWorkspace } from "@/features/feedback/testing/fakes/workspace-server";
+import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { reach } from "@/features/feedback/testing/reach";
 import { reply } from "@/features/feedback/testing/replies";
 import { detail } from "@/features/feedback/testing/requests";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { toId, toOrgId } from "@/lib/convex-helpers";
+import {
+  answer,
+  answerPart,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
-vi.mock(
-  "next/navigation",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/navigation"))
-      .nextNavigation
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/lib/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "user-me" } } }) },
 }));
 
-const CREATE_REPLY = "feedback/comments:create";
+const CREATE_REPLY = api.feedback.comments.create;
 
 interface Opened {
   replies?: Reply[];
@@ -60,12 +50,12 @@ const openRequest = ({
   role = "owner",
 }: Opened = {}) => {
   answerWorkspace({ role });
-  answerQuery("feedback/queries:resolveId", ({ id }) => id);
-  answerQuery("feedback/queries:get", () => detail({ role, ...request }));
-  answerQuery("feedback/comments:list", () => replies);
-  answerQuery("feedback/screenshots:getByFeedback", () => []);
-  answerQuery("feedback/subscriptions:isSubscribed", () => false);
-  answerQuery("notifications/reach:forRequest", () => reach());
+  answer(api.feedback.queries.resolveId, ({ id }) => toId("feedback", id));
+  answer(api.feedback.queries.get, detail({ role, ...request }));
+  answer(api.feedback.comments.list, replies);
+  answer(api.feedback.screenshots.getByFeedback, []);
+  answer(api.feedback.subscriptions.isSubscribed, false);
+  answer(api.notifications.reach.forRequest, reach());
   render(
     <Provider store={createStore()}>
       <RequestPage requestParam="dark" slug="acme" />
@@ -85,7 +75,7 @@ const replyField = () => screen.getByRole("textbox", { name: "Message" });
 
 beforeAll(pretendLayout);
 beforeEach(() => {
-  resetServer();
+  resetConvex();
   visit("/dashboard/acme/feedback/dark");
 });
 afterEach(() => {
@@ -106,7 +96,7 @@ describe("a request", () => {
 
   it("says so when it is gone, with a way back", () => {
     answerWorkspace();
-    answerQuery("feedback/queries:resolveId", () => null);
+    answer(api.feedback.queries.resolveId, null);
     render(<RequestPage requestParam="nope" slug="acme" />);
     expect(screen.getByText("This request is gone")).toBeVisible();
     expect(
@@ -120,7 +110,7 @@ describe("a request", () => {
   });
 
   it("does not tell whether a workspace exists", () => {
-    answerQuery("organizations/queries:getBySlug", () => null);
+    answer(api.organizations.queries.getBySlug, null);
     render(<RequestPage requestParam="dark" slug="secret" />);
     expect(
       screen.getByRole("heading", { name: "You can’t open this workspace" })
@@ -145,9 +135,7 @@ describe("a request", () => {
 describe("the answer of the team", () => {
   it("is written down and kept when saving fails", async () => {
     openRequest();
-    answerMutation("feedback/decision:save", () => {
-      throw new Error("offline");
-    });
+    refuse(api.feedback.decision.save);
     await userEvent.click(
       screen.getByRole("button", { name: "Write down what you decided" })
     );
@@ -158,7 +146,7 @@ describe("the answer of the team", () => {
       "Couldn’t save. Your text is still here."
     );
     expect(field).toHaveValue("Yes, in October.");
-    expect(sentTo("feedback/decision:save")).toEqual([
+    expect(sentTo(api.feedback.decision.save)).toEqual([
       { decision: "Yes, in October.", feedbackId: "dark" },
     ]);
   });
@@ -239,11 +227,11 @@ describe("a reply", () => {
         "The reply to it goes too. Both are gone for good."
       )
     ).toBeVisible();
-    expect(sentTo("feedback/comments:remove")).toEqual([]);
+    expect(sentTo(api.feedback.comments.remove)).toEqual([]);
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete reply" })
     );
-    expect(sentTo("feedback/comments:remove")).toEqual([{ id: "a" }]);
+    expect(sentTo(api.feedback.comments.remove)).toEqual([{ id: "a" }]);
   });
 });
 
@@ -254,7 +242,7 @@ describe("the menu of a request", () => {
     await userEvent.click(
       menu.getByRole("menuitem", { name: "Move to the trash" })
     );
-    expect(sentTo("feedback/actions:remove")).toEqual([{ id: "dark" }]);
+    expect(sentTo(api.feedback.actions.remove)).toEqual([{ id: "dark" }]);
     await waitFor(() => expect(currentAddress()).toBe("/dashboard/acme"));
     expect(
       await screen.findByRole("button", { name: "Undo" })
@@ -265,17 +253,17 @@ describe("the menu of a request", () => {
     openRequest({ request: { isPinned: true } });
     const menu = await openMenu();
     await userEvent.click(menu.getByRole("menuitem", { name: "Unpin" }));
-    expect(sentTo("feedback/actions:togglePin")).toHaveLength(1);
+    expect(sentTo(api.feedback.actions.togglePin)).toHaveLength(1);
   });
 
   it("offers GitHub only with a repository, and only once", async () => {
     openRequest();
     expect((await openMenu()).queryByText("Send to GitHub")).toBeNull();
-    answerQuery("integrations/github/queries:getConnectionStatus", () => ({
+    answerPart(api.integrations.github.queries.getConnectionStatus, {
       hasRepository: true,
-    }));
+    });
     expect(await screen.findByText("Send to GitHub")).toBeVisible();
-    answerQuery("feedback/queries:get", () => detail({ githubIssueNumber: 7 }));
+    answer(api.feedback.queries.get, detail({ githubIssueNumber: 7 }));
     await waitFor(() =>
       expect(screen.queryByText("Send to GitHub")).toBeNull()
     );

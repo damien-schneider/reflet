@@ -7,7 +7,7 @@ import {
   TextAa,
   ToggleLeft,
 } from "@phosphor-icons/react";
-import type { QuestionType } from "@/store/surveys";
+import type { QuestionType } from "@reflet/survey-core";
 
 export const QUESTION_TYPE_ICONS = {
   boolean: ToggleLeft,

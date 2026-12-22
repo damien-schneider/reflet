@@ -1,30 +1,18 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
-import { answerWorkspace } from "@/features/feedback/testing/fakes/workspace-server";
+import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { customer } from "@/features/feedback/testing/people";
 import { DAY, NOW } from "@/features/feedback/testing/requests";
 import { TrashPage } from "@/features/feedback/trash/trash-page";
 import type { TrashedRequest } from "@/features/feedback/trash/use-trash-actions";
 import { toId } from "@/lib/convex-helpers";
+import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
-vi.mock(
-  "next/navigation",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/navigation"))
-      .nextNavigation
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const deleted = (
   id: string,
@@ -50,7 +38,7 @@ const showTrash = (
   role: "admin" | "member" = "admin"
 ) => {
   answerWorkspace({ role });
-  answerQuery("feedback/trash:listDeleted", () => requests);
+  answer(api.feedback.trash.listDeleted, requests);
   render(
     <>
       <TrashPage slug="acme" />
@@ -69,7 +57,7 @@ const rowOf = (title: string) => {
   return within(row);
 };
 
-beforeEach(resetServer);
+beforeEach(resetConvex);
 
 afterEach(() => {
   act(() => toast.dismiss());
@@ -81,7 +69,7 @@ describe("the trash", () => {
     await userEvent.click(
       rowOf("Export the audit log").getByRole("button", { name: /Restore/ })
     );
-    expect(sentTo("feedback/actions:restore")).toEqual([{ id: "audit" }]);
+    expect(sentTo(api.feedback.actions.restore)).toEqual([{ id: "audit" }]);
     expect(
       await screen.findByText(
         "“Export the audit log” is back in your requests."
@@ -89,7 +77,7 @@ describe("the trash", () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() =>
-      expect(sentTo("feedback/actions:remove")).toEqual([{ id: "audit" }])
+      expect(sentTo(api.feedback.actions.remove)).toEqual([{ id: "audit" }])
     );
   });
 
@@ -101,7 +89,7 @@ describe("the trash", () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() =>
-      expect(sentTo("feedback/publication:setState")).toEqual([
+      expect(sentTo(api.feedback.publication.setState)).toEqual([
         { feedbackId: "audit", state: "rejected" },
       ])
     );
@@ -115,11 +103,11 @@ describe("the trash", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Delete “Export the audit log” forever?",
     });
-    expect(sentTo("feedback/trash:permanentlyDelete")).toEqual([]);
+    expect(sentTo(api.feedback.trash.permanentlyDelete)).toEqual([]);
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete forever" })
     );
-    expect(sentTo("feedback/trash:permanentlyDelete")).toEqual([
+    expect(sentTo(api.feedback.trash.permanentlyDelete)).toEqual([
       { id: "audit" },
     ]);
   });

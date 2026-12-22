@@ -6,11 +6,12 @@ import { XIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom } from "jotai";
 import type { RefObject } from "react";
 import { Composer } from "@/components/message/composer/composer";
+import { useSignInFor } from "@/features/portal/hooks/use-sign-in-for";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
-import { commentDraftsAtom, signInForAtom } from "@/store/portal";
+import { commentDraftsAtom } from "@/store/portal";
 
 export interface AnswerTo {
   id: Id<"comments">;
@@ -48,7 +49,7 @@ export function CommentComposer({
   workspaceName,
 }: CommentComposerProps) {
   const [drafts, setDrafts] = useAtom(commentDraftsAtom);
-  const signInFor = useSetAtom(signInForAtom);
+  const { signInFor } = useSignInFor();
   const create = useMutation(api.feedback.comments.create);
   const text = drafts[feedbackId] ?? "";
 

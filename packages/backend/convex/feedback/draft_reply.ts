@@ -1,34 +1,15 @@
 import { generateText } from "ai";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import {
   internalAction,
   internalMutation,
   internalQuery,
   mutation,
-  query,
 } from "../_generated/server";
 import { FEEDBACK_WRITER_SYSTEM_PROMPT } from "../ai/feedback_writer_prompt";
 import { textModel } from "../ai/openrouter";
-import { requireAuthUser, requireOrgMember } from "../shared/access";
-
-export const getDraftReplyStatus = query({
-  args: { feedbackId: v.id("feedback") },
-  handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      return null;
-    }
-
-    await requireOrgMember(ctx, feedback.organizationId);
-
-    return {
-      aiDraftReply: feedback.aiDraftReply,
-      aiDraftReplyGeneratedAt: feedback.aiDraftReplyGeneratedAt,
-      hasAiDraftReply: Boolean(feedback.aiDraftReply),
-    };
-  },
-});
+import { requireAuthUser } from "../shared/access";
 
 export const getFeedbackForDraftReply = internalQuery({
   args: { feedbackId: v.id("feedback") },
@@ -65,7 +46,7 @@ export const initiateDraftReply = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("Only admins can generate AI draft replies");
+      throw new ConvexError("Only admins can draft a reply with AI.");
     }
 
     await ctx.db.patch(args.feedbackId, {

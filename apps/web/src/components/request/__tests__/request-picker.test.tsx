@@ -3,15 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { RequestPicker } from "@/components/request/request-picker";
+import { pretendLayout } from "@/testing/fake-layout";
 
-class NoResizes implements ResizeObserver {
-  disconnect() {}
-  observe() {}
-  unobserve() {}
-}
-
-vi.stubGlobal("ResizeObserver", NoResizes);
-Element.prototype.scrollIntoView = vi.fn();
+pretendLayout();
 
 const DARK_MODE = { _id: "r1", title: "Dark mode", voteCount: 48 };
 const OKTA = { _id: "r2", title: "Sign in with Okta", voteCount: 17 };

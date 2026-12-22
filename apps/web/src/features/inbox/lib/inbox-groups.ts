@@ -25,7 +25,7 @@ export interface InboxGroup<Row> {
 }
 
 /** Who acts next is the only state the inbox shows. */
-export const groupOf = (status: ConversationStatus): InboxGroupId => {
+const groupOf = (status: ConversationStatus): InboxGroupId => {
   if (!isConversationEditable(status)) {
     return "closed";
   }

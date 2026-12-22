@@ -1,120 +1,106 @@
+import { useEffect, useRef } from "react";
+import { CheckIcon, CloseIcon } from "./feedback/ui/icons";
+import { DialogPortal } from "./feedback-dialog/dialog-portal";
 import { FeedbackForm } from "./feedback-dialog/feedback-form";
+import {
+  useModalDialog,
+  useScrollLock,
+} from "./feedback-dialog/use-dialog-element";
+import type { FeedbackDialogState } from "./feedback-dialog/use-feedback-dialog";
 import { useFeedbackDialog } from "./feedback-dialog/use-feedback-dialog";
 import type { FeedbackDialogProps } from "./react-feedback-dialog-types";
+import { PoweredByReflet } from "./reflet-mark";
 
 export type {
   FeedbackDialogLabels,
   FeedbackDialogProps,
 } from "./react-feedback-dialog-types";
 
-function SentMessage({ message, title }: { message: string; title: string }) {
+/** Stays until the person closes it: nobody has to read against a clock. */
+function SentMessage({ dialog }: { dialog: FeedbackDialogState }) {
+  const { labels } = dialog;
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
   return (
-    <div className="reflet-success">
-      <div className="reflet-success-icon">
-        <svg
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.5"
-          viewBox="0 0 24 24"
-        >
-          <path d="M5 13l4 4L19 7" />
-        </svg>
+    <div className="sent">
+      <span className="sent-mark">
+        <CheckIcon size={22} />
+      </span>
+      <div role="status">
+        <h2>{labels.successTitle}</h2>
+        <p>{labels.successMessage}</p>
       </div>
-      <h2 className="reflet-success-title">{title}</h2>
-      <p className="reflet-success-text">{message}</p>
-    </div>
-  );
-}
-
-function DialogHeader({
-  closeLabel,
-  onClose,
-  title,
-}: {
-  closeLabel: string;
-  onClose: () => void;
-  title: string;
-}) {
-  return (
-    <div className="reflet-header">
-      <h2 className="reflet-title">{title}</h2>
       <button
-        aria-label={closeLabel}
-        className="reflet-close"
-        onClick={onClose}
+        className="button wide"
+        onClick={dialog.close}
+        ref={closeRef}
         type="button"
       >
-        <svg
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          viewBox="0 0 24 24"
-        >
-          <line x1="18" x2="6" y1="6" y2="18" />
-          <line x1="6" x2="18" y1="6" y2="18" />
-        </svg>
+        {labels.close}
       </button>
     </div>
   );
 }
 
-function RefletBadge() {
+function DialogHead({ dialog }: { dialog: FeedbackDialogState }) {
+  const { labels } = dialog;
   return (
-    <div className="reflet-powered">
-      Powered by{" "}
-      <a href="https://reflet.app" rel="noopener noreferrer" target="_blank">
-        Reflet
-      </a>
+    <div className="head">
+      <h2>{labels.title}</h2>
+      <button
+        aria-label={labels.close}
+        className="icon-button"
+        onClick={dialog.close}
+        type="button"
+      >
+        <CloseIcon />
+      </button>
     </div>
   );
 }
 
-export function FeedbackDialog({
-  theme = "auto",
-  ...props
-}: FeedbackDialogProps) {
-  const dialog = useFeedbackDialog(props);
-  const { close, labels } = dialog;
+function DialogWindow({ dialog }: { dialog: FeedbackDialogState }) {
+  const { close, isClosing, labels, submission } = dialog;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useModalDialog(dialogRef, close);
+  useScrollLock();
+  return (
+    <dialog
+      aria-label={labels.title}
+      className="dialog"
+      data-closing={isClosing}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      ref={dialogRef}
+    >
+      {submission.isSuccess ? (
+        <SentMessage dialog={dialog} />
+      ) : (
+        <>
+          <DialogHead dialog={dialog} />
+          <FeedbackForm dialog={dialog} />
+          {dialog.showBranding && <PoweredByReflet />}
+        </>
+      )}
+    </dialog>
+  );
+}
 
+export function FeedbackDialog(props: FeedbackDialogProps) {
+  const dialog = useFeedbackDialog(props);
   if (!props.open) {
     return null;
   }
-
   return (
-    <div data-reflet-feedback="" data-theme={theme}>
-      <dialog
-        aria-label={labels.title}
-        className="reflet-dialog"
-        data-closing={dialog.isClosing ? "true" : undefined}
-        onCancel={(event) => {
-          event.preventDefault();
-          close();
-        }}
-        ref={dialog.dialogRef}
-      >
-        {dialog.submission.isSuccess ? (
-          <SentMessage
-            message={labels.successMessage}
-            title={labels.successTitle}
-          />
-        ) : (
-          <>
-            <DialogHeader
-              closeLabel={labels.close}
-              onClose={close}
-              title={labels.title}
-            />
-            <FeedbackForm dialog={dialog} />
-            {dialog.showBranding && <RefletBadge />}
-          </>
-        )}
-      </dialog>
-    </div>
+    <DialogPortal
+      primaryColor={props.primaryColor}
+      theme={props.theme ?? "auto"}
+    >
+      <DialogWindow dialog={dialog} />
+    </DialogPortal>
   );
 }

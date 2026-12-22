@@ -7,7 +7,7 @@ export type SurveyAnalytics = FunctionReturnType<
 >;
 export type QuestionStat = SurveyAnalytics["questionStats"][number];
 export type ResultQuestion = FlowSurvey["questions"][number];
-export type TextAnswer = NonNullable<QuestionStat["recentTextAnswers"]>[number];
+type TextAnswer = NonNullable<QuestionStat["recentTextAnswers"]>[number];
 export type PrecedingScore = NonNullable<TextAnswer["precedingScore"]>;
 
 /** Under this many answers a share says more about luck than about people. */

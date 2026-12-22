@@ -9,14 +9,9 @@ import type { RefObject } from "react";
 import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandListHandle } from "@/components/ui/tiptap/command/command-items";
+import { pretendLayout } from "@/testing/fake-layout";
 
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal("ResizeObserver", ResizeObserverStub);
-HTMLElement.prototype.scrollIntoView = vi.fn();
+pretendLayout();
 
 const createMockIcon = (name: string) => {
   const Icon = (props: Record<string, unknown>) => (

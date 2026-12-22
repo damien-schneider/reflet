@@ -272,7 +272,8 @@ export interface AddCommentParams {
 }
 
 export interface AddCommentResponse {
-  commentId: string;
+  /** The id of the new comment. */
+  id: string;
 }
 
 // ============================================

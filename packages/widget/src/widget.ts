@@ -32,7 +32,7 @@ export class RefletWidget {
 
   constructor(
     widgetId: string,
-    { theme = "auto" }: { theme?: WidgetTheme } = {}
+    { theme = "light" }: { theme?: WidgetTheme } = {}
   ) {
     this.api = new ChatApi(widgetId);
     this.theme = theme;

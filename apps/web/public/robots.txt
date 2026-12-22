@@ -13,15 +13,12 @@ User-agent: Bytespider
 User-agent: cohere-ai
 Content-Signal: search=yes, ai-input=yes
 Allow: /
-Disallow: /admin/
 Allow: /api/og
 Disallow: /api/
 Disallow: /dashboard/
 Disallow: /auth/
 Disallow: /invite/
 Disallow: /pending-invitations
-Disallow: /settings/
-Disallow: /test-tiptap
 
 Sitemap: https://www.reflet.app/sitemap.xml
 Agentmap: https://www.reflet.app/.well-known/ard.json

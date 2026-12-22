@@ -5,5 +5,6 @@ export default defineConfig({
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
     maxWorkers: 4,
+    setupFiles: ["./vitest.setup.ts"],
   },
 });

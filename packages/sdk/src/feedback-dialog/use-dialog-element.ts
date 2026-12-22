@@ -1,6 +1,5 @@
 import type { RefObject } from "react";
 import { useEffect } from "react";
-import { injectFeedbackStyles } from "../react-feedback-styles";
 
 function openDialog(dialog: HTMLDialogElement) {
   if (typeof dialog.showModal === "function") {
@@ -18,51 +17,44 @@ function closeDialog(dialog: HTMLDialogElement) {
   dialog.open = false;
 }
 
+/** For a dialog that is mounted when it opens and unmounted when it has closed. */
 export function useModalDialog(
-  open: boolean,
-  dialogRef: RefObject<HTMLDialogElement | null>,
-  titleInputRef: RefObject<HTMLInputElement | null>
-) {
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!(open && dialog) || dialog.open) {
-      return;
-    }
-    openDialog(dialog);
-    titleInputRef.current?.focus();
-    return () => closeDialog(dialog);
-  }, [open, dialogRef, titleInputRef]);
-}
-
-export function useBackdropDismiss(
-  open: boolean,
   dialogRef: RefObject<HTMLDialogElement | null>,
   onDismiss: () => void
 ) {
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!(open && dialog)) {
+    if (!dialog || dialog.open) {
       return;
     }
-    const dismiss = (event: MouseEvent) => {
+    openDialog(dialog);
+    return () => closeDialog(dialog);
+  }, [dialogRef]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+    const dismissOnBackdrop = (event: MouseEvent) => {
       if (event.target === dialog) {
         onDismiss();
       }
     };
-    dialog.addEventListener("click", dismiss);
-    return () => dialog.removeEventListener("click", dismiss);
-  }, [open, dialogRef, onDismiss]);
+    dialog.addEventListener("click", dismissOnBackdrop);
+    return () => dialog.removeEventListener("click", dismissOnBackdrop);
+  }, [dialogRef, onDismiss]);
 }
 
-export function useScrollLock(open: boolean) {
+export function useScrollLock() {
   useEffect(() => {
-    if (!open) {
-      return;
-    }
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
     const previousGutter = root.style.getPropertyValue("scrollbar-gutter");
-    root.style.setProperty("scrollbar-gutter", "stable");
+    // Only a page that shows a scrollbar needs its room kept.
+    if (window.innerWidth > root.clientWidth) {
+      root.style.setProperty("scrollbar-gutter", "stable");
+    }
     root.style.overflow = "hidden";
     return () => {
       root.style.overflow = previousOverflow;
@@ -72,24 +64,5 @@ export function useScrollLock(open: boolean) {
         root.style.removeProperty("scrollbar-gutter");
       }
     };
-  }, [open]);
-}
-
-export function usePrimaryColor(
-  primaryColor: string | undefined,
-  dialogRef: RefObject<HTMLDialogElement | null>
-) {
-  useEffect(() => {
-    injectFeedbackStyles();
   }, []);
-
-  useEffect(() => {
-    if (!(primaryColor && dialogRef.current)) {
-      return;
-    }
-    const host = dialogRef.current.closest("[data-reflet-feedback]");
-    if (host instanceof HTMLElement) {
-      host.style.setProperty("--reflet-primary", primaryColor);
-    }
-  }, [primaryColor, dialogRef]);
 }

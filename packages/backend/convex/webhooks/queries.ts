@@ -6,8 +6,6 @@ import { webhookDeliveryValidator } from "./deliveries";
 import { CONSECUTIVE_FAILURES_BEFORE_DISABLE } from "./mutations";
 import { webhookTables } from "./tableFields";
 
-const MAX_DELIVERIES_LISTED = 50;
-
 const webhookValidator = webhookTables.organizationWebhooks.validator.extend({
   _creationTime: v.number(),
   _id: v.id("organizationWebhooks"),
@@ -43,21 +41,6 @@ export const list = query({
       pausedAutomatically: v.boolean(),
     })
   ),
-});
-
-export const listDeliveries = query({
-  args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
-    await requireOrgAdmin(ctx, args.organizationId, "view webhooks");
-    return await ctx.db
-      .query("webhookDeliveries")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .order("desc")
-      .take(MAX_DELIVERIES_LISTED);
-  },
-  returns: v.array(webhookDeliveryValidator),
 });
 
 export const getDeliveryTarget = internalQuery({

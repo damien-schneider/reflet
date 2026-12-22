@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -11,7 +12,7 @@ export type SubscriptionList = "changelog" | "status";
 export const normalizeSubscriberEmail = (rawEmail: string): string => {
   const email = rawEmail.trim().toLowerCase();
   if (email.length > MAX_EMAIL_LENGTH || !isValidEmail(email)) {
-    throw new Error("Invalid email format");
+    throw new ConvexError("Enter a valid email address.");
   }
   return email;
 };

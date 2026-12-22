@@ -5,29 +5,22 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { KeysPage } from "@/features/api-keys/components/keys-page";
 import type { WorkspaceKey } from "@/features/api-keys/lib/key-facts";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { toId } from "@/lib/convex-helpers";
+import {
+  allSent,
+  answer,
+  answerPart,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { api_admin } = api.feedback;
 const KEY_ID = toId("organizationApiKeys", "website");
@@ -59,7 +52,10 @@ const openKey = (key: WorkspaceKey) => {
   press(/^Website/);
 };
 
-beforeEach(resetBackend);
+beforeEach(() => {
+  resetConvex();
+  visit("/dashboard/acme/project/api-keys");
+});
 
 it("has one way to start when there is no key", () => {
   answer(api_admin.getApiKeys, []);
@@ -69,14 +65,17 @@ it("has one way to start when there is no key", () => {
 
 it("asks for a name, then shows the secret until it is saved", async () => {
   answer(api_admin.getApiKeys, []);
-  sent.mockResolvedValue({ publicKey: "fb_pub_2", secretKey: "fb_sec_2" });
+  answerPart(api_admin.generateApiKeys, {
+    publicKey: "fb_pub_2",
+    secretKey: "fb_sec_2",
+  });
   renderInWorkspace(<KeysPage />);
   press("New key");
   const dialog = screen.getByRole("dialog", { name: "New key" });
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
   expect(within(dialog).getByRole("alert")).toHaveTextContent("a name");
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), {
     target: { value: " Staging " },
@@ -138,9 +137,12 @@ it("regenerates and deletes only after saying what breaks", async () => {
     name: "Regenerate the secret key of Website?",
   });
   expect(dialog).toHaveTextContent("stops working at once");
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 
-  sent.mockRejectedValue(new ConvexError("This key was deleted"));
+  refuse(
+    api_admin.regenerateSecretKey,
+    new ConvexError("This key was deleted")
+  );
   fireEvent.click(within(dialog).getByRole("button", { name: "Regenerate" }));
   // An error is on the toast and, for screen readers, in an alert beside it.
   const [message] = await screen.findAllByText("This key was deleted");

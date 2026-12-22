@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
-import { findGithubConnection } from "./find_connection";
+import { requireGithubConnection } from "./find_connection";
 import {
   findMatchingMapping,
   importIssueAsFeedback,
@@ -30,11 +30,7 @@ export const upsertLabelMapping = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure label mappings");
 
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     if (args.targetTagId) {
       const targetTag = await ctx.db.get(args.targetTagId);
@@ -106,11 +102,7 @@ export const autoImportIssuesByLabel = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new ConvexError("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
     if (!connection.issuesSyncEnabled) {
       return { imported: 0 };
     }

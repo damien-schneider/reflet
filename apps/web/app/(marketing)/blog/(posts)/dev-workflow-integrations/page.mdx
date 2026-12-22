@@ -3,14 +3,15 @@ import { Callout } from "@/features/blog/components/callout";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Integrating Feedback Tools with Your Dev Workflow (Slack + GitHub + Jira)",
-  description: "A comprehensive tutorial on connecting your feedback management tools with Slack, GitHub, and Jira to create seamless workflows from customer insight to shipped features.",
+  title: "Integrating feedback tools with your dev workflow",
+  description: "Connecting feedback to Slack, GitHub and Jira, from insight to shipped feature.",
   date: "2025-01-12",
+  updated: "2026-12-22",
   author: "Damien Schneider",
   authorRole: "Founder",
   category: "tutorial",
   tags: ["integrations", "Slack", "GitHub", "Jira", "developer workflow"],
-  readingTime: "10 min read",
+  readingTime: "4 min read",
   seoKeywords: ["feedback tool integration", "Slack GitHub integration", "Jira feedback"],
 };
 
@@ -25,375 +26,127 @@ export default function Layout({ children }) {
   return <BlogPostLayout meta={meta} slug="dev-workflow-integrations">{children}</BlogPostLayout>;
 }
 
-The gap between customer feedback and development work is where valuable insights go to die. A customer reports an issue, it gets logged somewhere, and then it sits disconnected from the actual work happening in engineering. Weeks later, someone asks "did we fix that thing?" and nobody is sure.
+A customer asks for something. It lands in a feedback tool. Weeks later somebody ships it, and nobody tells the customer, because the code lives in one place and the request in another.
 
-This guide shows you how to build integrations between your feedback tools and development workflow so that customer insights flow seamlessly into tickets, code, and shipped features.
+This tutorial connects the two. GitHub is built into Reflet. Slack and Jira take one small endpoint, and you can use the same recipe for any tool that has an API.
 
-## Why Integration Matters
+## Decide what should move
 
-Before diving into specific tools, let us understand what we are trying to achieve.
+Don’t sync everything. Two copies of the same discussion are worse than one. Three moments are worth connecting:
 
-### The Disconnected Workflow Problem
+1. **A request is accepted.** Your team should see it where it already works.
+2. **Work starts.** The request should point to the issue or the pull request.
+3. **It ships.** The person who asked should hear about it, without anyone having to remember.
 
-In many organizations, customer feedback lives in one system while development work happens in another:
+Keep the discussion with customers in the feedback tool, and the discussion about the code next to the code. Link them, and leave the rest.
 
-- Support tickets in Zendesk or Intercom
-- Feature requests in a feedback tool or spreadsheet
-- Development work in Jira or Linear
-- Code and deployments in GitHub
+## Connect GitHub
 
-Without integration, teams manually copy information between systems, context gets lost, and feedback submitters never learn what happened to their requests.
+In Reflet, open Developers, then GitHub, and choose a repository. You need to be an admin of the workspace.
 
-<Callout type="info" title="The Cost of Manual Processes">
-Studies show that knowledge workers spend 20% of their time searching for information or tracking down colleagues who can help. Integration eliminates much of this waste.
-</Callout>
+### Turn requests into issues
 
-### The Connected Workflow Goal
+Open a request and create a GitHub issue from it, or link one that exists. You can also have Reflet open the issue by itself when a request reaches a stage you choose.
 
-With proper integration:
+### Bring issues in
 
-1. Customer submits feedback
-2. Feedback automatically creates or links to a development ticket
-3. Engineers see customer context while working
-4. Status updates flow back to feedback tool
-5. Customers are notified when their request ships
+The other way works too. Match your GitHub labels to tags, and Reflet brings in the issues that carry them. New ones can come in by themselves. When you close an issue as completed, its request is marked as shipped.
 
-This closed loop ensures nothing falls through the cracks and customers feel heard.
+### Ship a request with the pull request
 
-## Slack Integration
+Write this line in the title or the description of a pull request:
 
-Slack is often the hub of team communication. Integrating feedback into Slack keeps everyone aware of what customers are saying.
-
-### Setting Up Feedback Notifications
-
-Most feedback tools offer Slack integration. Configure notifications for:
-
-**New feedback**: Alert a dedicated channel when customers submit feedback. This keeps the team aware of incoming requests.
-
-**High-priority items**: Route urgent feedback to appropriate channels or individuals.
-
-**Status changes**: Notify when items move through your workflow.
-
-**Milestone events**: Celebrate when feedback-driven features ship.
-
-### Creating Feedback Channels
-
-Structure your Slack channels for feedback visibility:
-
-```
-#feedback-all          - All incoming feedback
-#feedback-urgent       - High-priority items
-#feedback-engineering  - Technical requests
-#feedback-shipped      - Completed items
+```text
+fixes reflet:<request ID>
 ```
 
-### Slack Commands and Shortcuts
+`closes` and `resolves` work as well. When the pull request is merged, the request is marked as shipped. A [coding agent](/docs/cli) that works from your requests writes the line for you.
 
-Modern feedback tools often support Slack commands:
+### Keep releases in one place
 
-```
-/feedback "User wants dark mode" - Quick feedback submission
-/feedback-search dark mode       - Search existing feedback
-/feedback-status FEAT-123        - Check item status
-```
+A release you publish on GitHub can become a release note in Reflet. A release you write in Reflet can be published on GitHub too. Pick one direction, and write each release once.
 
-<Callout type="tip" title="Emoji Reactions">
-Set up emoji-triggered workflows. React with a specific emoji to escalate feedback, assign it to someone, or move it to a specific status.
-</Callout>
+## Tell a Slack channel what happens
 
-### Two-Way Communication
+Reflet doesn’t have a Slack app for requests. It has [webhooks](/docs/webhooks), and Slack has incoming webhooks. You need one endpoint between the two.
 
-The best integrations are bidirectional:
+### 1. Create both ends
 
-- Updates in your feedback tool appear in Slack
-- Slack discussions can be linked to feedback items
-- Team members can update status from Slack
+1. In Slack, create an app, turn on incoming webhooks and copy the URL for your channel.
+2. In Reflet, open Developers, then Webhooks. Add the address of your endpoint, and choose `feedback.created` and `feedback.status_changed`.
+3. Copy the signing secret. Keep it on your server.
 
-## GitHub Integration
+### 2. Check that Reflet sent it
 
-GitHub integration connects customer feedback directly to code changes.
+Every delivery has an `X-Reflet-Signature` header: `sha256=` and the HMAC of the body, made with your secret. Compute it from the raw body, before you parse the JSON.
 
-### Linking Feedback to Issues
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
 
-Create GitHub issues from feedback items or link existing issues:
-
-**Automatic issue creation**: When feedback is approved for development, automatically create a GitHub issue with customer context, use cases, and requirements.
-
-**Manual linking**: Allow team members to link feedback items to existing GitHub issues.
-
-**Bidirectional sync**: Status updates in GitHub reflect in your feedback tool.
-
-### Issue Template Integration
-
-Configure your GitHub issue templates to include feedback reference fields:
-
-```markdown
-## Description
-[Description of the work]
-
-## Related Feedback
-- Feedback ID: [FEEDBACK_ID]
-- Customer requests: [COUNT]
-- Combined MRR impact: [AMOUNT]
-
-## Acceptance Criteria
-- [ ] [Criteria from feedback]
-```
-
-### Pull Request Integration
-
-Link PRs back to feedback:
-
-**PR descriptions**: Include feedback references in PR templates
-
-**Automated comments**: When a PR is merged, automatically comment on related feedback items
-
-**Release notes**: Generate release notes that reference resolved feedback
-
-### Branch Naming Conventions
-
-Adopt conventions that connect branches to feedback:
-
-```
-feature/feedback-123-dark-mode
-fix/feedback-456-export-bug
-```
-
-This makes it easy to trace code changes back to customer requests.
-
-<Callout type="warning" title="Avoid Over-Automation">
-Not every piece of feedback should create a GitHub issue. Automate the link creation, but keep humans in control of what gets built.
-</Callout>
-
-## Jira Integration
-
-For teams using Jira, integration ensures feedback flows into your sprint planning and tracking.
-
-### Syncing Feedback to Jira
-
-Configure sync rules based on your workflow:
-
-**Automatic ticket creation**: When feedback reaches "Approved" status, create a Jira ticket in your backlog.
-
-**Field mapping**: Map feedback fields to Jira fields:
-
-| Feedback Field | Jira Field |
-|----------------|------------|
-| Title | Summary |
-| Description | Description |
-| Category | Component |
-| Priority | Priority |
-| Requester count | Custom field |
-
-**Status sync**: Keep feedback status aligned with Jira workflow:
-
-| Jira Status | Feedback Status |
-|-------------|-----------------|
-| To Do | Planned |
-| In Progress | In Progress |
-| In Review | In Progress |
-| Done | Shipped |
-
-### Custom Fields for Customer Context
-
-Add custom fields to Jira that display customer context:
-
-- Number of requesting customers
-- Combined ARR of requesters
-- Key account requests
-- Original customer quotes
-
-This context helps developers understand the impact of their work.
-
-### JQL for Feedback-Driven Work
-
-Create JQL queries to find feedback-related tickets:
-
-```
-project = PRODUCT AND "Feedback Requests" > 5
-project = PRODUCT AND "Customer Priority" = High
-labels = customer-feedback AND status != Done
-```
-
-### Sprint Planning Integration
-
-During sprint planning, surface feedback metrics:
-
-- How many customer requests does this ticket address?
-- What is the revenue impact of this work?
-- Are there urgent customer escalations?
-
-## Automation Examples
-
-Let us look at specific automation workflows you can build.
-
-### New High-Priority Feedback
-
-```
-Trigger: New feedback with priority = High
-Actions:
-1. Post to #feedback-urgent Slack channel
-2. Create Jira ticket in Triage queue
-3. Notify product manager via email
-4. Add to weekly review agenda
-```
-
-### Feedback Approved for Development
-
-```
-Trigger: Feedback status changed to "Approved"
-Actions:
-1. Create GitHub issue with full context
-2. Create Jira ticket linked to GitHub issue
-3. Post to #engineering Slack channel
-4. Update feedback status to "Planned"
-```
-
-### Feature Shipped
-
-```
-Trigger: Related Jira ticket marked "Done"
-Actions:
-1. Update feedback status to "Shipped"
-2. Post to #feedback-shipped Slack channel
-3. Queue email notification to requesters
-4. Update public roadmap
-5. Add to changelog draft
-```
-
-<Callout type="success" title="Start Simple">
-You do not need to automate everything at once. Start with one or two workflows and expand as you learn what works for your team.
-</Callout>
-
-### Customer Churn Risk
-
-```
-Trigger: Customer marked as churn risk
-Actions:
-1. Highlight their pending feedback requests
-2. Notify account manager
-3. Create priority review task
-4. Generate report of their request history
-```
-
-## Building Custom Integrations
-
-Sometimes existing integrations are not enough. Here is how to build custom connections.
-
-### Webhooks
-
-Most modern tools support webhooks. When events occur, they send HTTP requests to your endpoints:
-
-```javascript
-// Example webhook handler
-app.post('/webhook/feedback', (req, res) => {
-  const { event, feedback } = req.body;
-
-  if (event === 'feedback.created' && feedback.priority === 'high') {
-    createJiraTicket(feedback);
-    notifySlackChannel(feedback);
-  }
-
-  res.status(200).send('OK');
-});
-```
-
-### API Integration
-
-Use APIs for more complex integrations:
-
-```javascript
-// Sync feedback to multiple systems
-async function syncFeedback(feedbackId) {
-  const feedback = await feedbackApi.get(feedbackId);
-
-  // Create Jira ticket
-  const jiraTicket = await jira.createIssue({
-    project: 'PROD',
-    summary: feedback.title,
-    description: buildDescription(feedback)
-  });
-
-  // Update feedback with link
-  await feedbackApi.update(feedbackId, {
-    jiraKey: jiraTicket.key
-  });
-
-  // Notify Slack
-  await slack.postMessage({
-    channel: '#feedback-engineering',
-    text: `New feedback synced: ${feedback.title} -> ${jiraTicket.key}`
-  });
+export function isFromReflet(body: Buffer, signature: string, secret: string) {
+  const expected = Buffer.from(
+    `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`
+  );
+  const received = Buffer.from(signature);
+  return (
+    received.length === expected.length && timingSafeEqual(received, expected)
+  );
 }
 ```
 
-### Integration Platforms
+### 3. Pass it on
 
-Consider using integration platforms like Zapier, Make (formerly Integromat), or n8n:
+This is a route handler for Next.js. Any server that can read a raw body will do.
 
-- No code required for basic workflows
-- Pre-built connectors for hundreds of apps
-- Easy to modify and test
-- Good for teams without dedicated engineering resources
+```ts
+import { isFromReflet } from "./is-from-reflet";
 
-## Best Practices
+const { REFLET_WEBHOOK_SECRET = "", SLACK_WEBHOOK_URL = "" } = process.env;
 
-Follow these guidelines for successful integrations.
+export async function POST(request: Request) {
+  const body = Buffer.from(await request.arrayBuffer());
+  const signature = request.headers.get("x-reflet-signature") ?? "";
+  if (!isFromReflet(body, signature, REFLET_WEBHOOK_SECRET)) {
+    return new Response("Invalid signature", { status: 401 });
+  }
 
-### Avoid Duplicate Data
+  const { data, event } = JSON.parse(body.toString("utf8"));
+  const { status, title } = data.feedback;
+  const text =
+    event === "feedback.created" ? `New: ${title}` : `${title} is now ${status}`;
 
-Designate one system as the source of truth for each data type:
+  const sent = await fetch(SLACK_WEBHOOK_URL, {
+    body: JSON.stringify({ text }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
+  });
+  return new Response(null, { status: sent.ok ? 204 : 502 });
+}
+```
 
-- Feedback tool: Customer requests and context
-- Jira: Development work and sprint tracking
-- GitHub: Code and technical discussions
+<Callout type="info" title="When your endpoint is down">
+  Reflet tries again after 1 minute, and once more after 10 minutes. A retry carries the same `X-Reflet-Delivery` id, so store the ids you have handled if a second message would be a problem.
+</Callout>
 
-Sync references between systems, not full data copies.
+## Create a Jira issue
 
-### Maintain Context
+Use the same endpoint. The body has the id, the title and the status of the request, which is enough to create an issue when a request is planned.
 
-When information flows between systems, preserve context:
+1. Listen to `feedback.status_changed` and continue only when `data.feedback.status` is `planned`.
+2. Call the [Jira REST API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro/) with your project, the title, and the id of the request in the description.
+3. Save the Jira key next to the request id. If the request is planned a second time, update the issue you have.
 
-- Always include links back to the original feedback
-- Include customer quotes and use cases
-- Note how many customers requested the feature
+To bring the result back, add a Jira automation that calls your server when the issue is done. From there, use the [admin API](/docs/api) or `reflet-cli` to move the request.
 
-### Handle Failures Gracefully
+## Avoid the usual problems
 
-Integrations fail. Build resilience:
+- **Too many messages.** Send what somebody will act on. A channel that gets every vote is a channel people mute.
+- **Two sources of truth.** Decide which tool owns the status. The other one shows it.
+- **Loops.** If A updates B and B updates A, ignore changes that your own integration made.
+- **Secrets in the browser.** The signing secret, the Slack URL and a secret key belong on your server.
 
-- Queue failed operations for retry
-- Alert on repeated failures
-- Provide manual override options
-- Log integration activity for debugging
+## Start with one connection
 
-### Respect Rate Limits
+Connect GitHub first and ship one request with a pull request. If your team then asks for more, add the Slack message, and add Jira only if that is where your work lives.
 
-APIs have rate limits. Design integrations to:
-
-- Batch operations when possible
-- Implement exponential backoff
-- Cache frequently accessed data
-- Spread load over time
-
-## Measuring Integration Success
-
-Track these metrics to ensure your integrations are working:
-
-**Process metrics**:
-- Time from feedback to development ticket
-- Percentage of shipped features linked to feedback
-- Integration error rate
-
-**Outcome metrics**:
-- Customer notification success rate
-- Time to close the feedback loop
-- Team satisfaction with workflow
-
-## Conclusion
-
-Integrating your feedback tools with Slack, GitHub, and Jira transforms disconnected processes into a seamless workflow. Customers feel heard because they receive updates. Engineers have context because they see customer insights. Product managers have visibility because information flows automatically.
-
-Start with simple integrations and expand as you learn what works for your team. The goal is not to automate everything but to ensure that valuable customer insights flow smoothly from submission to shipped feature.
-
-The best feedback workflows are invisible. Customers submit requests and receive updates without knowing what happens in between. Teams work efficiently without manually copying data between systems. Information flows, context is preserved, and everyone stays aligned on what customers need.
+The [webhook guide](/docs/webhooks) lists every event with its body, and the [API reference](/docs/api) covers the rest.

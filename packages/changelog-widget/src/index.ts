@@ -49,6 +49,10 @@ const readScript = (script: Element | null): ChangelogWidgetConfig | null => {
 };
 
 const start = (script: Element | null): void => {
+  // `reflet-sdk` loads this file for the class alone and starts it itself.
+  if (script?.hasAttribute("data-manual")) {
+    return;
+  }
   const page = window.RefletChangelog;
   const config = page?.publicKey
     ? { ...page, publicKey: page.publicKey }

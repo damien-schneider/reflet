@@ -5,7 +5,7 @@ import { mutation, query } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { supportConversationStatus } from "../shared/validators";
-import { findOrgAdminViewer, isOrgAdminViewer } from "./access";
+import { findOrgAdminViewer } from "./access";
 import type { ConversationStatus } from "./inbox/conversation_status";
 import { statusFields } from "./inbox/conversation_status";
 import { toInboxRow } from "./inbox/rows";
@@ -139,23 +139,4 @@ export const assign = mutation({
     return args.id;
   },
   returns: v.id("supportConversations"),
-});
-
-export const getUnreadCount = query({
-  args: {
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    if (!(await isOrgAdminViewer(ctx, args.organizationId))) {
-      return 0;
-    }
-
-    const perStatus = await Promise.all(
-      ALL_STATUSES.map((status) => readRecentByStatus(ctx, status, args))
-    );
-    return perStatus
-      .flat()
-      .reduce((total, { adminUnreadCount }) => total + adminUnreadCount, 0);
-  },
-  returns: v.number(),
 });

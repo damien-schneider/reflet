@@ -1,9 +1,9 @@
 import type {
   QuestionConfig,
   QuestionType,
-  SurveyStatus,
   TriggerType,
-} from "@/store/surveys";
+} from "@reflet/survey-core";
+import type { SurveyStatus } from "@/store/surveys";
 
 export const STATUS_LABELS = {
   active: "Live",

@@ -1,7 +1,6 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FunctionReference } from "convex/server";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReplyComposer } from "@/features/inbox/components/conversation/reply/reply-composer";
 import {
@@ -9,21 +8,12 @@ import {
   testId,
 } from "@/features/inbox/lib/__tests__/inbox.fixtures";
 import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
+import { allSent, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 
-const { run } = vi.hoisted(() => ({
-  run: vi.fn<(name: string, args: unknown) => Promise<unknown>>(),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-vi.mock("convex/react", () => {
-  const call =
-    (reference: FunctionReference<"action" | "mutation">) => (args: unknown) =>
-      run(getFunctionName(reference), args);
-  return { useAction: call, useMutation: call };
-});
-
+const { send } = api.support.messages;
 const ORG = testId("organizations", "org");
-const SEND = "support/messages:send";
-const NOTE = "support/notes/mutations:add";
 
 const renderComposer = (
   id: string,
@@ -46,8 +36,7 @@ const renderComposer = (
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  run.mockResolvedValue(null);
+  resetConvex();
 });
 
 describe("ReplyComposer", () => {
@@ -55,11 +44,13 @@ describe("ReplyComposer", () => {
     renderComposer("send");
     const reply = screen.getByRole("textbox", { name: "Reply" });
     await userEvent.type(reply, "Hello{Shift>}{Enter}{/Shift}Sofia{Enter}");
-    expect(run).toHaveBeenCalledWith(SEND, {
-      attachments: undefined,
-      body: "Hello\nSofia",
-      conversationId: "send",
-    });
+    expect(sentTo(send)).toEqual([
+      {
+        attachments: undefined,
+        body: "Hello\nSofia",
+        conversationId: "send",
+      },
+    ]);
     expect(reply).toHaveValue("");
   });
 
@@ -69,8 +60,11 @@ describe("ReplyComposer", () => {
     const note = screen.getByRole("textbox", { name: "Team note" });
     expect(note).toHaveFocus();
     await userEvent.type(note, "They pay by card{Enter}");
-    expect(run.mock.calls).toEqual([
-      [NOTE, { body: "They pay by card", conversationId: "note" }],
+    expect(allSent()).toEqual([
+      [
+        "support/notes/mutations:add",
+        { body: "They pay by card", conversationId: "note" },
+      ],
     ]);
   });
 
@@ -101,14 +95,11 @@ describe("ReplyComposer", () => {
     await userEvent.type(screen.getByRole("textbox"), "Done");
     await userEvent.keyboard("{Control>}{Shift>}{Enter}{/Shift}{/Control}");
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(run).toHaveBeenCalledWith(
-      SEND,
-      expect.objectContaining({ body: "Done" })
-    );
+    expect(sentTo(send)).toEqual([expect.objectContaining({ body: "Done" })]);
   });
 
   it("gives the words back when sending fails", async () => {
-    run.mockRejectedValue(new Error("offline"));
+    refuse(send);
     renderComposer("fails");
     const reply = screen.getByRole("textbox", { name: "Reply" });
     await userEvent.type(reply, "Hello{Enter}");

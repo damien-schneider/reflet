@@ -303,7 +303,7 @@ describe("files", () => {
 
     await expect(
       send("Too many", new Array<string>(11).fill(FILE))
-    ).rejects.toThrow("At most 10 attachments allowed");
+    ).rejects.toThrow("Attach up to 10 files.");
     await expect(send("Nope", ["javascript:alert(1)"])).rejects.toThrow(
       "An attachment must be a web address"
     );

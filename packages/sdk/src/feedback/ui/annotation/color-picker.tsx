@@ -35,7 +35,7 @@ function ColorSpectrum({ selection, onChange }: ColorPickerProps) {
 
 function ColorControls({ selection, onChange }: ColorPickerProps) {
   return (
-    <div className="color-popover glass">
+    <div className="color-popover raised">
       <Slider.Root
         className="color-slider"
         onValueChange={(strengthPercent) =>

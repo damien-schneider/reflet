@@ -9,7 +9,7 @@ const PAGE = {
   description:
     "Where your feedback data lives, who can read it and how Reflet protects it: hashed keys, roles, signed users, rate limits and readable source.",
   path: "/security",
-  title: "Security",
+  title: "Security and data protection",
 };
 
 export const metadata: Metadata = generatePageMetadata({
@@ -20,7 +20,7 @@ export const metadata: Metadata = generatePageMetadata({
 export default function Security() {
   return (
     <MarketingPage>
-      <JsonLd data={pageJsonLd({ ...PAGE, name: PAGE.title })} />
+      <JsonLd data={pageJsonLd({ ...PAGE, name: "Security" })} />
       <SecurityPage />
     </MarketingPage>
   );

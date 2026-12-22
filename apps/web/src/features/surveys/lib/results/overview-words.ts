@@ -69,9 +69,7 @@ export interface Insight {
 }
 
 /** The step that lost the most people; ties go to the one that lost the larger share. */
-export const worstStep = (
-  stats: readonly QuestionStat[]
-): QuestionStat | undefined =>
+const worstStep = (stats: readonly QuestionStat[]): QuestionStat | undefined =>
   [...stats]
     .filter((stat) => stat.left > 0)
     .sort((a, b) => b.left - a.left || b.left / b.seen - a.left / a.seen)[0];

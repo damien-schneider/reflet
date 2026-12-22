@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { recordDemoRequests, sendWithoutEmail } from "./sdk/demo-requests";
 import {
   drawSpotlight,
   expectWidgetInViewport,
@@ -36,33 +37,13 @@ test.describe("Multiple captures on desktop", () => {
     page,
   }, testInfo) => {
     await slowImageEncoding(page);
-    const created: unknown[] = [];
-    const saved: unknown[] = [];
-    let uploadCount = 0;
+    const sent = recordDemoRequests(page);
     let saveAttempts = 0;
-    await page.route("**/api/sdk-demo/**", async (route) => {
-      const url = route.request().url();
-      if (url.endsWith("/create")) {
-        created.push(route.request().postDataJSON());
-        await route.fulfill({ json: { feedbackId: "demo-report" } });
-      } else if (url.endsWith("/upload-url")) {
-        await route.fulfill({
-          json: { uploadUrl: "http://localhost:3003/api/sdk-demo/upload" },
-        });
-      } else if (url.endsWith("/upload")) {
-        uploadCount++;
-        await route.fulfill({ json: { storageId: `image-${uploadCount}` } });
-      } else {
-        saveAttempts++;
-        if (saveAttempts === 2) {
-          await route.fulfill({ json: { error: "Try again" }, status: 503 });
-          return;
-        }
-        saved.push(route.request().postDataJSON());
-        await route.fulfill({
-          json: { screenshotId: `screenshot-${saveAttempts}` },
-        });
-      }
+    await page.route("**/screenshot/save", async (route) => {
+      saveAttempts++;
+      await (saveAttempts === 2
+        ? route.fulfill({ json: { error: "Try again" }, status: 503 })
+        : route.continue());
     });
     await openWidget(page);
     const message = page.getByRole("textbox", {
@@ -100,13 +81,15 @@ test.describe("Multiple captures on desktop", () => {
       "src",
       original ?? ""
     );
-    await expect(second.locator(".annotation-count")).toHaveText("1");
+    await expect(second.locator(".annotation-count")).toHaveText(
+      "1 mark drawn"
+    );
     const first = page.getByRole("group", {
       exact: true,
       name: "Screenshot 1",
     });
     await expect(first.locator("img")).toHaveAttribute("src", original ?? "");
-    await expect(first.locator(".annotation-count")).toHaveText("1");
+    await expect(first.locator(".annotation-count")).toHaveText("1 mark drawn");
     await addScreenshot(page, 3);
     await message.focus();
     await page.mouse.move(0, 0);
@@ -117,37 +100,34 @@ test.describe("Multiple captures on desktop", () => {
     await page.getByRole("button", { name: "Minimize feedback" }).click();
     await page.getByRole("button", { name: "Resume feedback" }).click();
     await expect(page.locator(".screenshot-preview")).toHaveCount(3);
-    await page
-      .getByRole("button", { exact: true, name: "Send feedback" })
-      .click();
-    await page
-      .getByRole("button", { exact: true, name: "Send without email" })
-      .click();
+    await sendWithoutEmail(page);
     await expect(page.locator(".composer").getByRole("alert")).toContainText(
       "screenshots are still pending"
     );
-    await expect(message).toBeDisabled();
+    await expect(message).not.toBeVisible();
+    await expect(page.getByText("Not uploaded yet")).toHaveCount(1);
     await page.getByRole("button", { name: "Retry attachments" }).click();
     await expect(
       page.getByRole("heading", { name: "Feedback sent" })
     ).toBeVisible();
-    expect(created).toHaveLength(1);
-    expect(saved).toHaveLength(3);
-    expect(uploadCount).toBe(5);
-    expect(saved).toEqual(
+    // One report, and the image that failed goes a second time without a new upload.
+    expect(sent.created).toHaveLength(1);
+    expect(sent.saved).toHaveLength(4);
+    expect(sent.uploads).toBe(5);
+    expect(sent.saved).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           annotations: [expect.objectContaining({ type: "spotlight" })],
-          feedbackId: "demo-report",
+          feedbackId: "demo",
           filename: "screenshot-1.png",
         }),
         expect.objectContaining({
           annotations: [expect.objectContaining({ type: "spotlight" })],
-          feedbackId: "demo-report",
+          feedbackId: "demo",
           filename: "screenshot-2.png",
         }),
         expect.objectContaining({
-          feedbackId: "demo-report",
+          feedbackId: "demo",
           filename: "screenshot-3.png",
         }),
       ])
@@ -162,7 +142,7 @@ test.describe("Multiple captures on touch screens", () => {
     viewport: { height: 844, width: 390 },
   });
 
-  test("scrolls the image strip, removes one capture and keeps touch targets reachable", async ({
+  test("scrolls the images, removes one capture and keeps touch targets reachable", async ({
     page,
   }, testInfo) => {
     await slowImageEncoding(page);

@@ -104,7 +104,7 @@ function QuoteText({ value }: { value: string }) {
   );
 }
 
-export interface QuoteAnswer {
+interface QuoteAnswer {
   answeredAt: number;
   precedingScore: PrecedingScore | null;
   value: string;

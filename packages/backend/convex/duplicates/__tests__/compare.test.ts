@@ -118,7 +118,7 @@ describe("the queue of similar requests", () => {
     });
     await expect(
       admin.mutation(api.duplicates.merge.reopenDuplicate, { pairId })
-    ).rejects.toThrow("These requests are already merged");
+    ).rejects.toThrow("These two are merged already.");
   });
 });
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VersionField } from "@/features/changelog/components/publication/facts/version-field";
@@ -38,7 +38,9 @@ describe("VersionField", () => {
     expect(screen.getByText("The last release was 4.1.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /^5\.0/u }));
     expect(onChange).toHaveBeenCalledWith("5.0");
-    expect(screen.queryByRole("textbox", { name: "Version" })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Version" })).toBeNull()
+    );
   });
 
   it("stays open and says why a number was refused", async () => {

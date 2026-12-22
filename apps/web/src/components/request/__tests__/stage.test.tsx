@@ -6,6 +6,7 @@ import { StageIcon } from "@/components/request/stage/stage-icon";
 import { StageMenu } from "@/components/request/stage/stage-menu";
 import { StageTrack } from "@/components/request/stage/stage-track";
 import type { StageStatus, WorkspaceStage } from "@/lib/stage";
+import { pretendLayout } from "@/testing/fake-layout";
 
 const stage = (
   name: string,
@@ -21,17 +22,7 @@ const STAGES = [
   stage("Won't do", 4, "closed"),
 ];
 
-beforeAll(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      disconnect = vi.fn();
-      observe = vi.fn();
-      unobserve = vi.fn();
-    }
-  );
-  Element.prototype.scrollIntoView = vi.fn();
-});
+beforeAll(pretendLayout);
 
 describe("StageGlyph", () => {
   it("fills as many segments as the phase and names the stage", () => {

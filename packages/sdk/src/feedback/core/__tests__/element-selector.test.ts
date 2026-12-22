@@ -5,6 +5,7 @@ import {
   describeElement,
   describeRegion,
   getElementRect,
+  labelForPeople,
 } from "../element-selector";
 
 function render(html: string): void {
@@ -114,6 +115,11 @@ describe("describeElement", () => {
     render('<button aria-label="Close dialog">×</button>');
 
     expect(describeElement(query("button"))).toBe('button "Close dialog"');
+  });
+
+  it("shows people typographic quotes around the name", () => {
+    expect(labelForPeople('button "Sign in"')).toBe("button “Sign in”");
+    expect(labelForPeople("div.card")).toBe("div.card");
   });
 
   it("falls back to the first class when there is no text", () => {

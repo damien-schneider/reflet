@@ -13,6 +13,8 @@ interface GroupHeadProps {
   count?: number;
   id?: string;
   label: string;
+  /** What the order of the rows means, where the reader would guess wrong. */
+  note?: string;
 }
 
 function GroupCount({ count }: Pick<GroupHeadProps, "count">) {
@@ -30,6 +32,7 @@ export function GroupHead({
   count,
   id,
   label,
+  note,
 }: GroupHeadProps) {
   return (
     <div className={cn("flex min-h-7.5 items-center gap-2", className)}>
@@ -57,6 +60,11 @@ export function GroupHead({
         )}
       </Heading>
       {collapse ? null : <GroupCount count={count} />}
+      {note ? (
+        <Text className="ms-auto" size="label" tone="muted">
+          {note}
+        </Text>
+      ) : null}
     </div>
   );
 }

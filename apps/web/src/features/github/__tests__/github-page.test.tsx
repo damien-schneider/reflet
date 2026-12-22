@@ -7,29 +7,21 @@ import type {
   IssueSyncState,
 } from "@/features/github/lib/github-connection";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { toId } from "@/lib/convex-helpers";
+import {
+  allSent,
+  answer,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 vi.mock("@/lib/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "maya" } } }) },
@@ -76,7 +68,8 @@ const ISSUES: IssueSyncState = {
 };
 
 beforeEach(() => {
-  resetBackend();
+  resetConvex();
+  visit("/dashboard/acme/project/github");
   answer(queries.getConnectionStatus, CONNECTED);
   answer(queries.listGithubReleases, []);
   answer(issues.getIssueSyncStatus, ISSUES);
@@ -142,7 +135,10 @@ it("tells GitHub where to send releases before it promises them", async () => {
 });
 
 it("stays off, and says why, when GitHub refuses", async () => {
-  sent.mockRejectedValue(new Error("Resource not accessible by integration"));
+  refuse(
+    client_actions.setupWebhook,
+    new Error("Resource not accessible by integration")
+  );
   renderInWorkspace(<GitHubPage />);
   const releases = screen.getByRole("switch", {
     name: "Bring in new releases",
@@ -174,14 +170,14 @@ it("removes a label rule at once and puts the same one back", async () => {
 });
 
 it("disconnects only after saying what stops", async () => {
-  sent.mockResolvedValue({ webhookCleanupError: null });
+  answer(client_actions.disconnect, { webhookCleanupError: undefined });
   renderInWorkspace(<GitHubPage />);
   fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
   const dialog = screen.getByRole("alertdialog", {
     name: "Disconnect GitHub?",
   });
   expect(dialog).toHaveTextContent("your label rules are deleted");
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Disconnect GitHub" })
   );

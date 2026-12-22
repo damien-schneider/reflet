@@ -7,7 +7,7 @@ import { changesFrom, hasChanges } from "@/features/project/lib/draft-changes";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { DraftsByWorkspace } from "@/store/settings-drafts";
 
-export type SaveStatus = "failed" | "idle" | "saved" | "saving";
+type SaveStatus = "failed" | "idle" | "saved" | "saving";
 
 const SAVE_FAILED = "Couldn’t save.";
 

@@ -15,7 +15,7 @@ export interface ListVisit {
   order: RequestId[];
 }
 
-export const NO_VISIT: ListVisit = { href: null, openedId: null, order: [] };
+const NO_VISIT: ListVisit = { href: null, openedId: null, order: [] };
 
 export const listVisitAtom = atom<ListVisit>(NO_VISIT);
 

@@ -1,37 +1,21 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReviewPage } from "@/features/feedback/review/review-page";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
-import {
-  currentAddress,
-  visit,
-} from "@/features/feedback/testing/fakes/navigation";
-import {
-  answerMutation,
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
-import { answerWorkspace } from "@/features/feedback/testing/fakes/workspace-server";
+import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { pending, SPAM } from "@/features/feedback/testing/pending";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
-vi.mock(
-  "next/navigation",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/navigation"))
-      .nextNavigation
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const DARK = pending("dark");
 const EXPORT = pending("export", { title: "Export to Notion" });
-const SET_STATE = "feedback/publication:setState";
+const SET_STATE = api.feedback.publication.setState;
 
 const showReview = (
   items: PendingRequest[] = [DARK, EXPORT, SPAM],
@@ -41,10 +25,7 @@ const showReview = (
     approvesFirst: true,
     role: canApprove ? "owner" : "member",
   });
-  answerQuery("feedback/review:listPendingReview", () => ({
-    canApprove,
-    items,
-  }));
+  answer(api.feedback.review.listPendingReview, { canApprove, items });
   render(
     <>
       <ReviewPage slug="acme" />
@@ -57,7 +38,7 @@ const isAsking = (title: string) =>
   expect(screen.getByRole("heading", { level: 2, name: title })).toBeVisible();
 
 beforeEach(() => {
-  resetServer();
+  resetConvex();
   visit("/dashboard/acme/feedback/review");
 });
 
@@ -106,15 +87,13 @@ describe("the review", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reject" }));
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() =>
-      expect(sentTo("feedback/actions:restore")).toEqual([{ id: "dark" }])
+      expect(sentTo(api.feedback.actions.restore)).toEqual([{ id: "dark" }])
     );
   });
 
   it("brings the request back when the server refuses", async () => {
     showReview();
-    answerMutation(SET_STATE, () => {
-      throw new Error("offline");
-    });
+    refuse(SET_STATE);
     await userEvent.click(screen.getByRole("button", { name: /^Approve$/ }));
     await waitFor(() => isAsking("Dark theme for reports"));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -160,7 +139,7 @@ describe("approving everything at once", () => {
 
   it("keeps the ones that failed and says how many", async () => {
     showReview();
-    answerMutation(SET_STATE, ({ feedbackId }) => {
+    answer(SET_STATE, ({ feedbackId }) => {
       if (feedbackId === "export") {
         throw new Error("offline");
       }

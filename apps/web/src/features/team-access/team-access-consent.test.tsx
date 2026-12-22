@@ -1,15 +1,18 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  allSent,
+  answer,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 import { TeamAccessConsent } from "./team-access-consent";
 import { returnUrlFor } from "./team-access-delivery";
 
+const { approve, getTarget } = api.team_access.connect;
 const APP_ORIGIN = "https://app.acme.com";
 const STATE = "s".repeat(43);
 const READY_TARGET = {
@@ -19,23 +22,17 @@ const READY_TARGET = {
   originProblem: null,
 };
 
-const { approve, useQuery } = vi.hoisted(() => ({
-  approve: vi.fn(),
-  useQuery: vi.fn(),
-}));
-vi.mock("convex/react", () => ({
-  useAction: () => approve,
-  useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
-  useQuery,
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
   default: () => null,
 }));
 
+const lookUp = vi.fn(() => READY_TARGET);
 const opener = { closed: false, postMessage: vi.fn() };
 
 beforeEach(() => {
-  useQuery.mockReturnValue(READY_TARGET);
+  resetConvex();
+  answer(getTarget, lookUp);
   Object.defineProperty(window, "opener", {
     configurable: true,
     value: opener,
@@ -43,7 +40,6 @@ beforeEach(() => {
   vi.spyOn(window, "close").mockImplementation(() => undefined);
 });
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
   vi.restoreAllMocks();
 });
@@ -67,11 +63,11 @@ function renderConsent(
 it("rejects a malformed link before looking anything up", () => {
   renderConsent({ code_challenge: "short" });
   expect(screen.getByText(/Start again from your app/)).toBeTruthy();
-  expect(useQuery).not.toHaveBeenCalled();
+  expect(lookUp).not.toHaveBeenCalled();
 });
 
 it("explains how to enable team tools when the key has no allowed domains", () => {
-  useQuery.mockReturnValue({
+  answer(getTarget, {
     ...READY_TARGET,
     originProblem: "no_allowed_domains",
   });
@@ -85,18 +81,20 @@ it("explains how to enable team tools when the key has no allowed domains", () =
 });
 
 it("sends the code only to the origin the server validated, then closes", async () => {
-  approve.mockResolvedValue({ code: "one-time-code" });
+  answer(approve, { code: "one-time-code" });
   renderConsent();
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Allow" }));
   });
 
-  expect(approve).toHaveBeenCalledWith({
-    codeChallenge: "c".repeat(43),
-    origin: APP_ORIGIN,
-    publicKey: "fb_pub_test",
-  });
+  expect(sentTo(approve)).toEqual([
+    {
+      codeChallenge: "c".repeat(43),
+      origin: APP_ORIGIN,
+      publicKey: "fb_pub_test",
+    },
+  ]);
   expect(opener.postMessage).toHaveBeenCalledWith(
     { code: "one-time-code", state: STATE, type: "reflet:team-access" },
     APP_ORIGIN
@@ -112,7 +110,7 @@ it("tells the app the member cancelled", () => {
     { error: "cancelled", state: STATE, type: "reflet:team-access" },
     APP_ORIGIN
   );
-  expect(approve).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 });
 
 it("explains that the page must be opened from the app when there is no opener", () => {
@@ -123,7 +121,7 @@ it("explains that the page must be opened from the app when there is no opener",
 });
 
 it("keeps the member on the consent with the reason when approval fails", async () => {
-  approve.mockRejectedValue(new ConvexError("You're not a member"));
+  refuse(approve, new ConvexError("You're not a member"));
   renderConsent();
 
   await act(async () => {
@@ -138,12 +136,12 @@ it("keeps the member on the consent with the reason when approval fails", async 
 it("refuses to send the member back anywhere but the app that asked", () => {
   renderConsent({ return_to: "https://evil.test/?reflet-team=" });
   expect(screen.getByText(/Start again from your app/)).toBeTruthy();
-  expect(useQuery).not.toHaveBeenCalled();
+  expect(lookUp).not.toHaveBeenCalled();
 });
 
 it("takes the member back to the app page instead of a popup when the app asked to", async () => {
   Object.defineProperty(window, "opener", { configurable: true, value: null });
-  approve.mockResolvedValue({ code: "one-time-code" });
+  answer(approve, { code: "one-time-code" });
   renderConsent({ return_to: `${APP_ORIGIN}/billing?reflet-team=` });
 
   await act(async () => {

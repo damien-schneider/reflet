@@ -1,6 +1,8 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { Reflet } from "../client";
+import { describeFailure } from "../feedback/core/submission/describe-failure";
+import { DEFAULT_WIDGET_LABELS } from "../feedback/types";
 import type { FeedbackDialogProps } from "../react-feedback-dialog-types";
 import type { CreateFeedbackResponse } from "../types";
 import { feedbackDescription } from "./feedback-description";
@@ -11,10 +13,10 @@ export type FeedbackSender = Pick<
   "baseUrl" | "publicKey" | "user" | "userToken"
 >;
 
-const describeFailure = (error: unknown): string =>
-  error instanceof Error
-    ? error.message
-    : "Something went wrong. Please try again.";
+const FAILURE_COPY = {
+  failed: DEFAULT_WIDGET_LABELS.errorGeneric,
+  offline: DEFAULT_WIDGET_LABELS.offline,
+};
 
 async function createFeedback(
   draft: FeedbackDraft,
@@ -66,7 +68,7 @@ export function useFeedbackSubmission(
       setIsSuccess(true);
       options.onSent(result);
     } catch (err) {
-      setError(describeFailure(err));
+      setError(describeFailure(err, FAILURE_COPY));
     } finally {
       setIsSubmitting(false);
     }

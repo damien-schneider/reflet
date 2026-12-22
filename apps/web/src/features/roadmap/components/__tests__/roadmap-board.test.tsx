@@ -1,7 +1,8 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDnd } from "@/features/roadmap/components/board/board-dnd";
 import { RoadmapBoard } from "@/features/roadmap/components/board/roadmap-board";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
@@ -14,22 +15,10 @@ import {
   makeRequest,
 } from "@/features/roadmap/lib/testing/board-fixtures";
 import { toId } from "@/lib/convex-helpers";
+import { resetConvex, sentTo } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
 
-const { removeStage } = vi.hoisted(() => ({ removeStage: vi.fn() }));
-
-vi.mock("convex/react", () => ({
-  useMutation: () => removeStage,
-  useQuery: () => undefined,
-}));
-
-class NoResizes implements ResizeObserver {
-  disconnect() {}
-  observe() {}
-  unobserve() {}
-}
-
-vi.stubGlobal("ResizeObserver", NoResizes);
-Element.prototype.scrollIntoView = vi.fn();
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const move = vi.fn();
 const board = makeBoard();
@@ -67,8 +56,10 @@ const renderBoard = ({ access, filters, requests }: Setup = {}) => {
 
 const lane = (name: string) => screen.getByRole("region", { name });
 
-afterEach(() => {
-  vi.clearAllMocks();
+beforeEach(() => {
+  resetConvex();
+  pretendLayout();
+  move.mockClear();
 });
 
 describe("the board", () => {
@@ -187,9 +178,8 @@ describe("deleting a stage", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Delete stage" })
     );
-    expect(removeStage).toHaveBeenCalledWith({
-      id: "Backlog",
-      moveToStatusId: "Planned",
-    });
+    expect(sentTo(api.organizations.status_mutations.remove)).toEqual([
+      { id: "Backlog", moveToStatusId: "Planned" },
+    ]);
   });
 });

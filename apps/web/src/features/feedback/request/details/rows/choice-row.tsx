@@ -12,7 +12,7 @@ import {
   ValueButton,
 } from "@/features/feedback/request/details/detail-row";
 
-export interface Choice<Value extends string> {
+interface Choice<Value extends string> {
   label: string;
   value: Value;
 }

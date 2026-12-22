@@ -72,7 +72,7 @@ export function TeamSignInCard({
     return null;
   }
   return (
-    <section aria-labelledby="rf-team-title" className="dt-team-card glass">
+    <section aria-labelledby="rf-team-title" className="dt-team-card raised">
       <h2 className="dt-ses-subhead" id="rf-team-title">
         Reflet team tools
       </h2>

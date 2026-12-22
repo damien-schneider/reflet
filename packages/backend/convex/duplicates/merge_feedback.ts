@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { settledFirstAnswer } from "../feedback/first_answer";
@@ -19,7 +20,7 @@ async function requireMergeable(
   request: MergeRequest
 ): Promise<MergePair> {
   if (request.sourceFeedbackId === request.targetFeedbackId) {
-    throw new Error("Cannot merge feedback into itself");
+    throw new ConvexError("Pick another request to merge into.");
   }
   const source = await ctx.db.get(request.sourceFeedbackId);
   const target = await ctx.db.get(request.targetFeedbackId);
@@ -30,7 +31,7 @@ async function requireMergeable(
     throw new Error("Feedback not found");
   }
   if (!(isMergeable(source) && isMergeable(target))) {
-    throw new Error("Feedback was deleted or already merged");
+    throw new ConvexError("One of the two was deleted or merged already.");
   }
   return { source, target };
 }

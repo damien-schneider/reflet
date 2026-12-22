@@ -34,9 +34,7 @@ export const groupMonitors = (monitors: readonly Monitor[]): MonitorGroup[] => {
   }));
 };
 
-export const toGroupOrder = (
-  groups: readonly MonitorGroup[]
-): GroupOrderEntry[] =>
+const toGroupOrder = (groups: readonly MonitorGroup[]): GroupOrderEntry[] =>
   groups.map(({ groupName, monitors }) => ({
     groupName,
     monitorIds: monitors.map((monitor) => monitor._id),

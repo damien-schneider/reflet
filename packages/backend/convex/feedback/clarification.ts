@@ -1,5 +1,5 @@
 import { generateText } from "ai";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import {
   internalAction,
@@ -13,24 +13,6 @@ import { textModel } from "../ai/openrouter";
 import { findGithubConnection } from "../integrations/github/find_connection";
 import { formatWebsiteContext } from "../integrations/website_references";
 import { requireAuthUser, requireOrgMember } from "../shared/access";
-
-export const getClarificationStatus = query({
-  args: { feedbackId: v.id("feedback") },
-  handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      return null;
-    }
-
-    await requireOrgMember(ctx, feedback.organizationId);
-
-    return {
-      aiClarification: feedback.aiClarification,
-      aiClarificationGeneratedAt: feedback.aiClarificationGeneratedAt,
-      hasAiClarification: Boolean(feedback.aiClarification),
-    };
-  },
-});
 
 export const getFeedbackForClarification = internalQuery({
   args: { feedbackId: v.id("feedback") },
@@ -76,7 +58,7 @@ export const initiateClarification = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("Only admins can generate AI clarifications");
+      throw new ConvexError("Only admins can write a summary with AI.");
     }
 
     await ctx.scheduler.runAfter(

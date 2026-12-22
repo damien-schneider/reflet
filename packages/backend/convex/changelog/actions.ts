@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { mutation } from "../_generated/server";
-import { findGithubConnection } from "../integrations/github/find_connection";
+import { requireGithubConnection } from "../integrations/github/find_connection";
 import { requireOrgAdmin } from "../shared/access";
 import { feedbackStatus } from "../shared/validators";
 import { requireOwnStage } from "./announcements/choice";
@@ -118,10 +118,10 @@ export const pushToGithub = mutation({
     );
 
     if (release.githubPushStatus === "pending") {
-      throw new Error("A push to GitHub is already in progress");
+      throw new ConvexError("This release is on its way to GitHub already.");
     }
     if (release.syncedFromGithub) {
-      throw new Error("Releases imported from GitHub are edited on GitHub");
+      throw new ConvexError("This release came from GitHub, so edit it there.");
     }
 
     if (release.githubPushStatus === "failed") {
@@ -149,11 +149,7 @@ export const triggerGithubSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "trigger sync");
 
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.scheduler.runAfter(
       0,

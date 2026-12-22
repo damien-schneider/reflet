@@ -10,7 +10,7 @@ const TONE = {
   neutral: { alert: "neutral", icon: Info },
 } as const;
 
-export type NoticeTone = keyof typeof TONE;
+type NoticeTone = keyof typeof TONE;
 
 interface NoticeProps {
   /** One Button, `surface` and `sm`. */

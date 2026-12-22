@@ -39,7 +39,7 @@ export const BUILD_ITEMS = [
   },
   {
     id: "webhooks",
-    link: { href: "/docs/api#webhooks", label: "Webhook docs" },
+    link: { href: "/docs/webhooks", label: "Webhook docs" },
     text: "Signed payloads for new requests, stage changes and finished surveys. A failed delivery is tried twice more.",
     title: "Webhooks",
   },

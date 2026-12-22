@@ -64,13 +64,19 @@ export const REQUIRED_ANSWER_MESSAGE = "This question needs an answer.";
 export const SAVE_FAILED_MESSAGE = "Couldn’t save your answer. Try again.";
 export const START_FAILED_MESSAGE = "Couldn’t load this survey. Try again.";
 
+const REJECTED = "SurveyRejectedError";
+
 /** Thrown by a transport when Reflet refused with a reason the respondent should read, such as the survey closing. */
 export class SurveyRejectedError extends Error {
-  override readonly name = "SurveyRejectedError";
+  override readonly name = REJECTED;
 }
 
+/** Told by name: the SDK carries its own copy of this class, so `instanceof` misses a page's. */
+const isRejected = (error: unknown): error is Error =>
+  error instanceof Error && error.name === REJECTED;
+
 const failureMessage = (error: unknown, fallback: string): string =>
-  error instanceof SurveyRejectedError ? error.message : fallback;
+  isRejected(error) ? error.message : fallback;
 
 export const previewTransport: SurveyTransport = {
   answer: () => Promise.resolve(),
@@ -152,7 +158,7 @@ export class SurveySession {
       }
     } catch (error) {
       if (!this.isDismissed()) {
-        this.startRefused = error instanceof SurveyRejectedError;
+        this.startRefused = isRejected(error);
         this.update({
           error: failureMessage(error, START_FAILED_MESSAGE),
           phase: "start_failed",

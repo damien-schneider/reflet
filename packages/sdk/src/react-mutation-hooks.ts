@@ -1,7 +1,11 @@
 import { useCallback, useState } from "react";
 import { useRefletClient } from "./react-context";
 import type { UseMutationResult } from "./react-hooks-types";
-import type { AddCommentParams, CreateFeedbackParams } from "./types";
+import type {
+  AddCommentParams,
+  AddCommentResponse,
+  CreateFeedbackParams,
+} from "./types";
 
 // ============================================
 // Generic mutation hook — single source of truth
@@ -113,7 +117,7 @@ export function useVote(): UseMutationResult<
  * Hook to add a comment
  */
 export function useAddComment(): UseMutationResult<
-  { commentId: string },
+  AddCommentResponse,
   AddCommentParams
 > {
   const client = useRefletClient();

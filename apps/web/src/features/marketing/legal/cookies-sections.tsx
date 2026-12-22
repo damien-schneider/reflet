@@ -17,6 +17,11 @@ const ESSENTIAL_COOKIES = [
     "Proves your login to our database while you use the app",
     "15 minutes, renewed while you are logged in",
   ],
+  [
+    "github_connect_context",
+    "Remembers which workspace you are connecting to GitHub",
+    "10 minutes, removed when the connection is made",
+  ],
 ] as const;
 
 const ANALYTICS_SERVICES = [
@@ -44,6 +49,11 @@ export const COOKIES_CHANGES = (
       <li>
         The second essential cookie is named as the Service sets it:
         better-auth.convex_jwt (section 2). There is no csrf_token cookie.
+      </li>
+      <li>The cookie used while you connect GitHub is listed (section 2).</li>
+      <li>
+        The list of what the Service and its widgets keep in the storage of your
+        browser is complete (sections 3 and 5).
       </li>
     </ul>
   </>
@@ -99,8 +109,8 @@ export const COOKIES_SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          In addition to cookies, we use browser local storage to save certain
-          preferences and improve your experience:
+          In addition to cookies, we keep a few things in the storage of your
+          browser. They stay on your device:
         </p>
         <ul>
           <li>
@@ -111,10 +121,24 @@ export const COOKIES_SECTIONS: readonly LegalSection[] = [
             <strong>Theme preference:</strong> Your light/dark mode selection
           </li>
           <li>
-            <strong>UI state:</strong> Sidebar collapsed state, panel sizes
+            <strong>Last workspace:</strong> The workspace you opened last, so
+            Reflet opens it again
           </li>
           <li>
-            <strong>Draft content:</strong> Unsaved form data (temporarily)
+            <strong>Reply drafts:</strong> Replies you started and have not
+            sent, until you close the tab
+          </li>
+          <li>
+            <strong>Interrupted action:</strong> A vote, comment or request you
+            started before signing in, for 20 minutes at most
+          </li>
+          <li>
+            <strong>Support conversation:</strong> A key that lets you read your
+            own conversation on a support page without an account
+          </li>
+          <li>
+            <strong>Documentation:</strong> The framework and package manager
+            you picked for code examples
           </li>
         </ul>
       </>
@@ -135,8 +159,8 @@ export const COOKIES_SECTIONS: readonly LegalSection[] = [
             in with your Google account
           </li>
           <li>
-            <strong>GitHub:</strong> OAuth authentication cookies when
-            connecting your GitHub account
+            <strong>GitHub:</strong> OAuth authentication cookies when signing
+            in with or connecting your GitHub account
           </li>
         </ul>
         <p>
@@ -186,7 +210,13 @@ export const COOKIES_SECTIONS: readonly LegalSection[] = [
         <ul>
           <li>
             <strong>Visitor ID:</strong> A randomly generated identifier for
-            anonymous users
+            anonymous users and survey answers, kept in the storage of the
+            browser
+          </li>
+          <li>
+            <strong>Widget state:</strong> Which release was read last, and
+            where the feedback button was moved or whether it was hidden, kept
+            in the storage of the browser
           </li>
           <li>
             <strong>Page URL:</strong> The URL where the widget is embedded

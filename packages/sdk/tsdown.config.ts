@@ -15,8 +15,8 @@ export default defineConfig({
   clean: true,
   deps: { neverBundle: ["react", "react-dom", "@zumer/snapdom", "vite"] },
   dts: {
-    resolve: ["@reflet/survey-core"],
-    // tsgo emits only under the tsconfig's folder (passed as --rootDir), and the bundled survey-core sits beside the SDK, so this tsconfig lives in packages/.
+    resolve: ["@reflet/survey-core", "@reflet/widget-core"],
+    // tsgo emits only under the tsconfig's folder (passed as --rootDir), and the bundled packages sit beside the SDK, so this tsconfig lives in packages/.
     tsconfig: "../tsconfig.sdk-dts.json",
   },
   entry: {

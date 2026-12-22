@@ -1,28 +1,15 @@
-import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
+import { api } from "@reflet/backend/convex/_generated/api";
+import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
 import { act, renderHook } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useReleaseText } from "@/features/changelog/hooks/editor/use-release-text";
 import { toId } from "@/lib/convex-helpers";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 
-const createRelease = vi.fn();
-const updateRelease = vi.fn();
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-vi.mock("convex/react", () => ({
-  useMutation: (reference: string) =>
-    reference === "create" ? createRelease : updateRelease,
-  useQuery: () => undefined,
-}));
-
-vi.mock("@reflet/backend/convex/_generated/api", () => ({
-  api: {
-    changelog: {
-      mutations: { create: "create", update: "update" },
-      queries: { get: "get" },
-    },
-  },
-}));
-
+const { create, update } = api.changelog.mutations;
 const organizationId = toId("organizations", "org_1");
 const existingId = toId("releases", "rel_existing");
 
@@ -59,13 +46,13 @@ const letItSave = () => act(() => vi.advanceTimersByTimeAsync(1000));
 
 beforeEach(() => {
   vi.useFakeTimers();
-  createRelease.mockResolvedValue(existingId);
-  updateRelease.mockResolvedValue(existingId);
+  resetConvex();
+  answer(create, existingId);
+  answer(update, existingId);
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.resetAllMocks();
 });
 
 describe("a release that does not exist yet", () => {
@@ -73,7 +60,7 @@ describe("a release that does not exist yet", () => {
     const { rerender, result } = renderText({ suggestedVersion: "" });
     rerender({ suggestedVersion: "4.2" });
     await letItSave();
-    expect(createRelease).not.toHaveBeenCalled();
+    expect(sentTo(create)).toEqual([]);
     expect(result.current.saveState).toEqual({ status: "blank" });
   });
 
@@ -81,12 +68,14 @@ describe("a release that does not exist yet", () => {
     const { result } = renderText({ suggestedVersion: "4.2" });
     act(() => result.current.setTitle("Faster search"));
     await letItSave();
-    expect(createRelease).toHaveBeenCalledWith({
-      description: undefined,
-      organizationId,
-      title: "Faster search",
-      version: "4.2",
-    });
+    expect(sentTo(create)).toEqual([
+      {
+        description: undefined,
+        organizationId,
+        title: "Faster search",
+        version: "4.2",
+      },
+    ]);
   });
 
   it("takes the version somebody chose over the suggested one", async () => {
@@ -94,17 +83,17 @@ describe("a release that does not exist yet", () => {
     await act(() => result.current.setVersion("5.0"));
     act(() => result.current.setTitle("Faster search"));
     await letItSave();
-    expect(createRelease).toHaveBeenCalledWith(
-      expect.objectContaining({ version: "5.0" })
-    );
+    expect(sentTo(create)).toEqual([
+      expect.objectContaining({ version: "5.0" }),
+    ]);
   });
 
   it("writes what was typed while the first save was on its way", async () => {
-    let answer: (value: string) => void = () => undefined;
-    const creation = new Promise<string>((resolve) => {
-      answer = resolve;
+    let finishCreating: (id: Id<"releases">) => void = () => undefined;
+    const creation = new Promise<Id<"releases">>((resolve) => {
+      finishCreating = resolve;
     });
-    createRelease.mockReturnValue(creation);
+    answer(create, () => creation);
     const { result } = renderText({ suggestedVersion: "" });
 
     act(() => result.current.setTitle("Fast"));
@@ -112,21 +101,19 @@ describe("a release that does not exist yet", () => {
     act(() => result.current.setTitle("Faster search"));
     await letItSave();
     await act(async () => {
-      answer(existingId);
+      finishCreating(existingId);
       await creation;
     });
     await letItSave();
 
-    expect(createRelease).toHaveBeenCalledTimes(1);
-    expect(updateRelease).toHaveBeenCalledWith({
-      description: undefined,
-      id: existingId,
-      title: "Faster search",
-    });
+    expect(sentTo(create)).toHaveLength(1);
+    expect(sentTo(update)).toEqual([
+      { description: undefined, id: existingId, title: "Faster search" },
+    ]);
   });
 
   it("keeps the text and says why when the save fails", async () => {
-    createRelease.mockRejectedValueOnce(new ConvexError("You are signed out."));
+    refuse(create, new ConvexError("You are signed out."));
     const { result } = renderText({ suggestedVersion: "" });
     act(() => result.current.setTitle("Faster search"));
     await letItSave();
@@ -146,11 +133,9 @@ describe("a release that exists", () => {
     });
     act(() => result.current.setTitle("Much faster search"));
     await letItSave();
-    expect(updateRelease).toHaveBeenCalledExactlyOnceWith({
-      description: undefined,
-      id: existingId,
-      title: "Much faster search",
-    });
+    expect(sentTo(update)).toEqual([
+      { description: undefined, id: existingId, title: "Much faster search" },
+    ]);
   });
 
   it("saves nothing while nobody types", async () => {
@@ -159,7 +144,7 @@ describe("a release that exists", () => {
       suggestedVersion: "4.2",
     });
     await letItSave();
-    expect(updateRelease).not.toHaveBeenCalled();
+    expect(sentTo(update)).toEqual([]);
   });
 
   it("clears the text with an empty one", async () => {
@@ -169,9 +154,9 @@ describe("a release that exists", () => {
     });
     act(() => result.current.setDescription("  "));
     await letItSave();
-    expect(updateRelease).toHaveBeenCalledWith(
-      expect.objectContaining({ description: "", id: existingId })
-    );
+    expect(sentTo(update)).toEqual([
+      expect.objectContaining({ description: "", id: existingId }),
+    ]);
   });
 
   it("clears the version with an empty one", async () => {
@@ -180,19 +165,17 @@ describe("a release that exists", () => {
       suggestedVersion: "4.2",
     });
     await act(() => result.current.setVersion(" "));
-    expect(updateRelease).toHaveBeenCalledWith({ id: existingId, version: "" });
+    expect(sentTo(update)).toEqual([{ id: existingId, version: "" }]);
   });
 
   it("hands back why a version was refused", async () => {
-    updateRelease.mockRejectedValueOnce(
-      new ConvexError("Version 4.1 is already used.")
-    );
+    refuse(update, new ConvexError("Version 4.1 is already used."));
     const { result } = renderText({
       initialRelease: existingRelease(),
       suggestedVersion: "",
     });
-    const answer = await act(() => result.current.setVersion("4.1"));
-    expect(answer).toBe("Version 4.1 is already used.");
+    const problem = await act(() => result.current.setVersion("4.1"));
+    expect(problem).toBe("Version 4.1 is already used.");
   });
 
   it("shows no version when it would publish without one", () => {

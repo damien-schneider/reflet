@@ -4,36 +4,21 @@ import { ConvexError } from "convex/values";
 import { beforeEach, expect, it, vi } from "vitest";
 import { GeneralPage } from "@/features/project/components/general/general-page";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import { router } from "@/features/project/testing/fake-navigation";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { aWorkspace } from "@/features/project/testing/workspace-fixture";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { router, visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { update } = api.organizations.mutations;
 
 beforeEach(() => {
-  resetBackend();
-  router.replace.mockReset();
+  resetConvex();
+  visit("/dashboard/acme/project/general");
   answer(api.organizations.queries.getBySlug, aWorkspace());
   answer(api.feedback.stale.getSettings, { settings: undefined });
   answer(api.organizations.statuses.list, []);
@@ -65,18 +50,18 @@ it("saves only what changed, and says so", async () => {
 });
 
 it("keeps what is typed while a save is on its way", async () => {
-  let finishSaving: (value: null) => void = () => undefined;
-  const saving = new Promise<null>((resolve) => {
+  let finishSaving: (id: typeof ORG_ID) => void = () => undefined;
+  const saving = new Promise<typeof ORG_ID>((resolve) => {
     finishSaving = resolve;
   });
-  sent.mockReturnValue(saving);
+  answer(update, () => saving);
   renderInWorkspace(<GeneralPage />);
 
   type(nameField(), "Acme Labs");
   fireEvent.click(saveButton());
   type(nameField(), "Acme Labs Inc");
   await act(async () => {
-    finishSaving(null);
+    finishSaving(ORG_ID);
     await saving;
   });
 
@@ -86,7 +71,7 @@ it("keeps what is typed while a save is on its way", async () => {
 });
 
 it("keeps the edits when the server refuses, and says why in plain words", async () => {
-  sent.mockRejectedValue(new ConvexError("This slug is already taken"));
+  refuse(update, new ConvexError("This slug is already taken"));
   renderInWorkspace(<GeneralPage />);
 
   type(screen.getByRole("textbox", { name: "Address" }), "apex");

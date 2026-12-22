@@ -4,29 +4,21 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { AgentsPage } from "@/features/agents/components/agents-page";
 import type { Claim } from "@/features/agents/lib/agent-work";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { toId } from "@/lib/convex-helpers";
+import {
+  allSent,
+  answer,
+  answerPart,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { agent_work, api_admin } = api.feedback;
 const REQUEST_ID = toId("feedback", "dark");
@@ -47,12 +39,13 @@ const withClaim = (claim: Claim) =>
   answer(agent_work.list, { claimed: [claim], next: [], recent: [] });
 
 beforeEach(() => {
-  resetBackend();
+  resetConvex();
+  visit("/dashboard/acme/project/agents");
   answer(api_admin.getApiKeys, []);
 });
 
 it("releases a stuck claim after saying who loses it", async () => {
-  sent.mockResolvedValue(true);
+  answer(agent_work.releaseClaim, true);
   withClaim(aClaim());
   renderInWorkspace(<AgentsPage />);
   fireEvent.click(screen.getByRole("button", { name: "Release Dark mode" }));
@@ -61,7 +54,7 @@ it("releases a stuck claim after saying who loses it", async () => {
     name: "Release Dark mode?",
   });
   expect(dialog).toHaveTextContent("claude@macbook loses the lock");
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Release" }));
   expect(
@@ -96,7 +89,10 @@ it("links the pull request that holds a claim", () => {
 });
 
 it("puts a new secret in the login command, and forgets it", async () => {
-  sent.mockResolvedValue({ publicKey: "fb_pub_1", secretKey: "fb_sec_1" });
+  answerPart(api_admin.generateApiKeys, {
+    publicKey: "fb_pub_1",
+    secretKey: "fb_sec_1",
+  });
   answer(agent_work.list, { claimed: [], next: [], recent: [] });
   renderInWorkspace(<AgentsPage />);
   fireEvent.click(screen.getByRole("button", { name: "Generate key" }));

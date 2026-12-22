@@ -8,45 +8,6 @@ import { feedbackStatus } from "../shared/validators";
 import { requestDetail, toRequestDetail } from "./detail/request_detail";
 import { isFeedbackPubliclyVisible } from "./public_projection";
 
-export const getPublicMeta = query({
-  args: { id: v.id("feedback") },
-  handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.id);
-    if (!feedback || feedback.deletedAt) {
-      return null;
-    }
-
-    const org = await ctx.db.get(feedback.organizationId);
-    if (!org?.isPublic) {
-      return null;
-    }
-
-    if (!isFeedbackPubliclyVisible(org, feedback)) {
-      return null;
-    }
-
-    return {
-      description: feedback.description,
-      orgName: org.name,
-      orgSlug: org.slug,
-      status: feedback.status,
-      title: feedback.title,
-      voteCount: feedback.voteCount,
-    };
-  },
-  returns: v.union(
-    v.null(),
-    v.object({
-      description: v.string(),
-      orgName: v.string(),
-      orgSlug: v.string(),
-      status: feedbackStatus,
-      title: v.string(),
-      voteCount: v.number(),
-    })
-  ),
-});
-
 /**
  * Turns a feedback id taken from a URL into a real id, or null when the text
  * is not one, so a mistyped link shows not-found instead of an error page.

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { openWidget } from "./sdk/preview";
+import { openEditor, openWidget } from "./sdk/preview";
 
 async function expectTintedDrawing(page: Page) {
   const canvas = page.locator(".editor canvas");
@@ -62,11 +62,7 @@ for (const width of [1440, 390, 320]) {
         reducedMotion: width === 320 ? "reduce" : "no-preference",
       });
       await openWidget(page);
-      await page.locator(".annotate-action").click();
-      await expect(page.locator(".overlay")).toHaveAttribute(
-        "data-opening",
-        "false"
-      );
+      await openEditor(page);
       const trigger = page.getByLabel("Annotation color", { exact: true });
       await trigger.focus();
       await page.keyboard.press("Enter");

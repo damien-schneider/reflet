@@ -3,14 +3,15 @@ import { Callout } from "@/features/blog/components/callout";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Product Feedback Best Practices for B2B SaaS Companies",
-  description: "Learn how B2B SaaS companies can effectively collect, analyze, and act on product feedback from enterprise customers while balancing diverse stakeholder needs.",
+  title: "Product feedback for B2B software",
+  description: "Fewer customers, bigger accounts, and more people in each decision.",
   date: "2025-01-18",
+  updated: "2026-12-22",
   author: "Damien Schneider",
   authorRole: "Founder",
   category: "best-practices",
   tags: ["B2B", "SaaS", "enterprise", "feedback management"],
-  readingTime: "9 min read",
+  readingTime: "7 min read",
   seoKeywords: ["B2B product feedback", "enterprise feedback management", "SaaS feedback"],
 };
 
@@ -29,19 +30,19 @@ Product feedback in B2B SaaS operates under fundamentally different dynamics tha
 
 This guide explores how B2B SaaS companies can build feedback systems that capture diverse stakeholder needs, prioritize effectively, and maintain strong customer relationships throughout the process.
 
-## B2B vs B2C Feedback: Key Differences
+## B2B vs B2C feedback: key differences
 
 Understanding these differences is essential for building an effective B2B feedback strategy.
 
-### Volume vs. Value
+### Volume vs. value
 
-In B2C, you might receive thousands of feedback items daily. The challenge is processing volume. In B2B, you might receive dozens of requests weekly, but each one carries more weight and requires more consideration.
+In B2C, you might receive thousands of requests daily. The challenge is processing volume. In B2B, you might receive dozens of requests weekly, but each one carries more weight and requires more consideration.
 
-<Callout type="info" title="The Revenue Factor">
+<Callout type="info" title="The revenue factor">
 A single enterprise customer might represent 10% of your ARR. Their feature request deserves more analysis than a pure vote count would suggest.
 </Callout>
 
-### Multiple Stakeholders
+### Multiple stakeholders
 
 B2C feedback typically comes from individual users. B2B feedback comes from:
 
@@ -53,7 +54,7 @@ B2C feedback typically comes from individual users. B2B feedback comes from:
 
 Each stakeholder has different needs, and effective B2B feedback systems must capture and weight these perspectives appropriately.
 
-### Longer Decision Cycles
+### Longer decision cycles
 
 Consumer products can ship features and see adoption within days. Enterprise features might require:
 
@@ -65,15 +66,15 @@ Consumer products can ship features and see adoption within days. Enterprise fea
 
 Your feedback system needs to account for these longer timelines.
 
-### Relationship Importance
+### Relationship importance
 
 In B2C, you rarely know individual users. In B2B, you often have named contacts, dedicated account managers, and ongoing relationships. Feedback becomes part of customer success, not just product development.
 
-## Building an Account-Based Feedback System
+## Building an account-based feedback system
 
 The most effective B2B feedback systems are account-based, meaning they track feedback at the company level, not just the individual level.
 
-### Account Profiles
+### Account profiles
 
 For each account, maintain:
 
@@ -87,7 +88,7 @@ For each account, maintain:
 
 **Health indicators**: Support tickets, NPS scores, engagement metrics
 
-### Aggregating Account Feedback
+### Aggregating account feedback
 
 When multiple people from the same company submit similar requests, aggregate them:
 
@@ -98,15 +99,15 @@ When multiple people from the same company submit similar requests, aggregate th
 
 This aggregation helps you understand how important a feature is to the entire account, not just individual users.
 
-<Callout type="tip" title="Weight by Strategic Value">
+<Callout type="tip" title="Weight by strategic value">
 Consider weighting feedback by account strategic value. A request from a reference customer or a high-growth account might deserve more consideration than the same request from a smaller account.
 </Callout>
 
-## Capturing Feedback from Enterprise Customers
+## Capturing feedback from enterprise customers
 
 Enterprise customers interact with your company through many channels. Your feedback system needs to capture insights from all of them.
 
-### Customer Success Interactions
+### Customer success interactions
 
 Your customer success managers are having conversations daily that contain valuable feedback. Create structured ways for them to capture and submit feedback:
 
@@ -115,7 +116,7 @@ Your customer success managers are having conversations daily that contain valua
 - Tagging system for feedback categories
 - Easy mobile capture for in-person meetings
 
-### Support Tickets
+### Support tickets
 
 Support interactions often contain implicit feature requests. Train support staff to:
 
@@ -124,7 +125,7 @@ Support interactions often contain implicit feature requests. Train support staf
 - Escalate significant requests to product
 - Track workarounds that indicate missing features
 
-### Sales Conversations
+### Sales conversations
 
 Prospects often share what they need that you do not have. Capture:
 
@@ -133,11 +134,11 @@ Prospects often share what they need that you do not have. Capture:
 - Deal blockers related to product gaps
 - Industry-specific requirements
 
-### Executive Conversations
+### Executive conversations
 
 Executive sponsors at customer companies often share strategic insights that do not come through other channels. Create processes to capture these high-value conversations.
 
-### Self-Service Feedback
+### Self-service feedback
 
 Despite the relationship-heavy nature of B2B, provide self-service feedback options:
 
@@ -146,11 +147,11 @@ Despite the relationship-heavy nature of B2B, provide self-service feedback opti
 - Community forums
 - Roadmap voting
 
-## Prioritizing B2B Feature Requests
+## Prioritizing B2B feature requests
 
 B2B prioritization requires balancing multiple factors beyond simple vote counts.
 
-### The RICE Framework for B2B
+### The RICE framework for B2B
 
 Adapt the RICE framework (Reach, Impact, Confidence, Effort) for B2B:
 
@@ -162,7 +163,7 @@ Adapt the RICE framework (Reach, Impact, Confidence, Effort) for B2B:
 
 **Effort**: How much work would implementation require?
 
-### Strategic Factors
+### Strategic factors
 
 Beyond RICE, consider:
 
@@ -176,11 +177,11 @@ Beyond RICE, consider:
 
 **Platform extensibility**: Features that enable integrations expand your ecosystem
 
-<Callout type="warning" title="Avoid Single-Customer Features">
+<Callout type="warning" title="Avoid single-customer features">
 Be cautious about building features for a single customer, even a large one. Unless they are paying for custom development, ensure features have broader applicability.
 </Callout>
 
-### The Revenue-Weighted Matrix
+### The revenue-weighted matrix
 
 Create a prioritization matrix that weights requests by:
 
@@ -195,11 +196,11 @@ Create a prioritization matrix that weights requests by:
 
 This framework ensures you are not just building for the loudest voices, but for the most strategically valuable outcomes.
 
-## Managing Enterprise Customer Expectations
+## Managing enterprise customer expectations
 
 Communication is critical in B2B. Enterprise customers expect transparency and responsiveness.
 
-### Status Communication
+### Status communication
 
 Keep customers informed about their requests:
 
@@ -215,7 +216,7 @@ Keep customers informed about their requests:
 
 **Declined**: We have decided not to build this
 
-### Declining Requests Gracefully
+### Declining requests gracefully
 
 When you decline a request, explain why:
 
@@ -226,7 +227,7 @@ When you decline a request, explain why:
 
 Offer alternatives when possible. "We are not building X, but Y might solve your underlying problem."
 
-### Managing Timelines
+### Managing timelines
 
 Enterprise customers often want specific dates. Be careful with commitments:
 
@@ -235,11 +236,11 @@ Enterprise customers often want specific dates. Be careful with commitments:
 - Update proactively when timelines change
 - Never promise what you cannot deliver
 
-## Integrating NPS and Feedback
+## Integrating NPS and feedback
 
 Net Promoter Score surveys are common in B2B. Integrate NPS with your feedback system.
 
-### Using NPS as a Feedback Trigger
+### Using NPS as a feedback trigger
 
 When someone gives a score, ask why:
 
@@ -247,29 +248,29 @@ When someone gives a score, ask why:
 - **Passives (7-8)**: What would make you a 10?
 - **Detractors (0-6)**: What is your biggest frustration?
 
-### Correlating NPS with Features
+### Correlating NPS with features
 
 Track which features correlate with higher NPS:
 
-- Heavy users of feature X have 20 points higher NPS
-- Accounts requesting feature Y have lower satisfaction
-- NPS improved after shipping feature Z
+- Heavy users of a feature give higher scores
+- Accounts that wait for a feature give lower scores
+- Scores rise after you ship something
 
 This correlation helps prioritize features that drive satisfaction.
 
-### Account Health Integration
+### Account health integration
 
 Combine NPS, feature requests, support tickets, and usage data into account health scores. Low health scores combined with unaddressed feature requests signal churn risk.
 
-<Callout type="success" title="Close the Loop">
+<Callout type="success" title="Close the loop">
 When you ship a feature that a detractor requested, reach out personally. This follow-up can convert detractors into promoters.
 </Callout>
 
-## Building Cross-Functional Feedback Processes
+## Building cross-functional feedback processes
 
 Effective B2B feedback requires cross-functional collaboration.
 
-### Customer Success Partnership
+### Customer success partnership
 
 Product and customer success should work closely:
 
@@ -278,7 +279,7 @@ Product and customer success should work closely:
 - Joint prioritization discussions
 - Coordinated customer communication
 
-### Sales Alignment
+### Sales alignment
 
 Keep sales informed about:
 
@@ -287,7 +288,7 @@ Keep sales informed about:
 - Competitive feature comparisons
 - Customer feedback themes
 
-### Executive Visibility
+### Executive visibility
 
 Provide executives with:
 
@@ -296,7 +297,7 @@ Provide executives with:
 - Revenue impact of product decisions
 - Customer satisfaction metrics
 
-## Measuring B2B Feedback Program Success
+## Measuring B2B feedback program success
 
 Track these metrics to evaluate your feedback program:
 
@@ -315,6 +316,12 @@ Track these metrics to evaluate your feedback program:
 - Revenue protected or generated by shipped features
 - NPS improvement
 - Churn reduction
+
+## What Reflet covers, and what it does not
+
+Reflet fits the public half of this: a portal and a widget where people ask and vote, private notes for your team, surveys with NPS, and an answer when it ships. Your app can [sign people in](/docs/sdk), so you know who asked.
+
+It has no CRM integration and doesn’t weigh a request by contract value. If that is how you decide, keep the account view in your CRM, or read about [Savio](/blog/reflet-vs-savio) and [Productboard](/blog/reflet-vs-productboard), which do.
 
 ## Conclusion
 

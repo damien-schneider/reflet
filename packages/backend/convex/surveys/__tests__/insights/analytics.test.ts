@@ -270,7 +270,7 @@ describe("survey analytics", () => {
     });
 
     expect(analytics).toMatchObject({
-      endings: [{ count: 0, endingId: "default", title: "Thank you!" }],
+      endings: [{ count: 0, endingId: "default", title: "Thank you" }],
       medianCompletionMs: null,
       nps: null,
       totalResponses: 0,

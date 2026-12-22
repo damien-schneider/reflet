@@ -93,7 +93,7 @@ function TitleRow(props: TitleRowProps) {
 const whatHappensNext = (viewer: PortalViewer, name: string): string =>
   viewer.kind === "person" && viewer.isTeam
     ? "You're on the team, so this goes on the board right away."
-    : `The ${name} team reads every idea before it goes on the board.`;
+    : `New ideas get a first check before they go on the ${name} board.`;
 
 function ComposerFoot({
   id,
@@ -208,7 +208,7 @@ export function IdeaComposer({
           text={whatHappensNext(viewer, portal.org.name)}
         />
       ) : null}
-      <PostedNote portal={portal} posted={idea.posted} />
+      <PostedNote portal={portal} postedId={idea.postedId} />
     </div>
   );
 }

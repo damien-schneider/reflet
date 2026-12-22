@@ -1,10 +1,8 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { FunctionArgs } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  answers,
-  forgetAll,
-} from "@/features/surveys/__tests__/convex-fixture";
 import {
   aQuestion,
   aSurvey,
@@ -15,18 +13,16 @@ import type {
   ResponseDetail,
   ResponseSummary,
 } from "@/features/surveys/lib/responses/response-types";
+import { answer, resetConvex } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "next/navigation",
-  () => import("@/features/surveys/__tests__/navigation-fixture")
-);
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
-vi.mock(
-  "convex/react",
-  () => import("@/features/surveys/__tests__/convex-fixture")
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-const listResponses = vi.fn<(args: unknown) => ResponseSummary[]>();
+const PAGE = "/dashboard/acme/surveys/s/responses";
+const { getResponse, listResponses } = api.surveys.queries;
 
 const score = aQuestion("score", { title: "How likely?", type: "nps" });
 const reason = aQuestion("reason", { title: "What went wrong?" });
@@ -93,16 +89,19 @@ const renderPage = (responseCount = 2) =>
     <ResponsesPage orgSlug="acme" survey={{ ...survey, responseCount }} />
   );
 
+const everybody = {
+  continueCursor: "",
+  isDone: true,
+  page: [ada, stranger],
+};
+
 beforeEach(() => {
-  HTMLElement.prototype.scrollIntoView = vi.fn();
-  window.history.replaceState(null, "", "/dashboard/acme/surveys/s/responses");
-  forgetAll();
-  listResponses.mockReturnValue([ada, stranger]);
-  answers.set("surveys/queries:listResponses", listResponses);
-  answers.set("surveys/queries:getResponse", (args) => {
-    const open = [ada, stranger].find(
-      ({ _id }) => JSON.stringify(args) === JSON.stringify({ responseId: _id })
-    );
+  pretendLayout();
+  visit(PAGE);
+  resetConvex();
+  answer(listResponses, everybody);
+  answer(getResponse, (args) => {
+    const open = [ada, stranger].find(({ _id }) => _id === args.responseId);
     return open ? detail(open) : null;
   });
 });
@@ -134,7 +133,7 @@ describe("ResponsesPage", () => {
       screen.getByRole("heading", { level: 2, name: "Anonymous · abc123" })
     ).toBeVisible();
     expect(screen.getByText("Left the survey here")).toBeVisible();
-    expect(window.location.search).toBe("?response=stranger");
+    expect(currentAddress()).toBe(`${PAGE}?response=stranger`);
     expect(
       screen.getByRole("button", { name: "Next response" })
     ).toHaveAttribute("aria-disabled", "true");
@@ -154,6 +153,10 @@ describe("ResponsesPage", () => {
   });
 
   it("asks only for the people who left partway", async () => {
+    const list = vi.fn(
+      (_args: FunctionArgs<typeof listResponses>) => everybody
+    );
+    answer(listResponses, list);
     const user = userEvent.setup();
     renderPage();
 
@@ -162,15 +165,16 @@ describe("ResponsesPage", () => {
       await screen.findByRole("menuitemradio", { name: "Left partway" })
     );
 
-    expect(window.location.search).toBe("?status=abandoned");
-    expect(listResponses).toHaveBeenLastCalledWith({
+    expect(currentAddress()).toBe(`${PAGE}?status=abandoned`);
+    expect(list).toHaveBeenLastCalledWith({
+      paginationOpts: expect.anything(),
       status: "abandoned",
       surveyId: survey._id,
     });
   });
 
   it("says when a link points at a response that is gone", () => {
-    window.history.replaceState(null, "", "?response=unknown");
+    visit(`${PAGE}?response=unknown`);
     renderPage();
 
     expect(

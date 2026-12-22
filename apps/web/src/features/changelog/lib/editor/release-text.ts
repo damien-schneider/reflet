@@ -8,7 +8,7 @@ type TextField = (typeof TEXT_FIELDS)[number];
 
 export type ReleaseText = Record<TextField, string>;
 
-export interface FieldEdit {
+interface FieldEdit {
   isSaved: boolean;
   value: string;
 }

@@ -23,7 +23,7 @@ import { editReleaseHref } from "@/features/changelog/lib/releases/release-links
 import { RELEASE_ORIGINS } from "@/features/changelog/lib/releases/release-origin";
 import { nearDayLabel } from "@/lib/moment-label";
 
-export interface RowSelection {
+interface RowSelection {
   isSelected: boolean;
   onToggle: () => void;
 }

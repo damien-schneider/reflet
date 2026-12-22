@@ -1,5 +1,5 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
-import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
+import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import type { Announcement } from "@reflet/backend/convex/changelog/tableFields";
 import type { FunctionReturnType } from "convex/server";
 import type { SubscriberCount } from "@/features/changelog/lib/releases/release-copy";
@@ -209,8 +209,6 @@ export function emailCount(
   }
   return tellsRequesters ? requesters : 0;
 }
-
-export type StageId = Id<"organizationStatuses">;
 
 /** The last thing somebody reads before they press publish. */
 export function reachSentence(

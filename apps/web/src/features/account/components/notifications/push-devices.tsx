@@ -15,7 +15,7 @@ import type { usePushNotifications } from "@/hooks/use-push-notifications";
 import { withPending } from "@/lib/with-pending";
 
 export type PushState = ReturnType<typeof usePushNotifications>;
-export type PushDevice = FunctionReturnType<
+type PushDevice = FunctionReturnType<
   typeof api.notifications.push_queries.getUserSubscriptions
 >[number];
 

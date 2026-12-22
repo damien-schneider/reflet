@@ -114,7 +114,7 @@ function NotePopover({
   return (
     <dialog
       aria-label={`Note ${anchor.number}`}
-      className="dt-popover glass"
+      className="dt-popover raised"
       open
       ref={popoverRef}
       style={{

@@ -3,14 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  params: new URLSearchParams(),
   requestPasswordReset: vi.fn(),
   resetPassword: vi.fn(),
   sendVerificationEmail: vi.fn(),
   verifyEmail: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.params }));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/lib/auth-client", () => ({
   authClient: {
     requestPasswordReset: mocks.requestPasswordReset,
@@ -25,6 +24,7 @@ import { CheckEmail } from "@/features/auth/components/pages/check-email";
 import { ForgotPassword } from "@/features/auth/components/pages/forgot-password";
 import { ResetPassword } from "@/features/auth/components/pages/reset-password";
 import { VerifyEmail } from "@/features/auth/components/pages/verify-email";
+import { visit } from "@/testing/fake-navigation";
 
 const accepted = { data: {}, error: null };
 const refused = (error: { code?: string; status: number }) => ({
@@ -34,12 +34,12 @@ const refused = (error: { code?: string; status: number }) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.params = new URLSearchParams();
+  visit("/auth");
 });
 
 describe("CheckEmail", () => {
   it("opens the inbox it knows and waits before it sends again", async () => {
-    mocks.params = new URLSearchParams("email=sam@gmail.com");
+    visit("/auth/check-email?email=sam@gmail.com");
     mocks.sendVerificationEmail.mockResolvedValue(accepted);
     const user = userEvent.setup();
     render(<CheckEmail />);
@@ -57,7 +57,7 @@ describe("CheckEmail", () => {
   });
 
   it("says why a resend was refused instead of claiming it was sent", async () => {
-    mocks.params = new URLSearchParams("email=sam@acme.test");
+    visit("/auth/check-email?email=sam@acme.test");
     mocks.sendVerificationEmail.mockResolvedValue(refused({ status: 429 }));
     const user = userEvent.setup();
     render(<CheckEmail />);
@@ -71,7 +71,7 @@ describe("CheckEmail", () => {
 
 describe("VerifyEmail", () => {
   it("offers a new link when the old one is dead, without a session", async () => {
-    mocks.params = new URLSearchParams("error=TOKEN_EXPIRED");
+    visit("/auth/verify-email?error=TOKEN_EXPIRED");
     mocks.sendVerificationEmail.mockResolvedValue(accepted);
     const user = userEvent.setup();
     render(<VerifyEmail />);
@@ -87,7 +87,7 @@ describe("VerifyEmail", () => {
   });
 
   it("checks a token that is still in the address", async () => {
-    mocks.params = new URLSearchParams("token=abc");
+    visit("/auth/verify-email?token=abc");
     mocks.verifyEmail.mockResolvedValue(accepted);
     await act(async () => {
       render(<VerifyEmail />);
@@ -98,7 +98,7 @@ describe("VerifyEmail", () => {
   });
 
   it("does not claim success for a token the server refuses", async () => {
-    mocks.params = new URLSearchParams("token=abc");
+    visit("/auth/verify-email?token=abc");
     mocks.verifyEmail.mockResolvedValue(refused({ status: 401 }));
     render(<VerifyEmail />);
     expect(
@@ -109,7 +109,7 @@ describe("VerifyEmail", () => {
 
 describe("ForgotPassword", () => {
   it("does not say whether the account exists", async () => {
-    mocks.params = new URLSearchParams("email=sam@acme.test");
+    visit("/auth/forgot-password?email=sam@acme.test");
     mocks.requestPasswordReset.mockResolvedValue(accepted);
     const user = userEvent.setup();
     render(<ForgotPassword />);
@@ -133,7 +133,7 @@ describe("ResetPassword", () => {
   };
 
   it("offers a new link when this one carries an error or nothing", () => {
-    mocks.params = new URLSearchParams("error=INVALID_TOKEN");
+    visit("/auth/reset-password?error=INVALID_TOKEN");
     render(<ResetPassword />);
     expect(
       screen.getByRole("link", { name: "Send a new link" })
@@ -141,7 +141,7 @@ describe("ResetPassword", () => {
   });
 
   it("changes the password", async () => {
-    mocks.params = new URLSearchParams("token=abc");
+    visit("/auth/reset-password?token=abc");
     mocks.resetPassword.mockResolvedValue(accepted);
     render(<ResetPassword />);
     await chooseTwice("password123");
@@ -157,7 +157,7 @@ describe("ResetPassword", () => {
   });
 
   it("turns into the dead link page when the token ran out meanwhile", async () => {
-    mocks.params = new URLSearchParams("token=abc");
+    visit("/auth/reset-password?token=abc");
     mocks.resetPassword.mockResolvedValue(
       refused({ code: "INVALID_TOKEN", status: 400 })
     );

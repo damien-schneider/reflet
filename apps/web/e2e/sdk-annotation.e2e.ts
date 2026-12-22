@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openWidget } from "./sdk/preview";
+import { openEditor, openWidget } from "./sdk/preview";
 
 for (const width of [1440, 390, 320]) {
   test.describe(`Annotation tools at ${width}px`, () => {
@@ -12,18 +12,25 @@ for (const width of [1440, 390, 320]) {
       page,
     }, testInfo) => {
       await openWidget(page);
-      await page.locator(".annotate-action").click();
+      await page.getByRole("button", { name: "Draw on it" }).click();
       await expect(page.locator(".overlay")).toHaveAttribute(
         "data-opening",
         "false"
       );
-      for (const name of ["Rectangle", "Arrow", "Text"]) {
+      for (const name of [
+        "Rectangle",
+        "Arrow",
+        "Draw",
+        "Highlight",
+        "Spotlight",
+        "Text",
+        "Hide",
+      ]) {
         await expect(
           page.getByRole("button", { exact: true, name })
         ).toBeVisible();
       }
       const done = page.getByRole("button", { exact: true, name: "Done" });
-      await expect(done).toHaveText("");
       if (width < 400) {
         const bounds = await done.boundingBox();
         expect(bounds?.height).toBeGreaterThanOrEqual(44);
@@ -80,12 +87,10 @@ for (const width of [1440, 390, 320]) {
       });
       await done.click();
       await expect(page.locator(".overlay")).not.toBeVisible();
-      await expect(page.locator(".annotation-count")).toHaveText("2");
-      await page.locator(".annotate-action").click();
-      await expect(page.locator(".overlay")).toHaveAttribute(
-        "data-opening",
-        "false"
+      await expect(page.locator(".annotation-count")).toHaveText(
+        "2 marks drawn"
       );
+      await openEditor(page);
       await page.getByRole("button", { exact: true, name: "Text" }).click();
       await canvas.click({
         position: { x: bounds.width * 0.1 + 4, y: bounds.height * 0.2 + 4 },

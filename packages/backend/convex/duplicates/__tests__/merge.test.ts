@@ -57,13 +57,13 @@ describe("duplicate review", () => {
         sourceFeedbackId: kept,
         targetFeedbackId: trashed,
       })
-    ).rejects.toThrow("Feedback was deleted or already merged");
+    ).rejects.toThrow("One of the two was deleted or merged already.");
     await expect(
       asAdmin.mutation(api.duplicates.merge.mergeFeedback, {
         pairId,
         sourceFeedbackId: trashed,
         targetFeedbackId: kept,
       })
-    ).rejects.toThrow("Feedback was deleted or already merged");
+    ).rejects.toThrow("One of the two was deleted or merged already.");
   });
 });

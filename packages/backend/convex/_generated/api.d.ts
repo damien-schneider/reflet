@@ -468,6 +468,7 @@ import type * as support_email_domains_crons from "../support/email/domains/cron
 import type * as support_email_domains_internal from "../support/email/domains/internal.js";
 import type * as support_email_domains_mutations from "../support/email/domains/mutations.js";
 import type * as support_email_events from "../support/email/events.js";
+import type * as support_email_held_replies from "../support/email/held_replies.js";
 import type * as support_email_http_routes from "../support/email/http_routes.js";
 import type * as support_email_inbound_accept from "../support/email/inbound/accept.js";
 import type * as support_email_inbound_attachments from "../support/email/inbound/attachments.js";
@@ -1033,6 +1034,7 @@ declare const fullApi: ApiFromModules<{
   "support/email/domains/internal": typeof support_email_domains_internal;
   "support/email/domains/mutations": typeof support_email_domains_mutations;
   "support/email/events": typeof support_email_events;
+  "support/email/held_replies": typeof support_email_held_replies;
   "support/email/http_routes": typeof support_email_http_routes;
   "support/email/inbound/accept": typeof support_email_inbound_accept;
   "support/email/inbound/attachments": typeof support_email_inbound_attachments;

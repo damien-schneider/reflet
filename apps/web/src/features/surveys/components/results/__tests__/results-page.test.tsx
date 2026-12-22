@@ -1,10 +1,8 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { FunctionArgs } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  answers,
-  forgetAll,
-} from "@/features/surveys/__tests__/convex-fixture";
 import {
   aQuestion,
   aStat,
@@ -13,16 +11,13 @@ import {
   someAnalytics,
 } from "@/features/surveys/__tests__/survey-fixture";
 import { ResultsPage } from "@/features/surveys/components/results/results-page";
+import { answer, resetConvex } from "@/testing/fake-convex";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "convex/react",
-  () => import("@/features/surveys/__tests__/convex-fixture")
-);
-vi.mock(
-  "next/navigation",
-  () => import("@/features/surveys/__tests__/navigation-fixture")
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
+const { getAnalytics } = api.surveys.analytics;
 const score = aQuestion("score", { title: "How likely?", type: "nps" });
 const reason = aQuestion("reason", {
   order: 1,
@@ -48,13 +43,10 @@ const analytics = someAnalytics({
   totalResponses: 40,
 });
 
-const getAnalytics = vi.fn<(args: unknown) => unknown>();
-
 beforeEach(() => {
-  forgetAll();
-  getAnalytics.mockReturnValue(analytics);
-  answers.set("surveys/analytics:getAnalytics", getAnalytics);
-  window.history.replaceState(null, "", "/dashboard/acme/surveys/survey");
+  resetConvex();
+  answer(getAnalytics, analytics);
+  visit("/dashboard/acme/surveys/survey");
 });
 
 const renderResults = () =>
@@ -80,21 +72,25 @@ describe("ResultsPage", () => {
   });
 
   it("asks for the chosen period and keeps it in the address", async () => {
+    const count = vi.fn(
+      (_args: FunctionArgs<typeof getAnalytics>) => analytics
+    );
+    answer(getAnalytics, count);
     const user = userEvent.setup();
     renderResults();
     await user.click(screen.getByRole("button", { name: "Period: All time" }));
     await user.click(
       await screen.findByRole("menuitemradio", { name: "Last 7 days" })
     );
-    expect(window.location.search).toBe("?period=7d");
-    expect(getAnalytics).toHaveBeenLastCalledWith({
+    expect(currentAddress()).toBe("/dashboard/acme/surveys/survey?period=7d");
+    expect(count).toHaveBeenLastCalledWith({
       period: "7d",
       surveyId: survey._id,
     });
   });
 
   it("does not pretend when there is nothing yet", () => {
-    getAnalytics.mockReturnValue(someAnalytics());
+    answer(getAnalytics, someAnalytics());
     render(
       <ResultsPage
         orgSlug="acme"

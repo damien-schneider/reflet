@@ -45,8 +45,8 @@ describe("noteCardPosition", () => {
 
 describe("labelTop", () => {
   it("prefers the space above, then below, then the inside of the element", () => {
-    expect(labelTop(new DOMRect(0, 100, 50, 50), view)).toBe(70);
-    expect(labelTop(new DOMRect(0, 10, 50, 50), view)).toBe(66);
-    expect(labelTop(new DOMRect(0, -50, 50, 900), view)).toBe(6);
+    expect(labelTop(new DOMRect(0, 100, 50, 50), view)).toBe(64);
+    expect(labelTop(new DOMRect(0, 10, 50, 50), view)).toBe(68);
+    expect(labelTop(new DOMRect(0, -50, 50, 900), view)).toBe(8);
   });
 });

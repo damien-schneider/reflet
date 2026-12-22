@@ -66,5 +66,3 @@ export function useRequestMatches({
       .filter((request) => request !== undefined),
   };
 }
-
-export type RequestMatches = ReturnType<typeof useRequestMatches>;

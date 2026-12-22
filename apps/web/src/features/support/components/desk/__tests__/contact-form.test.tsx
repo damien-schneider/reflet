@@ -1,0 +1,106 @@
+import { api } from "@reflet/backend/convex/_generated/api";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Provider } from "jotai";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ContactForm } from "@/features/support/components/desk/contact-form";
+import { toId } from "@/lib/convex-helpers";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+
+const { create } = api.support.conversations;
+const onStarted = vi.fn();
+let slug = "";
+let run = 0;
+
+const renderForm = (account: string | null) =>
+  render(
+    <Provider>
+      <ContactForm
+        account={account}
+        onStarted={onStarted}
+        team={{ _id: toId("organizations", "org_1"), name: "Acme", slug }}
+      />
+    </Provider>
+  );
+
+const message = () => screen.getByRole("textbox", { name: "Message" });
+const send = () =>
+  userEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+beforeEach(() => {
+  run += 1;
+  slug = `acme-${run}`;
+  resetConvex();
+  answer(create, toId("supportConversations", "conversation_1"));
+  onStarted.mockReset();
+});
+
+describe("the first message to a team", () => {
+  it("asks a visitor where to reply, and keeps the words while they answer", async () => {
+    renderForm(null);
+    await userEvent.type(message(), "Can I export this? By Monday.");
+    await send();
+
+    const email = screen.getByRole("textbox", { name: "Reply to" });
+    expect(email).toHaveFocus();
+    expect(
+      screen.getByText("Enter your email so the team can reply.")
+    ).toBeInTheDocument();
+    expect(sentTo(create)).toEqual([]);
+    expect(message()).toHaveValue("Can I export this? By Monday.");
+
+    await userEvent.type(email, "ada@example.com");
+    await send();
+    await waitFor(() =>
+      expect(onStarted).toHaveBeenCalledWith("conversation_1")
+    );
+    expect(sentTo(create)).toEqual([
+      expect.objectContaining({
+        guestEmail: "ada@example.com",
+        guestId: expect.any(String),
+        initialMessage: "Can I export this? By Monday.",
+        subject: "Can I export this?",
+      }),
+    ]);
+  });
+
+  it("remembers the visitor for the next time", async () => {
+    const { unmount } = renderForm(null);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Reply to" }),
+      "ada@example.com"
+    );
+    await userEvent.type(message(), "Hello.");
+    await send();
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    unmount();
+
+    renderForm(null);
+    const email = screen.getByRole("textbox", { name: "Reply to" });
+    expect(email).toHaveValue("ada@example.com");
+    expect(email).toHaveAttribute("readonly");
+  });
+
+  it("asks nothing of somebody who is signed in", async () => {
+    renderForm("maya@acme.example");
+    expect(screen.getByRole("textbox", { name: "Reply to" })).toHaveValue(
+      "maya@acme.example"
+    );
+    await userEvent.type(message(), "Hello.");
+    await send();
+    await waitFor(() => expect(sentTo(create)).toHaveLength(1));
+    expect(sentTo(create)[0]).not.toHaveProperty("guestId");
+  });
+
+  it("keeps the words when sending fails", async () => {
+    refuse(create);
+    renderForm("maya@acme.example");
+    await userEvent.type(message(), "Hello.");
+    await send();
+    await waitFor(() => expect(sentTo(create)).toHaveLength(1));
+    expect(message()).toHaveValue("Hello.");
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+});

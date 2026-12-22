@@ -284,6 +284,21 @@ describe("portal.similarIdeas", () => {
     ]);
   });
 
+  test("goes by short names such as PDF, and never by filler alone", async () => {
+    const { add, organizationId, t } = await setupPortal();
+    await add("PDF invoices");
+    await add("Make it more compact");
+    const find = async (title: string) =>
+      (
+        await t.query(api.feedback.portal.similarIdeas, {
+          organizationId,
+          title,
+        })
+      ).map((idea) => idea.title);
+    expect(await find("please send me a PDF")).toEqual(["PDF invoices"]);
+    expect(await find("can you make it")).toEqual([]);
+  });
+
   test("needs three characters and a public portal", async () => {
     const { add, as, organizationId, t } = await setupPortal();
     await add("Export");

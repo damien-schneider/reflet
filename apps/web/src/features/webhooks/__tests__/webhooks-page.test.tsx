@@ -2,12 +2,6 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
@@ -15,19 +9,11 @@ import { WebhooksPage } from "@/features/webhooks/components/webhooks-page";
 import { ALL_EVENTS } from "@/features/webhooks/lib/webhook-events";
 import type { Delivery, Webhook } from "@/features/webhooks/lib/webhook-facts";
 import { toId } from "@/lib/convex-helpers";
+import { allSent, answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { deliveries, mutations, queries } = api.webhooks;
 const HOOK_ID = toId("organizationWebhooks", "bridge");
@@ -65,7 +51,8 @@ const press = (name: RegExp | string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
-  resetBackend();
+  resetConvex();
+  visit("/dashboard/acme/project/webhooks");
   answer(deliveries.list, { continueCursor: "", isDone: true, page: [FAILED] });
 });
 
@@ -79,7 +66,7 @@ it("has one way to start when there is no webhook", () => {
 
 it("wants a whole address, then shows the signing secret once", async () => {
   answer(queries.list, []);
-  sent.mockResolvedValue({ secret: "whsec_1" });
+  answer(mutations.create, { secret: "whsec_1", webhookId: HOOK_ID });
   renderInWorkspace(<WebhooksPage />);
   press("New webhook");
   const dialog = within(screen.getByRole("dialog", { name: "New webhook" }));
@@ -88,7 +75,7 @@ it("wants a whole address, then shows the signing secret once", async () => {
   fireEvent.change(url, { target: { value: "hooks.acme.com" } });
   fireEvent.click(dialog.getByRole("button", { name: "Create webhook" }));
   expect(dialog.getByRole("alert")).toHaveTextContent("the whole address");
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 
   fireEvent.change(url, { target: { value: "https://hooks.acme.com/a " } });
   fireEvent.click(dialog.getByRole("button", { name: "Create webhook" }));
@@ -143,7 +130,7 @@ it("deletes only after saying what is lost", async () => {
   const dialog = screen.getByRole("alertdialog", {
     name: "Delete Slack bridge?",
   });
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Delete webhook" })
   );

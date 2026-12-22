@@ -1,42 +1,26 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useMediaUpload } from "@/components/ui/tiptap/media/use-media-upload";
+import { answer, resetConvex } from "@/testing/fake-convex";
 
-const mockGenerateUploadUrl = vi
-  .fn()
-  .mockResolvedValue("https://upload.example.com");
-const mockGetStorageUrl = vi
-  .fn()
-  .mockResolvedValue("https://storage.example.com/media.jpg");
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-vi.mock("convex/react", () => ({
-  useMutation: vi.fn((apiRef: unknown) => {
-    if (String(apiRef).includes("generateUploadUrl")) {
-      return mockGenerateUploadUrl;
-    }
-    return mockGetStorageUrl;
-  }),
-}));
-
-vi.mock("@reflet/backend/convex/_generated/api", () => ({
-  api: {
-    storage: {
-      generateUploadUrl: "generateUploadUrl",
-      getStorageUrl: "getStorageUrl",
-    },
-  },
-}));
+const { generateUploadUrl, getStorageUrl } = api.storage;
 
 describe("useMediaUpload", () => {
-  let useMediaUpload: typeof import("@/components/ui/tiptap/media/use-media-upload").useMediaUpload;
+  beforeEach(() => {
+    resetConvex();
+    answer(generateUploadUrl, "https://upload.example.com");
+    answer(getStorageUrl, "https://storage.example.com/media.jpg");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ storageId: "storage-id-456" }))
+    );
+  });
 
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    global.fetch = vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ storageId: "storage-id-456" }),
-      ok: true,
-    });
-    const mod = await import("@/components/ui/tiptap/media/use-media-upload");
-    useMediaUpload = mod.useMediaUpload;
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   describe("uploadMedia", () => {
@@ -139,9 +123,9 @@ describe("useMediaUpload", () => {
     });
 
     it("handles upload failure (fetch not ok)", async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        ok: false,
-      });
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(null, { status: 500 })
+      );
       const onError = vi.fn();
       const { result } = renderHook(() => useMediaUpload({ onError }));
 
@@ -160,7 +144,7 @@ describe("useMediaUpload", () => {
     });
 
     it("handles getStorageUrl returning null", async () => {
-      mockGetStorageUrl.mockResolvedValueOnce(null);
+      answer(getStorageUrl, null);
       const onError = vi.fn();
       const { result } = renderHook(() => useMediaUpload({ onError }));
 
@@ -179,7 +163,7 @@ describe("useMediaUpload", () => {
     });
 
     it("handles non-Error exceptions", async () => {
-      mockGenerateUploadUrl.mockRejectedValueOnce("unexpected");
+      answer(generateUploadUrl, () => Promise.reject("unexpected"));
       const onError = vi.fn();
       const { result } = renderHook(() => useMediaUpload({ onError }));
 
@@ -208,9 +192,7 @@ describe("useMediaUpload", () => {
     });
 
     it("resets uploading state after error", async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-        new Error("network error")
-      );
+      vi.mocked(fetch).mockRejectedValueOnce(new Error("network error"));
       const { result } = renderHook(() => useMediaUpload({ onError: vi.fn() }));
 
       const file = new File(["data"], "pic.png", { type: "image/png" });

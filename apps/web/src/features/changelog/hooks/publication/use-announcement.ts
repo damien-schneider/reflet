@@ -64,5 +64,3 @@ export function useAnnouncement({
     stages: stages ?? [],
   };
 }
-
-export type AnnouncementChoice = ReturnType<typeof useAnnouncement>;

@@ -13,7 +13,7 @@ The repository has Vercel and Railpack configuration, not a Docker/Compose or Ku
 
 ## Configure the web app
 
-Use Bun 1.3.14 and Node.js `^22.18.0 || >=24.11.0`. Run `bun install --frozen-lockfile` at the repository root.
+Use Bun 1.5.0 and Node.js `^22.18.0 || >=24.11.0`. Run `bun install --frozen-lockfile` at the repository root.
 
 For local builds, copy `apps/web/.env.example` to `apps/web/.env.local`. On a host, use its environment settings. Never copy the backend environment file into the web app.
 
@@ -92,7 +92,15 @@ PORT=3003 bun run start
 
 Keep workspace dependencies and public assets with the built app, and run behind HTTPS ingress. Without `PORT`, `next start` uses port 3000. `railpack.json` handles install/build/start only; deploy Convex separately.
 
-The backend's `bun run deploy` has a Stripe verification prehook. Use the direct Convex command above when billing is not configured. `verify:stripe` reads `.env.local`; `verify:stripe:prod` reads `.env.production`. Both call Stripe and expect active EUR prices of 2900 cents/month and 29000 cents/year plus the configured webhook events.
+The backend's `bun run deploy` has a Stripe verification prehook. Use the direct Convex command above when billing is not configured. `verify:stripe` reads `.env.local`; `verify:stripe:prod` reads `.env.production`. Both call Stripe and expect active prices that match `packages/backend/convex/billing/plan_limits.ts`, plus the configured webhook events.
+
+### Update an existing deployment
+
+After deploying a new version over existing data, run the backfills once. They work in batches, leave finished rows alone, and are safe to repeat:
+
+```sh
+bunx convex run after_deploy:run --prod
+```
 
 ### Include widget artifacts
 

@@ -22,7 +22,7 @@ const DELIVERY: Record<
   sent: { Icon: CheckIcon, text: "Sent", tone: "muted" },
 };
 
-export type MessageDeliveryState = "failed" | "seen" | "sending" | "sent";
+type MessageDeliveryState = "failed" | "seen" | "sending" | "sent";
 
 interface MessageDeliveryProps {
   /** Say how it went out when you know: "Emailed to Sofia". */

@@ -1,25 +1,13 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FunctionReference } from "convex/server";
-import { getFunctionName } from "convex/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VersionRows } from "@/features/changelog/components/settings/version-rows";
 import { ProjectContext } from "@/features/project/components/project-context";
 import { toId } from "@/lib/convex-helpers";
+import { answer, resetConvex } from "@/testing/fake-convex";
 
-vi.mock("convex/react", () => ({
-  useQuery: (reference: FunctionReference<"query">) =>
-    getFunctionName(reference).endsWith("getNextVersion")
-      ? {
-          autoVersioning: true,
-          current: "4.1",
-          defaultIncrement: "minor",
-          major: "v5.0.0",
-          minor: "v4.2.0",
-          patch: "v4.1.1",
-        }
-      : undefined,
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const onChange = vi.fn();
 
@@ -37,8 +25,17 @@ const renderRows = (isAdmin: boolean) =>
     </ProjectContext>
   );
 
-afterEach(() => {
-  vi.clearAllMocks();
+beforeEach(() => {
+  onChange.mockClear();
+  resetConvex();
+  answer(api.changelog.queries.getNextVersion, {
+    autoVersioning: true,
+    current: "4.1",
+    defaultIncrement: "minor",
+    major: "v5.0.0",
+    minor: "v4.2.0",
+    patch: "v4.1.1",
+  });
 });
 
 describe("the version settings", () => {

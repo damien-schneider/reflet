@@ -25,7 +25,7 @@ type StaleSettings = FunctionReturnType<
   typeof api.feedback.stale.getSettings
 >["settings"];
 
-export const MAX_STALE_DAYS = 3650;
+const MAX_STALE_DAYS = 3650;
 const DEFAULT_STALE_DAYS = 90;
 const MAX_SLUG_LENGTH = 48;
 const DIGITS_ONLY = /^\d+$/;

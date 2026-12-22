@@ -1,12 +1,8 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({
-  answers: {} as Record<string, unknown>,
-  update: vi.fn(),
-}));
 const push = vi.hoisted(() => ({
   isLoading: false,
   isSubscribed: false,
@@ -16,14 +12,7 @@ const push = vi.hoisted(() => ({
   unsubscribe: vi.fn(),
 }));
 
-vi.mock("convex/react", () => ({
-  useMutation: () =>
-    Object.assign(server.update, {
-      withOptimisticUpdate: () => server.update,
-    }),
-  useQuery: (query: Parameters<typeof getFunctionName>[0]) =>
-    server.answers[getFunctionName(query)],
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@/hooks/use-push-notifications", () => ({
   usePushNotifications: () => push,
 }));
@@ -31,9 +20,16 @@ vi.mock("@ctrl-ui/react/ui/toast", () => ({ toast: { error: vi.fn() } }));
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { NotificationSettings } from "@/features/account/components/notifications/notification-settings";
+import {
+  allSent,
+  answer,
+  answerPart,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
-const PREFERENCES = "notifications/preferences:getPreferences";
-const DEVICES = "notifications/push_queries:getUserSubscriptions";
+const { getPreferences, updatePreferences } = api.notifications.preferences;
+const { getUserSubscriptions, unsubscribe } = api.notifications.push_queries;
 const phone = {
   _id: "sub1",
   createdAt: Date.now() - 86_400_000,
@@ -46,7 +42,9 @@ const pushSwitch = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  server.answers = { [DEVICES]: [], [PREFERENCES]: { pushEnabled: false } };
+  resetConvex();
+  answer(getUserSubscriptions, []);
+  answerPart(getPreferences, { pushEnabled: false });
   Object.assign(push, {
     isSubscribed: false,
     isSupported: true,
@@ -76,7 +74,7 @@ describe("push", () => {
     await userEvent.setup().click(pushSwitch());
 
     expect(push.subscribe).toHaveBeenCalled();
-    expect(server.update).toHaveBeenCalledWith({ pushEnabled: true });
+    expect(sentTo(updatePreferences)).toEqual([{ pushEnabled: true }]);
   });
 
   it("stays off and says so when no device could be added", async () => {
@@ -84,24 +82,24 @@ describe("push", () => {
     render(<NotificationSettings />);
     await userEvent.setup().click(pushSwitch());
 
-    expect(server.update).not.toHaveBeenCalled();
+    expect(allSent()).toEqual([]);
     expect(toast.error).toHaveBeenCalled();
   });
 
   it("keeps this browser on the list when it is turned off for the account", async () => {
     push.isSubscribed = true;
-    server.answers[PREFERENCES] = { pushEnabled: true };
-    server.answers[DEVICES] = [phone];
+    answerPart(getPreferences, { pushEnabled: true });
+    answerPart(getUserSubscriptions, [phone]);
     render(<NotificationSettings />);
     await userEvent.setup().click(pushSwitch());
 
-    expect(server.update).toHaveBeenCalledWith({ pushEnabled: false });
+    expect(sentTo(updatePreferences)).toEqual([{ pushEnabled: false }]);
     expect(push.unsubscribe).not.toHaveBeenCalled();
   });
 
   it("is on for the account although this browser isn't added", () => {
-    server.answers[PREFERENCES] = { pushEnabled: true };
-    server.answers[DEVICES] = [phone];
+    answerPart(getPreferences, { pushEnabled: true });
+    answerPart(getUserSubscriptions, [phone]);
     render(<NotificationSettings />);
 
     expect(pushSwitch()).toHaveAttribute("aria-checked", "true");
@@ -112,13 +110,13 @@ describe("push", () => {
   });
 
   it("removes one device by its name", async () => {
-    server.answers[DEVICES] = [phone];
+    answerPart(getUserSubscriptions, [phone]);
     render(<NotificationSettings />);
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Remove Chrome on Mobile" }));
 
-    expect(server.update).toHaveBeenCalledWith({ endpoint: phone.endpoint });
+    expect(sentTo(unsubscribe)).toEqual([{ endpoint: phone.endpoint }]);
   });
 
   it("asks what to push about only while push is on", () => {
@@ -135,8 +133,8 @@ it.each([
   ["New requests", { notifyOnNewFeedback: false }],
   ["Stage changes", { notifyOnStatusChange: false }],
 ])("turning off “%s” saves it", async (name, patch) => {
-  server.answers[PREFERENCES] = { pushEnabled: true };
+  answerPart(getPreferences, { pushEnabled: true });
   render(<NotificationSettings />);
   await userEvent.setup().click(screen.getByRole("switch", { name }));
-  expect(server.update).toHaveBeenCalledWith(patch);
+  expect(sentTo(updatePreferences)).toEqual([patch]);
 });

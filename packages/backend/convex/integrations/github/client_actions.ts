@@ -11,6 +11,7 @@ import { action } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import { randomSecretHex } from "../../shared/hmac";
 import { isOrgAdmin } from "../../shared/membership";
+import { CONNECT_GITHUB_FIRST } from "./find_connection";
 import type { GithubIssueRef } from "./issue_promote";
 import { isRepositoryAccessible } from "./user_access";
 import { deleteRepositoryWebhook } from "./webhook_actions";
@@ -52,7 +53,7 @@ async function requireAdminGithubConnection(
     { organizationId }
   );
   if (!connection) {
-    throw new ConvexError("No GitHub connection found");
+    throw new ConvexError(CONNECT_GITHUB_FIRST);
   }
   return connection;
 }
@@ -64,7 +65,7 @@ async function requireAdminConnection(
   const connection = await requireAdminGithubConnection(ctx, organizationId);
   const { repositoryFullName } = connection;
   if (!repositoryFullName) {
-    throw new ConvexError("No repository connected");
+    throw new ConvexError("Pick a repository first.");
   }
   return { ...connection, repositoryFullName };
 }

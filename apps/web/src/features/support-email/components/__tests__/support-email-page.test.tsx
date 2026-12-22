@@ -1,7 +1,6 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FunctionReference } from "convex/server";
-import { getFunctionName } from "convex/server";
 import { ConvexError } from "convex/values";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testId } from "@/features/inbox/lib/__tests__/inbox.fixtures";
@@ -11,22 +10,21 @@ import type {
   SendingDomain,
   SupportEmailSettings,
 } from "@/features/support-email/lib/support-email-types";
+import {
+  allSent,
+  answer,
+  answerPart,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
-const { answers, mutate } = vi.hoisted(() => ({
-  answers: new Map<string, unknown>(),
-  mutate: vi.fn<(name: string, args: unknown) => Promise<null>>(),
-}));
-
-vi.mock("convex/react", () => ({
-  useMutation: (reference: FunctionReference<"mutation">) => (args: unknown) =>
-    mutate(getFunctionName(reference), args),
-  useQuery: (reference: FunctionReference<"query">) =>
-    answers.get(getFunctionName(reference)),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@/features/dashboard/components/section-bar", () => ({
   SectionBar: () => null,
 }));
 
+const { compose, settings: email } = api.support.email;
 const ORG = testId("organizations", "org");
 const ADDRESS = "acme-1234@inbox.reflet.app";
 const DOMAIN: SendingDomain = {
@@ -58,14 +56,10 @@ const renderPage = (
   settings: Partial<SupportEmailSettings> = {},
   { isAdmin = true, supportEnabled = true } = {}
 ) => {
-  answers.set("support/email/settings:get", {
-    domain: null,
-    isPro: true,
-    ...settings,
-  });
-  answers.set("support/settings:get", { supportEnabled });
-  answers.set("support/email/compose:getOutboundStatus", {
-    composeBlocker: settings.sendingPausedAt ? "paused" : undefined,
+  answerPart(email.get, { domain: null, isPro: true, ...settings });
+  answerPart(api.support.settings.get, { supportEnabled });
+  answer(compose.getOutboundStatus, {
+    composeBlocker: settings.sendingPausedAt ? "paused" : null,
     pauseReason: settings.sendingPauseReason,
   });
   render(
@@ -82,11 +76,7 @@ const renderPage = (
   );
 };
 
-beforeEach(() => {
-  answers.clear();
-  vi.clearAllMocks();
-  mutate.mockResolvedValue(null);
-});
+beforeEach(resetConvex);
 
 describe("SupportEmailPage", () => {
   it("starts with one thing to do", async () => {
@@ -95,14 +85,14 @@ describe("SupportEmailPage", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Create the address" })
     );
-    expect(mutate).toHaveBeenCalledWith(
-      "support/email/settings:createInboundAlias",
-      { organizationId: ORG }
-    );
+    expect(sentTo(email.createInboundAlias)).toEqual([{ organizationId: ORG }]);
   });
 
   it("saves the mailbox that forwards, and says why it could not", async () => {
-    mutate.mockRejectedValue(new ConvexError("Enter a valid email address."));
+    refuse(
+      email.setForwardingAddress,
+      new ConvexError("Enter a valid email address.")
+    );
     renderPage({ inboundAddress: ADDRESS });
     const field = screen.getByRole("textbox", {
       name: "Address your customers write to",
@@ -158,7 +148,7 @@ describe("SupportEmailPage", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Remove domain" })
     );
-    expect(mutate).not.toHaveBeenCalled();
+    expect(allSent()).toEqual([]);
     const dialog = await screen.findByRole("alertdialog", {
       name: "Remove support.acme.com?",
     });
@@ -178,10 +168,9 @@ describe("SupportEmailPage", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Accept messages" })
     );
-    expect(mutate).toHaveBeenCalledWith("support/settings:update", {
-      organizationId: ORG,
-      supportEnabled: true,
-    });
+    expect(sentTo(api.support.settings.update)).toEqual([
+      { organizationId: ORG, supportEnabled: true },
+    ]);
   });
 
   it("says why sending is paused", () => {

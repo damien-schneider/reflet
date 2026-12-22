@@ -81,6 +81,7 @@ export function RequestGroup({
           }
           count={group.requests.length}
           label={group.label}
+          note={group.requests.length > 1 ? group.note : undefined}
         />
       )}
       <div className="flex flex-col gap-2" id={contentId}>

@@ -8,7 +8,7 @@ import type {
 type MonitorState = Pick<Monitor, "consecutiveFailures" | "status">;
 
 /** "degraded" covers two things: a slow answer, or a failure not yet confirmed. */
-export const isSlowNow = ({ consecutiveFailures, status }: MonitorState) =>
+const isSlowNow = ({ consecutiveFailures, status }: MonitorState) =>
   status === "degraded" && consecutiveFailures === 0;
 
 export const isFailingNow = ({ consecutiveFailures, status }: MonitorState) =>

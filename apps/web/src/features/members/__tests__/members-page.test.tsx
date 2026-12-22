@@ -6,31 +6,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MembersPage } from "@/features/members/components/members-page";
 import type { Member, Role } from "@/features/members/lib/member-access";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import { router } from "@/features/project/testing/fake-navigation";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { aBillingStatus } from "@/features/project/testing/workspace-fixture";
 import { toId } from "@/lib/convex-helpers";
+import { allSent, answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import { router, visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const aMember = (name: string, role: Role): Member => ({
   _creationTime: 0,
@@ -59,8 +44,8 @@ const inviteField = () =>
   screen.getByRole("textbox", { name: "Invite people" });
 
 beforeEach(() => {
-  resetBackend();
-  router.replace.mockReset();
+  resetConvex();
+  visit("/dashboard/acme/project/members");
   answer(api.organizations.members.list, [THEO, ADA, MAYA]);
   answer(api.organizations.invitations.listPending, []);
   answer(
@@ -100,11 +85,15 @@ it("gives each person only what the server would accept", () => {
 });
 
 it("invites a whole team at once, and keeps the ones that failed", async () => {
-  sent.mockImplementation((_name, args) =>
-    JSON.stringify(args).includes("bad@")
-      ? Promise.reject(new ConvexError("Already a member"))
-      : Promise.resolve(null)
-  );
+  answer(api.organizations.invitations.create, ({ email }) => {
+    if (email.startsWith("bad@")) {
+      throw new ConvexError("Already a member");
+    }
+    return {
+      invitationId: toId("invitations", email),
+      token: "token",
+    };
+  });
   openAs(MAYA);
   fireEvent.change(inviteField(), {
     target: { value: "lin@acme.com, bad@acme.com, zoe@acme.com" },
@@ -125,7 +114,7 @@ it("says what is wrong before sending anything", () => {
   expect(screen.getByRole("alert")).toHaveTextContent(
     "lin@acme is not an email address."
   );
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
 });
 
 it("explains the full free plan in place of the form", () => {
@@ -143,7 +132,7 @@ it("asks before leaving, then goes to the other workspaces", async () => {
   const dialog = screen.getByRole("alertdialog", {
     name: "Leave this workspace?",
   });
-  expect(sent).not.toHaveBeenCalled();
+  expect(allSent()).toEqual([]);
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Leave workspace" })
   );

@@ -46,7 +46,7 @@ export const cardKeyAction = (
     ctrlKey: boolean;
     key: string;
     metaKey: boolean;
-    target: EventTarget;
+    target: EventTarget | null;
   },
   question: SurveyQuestion | null
 ): CardKeyAction | null => {

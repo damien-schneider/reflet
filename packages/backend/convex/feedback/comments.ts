@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
@@ -66,7 +66,7 @@ const validateComment = (input: {
   validateInputLength(input.body, MAX_COMMENT_LENGTH, "Comment");
   validateAttachments(input.attachments);
   if (!(input.body.trim() || input.attachments?.length)) {
-    throw new Error("Write something or attach a file");
+    throw new ConvexError("Write something or attach a file.");
   }
 };
 

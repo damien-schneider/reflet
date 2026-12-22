@@ -2,41 +2,6 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
 import { requireAuthUser } from "../shared/access";
-import { changeFeedbackStatus } from "./status_change";
-
-export const updateOrganizationStatus = mutation({
-  args: {
-    feedbackId: v.id("feedback"),
-    organizationStatusId: v.optional(v.id("organizationStatuses")),
-  },
-  handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
-      throw new Error("You are not a member of this workspace");
-    }
-
-    await changeFeedbackStatus(ctx, feedback, {
-      actorId: user._id,
-      organizationStatusId: args.organizationStatusId ?? null,
-      source: "user",
-    });
-
-    return args.feedbackId;
-  },
-});
 
 export const assign = mutation({
   args: {

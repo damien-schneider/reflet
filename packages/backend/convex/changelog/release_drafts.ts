@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
@@ -35,7 +35,7 @@ async function requirePendingDraft(
   }
   await requireOrgAdmin(ctx, draft.organizationId, DRAFT_ACTION);
   if (draft.status !== "pending") {
-    throw new Error("Draft was already resolved");
+    throw new ConvexError("This draft was used or dismissed already.");
   }
   return draft;
 }

@@ -1,4 +1,5 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
@@ -12,38 +13,22 @@ import {
   vi,
 } from "vitest";
 import { RequestsPage } from "@/features/feedback/requests/requests-page";
-import { pretendLayout } from "@/features/feedback/testing/fakes/layout";
-import {
-  currentAddress,
-  visit,
-} from "@/features/feedback/testing/fakes/navigation";
-import {
-  answerMutation,
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
-import { answerWorkspace } from "@/features/feedback/testing/fakes/workspace-server";
+import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { teammate } from "@/features/feedback/testing/people";
 import { row, stage } from "@/features/feedback/testing/requests";
 import type { RequestRow } from "@/features/feedback/workspace/types";
+import { toId } from "@/lib/convex-helpers";
+import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
-vi.mock(
-  "next/navigation",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/navigation"))
-      .nextNavigation
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/lib/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "user-me" } } }) },
 }));
 
-const MOVE = "feedback/roadmap_moves:moveOnRoadmap";
+const MOVE = api.feedback.roadmap_moves.moveOnRoadmap;
 const PLANNED = stage("planned", "Planned");
 
 const DARK = row("dark", { assigneeId: "user-me" });
@@ -67,15 +52,15 @@ const showRequests = (
   role: "member" | "owner" = "owner"
 ) => {
   answerWorkspace({ role });
-  answerQuery("feedback/list:listByOrganization", () => requests);
-  answerQuery("feedback/requests:summary", () => ({
+  answer(api.feedback.list.listByOrganization, requests);
+  answer(api.feedback.requests.summary, {
     isPartial: false,
     open: 2,
     pairs: 0,
     people: 6,
     toReview: 0,
     waiting: 1,
-  }));
+  });
   render(
     <Provider store={createStore()}>
       <RequestsPage slug="acme" />
@@ -90,7 +75,7 @@ const linkTo = (name: string) => screen.queryByRole("link", { name });
 beforeAll(pretendLayout);
 
 beforeEach(() => {
-  resetServer();
+  resetConvex();
   visit("/dashboard/acme");
 });
 
@@ -171,13 +156,13 @@ describe("the list with the keyboard", () => {
     showRequests();
     const undo = {
       feedbackId: DARK._id,
-      organizationStatusId: DARK.organizationStatusId,
+      organizationStatusId: toId("organizationStatuses", "stage-open"),
     };
-    answerMutation(MOVE, () => ({
+    answer(MOVE, {
       moved: true,
       notifies: { name: "Ada Okafor" },
       undo,
-    }));
+    });
     await userEvent.keyboard("js");
     await userEvent.click(
       await screen.findByRole("option", { name: /In Progress/ })
@@ -221,7 +206,7 @@ const select = async (first: string, second?: string) => {
 describe("many requests at once", () => {
   it("moves all of them and says how many", async () => {
     showRequests();
-    answerMutation(MOVE, () => ({ moved: true, notifies: null, undo: null }));
+    answer(MOVE, { moved: true, notifies: null, undo: null });
     const bar = await select("Dark theme for reports", "Export to Notion");
     await userEvent.click(bar.getByRole("button", { name: "Stage" }));
     await userEvent.click(
@@ -256,8 +241,12 @@ describe("many requests at once", () => {
 
   it("offers the way back for those that went when one of them fails", async () => {
     showRequests();
-    const results = [() => null, () => Promise.reject(new Error("offline"))];
-    answerMutation("feedback/actions:remove", () => results.shift()?.());
+    answer(api.feedback.actions.remove, ({ id }) => {
+      if (id === EXPORT._id) {
+        throw new Error("offline");
+      }
+      return true;
+    });
     const bar = await select("Dark theme for reports", "Export to Notion");
     await userEvent.click(
       bar.getByRole("button", { name: "More for the selection" })
@@ -282,7 +271,7 @@ describe("many requests at once", () => {
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Move to the trash" })
     );
-    expect(sentTo("feedback/actions:remove")).toEqual([{ id: "dark" }]);
+    expect(sentTo(api.feedback.actions.remove)).toEqual([{ id: "dark" }]);
     expect(
       await screen.findByRole("button", { name: "Undo" })
     ).toBeInTheDocument();

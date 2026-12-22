@@ -157,6 +157,19 @@ describe("SurveySession", () => {
     });
   });
 
+  it("knows a refusal thrown by another copy of this package", async () => {
+    const refusal = new Error("This survey has ended.");
+    refusal.name = "SurveyRejectedError";
+    const { transport } = recordingTransport();
+    transport.start = vi.fn(() => Promise.reject(refusal));
+    const { session } = await startedSession(transport);
+
+    expect(session.getSnapshot()).toMatchObject({
+      canRetryStart: false,
+      error: "This survey has ended.",
+    });
+  });
+
   it("offers a retry only when starting failed for a transient reason", async () => {
     const { calls, transport } = recordingTransport();
     transport.start = vi.fn(() => Promise.reject(new Error("offline")));

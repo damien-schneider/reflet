@@ -53,7 +53,7 @@ export async function publishRelease(
   options: PublishReleaseOptions
 ): Promise<void> {
   if (release.publishedAt) {
-    throw new Error("Release is already published");
+    throw new ConvexError("This release is published already.");
   }
   const announcement = options.announce
     ? (options.announcement ?? (await usualAnnouncement(ctx, release)))

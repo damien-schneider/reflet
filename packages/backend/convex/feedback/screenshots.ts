@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
@@ -42,7 +42,7 @@ async function requireFreshImageUpload(
     SCREENSHOT_UPLOAD_POLICY
   );
   if (!upload.ok) {
-    throw new Error(SCREENSHOT_UPLOAD_ERRORS[upload.reason]);
+    throw new ConvexError(SCREENSHOT_UPLOAD_ERRORS[upload.reason]);
   }
   return { contentType: upload.contentType, size: upload.size };
 }
@@ -56,7 +56,9 @@ async function requirePublicScreenshotSlot(
     .withIndex("by_feedback", (q) => q.eq("feedbackId", feedbackId))
     .take(MAX_PUBLIC_SCREENSHOTS_PER_FEEDBACK);
   if (attached.length >= MAX_PUBLIC_SCREENSHOTS_PER_FEEDBACK) {
-    throw new Error("This feedback already has the maximum screenshots");
+    throw new ConvexError(
+      `A request holds up to ${MAX_PUBLIC_SCREENSHOTS_PER_FEEDBACK} screenshots.`
+    );
   }
 }
 

@@ -26,9 +26,9 @@ export function PortalHeader({
   const items = usePortalNav(portal, hasStatusPage);
   return (
     <header>
-      <PortalFrame className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 md:h-18 md:grid-cols-[1fr_auto_1fr]">
+      <PortalFrame className="grid h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:h-18 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Link
-          className="flex min-h-11 min-w-0 items-center gap-2.5 justify-self-start rounded-md"
+          className="flex min-h-11 max-w-full min-w-0 items-center gap-2.5 justify-self-start rounded-md"
           href={links.home}
         >
           <PortalMark org={org} />

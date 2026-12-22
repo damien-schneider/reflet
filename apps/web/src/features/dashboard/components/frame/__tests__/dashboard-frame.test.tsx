@@ -1,35 +1,21 @@
 import { AppShell } from "@ctrl-ui/react/ui/app-shell";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { getFunctionName as GetFunctionName } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ answers: {} as Record<string, unknown> }));
-const place = vi.hoisted(() => ({ pathname: "/dashboard/acme/inbox" }));
-
-vi.mock("convex/react", async () => {
-  const { getFunctionName } = await import("convex/server");
-  type Reference = Parameters<typeof GetFunctionName>[0];
-  return {
-    useConvex: () => ({}),
-    useMutation: () => vi.fn(),
-    useQuery: (reference: Reference, args: unknown) =>
-      args === "skip" ? undefined : server.answers[getFunctionName(reference)],
-  };
-});
-vi.mock("next/navigation", () => ({
-  RedirectType: { replace: "replace" },
-  redirect: vi.fn(),
-  useParams: () => ({ orgSlug: place.pathname.split("/")[2] }),
-  usePathname: () => place.pathname,
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/features/dashboard/components/frame/frame-overlays", () => ({
   FrameOverlays: () => null,
 }));
 
 import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
+import { answer, answerPart, resetConvex } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { visit } from "@/testing/fake-navigation";
+
+const { first_visit, queries, waiting } = api.organizations;
 
 const acme = {
   _id: "org1",
@@ -41,15 +27,18 @@ const acme = {
   slug: "acme",
   subscriptionTier: "pro",
   waiting: null,
-};
+} as const;
 
-const openAt = (pathname: string, org: object = {}) => {
-  place.pathname = pathname;
+interface Standing {
+  role?: "member";
+  setup?: "checklist";
+}
+
+const openAt = (pathname: string, org: Standing = {}) => {
+  visit(pathname, { orgSlug: "acme" });
   const workspace = { ...acme, ...org };
-  Object.assign(server.answers, {
-    "organizations/queries:getBySlug": workspace,
-    "organizations/queries:list": [workspace],
-  });
+  answerPart(queries.getBySlug, workspace);
+  answerPart(queries.list, [workspace]);
   return render(
     <AppShell open={false}>
       <DashboardFrame>
@@ -73,25 +62,20 @@ const onPhone = (isPhone: boolean) =>
 beforeEach(() => {
   onPhone(false);
   Element.prototype.checkVisibility = () => true;
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      disconnect = vi.fn();
-      observe = vi.fn();
-      unobserve = vi.fn();
-    }
-  );
-  server.answers = {
-    "auth/queries:getCurrentUser": { _id: "user1", email: "maya@acme.test" },
-    "notifications/queries:getUnreadCount": 0,
-    "organizations/waiting:get": {
-      changelog: { drafts: 1, scheduled: 0 },
-      feedback: { firstAnswer: 0, pendingReview: 0 },
-      inbox: { waiting: 3 },
-      roadmap: { inReview: 0 },
-      surveys: { responsesThisWeek: 0 },
-    },
-  };
+  pretendLayout();
+  resetConvex();
+  answerPart(api.auth.queries.getCurrentUser, {
+    _id: "user1",
+    email: "maya@acme.test",
+  });
+  answer(api.notifications.queries.getUnreadCount, 0);
+  answerPart(waiting.get, {
+    changelog: { drafts: 1, scheduled: 0 },
+    feedback: { firstAnswer: 0, pendingReview: 0 },
+    inbox: { waiting: 3 },
+    roadmap: { inReview: 0 },
+    surveys: { responsesThisWeek: 0 },
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -131,7 +115,7 @@ describe("the rail", () => {
   });
 
   it("leads back to Getting started while it is open", () => {
-    server.answers["organizations/first_visit:getSetup"] = {
+    answer(first_visit.getSetup, {
       showChecklist: true,
       showWelcome: false,
       steps: {
@@ -142,7 +126,7 @@ describe("the rail", () => {
         isPublic: false,
         widgetSeen: false,
       },
-    };
+    });
     openAt("/dashboard/acme", { setup: "checklist" });
     const start = screen.getByRole("link", { name: "Getting started" });
     expect(start).toHaveAttribute("href", "/dashboard/acme/start");
@@ -152,19 +136,12 @@ describe("the rail", () => {
   it("says so when a workspace is not yours", () => {
     openAt("/dashboard/acme");
     expect(screen.queryByText("You can’t open this workspace")).toBeNull();
-    place.pathname = "/dashboard/other";
-    server.answers["organizations/queries:getBySlug"] = null;
-    render(
-      <AppShell open={false}>
-        <DashboardFrame>
-          <p>Somebody else’s page</p>
-        </DashboardFrame>
-      </AppShell>
-    );
+    answer(queries.getBySlug, null);
+    visit("/dashboard/other", { orgSlug: "other" });
     expect(
       screen.getByRole("heading", { name: "You can’t open this workspace" })
     ).toBeVisible();
-    expect(screen.queryByText("Somebody else’s page")).toBeNull();
+    expect(screen.queryByText("The page")).toBeNull();
   });
 });
 

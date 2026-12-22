@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { countShared, tellingWords } from "../duplicates/telling_words";
 import { MAX_STAGES } from "../organizations/status_definitions";
 import { isOrgMemberViewer } from "../shared/access";
 import { categoryVisibleToViewer } from "./categories/visibility";
@@ -156,27 +157,13 @@ export const findIdeas = async (
   };
 };
 
-/** Sharing "the" or "for" doesn't make two ideas alike. */
-const MIN_TELLING_WORD_LENGTH = 4;
-
-const sharesTellingWord = (title: string, words: string[]): boolean => {
-  const telling = words.filter(
-    (word) => word.length >= MIN_TELLING_WORD_LENGTH
-  );
-  const theirs = searchWords(title);
-  return (
-    telling.length === 0 ||
-    telling.some((word) => theirs.some((other) => other.startsWith(word)))
-  );
-};
-
 /** Published ideas that say something close to a title somebody is typing. */
 export const findSimilarIdeas = async (
   ctx: QueryCtx,
   org: Doc<"organizations"> | null,
   title: string
 ): Promise<Feedback[]> => {
-  const words = searchWords(title);
+  const words = tellingWords(title);
   if (!org?.isPublic || words.join("").length < MIN_SIMILAR_TITLE_LENGTH) {
     return [];
   }
@@ -189,7 +176,7 @@ export const findSimilarIdeas = async (
   return candidates
     .filter(
       (feedback) =>
-        isPortalIdea(feedback) && sharesTellingWord(feedback.title, words)
+        isPortalIdea(feedback) && countShared(words, feedback.title) > 0
     )
     .slice(0, MAX_SIMILAR_IDEAS);
 };

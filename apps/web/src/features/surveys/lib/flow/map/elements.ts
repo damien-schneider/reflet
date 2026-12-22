@@ -109,7 +109,7 @@ export const buildFlowNodes = (
   });
 
 /** Where a step added on this connection goes, and which jump must lead to it. */
-export const insertAnchorFor = (
+const insertAnchorFor = (
   model: Pick<FlowModel, "questions">,
   connection: FlowConnection
 ): InsertAnchor => {

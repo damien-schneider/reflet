@@ -58,7 +58,7 @@ export const countAnswers = (
       0
     );
 
-export const FIRST_REPLIES = 3;
+const FIRST_REPLIES = 3;
 
 /** Hiding a single reply behind a button would only cost a press. */
 export const foldReplies = (

@@ -7,33 +7,20 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RefletFeedback } from "../widget";
+import {
+  click,
+  launcher,
+  messageField,
+  press,
+  shadow,
+  widget,
+  writeMessage,
+} from "./mounted-widget";
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
 });
-
-function shadow(): ShadowRoot {
-  const host = document.querySelector("[data-reflet-widget]");
-  if (!(host instanceof HTMLElement && host.shadowRoot)) {
-    throw new Error("Widget did not mount a shadow root");
-  }
-  return host.shadowRoot;
-}
-
-function launcher(): HTMLButtonElement {
-  const button = shadow().querySelector(".launcher");
-  if (!(button instanceof HTMLButtonElement)) {
-    throw new Error("Launcher missing");
-  }
-  return button;
-}
-
-function click(element: HTMLElement): void {
-  act(() => {
-    element.click();
-  });
-}
 
 function mount() {
   return render(
@@ -91,11 +78,7 @@ describe("RefletFeedback", () => {
     click(launcher());
     expect(shadow().querySelector(".panel")).not.toBeNull();
 
-    const cancel = shadow().querySelector(".options-popover .ghost-btn");
-    if (!(cancel instanceof HTMLButtonElement)) {
-      throw new Error("Cancel missing");
-    }
-    click(cancel);
+    press("Close");
     expect(shadow().querySelector(".panel")).toBeNull();
   });
 
@@ -103,26 +86,12 @@ describe("RefletFeedback", () => {
     mount();
     click(launcher());
 
-    const submit = shadow().querySelector(".submit");
-    const textarea = shadow().querySelector("textarea");
-    if (
-      !(
-        submit instanceof HTMLButtonElement &&
-        textarea instanceof HTMLTextAreaElement
-      )
-    ) {
-      throw new Error("Panel controls missing");
-    }
+    const submit = () =>
+      widget().getByRole("button", { name: "Send feedback" });
 
-    expect(submit.disabled).toBe(true);
-
-    act(() => {
-      fireEvent.change(textarea, {
-        target: { value: "The export button does nothing" },
-      });
-    });
-
-    expect(submit.disabled).toBe(false);
+    expect(submit()).toHaveProperty("disabled", true);
+    writeMessage("The export button does nothing");
+    expect(submit()).toHaveProperty("disabled", false);
   });
 
   it("keeps keys typed in the message away from the host page's shortcuts", () => {
@@ -134,10 +103,7 @@ describe("RefletFeedback", () => {
     window.addEventListener("keyup", recordHostKey, true);
     mount();
     click(launcher());
-    const message = shadow().querySelector("textarea");
-    if (!(message instanceof HTMLTextAreaElement)) {
-      throw new Error("Message field missing");
-    }
+    const message = messageField();
 
     fireEvent.keyDown(message, { key: " " });
     fireEvent.keyUp(message, { key: " " });
@@ -151,10 +117,7 @@ describe("RefletFeedback", () => {
   it("minimizes the panel on Escape pressed in the message", () => {
     mount();
     click(launcher());
-    const message = shadow().querySelector("textarea");
-    if (!(message instanceof HTMLTextAreaElement)) {
-      throw new Error("Message field missing");
-    }
+    const message = messageField();
 
     act(() => {
       fireEvent.keyDown(message, { key: "Escape" });
@@ -172,10 +135,7 @@ describe("RefletFeedback", () => {
       />
     );
     click(launcher());
-    const message = shadow().querySelector("textarea");
-    if (!(message instanceof HTMLTextAreaElement)) {
-      throw new Error("Message field missing");
-    }
+    const message = messageField();
 
     let hotkeyReachedBrowser = true;
     act(() => {
@@ -192,36 +152,17 @@ describe("RefletFeedback", () => {
   it("keeps the draft when temporarily minimized and restored", () => {
     mount();
     click(launcher());
-    const message = shadow().querySelector("textarea");
-    const minimize = shadow().querySelector('[aria-label="Minimize feedback"]');
-    if (
-      !(
-        message instanceof HTMLTextAreaElement &&
-        minimize instanceof HTMLButtonElement
-      )
-    ) {
-      throw new Error("Composer controls missing");
-    }
-    fireEvent.change(message, { target: { value: "Keep my draft" } });
-    click(minimize);
+    writeMessage("Keep my draft");
+    press("Minimize feedback");
     expect(shadow().querySelector("textarea")).toBeNull();
     click(launcher());
-    expect(shadow().querySelector("textarea")?.value).toBe("Keep my draft");
+    expect(messageField().value).toBe("Keep my draft");
   });
 
   it("returns the launcher to its corner after the panel was dragged away", () => {
     mount();
     click(launcher());
-    const handle = shadow().querySelector(".drag-handle");
-    const minimize = shadow().querySelector('[aria-label="Minimize feedback"]');
-    if (
-      !(
-        handle instanceof HTMLButtonElement &&
-        minimize instanceof HTMLButtonElement
-      )
-    ) {
-      throw new Error("Floating controls missing");
-    }
+    const handle = widget().getByRole("button", { name: "Move feedback" });
     let captured = false;
     handle.setPointerCapture = () => {
       captured = true;
@@ -248,7 +189,7 @@ describe("RefletFeedback", () => {
       "true"
     );
 
-    click(minimize);
+    press("Minimize feedback");
 
     expect(shadow().querySelector(".root")?.getAttribute("data-moved")).toBe(
       "false"
@@ -278,10 +219,9 @@ describe("RefletFeedback", () => {
     mount();
     click(launcher());
 
-    const picker = shadow().querySelector('[aria-label="Point at an element"]');
-    if (!(picker instanceof HTMLElement)) {
-      throw new Error("Picker trigger missing");
-    }
+    const picker = widget().getByRole("button", {
+      name: "Point at an element",
+    });
 
     click(picker);
 
@@ -306,10 +246,9 @@ describe("RefletFeedback", () => {
     );
     mount();
     click(launcher());
-    const picker = shadow().querySelector('[aria-label="Point at an element"]');
-    if (!(picker instanceof HTMLButtonElement)) {
-      throw new Error("Picker trigger missing");
-    }
+    const picker = widget().getByRole("button", {
+      name: "Point at an element",
+    });
 
     fireEvent.pointerDown(pageButton);
     pageButton.focus();
@@ -336,14 +275,7 @@ describe("RefletFeedback", () => {
     click(launcher());
     const options = shadow().querySelector(".composer-options");
     const summary = options?.querySelector("summary");
-    const message = shadow().querySelector("textarea");
-    if (
-      !(
-        options instanceof HTMLDetailsElement &&
-        summary instanceof HTMLElement &&
-        message instanceof HTMLTextAreaElement
-      )
-    ) {
+    if (!(options instanceof HTMLDetailsElement && summary)) {
       throw new Error("Composer options missing");
     }
 
@@ -351,7 +283,7 @@ describe("RefletFeedback", () => {
     expect(options.open).toBe(true);
 
     act(() => {
-      fireEvent.pointerDown(message);
+      fireEvent.pointerDown(messageField());
     });
     expect(options.open).toBe(false);
   });

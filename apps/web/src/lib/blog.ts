@@ -1,24 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
+import { BLOG_CATEGORY_IDS } from "@/features/blog/lib/blog-labels";
 
-export interface BlogPostMeta {
-  author: string;
-  authorRole?: string;
-  category:
-    | "guide"
-    | "tutorial"
-    | "case-study"
-    | "comparison"
-    | "best-practices";
-  date: string;
-  description: string;
-  featured?: boolean;
-  ogImage?: string;
-  readingTime: string;
-  seoKeywords?: string[];
-  tags: string[];
-  title: string;
-}
+const DAY = z.iso.date();
+
+export const blogPostMetaSchema = z.object({
+  author: z.string().min(1),
+  authorRole: z.string().optional(),
+  category: z.enum(BLOG_CATEGORY_IDS),
+  /** The other product, on a comparison. */
+  competitor: z.string().optional(),
+  date: DAY,
+  description: z.string().min(1),
+  featured: z.boolean().optional(),
+  ogImage: z.string().optional(),
+  readingTime: z.string().min(1),
+  seoKeywords: z.array(z.string()).optional(),
+  tags: z.array(z.string()),
+  title: z.string().min(1),
+  /** The day the text last changed in a way that matters. */
+  updated: DAY.optional(),
+});
+
+export type BlogPostMeta = z.infer<typeof blogPostMetaSchema>;
 
 export interface BlogPost {
   meta: BlogPostMeta;
@@ -27,68 +32,39 @@ export interface BlogPost {
 
 const BLOG_DIR = path.join(process.cwd(), "app/(marketing)/blog/(posts)");
 
-export async function getAllBlogPosts(): Promise<BlogPost[]> {
+export function getBlogSlugs(): string[] {
   if (!fs.existsSync(BLOG_DIR)) {
     return [];
   }
-
-  const slugs = fs
+  return fs
     .readdirSync(BLOG_DIR, { withFileTypes: true })
-    .filter((dirent) => dirent.isDirectory())
-    .map((dirent) => dirent.name);
-
-  const entries = await Promise.all(
-    slugs.map(async (slug) => ({ meta: await getBlogPostMeta(slug), slug }))
-  );
-  const posts: BlogPost[] = [];
-  for (const { meta, slug } of entries) {
-    if (meta) {
-      posts.push({ meta, slug });
-    }
-  }
-
-  return posts.sort(
-    (a, b) => new Date(b.meta.date).getTime() - new Date(a.meta.date).getTime()
-  );
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => name);
 }
 
-const isBlogPostMeta = (value: unknown): value is BlogPostMeta =>
-  typeof value === "object" &&
-  value !== null &&
-  "title" in value &&
-  "description" in value &&
-  "date" in value &&
-  "author" in value &&
-  "category" in value &&
-  "tags" in value &&
-  "readingTime" in value;
+/** The Markdown of a post, as written. */
+export const readBlogSource = (slug: string) =>
+  fs.readFileSync(path.join(BLOG_DIR, slug, "page.mdx"), "utf8");
 
-async function getBlogPostMeta(slug: string): Promise<BlogPostMeta | null> {
+async function getBlogPost(slug: string): Promise<BlogPost | null> {
   try {
     const { meta } = await import(
       `@app/(marketing)/blog/(posts)/${slug}/page.mdx`
     );
-    return isBlogPostMeta(meta) ? meta : null;
+    const parsed = blogPostMetaSchema.safeParse(meta);
+    return parsed.success ? { meta: parsed.data, slug } : null;
   } catch {
     return null;
   }
 }
 
-export function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-export function getCategoryLabel(category: BlogPostMeta["category"]): string {
-  const labels: Record<BlogPostMeta["category"], string> = {
-    "best-practices": "Best Practices",
-    "case-study": "Case Study",
-    comparison: "Comparison",
-    guide: "Guide",
-    tutorial: "Tutorial",
-  };
-  return labels[category];
+/** Every post, the newest first. */
+export async function getAllBlogPosts(): Promise<BlogPost[]> {
+  const posts = await Promise.all(getBlogSlugs().map(getBlogPost));
+  return posts
+    .filter((post) => post !== null)
+    .toSorted(
+      (a, b) =>
+        b.meta.date.localeCompare(a.meta.date) || a.slug.localeCompare(b.slug)
+    );
 }

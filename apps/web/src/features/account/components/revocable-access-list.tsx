@@ -12,7 +12,7 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 const ACCESS_DATE_FORMAT = "MMM d, yyyy";
 const REVOKE_FAILED = "Couldn’t revoke access. Try again.";
 
-export interface RevocableAccess<TId extends string> {
+interface RevocableAccess<TId extends string> {
   details: React.ReactNode;
   id: TId;
   label: string;

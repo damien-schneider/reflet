@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Rapidr: Open Source vs Roadmap-Focused Feedback Platform",
-  description: "Compare Reflet and Rapidr for product feedback and roadmap management. See how an open-source tool compares to a roadmap-focused SaaS platform.",
+  title: "Reflet vs Rapidr: where does your feedback come from?",
+  description: "Rapidr pulls feedback from Intercom and Jira. Reflet collects it inside your app and carries it to GitHub.",
   date: "2026-02-10",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["rapidr alternative", "comparison", "product feedback", "product roadmap"],
-  readingTime: "5 min read",
-  seoKeywords: ["rapidr alternative", "reflet vs rapidr", "rapidr comparison", "rapidr feedback alternative"],
+  competitor: "Rapidr",
+  tags: ["comparison", "Rapidr", "alternatives"],
+  readingTime: "1 min read",
+  seoKeywords: ["Rapidr alternative", "Reflet vs Rapidr", "Rapidr pricing"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,95 +26,62 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-rapidr">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-rapidr">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-Rapidr is a roadmap-focused feedback platform with strong Jira and Intercom integrations. Reflet delivers the same core features with the advantages of open source, real-time sync, and a generous free tier.
+Rapidr sits between your support tool and your roadmap. Its Intercom and Jira integrations are the reason to choose it.
 
-## Quick Summary
+Reflet collects feedback where people use your product, in your app, and sends it to where you build, on GitHub.
 
-| Aspect | Reflet | Rapidr |
-|--------|--------|--------|
-| **Pricing** | Free tier + Pro at €15/mo | $49-249/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **Focus** | Complete feedback workflow | Roadmap-centric feedback |
-| **Best For** | Startups, growing teams | Mid-market SaaS companies |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="Rapidr"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "yes", competitor: "yes", description: "Let users upvote feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "strong", description: "Share product direction publicly" },
-    { name: "Changelog", reflet: "yes", competitor: "yes", description: "Announce updates and new features" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "partial", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "Intercom Integration", reflet: "partial", competitor: "yes", description: "Collect feedback from Intercom" },
-    { name: "Jira Integration", reflet: "partial", competitor: "yes", description: "Sync with Jira issues" },
-    { name: "AI-Powered Triage", reflet: "yes", competitor: "no", description: "Automatic feedback categorization" },
-    { name: "GitHub Integration", reflet: "yes", competitor: "partial", description: "Two-way sync with GitHub" },
-    { name: "Custom Branding", reflet: "yes", competitor: "yes", description: "White-label your portal" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "yes",
+    roadmap: "yes",
+    changelog: "yes",
+    liveUpdates: "partial",
+    aiTriage: "no",
+    github: "partial",
+    jira: "yes",
+    intercom: "yes",
+    branding: "yes",
+    sourceCode: "no",
+    selfHosting: "no",
+  }}
 />
 
-### Where Reflet Excels
-
-**Pricing**: Reflet starts free, and Pro costs €15/mo. Rapidr starts at $49/mo — over 3x the cost.
-
-**Open Source**: Self-host, inspect code, and customize. Rapidr is cloud-only and closed-source.
-
-**AI Features**: Automated feedback triage and duplicate detection.
-
-**Real-Time Sync**: Sub-50ms updates powered by Convex.
-
-### Where Rapidr Excels
-
-**Intercom Integration**: Native Intercom integration pulls feedback directly from support conversations.
-
-**Jira Integration**: Tighter Jira sync for teams using the Atlassian ecosystem.
-
-**Roadmap Focus**: Rapidr's roadmap features are particularly polished for external stakeholder communication.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="Rapidr"
   competitorPricing={{
-    free: "Not available",
-    paid: "$49-249/mo",
+    free: "No free plan",
+    paid: "$49 to $249 a month",
     enterprise: "Custom",
   }}
 />
 
-<Callout type="tip" title="Save 70%+">
-  Teams switching from Rapidr to Reflet typically save over 70% on their monthly feedback tool costs while gaining open-source benefits.
-</Callout>
+## Where Reflet fits better
 
-## When to Choose Reflet
+- **Price.** There is a free plan, and Pro costs much less than Rapidr’s first plan.
+- **Reports with context.** A report from the widget brings the page, the browser and a screenshot with it.
+- **GitHub.** Create issues from requests, and let a merged pull request mark them as shipped.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
 
-- **Budget-conscious**: You want powerful feedback tools at a fraction of Rapidr's cost
-- **Open source matters**: Code transparency and self-hosting are important
-- **AI features help**: Automated triage saves time as feedback grows
-- **GitHub-first workflow**: Two-way GitHub sync is essential
+## Where Rapidr fits better
 
-## When to Choose Rapidr
+- **Intercom.** Your support team can file feedback without leaving a conversation. Reflet has its own support inbox and no Intercom integration.
+- **Jira.** Rapidr connects to it. For Reflet, Jira is [planned](/integrations), not built.
 
-- **Intercom-heavy workflow**: Native Intercom integration is critical
-- **Jira ecosystem**: Deep Jira sync is a must-have
-- **Roadmap presentation**: External roadmap presentation is your primary use case
+## Which one to choose
 
-## The Verdict
+Choose **Reflet** if you want feedback from inside your product and a short path to code.
 
-Rapidr is a solid tool, but its premium pricing is hard to justify when Reflet offers comparable features at a fraction of the cost, plus open source.
-
-**Choose Reflet** for better value, open source, and modern architecture.
-
-**Choose Rapidr** if Intercom or Jira integration is your dealbreaker.
-
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+Choose **Rapidr** if Intercom and Jira are where your team works all day.

@@ -144,9 +144,10 @@ export function ScaleField(props: FieldProps) {
   const { question } = props;
   const { max, maxLabel, min, minLabel } = rangeOf(question);
   const values = valuesBetween(min, max);
+  const isRail = styleOf(question) === "number";
   return (
-    <div className="flex flex-col gap-2.5">
-      {styleOf(question) === "number" ? (
+    <div className={cn("flex flex-col gap-2.5", !isRail && "w-fit max-w-full")}>
+      {isRail ? (
         <NumberRail {...props} values={values} />
       ) : (
         <MarkRow {...props} values={values} />

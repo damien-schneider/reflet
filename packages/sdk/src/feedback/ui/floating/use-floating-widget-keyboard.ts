@@ -15,32 +15,38 @@ export function useFloatingWidgetKeyboard(options: {
   const { anchorRef, hotkey, launcher, showPanel, state } = options;
   useEffect(() => {
     if (state.step === "compose") {
-      state.annotationTrigger?.button.focus({ preventScroll: true });
+      state.annotationTrigger?.focus({ preventScroll: true });
     }
   }, [state.step, state.annotationTrigger]);
 
-  const minimize = launcher.minimize;
+  const { leave } = launcher;
+  const { setStep, step } = state;
   useEffect(() => {
-    if (!showPanel || state.step !== "compose") {
+    if (!showPanel || step === "annotate" || step === "picking") {
       return;
     }
     return listenToKeydown(anchorRef.current, (event) => {
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        minimize();
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+      if (step === "email") {
+        setStep("compose");
+      } else {
+        leave();
       }
     });
-  }, [anchorRef, minimize, showPanel, state.step]);
+  }, [anchorRef, leave, setStep, showPanel, step]);
 
-  useWidgetHotkey({ anchorRef, hotkey, launcher, state });
+  useWidgetHotkey({ anchorRef, hotkey, launcher, showPanel });
 }
 
 function useWidgetHotkey({
   anchorRef,
   hotkey,
   launcher,
-  state,
-}: Omit<Parameters<typeof useFloatingWidgetKeyboard>[0], "showPanel">) {
-  const { close, isOpen } = state;
+  showPanel,
+}: Omit<Parameters<typeof useFloatingWidgetKeyboard>[0], "state">) {
+  const { leave } = launcher;
   const open = launcher.triggerProps.onClick;
   useEffect(() => {
     if (!hotkey) {
@@ -51,8 +57,8 @@ function useWidgetHotkey({
       (event) => {
         if (matchesHotkey(event, hotkey)) {
           event.preventDefault();
-          if (isOpen) {
-            close();
+          if (showPanel) {
+            leave();
           } else {
             open();
           }
@@ -60,5 +66,5 @@ function useWidgetHotkey({
       },
       true
     );
-  }, [anchorRef, close, hotkey, isOpen, open]);
+  }, [anchorRef, hotkey, leave, open, showPanel]);
 }

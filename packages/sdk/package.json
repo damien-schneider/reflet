@@ -105,6 +105,7 @@
   "devDependencies": {
     "@ctrl-ui/react": "catalog:",
     "@reflet/survey-core": "workspace:*",
+    "@reflet/widget-core": "workspace:*",
     "@tailwindcss/cli": "^4.3.5",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",

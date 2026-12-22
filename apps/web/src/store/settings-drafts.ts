@@ -12,7 +12,7 @@ export type DraftsByWorkspace<Values extends object> = Readonly<
  * A settings page keeps its unsaved edits here instead of in the page, so a
  * look at another page loses nothing.
  */
-export const createDraftsAtom = <Values extends object>() =>
+const createDraftsAtom = <Values extends object>() =>
   atom<DraftsByWorkspace<Values>>({});
 
 export const generalDraftsAtom = createDraftsAtom<GeneralValues>();

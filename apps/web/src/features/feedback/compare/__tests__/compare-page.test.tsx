@@ -1,4 +1,5 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -12,18 +13,7 @@ import {
 } from "vitest";
 import { ComparePage } from "@/features/feedback/compare/compare-page";
 import type { QueuedPair } from "@/features/feedback/compare/pair/merge-direction";
-import { pretendLayout } from "@/features/feedback/testing/fakes/layout";
-import {
-  currentAddress,
-  visit,
-} from "@/features/feedback/testing/fakes/navigation";
-import {
-  answerMutation,
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
-import { answerWorkspace } from "@/features/feedback/testing/fakes/workspace-server";
+import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import {
   comparison,
   DARK,
@@ -32,22 +22,17 @@ import {
   preview,
 } from "@/features/feedback/testing/pairs";
 import { card } from "@/features/feedback/testing/requests";
+import { toId } from "@/lib/convex-helpers";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
-vi.mock(
-  "next/navigation",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/navigation"))
-      .nextNavigation
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const ADDRESS = "/dashboard/acme/feedback/duplicates";
-const MERGE = "duplicates/merge:mergeFeedback";
-const RESOLVE = "duplicates/merge:resolveDuplicate";
+const MERGE = api.duplicates.merge.mergeFeedback;
+const RESOLVE = api.duplicates.merge.resolveDuplicate;
 
 const OTHER = pair("p2", [
   card("notion", { title: "Export to Notion" }),
@@ -59,10 +44,10 @@ const showCompare = (
   role: "member" | "owner" = "owner"
 ) => {
   answerWorkspace({ role });
-  answerQuery("duplicates/merge:getPendingDuplicates", () => pairs);
-  answerQuery("duplicates/merge:getMergeHistory", () => []);
-  answerQuery("duplicates/compare:previewMerge", () => preview());
-  answerQuery("feedback/queries:resolveId", ({ id }) => id);
+  answer(api.duplicates.merge.getPendingDuplicates, pairs);
+  answer(api.duplicates.merge.getMergeHistory, []);
+  answer(api.duplicates.compare.previewMerge, preview());
+  answer(api.feedback.queries.resolveId, ({ id }) => toId("feedback", id));
   render(
     <>
       <ComparePage slug="acme" />
@@ -76,7 +61,7 @@ const press = (name: string) =>
 
 beforeAll(pretendLayout);
 beforeEach(() => {
-  resetServer();
+  resetConvex();
   visit(ADDRESS);
 });
 afterEach(() => {
@@ -104,7 +89,7 @@ describe("two requests that read alike", () => {
 
   it("merges, moves on to the next pair and can be taken back", async () => {
     showCompare([pair("p1"), OTHER]);
-    answerMutation(MERGE, () => "merge-1");
+    answer(MERGE, toId("mergeHistory", "merge-1"));
     await press("Merge requests");
     expect(sentTo(MERGE)).toEqual([
       {
@@ -118,7 +103,7 @@ describe("two requests that read alike", () => {
     );
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() =>
-      expect(sentTo("duplicates/merge:undoMerge")).toEqual([
+      expect(sentTo(api.duplicates.merge.undoMerge)).toEqual([
         { mergeId: "merge-1" },
       ])
     );
@@ -146,7 +131,7 @@ describe("two requests that read alike", () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() =>
-      expect(sentTo("duplicates/merge:reopenDuplicate")).toEqual([
+      expect(sentTo(api.duplicates.merge.reopenDuplicate)).toEqual([
         { pairId: "p1" },
       ])
     );
@@ -154,9 +139,7 @@ describe("two requests that read alike", () => {
 
   it("stays on the pair when the server refuses", async () => {
     showCompare([pair("p1"), OTHER]);
-    answerMutation(MERGE, () => {
-      throw new Error("offline");
-    });
+    refuse(MERGE);
     await press("Merge requests");
     await waitFor(() =>
       expect(
@@ -170,7 +153,7 @@ describe("two requests that read alike", () => {
 describe("two requests picked by hand", () => {
   it("opens the one that stays after the merge", async () => {
     visit(`${ADDRESS}?a=night&b=dark`);
-    answerQuery("duplicates/compare:get", () => comparison({ pairId: null }));
+    answer(api.duplicates.compare.get, comparison({ pairId: null }));
     showCompare([]);
     await press("Merge requests");
     await waitFor(() =>
@@ -180,7 +163,7 @@ describe("two requests picked by hand", () => {
 
   it("says so when one of them is gone", () => {
     visit(`${ADDRESS}?a=night&b=gone`);
-    answerQuery("duplicates/compare:get", () => null);
+    answer(api.duplicates.compare.get, null);
     showCompare([]);
     expect(screen.getByText("These two can’t be compared")).toBeVisible();
   });

@@ -7,12 +7,24 @@ import { InvitationRows } from "@/features/organizations/components/invitation/i
 
 const done = () => undefined;
 
+const NEW_HERE =
+  "Hear what customers ask for, decide what to build, and tell them when it ships. It starts with a workspace for your product.";
+const INVITED = "Join the workspace you were invited to, or create your own.";
+
+interface WorkspacesWelcomeProps {
+  invitations: readonly MyInvitation[];
+  /** What to read instead, for somebody who came for something precise. */
+  lede?: string;
+  /** The page of the new workspace that opens, its setup if left out. */
+  nextPage?: string;
+}
+
 /** The first screen of somebody who is in no workspace yet. */
 export function WorkspacesWelcome({
   invitations,
-}: {
-  invitations: readonly MyInvitation[];
-}) {
+  lede,
+  nextPage,
+}: WorkspacesWelcomeProps) {
   const isInvited = invitations.length > 0;
 
   return (
@@ -24,13 +36,15 @@ export function WorkspacesWelcome({
             Welcome to Reflet
           </Heading>
           <Text as="p" className="text-pretty" tone="muted">
-            {isInvited
-              ? "Join the workspace you were invited to, or create your own."
-              : "Hear what customers ask for, decide what to build, and tell them when it ships. It starts with a workspace for your product."}
+            {lede ?? (isInvited ? INVITED : NEW_HERE)}
           </Text>
         </header>
         {isInvited ? <InvitationRows invitations={invitations} /> : null}
-        <CreateWorkspaceForm autoFocus={!isInvited} onCreated={done} />
+        <CreateWorkspaceForm
+          autoFocus={!isInvited}
+          nextPage={nextPage}
+          onCreated={done}
+        />
       </div>
     </ScrollPane>
   );

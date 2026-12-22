@@ -59,17 +59,17 @@ test("returns the editor to its thumbnail and restores keyboard focus", async ({
   page,
 }) => {
   await openWidget(page);
-  const annotate = page.locator(".annotate-action");
-  await annotate.click();
+  const thumbnail = page.getByRole("button", { name: "Open screenshot 1" });
+  await thumbnail.click();
   const editor = page.locator(".overlay");
   await expect(editor).toHaveAttribute("data-opening", "false");
   await page.getByRole("button", { exact: true, name: "Arrow" }).click();
   await page.getByRole("button", { exact: true, name: "Done" }).click();
   await expect(editor).not.toBeVisible();
-  await expect(annotate).toBeFocused();
-  await annotate.press("Enter");
+  await expect(thumbnail).toBeFocused();
+  await thumbnail.press("Enter");
   await expect(editor).toHaveAttribute("data-opening", "false");
   await page.keyboard.press("Escape");
   await expect(editor).not.toBeVisible();
-  await expect(annotate).toBeFocused();
+  await expect(thumbnail).toBeFocused();
 });

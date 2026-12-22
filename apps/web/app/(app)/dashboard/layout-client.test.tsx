@@ -2,19 +2,13 @@ import DashboardLayoutClient from "@app/(app)/dashboard/layout-client";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { resetConvex, setAuth } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { visit } from "@/testing/fake-navigation";
 
-const auth = vi.hoisted(() => ({ isAuthenticated: false, isLoading: true }));
 const dashboard = vi.hoisted(() => ({ fails: false }));
-vi.mock("convex/react", () => ({
-  useConvexAuth: () => auth,
-  useQuery: () => undefined,
-}));
-vi.mock("next/navigation", () => ({
-  useParams: () => ({ orgSlug: "acme" }),
-  usePathname: () => "/dashboard/acme",
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
   default: () => <p>Sign in</p>,
 }));
@@ -28,8 +22,10 @@ vi.mock("@/features/dashboard/components/frame/dashboard-frame", () => ({
 }));
 
 beforeEach(() => {
-  auth.isAuthenticated = false;
-  auth.isLoading = true;
+  resetConvex();
+  setAuth({ isAuthenticated: false, isLoading: true });
+  visit("/dashboard/acme", { orgSlug: "acme" });
+  pretendLayout();
   dashboard.fails = false;
   vi.stubGlobal(
     "matchMedia",
@@ -39,14 +35,6 @@ beforeEach(() => {
       removeEventListener: vi.fn(),
     }))
   );
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    }
-  );
 });
 
 afterEach(() => {
@@ -55,7 +43,7 @@ afterEach(() => {
 });
 
 it("keeps the same shell while authentication resolves without exposing private content", () => {
-  const { container, rerender } = render(
+  const { container } = render(
     <DashboardLayoutClient>
       <p>Private feedback</p>
     </DashboardLayoutClient>
@@ -63,28 +51,18 @@ it("keeps the same shell while authentication resolves without exposing private 
   expect(screen.queryByText("Private feedback")).not.toBeInTheDocument();
   const shell = container.querySelector("[data-app-shell]");
   expect(shell).not.toBeNull();
-  auth.isLoading = false;
-  auth.isAuthenticated = true;
-  rerender(
-    <DashboardLayoutClient>
-      <p>Private feedback</p>
-    </DashboardLayoutClient>
-  );
+
+  setAuth({ isAuthenticated: true, isLoading: false });
   expect(screen.getByText("Private feedback")).toBeVisible();
   expect(container.querySelector("[data-app-shell]")).toBe(shell);
-  auth.isAuthenticated = false;
-  rerender(
-    <DashboardLayoutClient>
-      <p>Private feedback</p>
-    </DashboardLayoutClient>
-  );
+
+  setAuth({ isAuthenticated: false, isLoading: false });
   expect(screen.getByText("Sign in")).toBeVisible();
   expect(screen.queryByText("Private feedback")).not.toBeInTheDocument();
 });
 
 it("keeps a way to every page when the frame fails", () => {
-  auth.isAuthenticated = true;
-  auth.isLoading = false;
+  setAuth({ isAuthenticated: true, isLoading: false });
   dashboard.fails = true;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 

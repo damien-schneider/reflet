@@ -1,8 +1,11 @@
 import type { FormEvent, KeyboardEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MAX_SELECTION_COMMENT_LENGTH } from "../../core/element-selector";
+import {
+  labelForPeople,
+  MAX_SELECTION_COMMENT_LENGTH,
+} from "../../core/element-selector";
 import type { FeedbackWidgetLabels } from "../../types";
-import { ArrowIcon, CodeIcon, CopyIcon, TargetIcon } from "../icons";
+import { CodeIcon, CopyIcon, TargetIcon } from "../icons";
 import { isSubmitEnter } from "../keyboard";
 import type { VisibleViewport } from "../visible-viewport";
 import type { CardSize } from "./picker-placement";
@@ -27,13 +30,17 @@ export interface NoteActions {
   onPick: (element: Element, note: string) => void;
 }
 
+/** What it is on the page, then what it is in the code. Without a component name, where it stands. */
 export function AimedElementName({ aimed }: { aimed: AimedElement }) {
   return (
     <>
-      <strong>
-        {aimed.componentName ? `<${aimed.componentName}>` : aimed.label}
-      </strong>
-      {aimed.region && <span>{aimed.region}</span>}
+      <TargetIcon />
+      <strong>{labelForPeople(aimed.label)}</strong>
+      {aimed.componentName ? (
+        <code>{`<${aimed.componentName}>`}</code>
+      ) : (
+        aimed.region && <span>{aimed.region}</span>
+      )}
     </>
   );
 }
@@ -95,7 +102,7 @@ export function PickerNote({
 
   return (
     <form
-      className="picker-note glass"
+      className="picker-note raised"
       onSubmit={submit}
       ref={cardRef}
       style={noteCardPosition(pinned.rect, view, size)}
@@ -105,6 +112,7 @@ export function PickerNote({
       </p>
       <textarea
         aria-label={labels.elementNote}
+        className="field"
         maxLength={MAX_SELECTION_COMMENT_LENGTH}
         onChange={(event) => setNote(event.target.value)}
         onKeyDown={submitWithEnter}
@@ -141,27 +149,17 @@ function NoteButtons({
     <div className="picker-note-actions">
       <button
         aria-label={labels.pickAnother}
-        className="picker-cancel picker-icon-only"
+        className="icon-btn"
         onClick={onUnpin}
         title={labels.pickAnother}
         type="button"
       >
         <TargetIcon />
       </button>
-      {inspect && (
-        <button
-          className="picker-cancel"
-          onClick={() => inspect.onInspect(element)}
-          type="button"
-        >
-          <CodeIcon />
-          {inspect.label}
-        </button>
-      )}
       {copy && (
         <button
           aria-label={copy.label}
-          className="picker-cancel picker-icon-only"
+          className="icon-btn"
           onClick={() => copy.onCopy(element, note)}
           title={copy.label}
           type="button"
@@ -169,13 +167,18 @@ function NoteButtons({
           <CopyIcon />
         </button>
       )}
-      <button
-        aria-label={labels.attachElement}
-        className="submit"
-        title={labels.attachElement}
-        type="submit"
-      >
-        <ArrowIcon />
+      {inspect && (
+        <button
+          className="button quiet"
+          onClick={() => inspect.onInspect(element)}
+          type="button"
+        >
+          <CodeIcon />
+          {inspect.label}
+        </button>
+      )}
+      <button className="button pick-action" type="submit">
+        {labels.attachElement}
       </button>
     </div>
   );

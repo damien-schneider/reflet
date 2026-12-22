@@ -1,19 +1,22 @@
+import { api } from "@reflet/backend/convex/_generated/api";
+import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchDialog } from "@/features/command-palette/components/search-dialog";
 import { workspaceSections } from "@/features/dashboard/lib/navigation/sections";
+import { toId } from "@/lib/convex-helpers";
+import { answerPart, resetConvex } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-const { push, NOTHING } = vi.hoisted(() => ({
-  NOTHING: { hasMore: false, items: [] },
-  push: vi.fn<(href: string) => void>(),
-}));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-
-vi.mock("convex/react", () => {
-  const people = {
+const NOTHING = { hasMore: false, items: [] };
+const FOUND = {
+  conversations: NOTHING,
+  people: {
     hasMore: false,
     items: [
       {
@@ -24,8 +27,9 @@ vi.mock("convex/react", () => {
         name: "Sofia Klein",
       },
     ],
-  };
-  const requests = {
+  },
+  releases: NOTHING,
+  requests: {
     hasMore: false,
     items: [
       {
@@ -36,44 +40,19 @@ vi.mock("convex/react", () => {
         title: "Dark mode",
       },
     ],
-  };
-  const list = { count: 1, hasMore: false };
-  const answers: Record<string, unknown> = {
-    "organizations/content_search:searchWorkspace": {
-      conversations: NOTHING,
-      people,
-      releases: NOTHING,
-      requests,
-      surveys: NOTHING,
-    },
-    "people/profile:get": {
-      conversations: { ...list, count: 0, latest: [] },
-      requests: {
-        ...list,
-        latest: [{ id: "r2", stage: null, title: "Weekly report" }],
-      },
-      votes: { ...list, count: 0, latest: [] },
-    },
-  };
-  return {
-    useQuery: (query: Parameters<typeof getFunctionName>[0], args: unknown) =>
-      args === "skip" ? undefined : answers[getFunctionName(query)],
-  };
-});
+  },
+  surveys: NOTHING,
+} as const;
 
-class NoResizes implements ResizeObserver {
-  disconnect = vi.fn<() => void>();
-  observe = vi.fn<() => void>();
-  unobserve = vi.fn<() => void>();
-}
-
-const ORG = {
-  _id: "org1",
+const ORG: MemberOrganization = {
+  _creationTime: 0,
+  _id: toId("organizations", "org1"),
   isPublic: true,
   name: "Acme",
   role: "owner",
   slug: "acme",
-} as unknown as React.ComponentProps<typeof SearchDialog>["org"];
+  subscriptionTier: "free",
+};
 
 const openSearch = async () => {
   const user = userEvent.setup();
@@ -89,9 +68,19 @@ const openSearch = async () => {
 
 describe("the search dialog", () => {
   beforeEach(() => {
-    push.mockReset();
-    vi.stubGlobal("ResizeObserver", NoResizes);
-    HTMLElement.prototype.scrollIntoView = vi.fn<() => void>();
+    resetConvex();
+    visit("/dashboard/acme");
+    pretendLayout();
+    answerPart(api.organizations.content_search.searchWorkspace, FOUND);
+    answerPart(api.people.profile.get, {
+      conversations: { count: 0, hasMore: false, latest: [] },
+      requests: {
+        count: 1,
+        hasMore: false,
+        latest: [{ id: "r2", stage: null, title: "Weekly report" }],
+      },
+      votes: { count: 0, hasMore: false, latest: [] },
+    });
   });
 
   it("opens and closes with the same keys, from anywhere", async () => {
@@ -105,7 +94,7 @@ describe("the search dialog", () => {
   it("goes to a page with the keyboard alone", async () => {
     const user = await openSearch();
     await user.keyboard("bill{Enter}");
-    expect(push).toHaveBeenCalledWith("/dashboard/acme/project/billing");
+    expect(currentAddress()).toBe("/dashboard/acme/project/billing");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
@@ -115,7 +104,7 @@ describe("the search dialog", () => {
     const row = await screen.findByRole("option", { name: /Dark mode/ });
     expect(row).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{Enter}");
-    expect(push).toHaveBeenCalledWith("/dashboard/acme/feedback/r1");
+    expect(currentAddress()).toBe("/dashboard/acme/feedback/r1");
   });
 
   it("shows what a person sent, and goes back with Backspace", async () => {

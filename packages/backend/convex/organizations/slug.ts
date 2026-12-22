@@ -56,6 +56,7 @@ const RESERVED_SLUGS: readonly string[] = [
   "smtp",
   "sso",
   "staging",
+  "start-pro",
   "static",
   "status",
   "subscriptions",

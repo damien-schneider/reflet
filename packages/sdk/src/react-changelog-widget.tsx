@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import type { ChangelogEntry } from "./types";
 
 interface ChangelogWidgetProps {
@@ -9,6 +9,7 @@ interface ChangelogWidgetProps {
   onClose?: () => void;
   onEntryClick?: (entry: ChangelogEntry) => void;
   onOpen?: () => void;
+  /** Your setting in Settings → Widgets, unless you set one here. */
   position?: "bottom-right" | "bottom-left";
   primaryColor?: string;
   publicKey: string;
@@ -34,42 +35,42 @@ declare global {
 }
 
 const WIDGET_SCRIPT_URL =
-  "https://cdn.reflet.app/widget/reflet-changelog.v1.js";
+  "https://www.reflet.app/widget/reflet-changelog.v1.js";
 
-function loadWidgetScript(onLoad: () => void) {
-  if (document.querySelector('script[src*="reflet-changelog"]')) {
-    return;
+/** Every widget on the page waits for the same script. It starts nothing itself: `data-manual` leaves that to us. */
+function onWidgetScript(onLoad: () => void): () => void {
+  const loading = document.querySelector('script[src*="reflet-changelog"]');
+  const script = loading ?? document.createElement("script");
+  script.addEventListener("load", onLoad);
+  if (script instanceof HTMLScriptElement && !loading) {
+    script.src = WIDGET_SCRIPT_URL;
+    script.async = true;
+    script.dataset.manual = "";
+    document.head.append(script);
   }
-  const script = document.createElement("script");
-  script.src = WIDGET_SCRIPT_URL;
-  script.async = true;
-  script.onload = onLoad;
-  document.head.appendChild(script);
+  return () => script.removeEventListener("load", onLoad);
 }
 
-/** Runs the page's widget script, loading it from the CDN when the page has none. */
+/** Runs the page's widget script, loading it when the page has none. */
 function useWidgetInstance(config: ChangelogWidgetProps) {
-  const widgetRef = useRef<WidgetInstance | null>(null);
-
   useEffect(() => {
+    let widget: WidgetInstance | null = null;
     /** Async, so a widget that fails to start never takes the page's React tree down. */
     const start = async () => {
-      const WidgetClass = window.RefletChangelogWidget;
-      if (WidgetClass) {
-        const instance = new WidgetClass(config);
-        widgetRef.current = instance;
-        await instance.init();
+      if (window.RefletChangelogWidget) {
+        widget = new window.RefletChangelogWidget(config);
+        await widget.init();
       }
     };
+    let stopWaiting: (() => void) | undefined;
     if (window.RefletChangelogWidget) {
       start();
     } else {
-      loadWidgetScript(start);
+      stopWaiting = onWidgetScript(start);
     }
-
     return () => {
-      widgetRef.current?.destroy();
-      widgetRef.current = null;
+      stopWaiting?.();
+      widget?.destroy();
     };
   }, [config]);
 }
@@ -91,7 +92,7 @@ function useWidgetInstance(config: ChangelogWidgetProps) {
 export function ChangelogWidget({
   publicKey,
   mode = "card",
-  position = "bottom-right",
+  position,
   theme = "light",
   primaryColor,
   maxEntries,

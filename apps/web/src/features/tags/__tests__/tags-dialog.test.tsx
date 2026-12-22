@@ -1,4 +1,5 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -10,28 +11,19 @@ import {
   it,
   vi,
 } from "vitest";
-import { pretendLayout } from "@/features/feedback/testing/fakes/layout";
-import {
-  answerMutation,
-  answerQuery,
-  resetServer,
-  sentTo,
-} from "@/features/feedback/testing/fakes/server";
 import { tag, workspace } from "@/features/feedback/testing/requests";
 import { TagsDialog } from "@/features/tags/tags-dialog";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
 
-vi.mock(
-  "convex/react",
-  async () =>
-    (await import("@/features/feedback/testing/fakes/server")).convexReact
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-const CREATE = "organizations/tag_manager_actions:create";
-const REMOVE = "organizations/tag_manager_actions:remove";
+const CREATE = api.organizations.tag_manager_actions.create;
+const REMOVE = api.organizations.tag_manager_actions.remove;
 
 const showTags = (isAdmin = true) => {
   const { id } = workspace();
-  answerQuery("feedback/tags:list", () => [tag("t1", "Reports")]);
+  answer(api.feedback.tags.list, [tag("t1", "Reports")]);
   render(
     <>
       <TagsDialog onOpenChange={vi.fn()} open workspace={{ id, isAdmin }} />
@@ -41,7 +33,7 @@ const showTags = (isAdmin = true) => {
 };
 
 beforeAll(pretendLayout);
-beforeEach(resetServer);
+beforeEach(resetConvex);
 afterEach(() => {
   act(() => toast.dismiss());
 });
@@ -85,9 +77,7 @@ describe("the tags of a workspace", () => {
 
   it("keeps what was typed when the server refuses", async () => {
     showTags();
-    answerMutation(CREATE, () => {
-      throw new Error("offline");
-    });
+    refuse(CREATE);
     await userEvent.click(screen.getByRole("button", { name: "New tag" }));
     await userEvent.type(
       screen.getByRole("textbox", { name: "Name" }),

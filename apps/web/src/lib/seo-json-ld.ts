@@ -4,6 +4,7 @@ import {
   buildOgImageUrl,
   DEFAULT_DESCRIPTION,
   SITE_NAME,
+  TEAM_AUTHOR,
 } from "@/lib/seo-config";
 
 export function getBreadcrumbJsonLd(items: { name: string; path: string }[]) {
@@ -141,32 +142,44 @@ export function getOrgPageJsonLd(options: {
   };
 }
 
-export function getBlogPostJsonLd(options: {
-  title: string;
-  description: string;
-  slug: string;
-  datePublished: string;
-  dateModified?: string;
+interface BlogPostJsonLdOptions {
   author: string;
-  tags: string[];
+  /** The other product, on a comparison. */
+  competitorName?: string;
+  dateModified?: string;
+  datePublished: string;
+  description: string;
   ogImage?: string;
-}) {
-  const {
-    title,
-    description,
-    slug,
-    datePublished,
-    dateModified,
-    author,
-    tags,
-    ogImage,
-  } = options;
+  slug: string;
+  tags: string[];
+  title: string;
+}
 
+const softwareJsonLd = (name: string) => ({
+  "@type": "SoftwareApplication",
+  applicationCategory: "BusinessApplication",
+  name,
+});
+
+export function getBlogPostJsonLd({
+  author,
+  competitorName,
+  dateModified,
+  datePublished,
+  description,
+  ogImage,
+  slug,
+  tags,
+  title,
+}: BlogPostJsonLdOptions) {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
+    about: competitorName
+      ? [SITE_NAME, competitorName].map(softwareJsonLd)
+      : undefined,
     author: {
-      "@type": "Person",
+      "@type": author === TEAM_AUTHOR ? "Organization" : "Person",
       name: author,
     },
     dateModified: dateModified ?? datePublished,
@@ -188,35 +201,6 @@ export function getBlogPostJsonLd(options: {
       },
       name: SITE_NAME,
     },
-    url: `${BASE_URL}/blog/${slug}`,
-  };
-}
-
-export function getComparisonJsonLd(options: {
-  title: string;
-  description: string;
-  slug: string;
-  competitorName: string;
-}) {
-  const { title, description, slug, competitorName } = options;
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    about: [
-      {
-        "@type": "SoftwareApplication",
-        applicationCategory: "BusinessApplication",
-        name: "Reflet",
-      },
-      {
-        "@type": "SoftwareApplication",
-        applicationCategory: "BusinessApplication",
-        name: competitorName,
-      },
-    ],
-    description,
-    name: title,
     url: `${BASE_URL}/blog/${slug}`,
   };
 }

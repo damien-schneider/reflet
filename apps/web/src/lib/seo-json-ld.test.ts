@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BASE_URL } from "./seo-config";
+import { BASE_URL, TEAM_AUTHOR } from "./seo-config";
 import {
   getBlogPostJsonLd,
-  getComparisonJsonLd,
   getHomePageJsonLd,
   getOrgPageJsonLd,
 } from "./seo-json-ld";
@@ -116,10 +115,14 @@ describe("getBlogPostJsonLd", () => {
     expect(ld.dateModified).toBe("2025-02-01");
   });
 
-  it("sets author as Person", () => {
-    const ld = getBlogPostJsonLd(baseArgs);
-    expect(ld.author["@type"]).toBe("Person");
-    expect(ld.author.name).toBe("John Doe");
+  it("tells a person from the team", () => {
+    expect(getBlogPostJsonLd(baseArgs).author).toEqual({
+      "@type": "Person",
+      name: "John Doe",
+    });
+    expect(
+      getBlogPostJsonLd({ ...baseArgs, author: TEAM_AUTHOR }).author
+    ).toEqual({ "@type": "Organization", name: TEAM_AUTHOR });
   });
 
   it("joins tags with comma for keywords", () => {
@@ -141,37 +144,20 @@ describe("getBlogPostJsonLd", () => {
     });
     expect(ld.image).toBe(`${BASE_URL}/custom.png`);
   });
-});
 
-describe("getComparisonJsonLd", () => {
-  it("returns WebPage type", () => {
-    const ld = getComparisonJsonLd({
-      competitorName: "Canny",
-      description: "Comparison",
-      slug: "reflet-vs-canny",
-      title: "Reflet vs Canny",
-    });
-
-    expect(ld["@context"]).toBe("https://schema.org");
-    expect(ld["@type"]).toBe("WebPage");
-    expect(ld.name).toBe("Reflet vs Canny");
-    expect(ld.url).toBe(`${BASE_URL}/blog/reflet-vs-canny`);
+  it("names both products on a comparison", () => {
+    const ld = getBlogPostJsonLd({ ...baseArgs, competitorName: "Canny" });
+    expect(ld.about?.map((product) => product.name)).toEqual([
+      "Reflet",
+      "Canny",
+    ]);
+    expect(ld.about?.map((product) => product["@type"])).toEqual([
+      "SoftwareApplication",
+      "SoftwareApplication",
+    ]);
   });
 
-  it("contains both Reflet and competitor in about array", () => {
-    const ld = getComparisonJsonLd({
-      competitorName: "Productboard",
-      description: "Compare",
-      slug: "reflet-vs-productboard",
-      title: "Reflet vs Productboard",
-    });
-
-    expect(ld.about.map((product) => product.name)).toEqual([
-      "Reflet",
-      "Productboard",
-    ]);
-    for (const product of ld.about) {
-      expect(product["@type"]).toBe("SoftwareApplication");
-    }
+  it("says nothing about products on any other post", () => {
+    expect(getBlogPostJsonLd(baseArgs).about).toBeUndefined();
   });
 });

@@ -1,25 +1,17 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  answers,
-  forgetAll,
-  mutationOf,
-} from "@/features/surveys/__tests__/convex-fixture";
 import {
   aListItem,
   aSurvey,
 } from "@/features/surveys/__tests__/survey-fixture";
 import { SurveysPage } from "@/features/surveys/components/list/surveys-page";
+import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
-vi.mock(
-  "convex/react",
-  () => import("@/features/surveys/__tests__/convex-fixture")
-);
-vi.mock(
-  "next/navigation",
-  () => import("@/features/surveys/__tests__/navigation-fixture")
-);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const live = aListItem({
   id: "live",
@@ -39,9 +31,9 @@ const renderList = (isAdmin = true) =>
   );
 
 beforeEach(() => {
-  forgetAll();
-  answers.set("surveys/queries:list", () => [live, draft]);
-  window.history.replaceState(null, "", "/dashboard/acme/surveys");
+  resetConvex();
+  answer(api.surveys.queries.list, [live, draft]);
+  visit("/dashboard/acme/surveys");
 });
 
 describe("SurveysPage", () => {
@@ -62,7 +54,7 @@ describe("SurveysPage", () => {
     await user.click(
       await screen.findByRole("menuitemradio", { name: /Drafts/ })
     );
-    expect(window.location.search).toBe("?status=draft");
+    expect(currentAddress()).toBe("/dashboard/acme/surveys?status=draft");
     expect(screen.queryByText("Customer loyalty")).not.toBeInTheDocument();
   });
 
@@ -73,10 +65,9 @@ describe("SurveysPage", () => {
       screen.getByRole("button", { name: "More for Customer loyalty" })
     );
     await user.click(await screen.findByRole("menuitem", { name: "Pause" }));
-    expect(mutationOf("surveys/mutations:updateStatus")).toHaveBeenCalledWith({
-      status: "paused",
-      surveyId: live._id,
-    });
+    expect(sentTo(api.surveys.mutations.updateStatus)).toEqual([
+      { status: "paused", surveyId: live._id },
+    ]);
   });
 
   it("lets a member read, and says who can change things", () => {

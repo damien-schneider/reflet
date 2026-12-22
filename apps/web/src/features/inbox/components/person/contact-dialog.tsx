@@ -27,7 +27,7 @@ const savedMessage = (result: {
   retriesLastReply: boolean;
 }): string => {
   if (result.confirmationRequired) {
-    return "Saved. We asked them to confirm it. Replies are emailed once they do.";
+    return "Saved. We asked them to confirm it. Your last reply is emailed once they do.";
   }
   return result.retriesLastReply
     ? "Saved. Your last reply is on its way there."

@@ -262,7 +262,7 @@ export function SegmentRow({
         <div className="dt-hover-actions">
           <button
             aria-label={`Edit passage at ${time}`}
-            className="icon-btn glass"
+            className="icon-btn raised"
             onClick={() => setIsEditing(true)}
             title="Edit"
             type="button"

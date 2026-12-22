@@ -19,7 +19,7 @@ import type { RequestDetail } from "@/features/feedback/workspace/types";
 export const AUDIENCE_CHOICES = ["approved", "internal", "pending"] as const;
 
 /** Who can see it: a choice of three, inside a menu. */
-export function AudienceChoices({ request }: { request: RequestDetail }) {
+function AudienceChoices({ request }: { request: RequestDetail }) {
   const changeAudience = useChangeAudience();
   return (
     <DropdownMenuRadioGroup

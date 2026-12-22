@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
-import { findGithubConnection } from "../integrations/github/find_connection";
+import { requireGithubConnection } from "../integrations/github/find_connection";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
 import {
   deleteRelease,
@@ -85,19 +85,13 @@ export const startRetroactiveChangelog = mutation({
     // Only one runs at a time, so an active job is always the latest.
     const latest = await latestJob(ctx, args.organizationId);
     if (latest && !isFinalStatus(latest.status)) {
-      throw new Error(
-        "A retroactive changelog job is already in progress for this workspace"
+      throw new ConvexError(
+        "Past releases are being written already. Wait for them to finish."
       );
     }
 
     const org = await ctx.db.get(args.organizationId);
-    const connection = await findGithubConnection(ctx, args.organizationId);
-
-    if (!connection) {
-      throw new Error(
-        "No GitHub connection found. Connect a repository before generating a retroactive changelog."
-      );
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     const targetBranch =
       org?.changelogSettings?.targetBranch ??

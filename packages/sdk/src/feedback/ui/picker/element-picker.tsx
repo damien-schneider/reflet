@@ -90,7 +90,7 @@ function PickerHint({
         {canCopy && <kbd>{isApplePlatform() ? "⌘C" : "Ctrl C"}</kbd>}
         <kbd>Esc</kbd>
       </span>
-      <button className="picker-cancel" onClick={onCancel} type="button">
+      <button className="button pill" onClick={onCancel} type="button">
         {labels.cancel}
       </button>
     </div>

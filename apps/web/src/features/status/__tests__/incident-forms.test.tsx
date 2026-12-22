@@ -1,6 +1,6 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   aMonitor,
@@ -9,27 +9,19 @@ import {
 } from "@/features/status/__tests__/monitor-fixture";
 import { ReportIncidentDialog } from "@/features/status/components/incidents/report-incident-dialog";
 import { UpdateForm } from "@/features/status/components/incidents/update-form";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
 
-class NoResizes implements ResizeObserver {
-  disconnect = vi.fn();
-  observe = vi.fn();
-  unobserve = vi.fn();
-}
-vi.stubGlobal("ResizeObserver", NoResizes);
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-const mutate = vi.fn();
+const { createIncident, postIncidentUpdate } = api.status.incidents;
 const FOLLOWERS = { count: 128, isCapped: false };
 
-vi.mock("convex/react", () => ({
-  useMutation:
-    (reference: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
-      mutate(getFunctionName(reference), args),
-  useQuery: (reference: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(reference).endsWith("listAlertChannels") ? [] : FOLLOWERS,
-}));
-
 beforeEach(() => {
-  mutate.mockReset().mockResolvedValue(null);
+  resetConvex();
+  pretendLayout();
+  answer(api.status.alertChannels.listAlertChannels, []);
+  answer(api.status.subscriptions.getConfirmedSubscriberCount, FOLLOWERS);
 });
 
 describe("ReportIncidentDialog", () => {
@@ -69,13 +61,15 @@ describe("ReportIncidentDialog", () => {
     await user.keyboard("{Control>}{Enter}{/Control}");
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(mutate).toHaveBeenCalledWith("status/incidents:createIncident", {
-      affectedMonitorIds: ["bad"],
-      message: "We are on it.",
-      organizationId: ORG_ID,
-      severity: "major",
-      title: "Reports are slow",
-    });
+    expect(sentTo(createIncident)).toEqual([
+      {
+        affectedMonitorIds: ["bad"],
+        message: "We are on it.",
+        organizationId: ORG_ID,
+        severity: "major",
+        title: "Reports are slow",
+      },
+    ]);
   });
 });
 
@@ -96,15 +90,17 @@ describe("UpdateForm", () => {
     expect(field).toHaveValue("Everything is back to normal.");
     await user.click(screen.getByRole("button", { name: "Post and resolve" }));
 
-    expect(mutate).toHaveBeenCalledWith("status/incidents:postIncidentUpdate", {
-      incidentId: incident._id,
-      message: "Everything is back to normal.",
-      status: "resolved",
-    });
+    expect(sentTo(postIncidentUpdate)).toEqual([
+      {
+        incidentId: incident._id,
+        message: "Everything is back to normal.",
+        status: "resolved",
+      },
+    ]);
   });
 
   it("keeps the text when posting fails", async () => {
-    mutate.mockRejectedValue(new Error("no"));
+    refuse(postIncidentUpdate);
     const user = userEvent.setup();
     render(<UpdateForm audience={audience} incident={anIncident()} />);
     const field = screen.getByLabelText("Update on Reports are slow");

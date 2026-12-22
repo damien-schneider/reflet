@@ -4,11 +4,12 @@
  * colors come from `themeCss`, set on the card or on something around it.
  */
 const CARD = `
-.rf-survey{position:relative;box-sizing:border-box;width:100%;padding:20px;border-radius:24px;background:var(--rf-surface);color:var(--rf-ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;letter-spacing:-.005em;text-align:left;-webkit-font-smoothing:antialiased;overflow:hidden}
+.rf-survey{position:relative;box-sizing:border-box;width:100%;padding:20px;border-radius:24px;background:var(--rf-surface);color:var(--rf-ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;letter-spacing:-.005em;text-align:left;text-transform:none;-webkit-font-smoothing:antialiased;overflow:hidden}
 .rf-survey *,.rf-survey *::before,.rf-survey *::after{box-sizing:border-box}
 .rf-survey :where(h2,p){margin:0;font:inherit}
 .rf-survey :where(fieldset){min-width:0;margin:0;padding:0;border:0}
-.rf-survey :where(button,input,textarea,a){margin:0;font:inherit;color:inherit;letter-spacing:inherit}
+.rf-survey :is(button,input,textarea){letter-spacing:inherit;text-transform:inherit}
+.rf-survey :where(button,input,textarea,a){margin:0;font:inherit;color:inherit}
 .rf-survey :where(button){padding:0;border:0;background:none;cursor:pointer}
 .rf-survey :where(button:disabled){cursor:default}
 .rf-survey [hidden]{display:none}
@@ -56,7 +57,7 @@ const CHOICES = `
 .rf-survey .rfs-input{display:block;width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--rf-well);line-height:22px;resize:vertical}
 .rf-survey textarea.rfs-input{min-height:92px}
 .rfs-input::placeholder{color:var(--rf-muted);opacity:1}
-.rf-survey .rfs-input:focus-visible{outline-offset:-1px}
+.rf-survey .rfs-input:focus-visible{outline:1.5px solid color-mix(in srgb,var(--rf-ring) 62%,transparent);outline-offset:-1.5px}
 .rfs-input-wrap{display:flex;flex-direction:column;gap:4px}
 .rfs-counter{align-self:flex-end;color:var(--rf-muted);font-size:12px;font-variant-numeric:tabular-nums}
 .rfs-counter[data-full=true]{color:var(--rf-error)}`;

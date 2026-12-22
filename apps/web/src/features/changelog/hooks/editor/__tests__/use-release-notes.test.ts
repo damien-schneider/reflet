@@ -1,31 +1,27 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import type { ReleaseSource } from "@reflet/backend/convex/changelog/source";
 import { act, renderHook } from "@testing-library/react";
-import type { FunctionReference } from "convex/server";
-import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useReleaseNotes } from "@/features/changelog/hooks/editor/use-release-notes";
 import { toId } from "@/lib/convex-helpers";
+import {
+  answer,
+  answerPart,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
-const { generateTitle, resolveSource, saveDraft } = vi.hoisted(() => ({
-  generateTitle: vi.fn(),
-  resolveSource: vi.fn(),
-  saveDraft: vi.fn(),
-}));
-
-vi.mock("convex/react", () => ({
-  useAction: (reference: FunctionReference<"action">) =>
-    getFunctionName(reference).endsWith("resolveReleaseSource")
-      ? resolveSource
-      : generateTitle,
-  useMutation: () => saveDraft,
-  useQuery: () => ({ repositoryFullName: "acme/web" }),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@ctrl-ui/react/ui/toast", () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() },
 }));
 vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
 
+const { generateReleaseTitle } = api.changelog.ai_actions;
+const { resolveReleaseSource } = api.changelog.source_actions;
+const { saveGeneratedDraft } = api.changelog.release_drafts;
 const releaseId = toId("releases", "rel_1");
 
 const source: ReleaseSource = {
@@ -59,9 +55,13 @@ const renderNotes = () =>
   ).result;
 
 beforeEach(() => {
-  resolveSource.mockResolvedValue(source);
-  generateTitle.mockResolvedValue("Search that finds it");
-  saveDraft.mockResolvedValue({ applied: true });
+  resetConvex();
+  answerPart(api.integrations.github.queries.getConnection, {
+    repositoryFullName: "acme/web",
+  });
+  answer(resolveReleaseSource, source);
+  answer(generateReleaseTitle, "Search that finds it");
+  answerPart(saveGeneratedDraft, { applied: true });
   vi.stubGlobal(
     "fetch",
     vi.fn(() => Promise.resolve(new Response("## Search")))
@@ -77,12 +77,14 @@ describe("writing from commits", () => {
   it("saves the text with what it was written from", async () => {
     const result = renderNotes();
     await act(() => result.current.start());
-    expect(saveDraft).toHaveBeenCalledWith({
-      description: "## Search",
-      releaseId,
-      source,
-      title: "Search that finds it",
-    });
+    expect(sentTo(saveGeneratedDraft)).toEqual([
+      {
+        description: "## Search",
+        releaseId,
+        source,
+        title: "Search that finds it",
+      },
+    ]);
     expect(onApplied).toHaveBeenCalledWith("## Search");
     expect(toast.success).toHaveBeenCalledWith(
       "Written from 1 of 342 commits. Read it before you publish."
@@ -91,7 +93,7 @@ describe("writing from commits", () => {
   });
 
   it("leaves the text of a person alone", async () => {
-    saveDraft.mockResolvedValue({ applied: false });
+    answerPart(saveGeneratedDraft, { applied: false });
     const result = renderNotes();
     await act(() => result.current.start());
     expect(onApplied).not.toHaveBeenCalled();
@@ -101,16 +103,16 @@ describe("writing from commits", () => {
   });
 
   it("works without a suggested title", async () => {
-    generateTitle.mockRejectedValue(new Error("busy"));
+    refuse(generateReleaseTitle, new Error("busy"));
     const result = renderNotes();
     await act(() => result.current.start());
-    expect(saveDraft).toHaveBeenCalledWith(
-      expect.objectContaining({ title: undefined })
-    );
+    expect(sentTo(saveGeneratedDraft)).toEqual([
+      expect.objectContaining({ title: undefined }),
+    ]);
   });
 
   it("does not ask for a text when nothing changed", async () => {
-    resolveSource.mockResolvedValue({ ...source, commits: [] });
+    answer(resolveReleaseSource, { ...source, commits: [] });
     const result = renderNotes();
     await act(() => result.current.start());
     expect(fetch).not.toHaveBeenCalled();
@@ -129,15 +131,15 @@ describe("writing from commits", () => {
     const result = renderNotes();
     await act(() => result.current.start());
     expect(toast.error).toHaveBeenCalledWith("You used all drafts.");
-    expect(saveDraft).not.toHaveBeenCalled();
+    expect(sentTo(saveGeneratedDraft)).toEqual([]);
   });
 
   it("stops without a trace on cancel", async () => {
-    let answer: (value: ReleaseSource) => void = () => undefined;
+    let finishReading: (value: ReleaseSource) => void = () => undefined;
     const reading = new Promise<ReleaseSource>((resolve) => {
-      answer = resolve;
+      finishReading = resolve;
     });
-    resolveSource.mockReturnValue(reading);
+    answer(resolveReleaseSource, () => reading);
     const result = renderNotes();
     let run: Promise<void> | undefined;
     act(() => {
@@ -147,10 +149,10 @@ describe("writing from commits", () => {
     act(() => result.current.cancel());
     expect(result.current.progress).toBeNull();
     await act(async () => {
-      answer(source);
+      finishReading(source);
       await run;
     });
-    expect(saveDraft).not.toHaveBeenCalled();
+    expect(sentTo(saveGeneratedDraft)).toEqual([]);
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

@@ -15,7 +15,7 @@ const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 
 /** The value a `datetime-local` input takes, on the reader's own clock. */
-export const toLocalInput = (at: number): string => {
+const toLocalInput = (at: number): string => {
   const offsetMs = new Date(at).getTimezoneOffset() * MINUTE_MS;
   return new Date(at - offsetMs).toISOString().slice(0, 16);
 };

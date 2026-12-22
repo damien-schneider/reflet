@@ -30,7 +30,7 @@ export const START_PAGES = {
       {
         id: "plan",
         label: "Plan the roadmap",
-        terms: "stage milestone board roadmap",
+        terms: "stage milestone board roadmap github issue pull request fixes",
       },
       {
         id: "releases",

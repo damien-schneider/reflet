@@ -52,6 +52,16 @@ describe("Composer", () => {
     expect(field()).toHaveFocus();
   });
 
+  it("keeps the text when whoever sends it is not ready", async () => {
+    const onSend = vi.fn(() => Promise.resolve(false));
+    render(<Harness onSend={onSend} />);
+    await userEvent.type(field(), "Hello");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(onSend).toHaveBeenCalled());
+    expect(field()).toHaveValue("Hello");
+    expect(screen.queryByText(/didn.t send/i)).not.toBeInTheDocument();
+  });
+
   it("keeps the text when sending fails, until it is changed", async () => {
     render(<Harness onSend={() => Promise.reject(new Error("offline"))} />);
     await userEvent.type(field(), "Hello");

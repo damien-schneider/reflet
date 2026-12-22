@@ -22,7 +22,7 @@ export const PERIODS = [
 
 export type Period = (typeof PERIODS)[number]["value"];
 
-export const DEFAULT_PERIOD: Period = "30";
+const DEFAULT_PERIOD: Period = "30";
 
 export const periodFrom = (value: string | null): Period =>
   PERIODS.find((period) => period.value === value)?.value ?? DEFAULT_PERIOD;

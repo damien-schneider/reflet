@@ -3,9 +3,7 @@ import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 export type ReportContextValue = NonNullable<Doc<"feedback">["context"]>;
 
 /** "Safari 18.2, macOS, Desktop". */
-export function describeEnvironment(
-  context: ReportContextValue
-): string | null {
+function describeEnvironment(context: ReportContextValue): string | null {
   const parts = [context.browser, context.os, context.device].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : null;
 }

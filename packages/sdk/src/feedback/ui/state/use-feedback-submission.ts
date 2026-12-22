@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Reflet } from "../../../client";
+import type { FailureCopy } from "../../core/submission/describe-failure";
+import { describeFailure } from "../../core/submission/describe-failure";
 import type { SubmitResult, WidgetSubmission } from "../../core/submit";
 import {
   attachPreparedScreenshots,
@@ -19,17 +21,15 @@ function sendReport(
     : submitWidgetFeedback(transport, draft);
 }
 
-function describeFailure(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : "Something went wrong. Please try again.";
+interface SubmissionCopy extends FailureCopy {
+  partialUpload: string;
 }
 
 export function useFeedbackSubmission(options: {
   client: Reflet | null;
+  copy: SubmissionCopy;
   onError: (message: string | null) => void;
   onSubmitted: (feedbackId: string) => void;
-  partialUploadMessage: string;
 }) {
   const [activeRequest, setActiveRequest] = useState<object | null>(null);
   const [pendingReport, setPendingReport] = useState<SubmitResult | null>(null);
@@ -50,7 +50,7 @@ export function useFeedbackSubmission(options: {
   const finishSubmission = (result: SubmitResult) => {
     if (result.pendingScreenshots.length > 0) {
       setPendingReport(result);
-      options.onError(options.partialUploadMessage);
+      options.onError(options.copy.partialUpload);
       return;
     }
     setPendingReport(null);
@@ -78,7 +78,7 @@ export function useFeedbackSubmission(options: {
       }
     } catch (error) {
       if (requestRef.current === request) {
-        options.onError(describeFailure(error));
+        options.onError(describeFailure(error, options.copy));
       }
     } finally {
       if (requestRef.current === request) {
@@ -92,6 +92,8 @@ export function useFeedbackSubmission(options: {
     hasPendingAttachments: pendingReport !== null,
     isEditingDisabled: activeRequest !== null || pendingReport !== null,
     isSubmitting: activeRequest !== null,
+    /** Saved, and waiting for the screenshots that did not get through. */
+    pendingReport,
     resetSubmission,
     submit,
   };

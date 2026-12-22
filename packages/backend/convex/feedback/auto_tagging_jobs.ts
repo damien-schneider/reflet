@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, mutation } from "../_generated/server";
@@ -113,7 +113,7 @@ export const startBulkAutoTagging = mutation({
     );
 
     if (activeJob) {
-      throw new Error("Triage is already in progress");
+      throw new ConvexError("Triage is already running.");
     }
 
     const { live, untriaged } = await partitionForTriage(
@@ -122,7 +122,7 @@ export const startBulkAutoTagging = mutation({
     );
     const totalItems = (args.scope === "all" ? live : untriaged).length;
     if (totalItems === 0) {
-      throw new Error("Nothing left to triage");
+      throw new ConvexError("Every request is triaged already.");
     }
 
     // The job row is the lock: inserting it here, in the same transaction as

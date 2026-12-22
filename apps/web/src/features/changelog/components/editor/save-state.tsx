@@ -23,12 +23,8 @@ const useIsOnline = () =>
     () => true
   );
 
-const savedText = (at: number, minute: number | null): string => {
-  if (minute === null) {
-    return "Saved";
-  }
-  return `Saved ${formatRelativeAge(at, minute).long.replace("minute", "min").replace("mins", "min")}`;
-};
+const savedText = (at: number, minute: number | null): string =>
+  minute === null ? "Saved" : `Saved ${formatRelativeAge(at, minute).long}`;
 
 interface SaveStateProps {
   onRetry: () => void;

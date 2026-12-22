@@ -7,169 +7,113 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-ui/react/ui/table";
-import {
-  PLAN_LIMITS,
-  PLAN_PRICES,
-} from "@reflet/backend/convex/billing/plan_limits";
-import { Check, CheckCheck, Minus, X } from "lucide-react";
-import { formatPrice } from "@/features/homepage/components/pricing/pricing-plans";
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { Check, Minus, X } from "@phosphor-icons/react/dist/ssr";
+import type {
+  CompetitorAnswers,
+  FeatureAnswer,
+} from "@/features/blog/lib/reflet-features";
+import { comparedFeatures } from "@/features/blog/lib/reflet-features";
 
-type FeatureValue = "yes" | "no" | "partial" | "strong" | string;
+const MARKS = {
+  no: { icon: X, ink: "text-muted-foreground", label: "No" },
+  partial: { icon: Minus, ink: "text-warning-text", label: "Partly" },
+  yes: { icon: Check, ink: "text-success-text", label: "Yes" },
+} as const satisfies Record<FeatureAnswer, object>;
 
-interface Feature {
-  competitor: FeatureValue;
-  description?: string;
-  name: string;
-  reflet: FeatureValue;
+function AnswerCell({
+  answer,
+  note,
+}: {
+  answer: FeatureAnswer;
+  note?: string;
+}) {
+  const { icon: Icon, ink, label } = MARKS[answer];
+  return (
+    <TableCell className="align-top whitespace-normal">
+      <span className="flex flex-col gap-0.5">
+        <span className={cn("flex min-h-5 items-center", ink)}>
+          <Icon aria-hidden="true" size={18} weight="bold" />
+          <span className="sr-only">{label}</span>
+        </span>
+        {note ? (
+          <Text size="caption" tone="muted">
+            {note}
+          </Text>
+        ) : null}
+      </span>
+    </TableCell>
+  );
+}
+
+/** The head of a table that sets Reflet next to one other product. */
+export function VersusHead({
+  answerWidth,
+  competitorName,
+  subject,
+}: {
+  /** The width of the two columns that hold the answers. */
+  answerWidth: string;
+  competitorName: string;
+  subject: string;
+}) {
+  return (
+    <TableHeader>
+      <TableRow>
+        {[subject, "Reflet", competitorName].map((label, index) => (
+          <TableHead
+            className={index === 0 ? "w-auto" : answerWidth}
+            key={label}
+          >
+            <Text size="caption" tone="muted" weight="medium">
+              {label}
+            </Text>
+          </TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
 }
 
 interface ComparisonTableProps {
+  /** How the other product answers, by feature. */
+  competitor: CompetitorAnswers;
   competitorName: string;
-  features: Feature[];
-}
-
-const FEATURE_MARKS = {
-  no: { icon: X, label: "No", tone: "text-muted-foreground" },
-  partial: { icon: Minus, label: "Partial", tone: "text-warning-text" },
-  strong: {
-    icon: CheckCheck,
-    label: "Yes, a strength",
-    tone: "text-success-text",
-  },
-  yes: { icon: Check, label: "Yes", tone: "text-success-text" },
-} as const;
-
-function isMarkedValue(
-  value: FeatureValue
-): value is keyof typeof FEATURE_MARKS {
-  return value in FEATURE_MARKS;
-}
-
-function FeatureCell({ value }: { value: FeatureValue }) {
-  if (!isMarkedValue(value)) {
-    return <span className="text-body">{value}</span>;
-  }
-  const { icon: Icon, label, tone } = FEATURE_MARKS[value];
-  return (
-    <span className={cn("inline-flex justify-center", tone)}>
-      <Icon aria-hidden="true" className="size-5" />
-      <span className="sr-only">{label}</span>
-    </span>
-  );
 }
 
 export function ComparisonTable({
+  competitor,
   competitorName,
-  features,
 }: ComparisonTableProps) {
   return (
-    <div className="my-8 overflow-x-auto tabular-nums">
+    <div className="-mx-3.5 my-8 overflow-x-auto">
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Feature</TableHead>
-            <TableHead className="w-32 text-center">Reflet</TableHead>
-            <TableHead className="w-32 text-center">{competitorName}</TableHead>
-          </TableRow>
-        </TableHeader>
+        <VersusHead
+          answerWidth="w-28 min-w-24"
+          competitorName={competitorName}
+          subject="Feature"
+        />
         <TableBody>
-          {features.map((feature) => (
-            <TableRow key={feature.name}>
-              <TableCell className="whitespace-normal">
-                <span className="text-foreground block font-medium">
-                  {feature.name}
-                </span>
-                {feature.description ? (
-                  <span className="text-muted-foreground mt-1 block">
-                    {feature.description}
+          {comparedFeatures(competitor).map(
+            ({ competitor: answer, description, id, name, note, reflet }) => (
+              <TableRow key={id}>
+                <TableCell className="align-top whitespace-normal">
+                  <span className="flex flex-col gap-0.5">
+                    <Text size="label" weight="medium">
+                      {name}
+                    </Text>
+                    <Text className="text-pretty" size="caption" tone="muted">
+                      {description}
+                    </Text>
                   </span>
-                ) : null}
-              </TableCell>
-              <TableCell className="text-center">
-                <FeatureCell value={feature.reflet} />
-              </TableCell>
-              <TableCell className="text-center">
-                <FeatureCell value={feature.competitor} />
-              </TableCell>
-            </TableRow>
-          ))}
+                </TableCell>
+                <AnswerCell answer={reflet} note={note} />
+                <AnswerCell answer={answer} />
+              </TableRow>
+            )
+          )}
         </TableBody>
       </Table>
     </div>
-  );
-}
-
-interface PlanPricing {
-  enterprise?: string;
-  free: string;
-  paid: string;
-}
-
-interface PricingComparisonProps {
-  competitorName: string;
-  competitorPricing: PlanPricing;
-}
-
-// Read from the limits the backend enforces, so posts never quote stale prices.
-const REFLET_PRICING: PlanPricing = {
-  free: `Up to ${PLAN_LIMITS.free.maxMembers} teammates, ${PLAN_LIMITS.free.maxFeedback} requests`,
-  paid: `Pro ${formatPrice(PLAN_PRICES.pro.monthly)}/mo or ${formatPrice(PLAN_PRICES.pro.yearly)}/yr`,
-};
-
-function PricingCard({
-  highlighted,
-  name,
-  pricing,
-}: {
-  highlighted?: boolean;
-  name: string;
-  pricing: PlanPricing;
-}) {
-  const rows = [
-    { label: "Free tier", value: pricing.free },
-    { label: "Paid plans", value: pricing.paid },
-    ...(pricing.enterprise
-      ? [{ label: "Enterprise", value: pricing.enterprise }]
-      : []),
-  ];
-
-  return (
-    <div
-      className={cn(
-        "rounded-(--radius-panel) p-6",
-        highlighted
-          ? "bg-card shadow-(--marketing-float-shadow)"
-          : "bg-secondary"
-      )}
-    >
-      <p className="text-foreground text-heading-3 mb-4">{name}</p>
-      <dl className="text-body space-y-2">
-        {rows.map((row) => (
-          <div className="flex justify-between gap-4" key={row.label}>
-            <dt className="text-muted-foreground">{row.label}</dt>
-            <dd className="text-foreground text-end font-medium tabular-nums">
-              {row.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-export function PricingComparison({
-  competitorName,
-  competitorPricing,
-}: PricingComparisonProps) {
-  return (
-    <section className="my-8">
-      <h3 className="text-foreground text-heading-3 mb-4">
-        Pricing comparison
-      </h3>
-      <div className="grid gap-4 md:grid-cols-2">
-        <PricingCard highlighted name="Reflet" pricing={REFLET_PRICING} />
-        <PricingCard name={competitorName} pricing={competitorPricing} />
-      </div>
-    </section>
   );
 }

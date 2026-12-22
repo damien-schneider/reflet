@@ -2,6 +2,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import { headers } from "next/headers";
 import { cache } from "react";
+import { domainOf } from "@/features/portal/lib/custom-domain";
 import type {
   PortalRequest,
   PortalSource,
@@ -25,10 +26,9 @@ export const readPortal = async (
   source,
 });
 
-export const readDomainSource = async (): Promise<PortalSource> => {
-  const host = (await headers()).get("host") ?? "";
-  return { domain: host.split(":")[0]?.toLowerCase() ?? "" };
-};
+export const readDomainSource = async (): Promise<PortalSource> => ({
+  domain: domainOf(await headers()),
+});
 
 /** The first content of a page. Without it the page asks from the browser. */
 export const seedOf = <Data>(read: Promise<Data>): Promise<Data | null> =>

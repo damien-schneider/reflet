@@ -4,6 +4,8 @@ export interface FeedbackDialogLabels {
   cancel?: string;
   close?: string;
   descriptionPlaceholder?: string;
+  /** Why you ask for the address. Shown under the email field. */
+  emailHint?: string;
   emailLabel?: string;
   emailPlaceholder?: string;
   required?: string;
@@ -19,7 +21,7 @@ export interface FeedbackDialogProps {
   baseUrl?: string;
   /** Custom labels / i18n */
   labels?: FeedbackDialogLabels;
-  /** Called when dialog closes */
+  /** Called when the dialog has closed. After sending, that is when the person closes the confirmation. */
   onClose?: () => void;
   /** Called when dialog opens */
   onOpen?: () => void;
@@ -44,15 +46,14 @@ export interface FeedbackDialogProps {
 export const DEFAULT_LABELS: Required<FeedbackDialogLabels> = {
   cancel: "Cancel",
   close: "Close",
-  descriptionPlaceholder: "Tell us more... (optional)",
+  descriptionPlaceholder: "Details, if they help",
+  emailHint: "Only used to follow up on this.",
   emailLabel: "Email",
-  emailPlaceholder: "your@email.com (optional)",
-  required: "Required",
-  submit: "Send Feedback",
-  successMessage: "Your feedback has been received. We appreciate your input.",
-  successTitle: "Thank you!",
-  title: "Send Feedback",
-  titlePlaceholder: "What's on your mind?",
+  emailPlaceholder: "you@company.com",
+  required: "Write a title first.",
+  submit: "Send feedback",
+  successMessage: "Thanks for taking the time.",
+  successTitle: "Feedback sent",
+  title: "Send feedback",
+  titlePlaceholder: "What’s on your mind?",
 };
-
-export const AUTO_CLOSE_DELAY = 2500;

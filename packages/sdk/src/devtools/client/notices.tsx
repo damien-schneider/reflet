@@ -82,7 +82,7 @@ export function Notices() {
     <div aria-live="polite" className="dt-notices">
       {current.map((notice) => (
         <div
-          className="dt-notice glass"
+          className="dt-notice raised"
           data-kind={notice.kind}
           key={notice.id}
           role={notice.kind === "failure" ? "alert" : undefined}

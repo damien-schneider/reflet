@@ -3,14 +3,14 @@ import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
   title: "Self-hosting Reflet: deployment options and requirements",
-  description: "What you need to deploy Reflet's Next.js app, Convex backend, and browser widgets, with links to the maintained operator guide.",
+  description: "What you need to deploy the Next.js app, the Convex backend and the widgets.",
   date: "2026-02-05",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Engineering",
   category: "guide",
   tags: ["self-hosting", "deployment", "Convex"],
   readingTime: "1 min read",
-  featured: true,
   seoKeywords: ["self-hosted feedback tool", "self hosted product feedback", "Reflet deployment"],
 };
 
@@ -38,4 +38,16 @@ Email delivery, AI processing, billing, and GitHub integration still use externa
 
 The [maintained operator guide](https://github.com/damien-schneider/reflet/blob/main/docs/self-hosting.md) covers environment variables, auth origins, integrations, builds, and startup. For a local development environment, use [CONTRIBUTING.md](https://github.com/damien-schneider/reflet/blob/main/CONTRIBUTING.md).
 
-Read Reflet's [source-available license](https://github.com/damien-schneider/reflet/blob/main/LICENSE) before deployment; it includes commercial restrictions and service-source requirements.
+## Know what the license allows
+
+Reflet is source-available under the SSPL v1 with a commercial restriction. In short:
+
+- You can read the code, change it and run it for your own team.
+- You can’t build a product that competes with Reflet from it, or sell it as a hosted service, without written permission.
+- If you let other people use it over a network, you have to publish the source of what you run.
+
+The [full text](https://github.com/damien-schneider/reflet/blob/main/LICENSE) is what counts, not this summary. For a commercial license, write to licensing@reflet.app.
+
+## Decide if it is worth it
+
+Self-hosting gives you control over where the data lives. It also makes backups, updates and outages your job. The plan limits are part of the code, so hosting it yourself doesn’t remove them. If you only want to try Reflet, the [free plan](/pricing) takes a few minutes.

@@ -7,31 +7,24 @@ import { BillingPage } from "@/features/project/components/billing/billing-page"
 import { DomainsPage } from "@/features/project/components/domains/domains-page";
 import type { DomainSettings } from "@/features/project/lib/domain-facts";
 import {
-  answer,
-  resetBackend,
-  sent,
-  sentTo,
-} from "@/features/project/testing/fake-backend";
-import { setSearch } from "@/features/project/testing/fake-navigation";
-import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { aBillingStatus } from "@/features/project/testing/workspace-fixture";
+import {
+  allSent,
+  answer,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { visit } from "@/testing/fake-navigation";
 
-vi.mock("convex/react", async () => {
-  const { fakeConvex } = await import(
-    "@/features/project/testing/fake-backend"
-  );
-  return fakeConvex;
-});
-vi.mock("next/navigation", async () => {
-  const { fakeNavigation } = await import(
-    "@/features/project/testing/fake-navigation"
-  );
-  return fakeNavigation;
-});
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
+const { addDomain } = api.domains.publicMutations;
+const BILLING = "/dashboard/acme/project/billing";
 const PRO = aBillingStatus({ limits: PLAN_LIMITS.pro, tier: "pro" });
 
 const setDomain = (edits: Partial<DomainSettings> = {}) =>
@@ -48,8 +41,8 @@ const setDomain = (edits: Partial<DomainSettings> = {}) =>
   });
 
 beforeEach(() => {
-  resetBackend();
-  setSearch("");
+  resetConvex();
+  visit(BILLING);
   answer(api.billing.queries.getStatus, aBillingStatus());
   setDomain();
 });
@@ -75,8 +68,23 @@ describe("Billing", () => {
     ).toBeVisible();
   });
 
+  it.each([
+    ["", true],
+    ["period=yearly", true],
+    ["period=monthly", false],
+  ])("opens on the period picked on the site: %s", (search, isYearly) => {
+    visit(`${BILLING}?${search}`);
+    renderInWorkspace(<BillingPage />);
+    const yearly = screen.getByRole("switch");
+    if (isYearly) {
+      expect(yearly).toBeChecked();
+    } else {
+      expect(yearly).not.toBeChecked();
+    }
+  });
+
   it("waits for Stripe after a payment instead of selling again in silence", () => {
-    setSearch("checkout=success");
+    visit(`${BILLING}?checkout=success`);
     renderInWorkspace(<BillingPage />);
     expect(screen.getByRole("status")).toHaveTextContent("Payment received");
   });
@@ -128,7 +136,7 @@ describe("Domains", () => {
 
   it("checks the domain before sending it, and shows the refusal", async () => {
     answer(api.billing.queries.getStatus, PRO);
-    sent.mockRejectedValue(new ConvexError("This domain is already in use"));
+    refuse(addDomain, new ConvexError("This domain is already in use"));
     renderInWorkspace(<DomainsPage />);
     const field = screen.getByRole("textbox", { name: "Domain" });
     const add = screen.getByRole("button", { name: "Add domain" });
@@ -136,7 +144,7 @@ describe("Domains", () => {
     fireEvent.change(field, { target: { value: "acme" } });
     fireEvent.click(add);
     expect(screen.getByRole("alert")).toHaveTextContent("feedback.example.com");
-    expect(sent).not.toHaveBeenCalled();
+    expect(allSent()).toEqual([]);
 
     fireEvent.change(field, {
       target: { value: "https://feedback.acme.com/" },
@@ -145,7 +153,7 @@ describe("Domains", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This domain is already in use"
     );
-    expect(sentTo(api.domains.publicMutations.addDomain)).toEqual([
+    expect(sentTo(addDomain)).toEqual([
       { domain: "feedback.acme.com", organizationId: ORG_ID },
     ]);
   });

@@ -1,34 +1,36 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const acme = vi.hoisted(() => ({
-  _id: "invitation1",
-  organizationLogo: null,
-  organizationName: "Acme",
-  role: "member",
-  token: "token1",
-}));
-const server = vi.hoisted(() => ({ invitations: [acme] }));
-const accept = vi.hoisted(() => vi.fn());
 const remember = vi.hoisted(() => vi.fn());
-const push = vi.hoisted(() => vi.fn());
 
-vi.mock("convex/react", () => ({
-  useMutation: () => accept,
-  useQuery: () => server.invitations,
-}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/features/organizations/hooks/use-active-organization", () => ({
   useRememberOrganization: () => remember,
 }));
 
 import { PendingInvitations } from "@/features/organizations/components/invitation/pending-invitations";
+import { toId } from "@/lib/convex-helpers";
+import { answer, answerPart, resetConvex } from "@/testing/fake-convex";
+import { currentAddress, visit } from "@/testing/fake-navigation";
+
+const { accept } = api.organizations.invitation_actions;
+const { listMyPendingInvitations } = api.organizations.invitations;
+const acme = {
+  _id: "invitation1",
+  organizationName: "Acme",
+  role: "member",
+  token: "token1",
+} as const;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  server.invitations = [acme];
-  accept.mockResolvedValue("org1");
+  resetConvex();
+  visit("/dashboard/invitations");
+  answerPart(listMyPendingInvitations, [acme]);
+  answer(accept, toId("organizations", "org1"));
 });
 
 describe("PendingInvitations", () => {
@@ -38,12 +40,12 @@ describe("PendingInvitations", () => {
       screen.getByRole("button", { name: "Accept the invitation to Acme" })
     );
     expect(remember).toHaveBeenCalledWith("org1");
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(currentAddress()).toBe("/dashboard"));
   });
 
   it("stays for the next one when there are more", async () => {
     const beta = { ...acme, _id: "invitation2", organizationName: "Beta" };
-    server.invitations = [acme, { ...beta, token: "token2" }];
+    answerPart(listMyPendingInvitations, [acme, { ...beta, token: "token2" }]);
     render(<PendingInvitations />);
     await userEvent.click(
       screen.getByRole("button", { name: "Accept the invitation to Acme" })
@@ -51,11 +53,11 @@ describe("PendingInvitations", () => {
     expect(
       screen.getByRole("button", { name: "Accept the invitation to Beta" })
     ).toBeEnabled();
-    expect(push).not.toHaveBeenCalled();
+    expect(currentAddress()).toBe("/dashboard/invitations");
   });
 
   it("says so when every one is answered", () => {
-    server.invitations = [];
+    answer(listMyPendingInvitations, []);
     render(<PendingInvitations />);
     expect(screen.getByText("You answered every invitation.")).toBeVisible();
     expect(

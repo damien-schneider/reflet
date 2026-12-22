@@ -1,14 +1,9 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { captureViewport } from "../core/capture";
 import { RefletFeedback } from "../widget";
+import { launcher, press, shadow, writeMessage } from "./mounted-widget";
 
 vi.mock("../core/capture", () => ({
   capturedFromCanvas: vi.fn(async () => null),
@@ -69,48 +64,10 @@ function stubFetch(): void {
   );
 }
 
-function shadow(): ShadowRoot {
-  const host = document.querySelector("[data-reflet-widget]");
-  if (!(host instanceof HTMLElement && host.shadowRoot)) {
-    throw new Error("Widget did not mount a shadow root");
-  }
-  return host.shadowRoot;
-}
-
-function launcher(): HTMLButtonElement {
-  const button = shadow().querySelector(".launcher");
-  if (!(button instanceof HTMLButtonElement)) {
-    throw new Error("Launcher missing");
-  }
-  return button;
-}
-
 function submitFeedback(): void {
-  const panel = shadow();
-  const textarea = panel.querySelector("textarea");
-  const submit = panel.querySelector(".submit");
-  if (
-    !(
-      textarea instanceof HTMLTextAreaElement &&
-      submit instanceof HTMLButtonElement
-    )
-  ) {
-    throw new Error("Panel controls missing");
-  }
-
-  act(() => {
-    fireEvent.change(textarea, { target: { value: "Something looks off" } });
-  });
-  act(() => {
-    submit.click();
-  });
-  const sendWithoutEmail = shadow().querySelector(".ghost-btn");
-  if (!(sendWithoutEmail instanceof HTMLButtonElement)) {
-    throw new Error("Email prompt missing");
-  }
-  act(() => {
-    sendWithoutEmail.click();
-  });
+  writeMessage("Something looks off");
+  press("Send feedback");
+  press("Send without email");
 }
 
 describe("capture and page context sync", () => {
@@ -189,9 +146,7 @@ describe("capture and page context sync", () => {
     });
 
     expect(
-      shadow().querySelector(
-        'dialog[aria-label="Draw on the screenshot to point at the problem."]'
-      )
+      shadow().querySelector('dialog[aria-label="Draw on it"]')
     ).not.toBeNull();
   });
 

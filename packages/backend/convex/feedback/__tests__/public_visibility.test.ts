@@ -279,9 +279,6 @@ test("internal approved feedback stays private across overview, detail and metad
     await t.query(api.feedback.queries.get, { id: feedbackId })
   ).toBeNull();
   expect(
-    await t.query(api.feedback.queries.getPublicMeta, { id: feedbackId })
-  ).toBeNull();
-  expect(
     await t.query(api.feedback.queries.getShippedMeta, { id: feedbackId })
   ).toBeNull();
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });

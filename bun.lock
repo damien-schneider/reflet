@@ -66,7 +66,6 @@
         "embla-carousel-react": "^8.6.0",
         "frimousse": "^0.4.0",
         "jotai": "^3.1.1",
-        "lucide-react": "^1.95.0",
         "motion": "catalog:",
         "next": "^16.5.3",
         "next-themes": "^0.4.6",
@@ -145,6 +144,7 @@
       "name": "@reflet/changelog-widget",
       "version": "1.0.0",
       "devDependencies": {
+        "@reflet/widget-core": "workspace:*",
         "@types/node": "catalog:",
         "jsdom": "catalog:",
         "typescript": "catalog:",
@@ -210,6 +210,7 @@
       "version": "1.0.0",
       "devDependencies": {
         "@reflet/survey-core": "workspace:*",
+        "@reflet/widget-core": "workspace:*",
         "@types/node": "catalog:",
         "jsdom": "catalog:",
         "typescript": "catalog:",
@@ -232,6 +233,7 @@
       "devDependencies": {
         "@ctrl-ui/react": "catalog:",
         "@reflet/survey-core": "workspace:*",
+        "@reflet/widget-core": "workspace:*",
         "@tailwindcss/cli": "^4.3.5",
         "@testing-library/dom": "catalog:",
         "@testing-library/react": "catalog:",
@@ -294,10 +296,21 @@
       "name": "@reflet/widget",
       "version": "1.0.0",
       "devDependencies": {
+        "@reflet/widget-core": "workspace:*",
         "@types/node": "catalog:",
         "jsdom": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
+        "vitest": "catalog:",
+      },
+    },
+    "packages/widget-core": {
+      "name": "@reflet/widget-core",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@reflet/config": "workspace:*",
+        "jsdom": "catalog:",
+        "typescript": "catalog:",
         "vitest": "catalog:",
       },
     },
@@ -773,6 +786,8 @@
     "@reflet/ui": ["@reflet/ui@workspace:packages/ui"],
 
     "@reflet/widget": ["@reflet/widget@workspace:packages/widget"],
+
+    "@reflet/widget-core": ["@reflet/widget-core@workspace:packages/widget-core"],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 

@@ -1,15 +1,16 @@
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const save = vi.hoisted(() => vi.fn());
 
 vi.mock("@reflet/env/web", () => ({
   env: { NEXT_PUBLIC_VAPID_PUBLIC_KEY: "AQID-_8" },
 }));
-vi.mock("convex/react", () => ({ useMutation: () => save }));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { resetConvex, sentTo } from "@/testing/fake-convex";
 
+const server = api.notifications.push_queries;
 const subscription = {
   endpoint: "https://push.example.com/1",
   toJSON: () => ({
@@ -28,6 +29,7 @@ const requestPermission = vi.fn(async () => "granted");
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetConvex();
   pushManager.getSubscription.mockResolvedValue(null);
   requestPermission.mockResolvedValue("granted");
   vi.stubGlobal("PushManager", class {});
@@ -72,12 +74,14 @@ describe("usePushNotifications", () => {
         pushManager.subscribe.mock.calls[0]?.[0].applicationServerKey ?? []
       )
     ).toEqual([1, 2, 3, 251, 255]);
-    expect(save).toHaveBeenCalledWith({
-      auth: "auth",
-      endpoint: "https://push.example.com/1",
-      p256dh: "key",
-      userAgent: navigator.userAgent,
-    });
+    expect(sentTo(server.subscribe)).toEqual([
+      {
+        auth: "auth",
+        endpoint: "https://push.example.com/1",
+        p256dh: "key",
+        userAgent: navigator.userAgent,
+      },
+    ]);
     expect(result.current.isSubscribed).toBe(true);
   });
 
@@ -99,9 +103,9 @@ describe("usePushNotifications", () => {
       expect(await result.current.unsubscribe()).toBe(true);
     });
     expect(subscription.unsubscribe).toHaveBeenCalledOnce();
-    expect(save).toHaveBeenCalledWith({
-      endpoint: "https://push.example.com/1",
-    });
+    expect(sentTo(server.unsubscribe)).toEqual([
+      { endpoint: "https://push.example.com/1" },
+    ]);
     expect(result.current.isSubscribed).toBe(false);
   });
 });

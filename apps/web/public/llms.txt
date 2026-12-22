@@ -1,13 +1,14 @@
 # Reflet
 
-> Collect product feedback, plan work, and publish release notes.
+> Collect requests from the people who use your product, decide what to build, and tell them when it ships.
 
-Reflet has public feedback pages, an embeddable collector, support chat, surveys, status monitoring, and team tools for notes and voice sessions. Organizations control publication and access. Private session drafts are not visible to other members until shared.
+Reflet has a public portal with requests, roadmap and release notes, an embeddable collector, support chat, surveys, status monitoring, and team tools for notes and voice recordings. A workspace decides what is public and who has access. A recording is private to its author until it is shared. The source is available under SSPL v1 with a commercial restriction. The SDK is MIT.
 
 ## Guides
 
 - [Documentation](https://www.reflet.app/docs)
 - [Using Reflet](https://www.reflet.app/docs/using-reflet)
+- [Install with a coding agent](https://www.reflet.app/docs/install-with-agent)
 - [SDK setup and trusted identity](https://www.reflet.app/docs/sdk/installation)
 - [JavaScript client](https://www.reflet.app/docs/sdk/client)
 - [React hooks](https://www.reflet.app/docs/sdk/react-hooks)
@@ -16,12 +17,13 @@ Reflet has public feedback pages, an embeddable collector, support chat, surveys
 - [Desktop and Live bridges](https://www.reflet.app/docs/sdk/desktop-live)
 - [Widgets](https://www.reflet.app/docs/widget)
 - [UI components](https://www.reflet.app/docs/components)
-- [REST API and webhooks](https://www.reflet.app/docs/api)
+- [REST API](https://www.reflet.app/docs/api)
+- [Webhooks](https://www.reflet.app/docs/webhooks)
 - [CLI and agent workflows](https://www.reflet.app/docs/cli)
 
 ## Authentication and discovery
 
-Browser integrations use public keys. Administrative APIs require a secret key. Votes, comments, and subscriptions require server-signed user identity; an unsigned profile is not authentication. Reflet team access uses its own member login.
+Browser integrations use public keys. Admin endpoints require a secret key. The API works on every plan. Votes, comments, and subscriptions require server-signed user identity; an unsigned profile is not authentication. Reflet team access uses its own member login.
 
 - [Authentication reference](https://www.reflet.app/auth.md)
 - [Agent skills](https://www.reflet.app/.well-known/agent-skills/index.json)
@@ -33,6 +35,7 @@ Browser integrations use public keys. Administrative APIs require a secret key. 
 - [Repository documentation](https://github.com/damien-schneider/reflet/blob/main/docs/README.md)
 - [Contributing](https://github.com/damien-schneider/reflet/blob/main/CONTRIBUTING.md)
 - [Self-hosting](https://github.com/damien-schneider/reflet/blob/main/docs/self-hosting.md)
+- [Blog](https://www.reflet.app/blog)
 - [Pricing and plan limits](https://www.reflet.app/pricing)
 - [Privacy](https://www.reflet.app/privacy)
 - [Terms](https://www.reflet.app/terms)

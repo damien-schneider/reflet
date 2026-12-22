@@ -64,7 +64,7 @@ describe("status email subscriptions", () => {
     const { subscribe } = await setup();
 
     await expect(subscribe(`${"a".repeat(250)}@example.com`)).rejects.toThrow(
-      "Invalid email format"
+      "Enter a valid email address."
     );
   });
 });

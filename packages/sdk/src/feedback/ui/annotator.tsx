@@ -1,4 +1,9 @@
-import type { ComponentProps, ReactNode, RefObject } from "react";
+import type {
+  ComponentProps,
+  KeyboardEvent,
+  ReactNode,
+  RefObject,
+} from "react";
 import { useEffect, useRef, useState } from "react";
 import { MAX_SELECTION_COMMENT_LENGTH } from "../core/element-selector";
 import type {
@@ -11,12 +16,14 @@ import {
   DEFAULT_ANNOTATION_COLOR,
 } from "./annotation/color-value";
 import { useDrawing } from "./annotation/drawing/use-drawing";
+import { EditorHead } from "./annotation/editor-head";
 import { TextAnnotationEditor } from "./annotation/text/text-editor";
 import { useTextAnnotation } from "./annotation/text/use-text-annotation";
 import type { AnnotationEditor } from "./annotation/toolbar";
 import { AnnotationToolbar } from "./annotation/toolbar";
 import { useImageMorph } from "./annotation/use-image-morph";
 import { TargetIcon } from "./icons";
+import { matchesHotkey } from "./keyboard";
 
 type ImageMorph = ReturnType<typeof useImageMorph>;
 
@@ -33,7 +40,12 @@ export function Annotator({
 }: {
   capture: CapturedImage;
   labels: FeedbackWidgetLabels;
-  editor: AnnotationEditor & { trigger?: HTMLElement | null };
+  editor: AnnotationEditor & {
+    onDone: () => void;
+    onRetake?: () => void;
+    /** The thumbnail the picture grows out of, and shrinks back into. */
+    trigger?: HTMLElement | null;
+  };
   note?: ElementNote;
 }) {
   const { annotations, onChange, onDone, onRetake } = editor;
@@ -51,7 +63,17 @@ export function Annotator({
   });
 
   return (
-    <AnnotatorDialog label={labels.annotateHint} morph={morph}>
+    <AnnotatorDialog
+      label={labels.drawTitle}
+      morph={morph}
+      onUndo={() => onChange(annotations.slice(0, -1))}
+    >
+      <EditorHead
+        hint={tool === "blur" ? labels.hideHint : labels.annotateHint}
+        labels={labels}
+        onDone={() => morph.close()}
+        onRetake={onRetake ? () => morph.close(onRetake) : undefined}
+      />
       {hasError && (
         <p className="error" role="alert">
           {labels.captureFailed}
@@ -76,12 +98,7 @@ export function Annotator({
       )}
       <AnnotationToolbar
         drawing={{ color, setColor, setTool, tool }}
-        editor={{
-          annotations,
-          onChange,
-          onDone: () => morph.close(),
-          onRetake: onRetake ? () => morph.close(onRetake) : undefined,
-        }}
+        editor={{ annotations, onChange }}
         labels={labels}
       />
       {note && <ElementNoteField labels={labels} note={note} />}
@@ -89,14 +106,24 @@ export function Annotator({
   );
 }
 
+/** In a text field the same keys undo what was typed. */
+function asksToUndo(event: KeyboardEvent): boolean {
+  return (
+    matchesHotkey(event.nativeEvent, "mod+z") &&
+    !(event.target instanceof HTMLTextAreaElement)
+  );
+}
+
 function AnnotatorDialog({
   children,
   label,
   morph,
+  onUndo,
 }: {
   children: ReactNode;
   label: string;
   morph: ImageMorph;
+  onUndo: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -114,6 +141,12 @@ function AnnotatorDialog({
       onCancel={(event) => {
         event.preventDefault();
         morph.close();
+      }}
+      onKeyDown={(event) => {
+        if (asksToUndo(event)) {
+          event.preventDefault();
+          onUndo();
+        }
       }}
       ref={dialogRef}
     >
@@ -162,7 +195,7 @@ function ElementNoteField({
   note: ElementNote;
 }) {
   return (
-    <div className="element-note glass">
+    <div className="element-note raised">
       <TargetIcon />
       <textarea
         aria-label={labels.elementNote}

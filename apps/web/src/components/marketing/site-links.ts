@@ -3,6 +3,17 @@ export const MARKETING_MAIN_ID = "main-content";
 /** Signed-out visitors meet the sign-in form here, everybody else their app. */
 export const START_HREF = "/dashboard";
 
+/** The same, then the page where Pro is paid, with the period picked here. */
+const START_PRO_HREF = "/dashboard/start-pro";
+
+export const startPlanHref = (
+  tier: "free" | "pro",
+  isYearly: boolean
+): string =>
+  tier === "pro"
+    ? `${START_PRO_HREF}/${isYearly ? "yearly" : "monthly"}`
+    : START_HREF;
+
 export const GITHUB_URL = "https://github.com/damien-schneider/reflet";
 
 interface SiteLink {

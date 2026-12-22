@@ -109,6 +109,6 @@ describe("admin duplicates API org scoping", () => {
         sourceFeedbackId,
         targetFeedbackId,
       })
-    ).rejects.toThrow("Feedback was deleted or already merged");
+    ).rejects.toThrow("One of the two was deleted or merged already.");
   });
 });

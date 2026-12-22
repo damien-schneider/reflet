@@ -103,7 +103,7 @@ export function RemoveEvidence({
     <div className="dt-hover-actions">
       <button
         aria-label={label}
-        className="icon-btn glass"
+        className="icon-btn raised"
         onClick={() => {
           setIsConfirming(true);
           setHasCancelled(false);

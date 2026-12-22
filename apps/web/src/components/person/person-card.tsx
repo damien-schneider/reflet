@@ -22,7 +22,7 @@ import { TrustChip } from "@/components/person/trust-chip";
 import type { Person, PersonTrust } from "@/lib/person";
 import { personFirstName, personName, trustLabel } from "@/lib/person";
 
-export interface PersonCount {
+interface PersonCount {
   href?: string;
   /** "6 requests". The caller owns the plural. */
   label: string;

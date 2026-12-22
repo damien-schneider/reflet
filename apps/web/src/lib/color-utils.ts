@@ -21,9 +21,9 @@ const HEX_SHORT = /^#?([\da-f])([\da-f])([\da-f])$/i;
 
 const WHITE = "#ffffff";
 const BLACK = "#000000";
-/** The page ground and the dark ink of the theme. */
-const LIGHT_GROUND = "#f5f5f2";
-const DARK_GROUND = "#1f201b";
+/** `--background` of the theme, for what cannot read CSS: images, the manifest. */
+export const LIGHT_GROUND = "#f5f5f2";
+export const DARK_GROUND = "#1f201b";
 
 /** WCAG AA for text, and for the outline of a control. */
 export const READABLE = 4.5;

@@ -1,7 +1,7 @@
 "use node";
 
 import { experimental_evaluate as evaluate, generateText } from "ai";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -47,7 +47,7 @@ async function consumeReleaseAiGeneration(
     userId: user._id,
   });
   if (!process.env.OPENROUTER_API_KEY) {
-    throw new Error("AI service not configured");
+    throw new ConvexError("AI is not set up on this server.");
   }
 }
 

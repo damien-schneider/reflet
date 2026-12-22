@@ -12,18 +12,21 @@ import { useCreateWorkspace } from "@/features/organizations/hooks/use-create-wo
 interface CreateWorkspaceFormProps {
   /** Puts the caret in the field, for a form that was asked for. */
   autoFocus?: boolean;
+  /** The page of the new workspace that opens, its setup if left out. */
+  nextPage?: string;
   onCancel?: () => void;
   onCreated: () => void;
 }
 
 export function CreateWorkspaceForm({
   autoFocus,
+  nextPage,
   onCancel,
   onCreated,
 }: CreateWorkspaceFormProps) {
   const inputId = useId();
   const { address, canSubmit, changeName, error, isCreating, name, submit } =
-    useCreateWorkspace(onCreated);
+    useCreateWorkspace({ nextPage, onCreated });
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

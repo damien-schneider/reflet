@@ -38,7 +38,7 @@ test("deleting a status cannot move its feedback onto the status being deleted",
       id: statusId,
       moveToStatusId: statusId,
     })
-  ).rejects.toThrow("Move feedback to a different status before deleting");
+  ).rejects.toThrow("Pick another stage for its requests.");
 
   await t.run(async (ctx) => {
     expect(await ctx.db.get(statusId)).not.toBeNull();
@@ -67,7 +67,7 @@ test("a status name made only of spaces is rejected", async () => {
       name: "   ",
       organizationId,
     })
-  ).rejects.toThrow("Status name can’t be empty");
+  ).rejects.toThrow("Name the stage first.");
 });
 
 const MEMBER = { _id: "user_member", email: "member@example.com" };

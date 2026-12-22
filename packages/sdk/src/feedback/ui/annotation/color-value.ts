@@ -3,10 +3,16 @@ export interface AnnotationColor {
   strengthPercent: number;
 }
 
-export const DEFAULT_ANNOTATION_COLOR: AnnotationColor = {
-  baseColor: "#ef4444",
-  strengthPercent: 100,
-};
+const RED = { baseColor: "#a8432f", strengthPercent: 100 };
+
+/** Enough to tell two marks apart. The picker next to them has every other color. */
+export const ANNOTATION_SWATCHES: (AnnotationColor & { name: string })[] = [
+  { ...RED, name: "Red" },
+  { baseColor: "#e2b33c", name: "Yellow", strengthPercent: 100 },
+  { baseColor: "#2c2d27", name: "Black", strengthPercent: 100 },
+];
+
+export const DEFAULT_ANNOTATION_COLOR: AnnotationColor = RED;
 
 export function annotationColorHex({
   baseColor,

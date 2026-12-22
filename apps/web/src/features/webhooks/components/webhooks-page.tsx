@@ -96,10 +96,7 @@ function AdminWebhooks() {
     <SettingsPage
       actions={
         <>
-          <ButtonLink
-            render={<Link href="/docs/api#webhooks" />}
-            variant="ghost"
-          >
+          <ButtonLink render={<Link href="/docs/webhooks" />} variant="ghost">
             Webhook docs
             <ArrowUpRight aria-hidden="true" />
           </ButtonLink>

@@ -169,13 +169,3 @@ export const getPublicUptimeBars = query({
   },
   returns: v.union(v.null(), uptimeBarsValidator),
 });
-
-/** Just the name, for the status page's server-rendered title. */
-export const getPublicStatusMeta = query({
-  args: { orgSlug: v.string() },
-  handler: async (ctx, args) => {
-    const org = await findViewableOrganization(ctx, args.orgSlug);
-    return org ? { orgName: org.name } : null;
-  },
-  returns: v.union(v.null(), v.object({ orgName: v.string() })),
-});

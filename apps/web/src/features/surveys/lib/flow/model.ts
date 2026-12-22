@@ -22,7 +22,7 @@ export interface QuestionStats {
   reached: number;
 }
 
-export interface FlowStats {
+interface FlowStats {
   byEnding: ReadonlyMap<string, number>;
   byQuestion: ReadonlyMap<string, QuestionStats>;
   started: number;

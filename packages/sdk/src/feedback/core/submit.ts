@@ -6,7 +6,7 @@ import type {
   SaveScreenshotParams,
 } from "../../types";
 import type { CapturedImage, ScreenshotDraft } from "../types";
-import type { PreparedScreenshot } from "./submission/upload-screenshots";
+import type { PendingScreenshot } from "./submission/upload-screenshots";
 import { uploadScreenshots } from "./submission/upload-screenshots";
 
 const MAX_TITLE_LENGTH = 100;
@@ -31,7 +31,7 @@ export interface WidgetSubmission {
 
 export interface SubmitResult {
   feedbackId: string;
-  pendingScreenshots: PreparedScreenshot[];
+  pendingScreenshots: PendingScreenshot[];
 }
 
 export function deriveTitle(message: string): string {
@@ -66,11 +66,8 @@ export async function attachPreparedScreenshots(
   result: SubmitResult
 ): Promise<SubmitResult> {
   const results = await Promise.allSettled(
-    result.pendingScreenshots.map((screenshot) =>
-      transport.saveScreenshot({
-        ...screenshot,
-        feedbackId: result.feedbackId,
-      })
+    result.pendingScreenshots.map(({ upload }) =>
+      transport.saveScreenshot({ ...upload, feedbackId: result.feedbackId })
     )
   );
   const pendingScreenshots = result.pendingScreenshots.filter(
@@ -82,7 +79,7 @@ export async function attachPreparedScreenshots(
 async function createReportWithScreenshots(
   transport: FeedbackTransport,
   submission: WidgetSubmission,
-  pendingScreenshots: PreparedScreenshot[]
+  pendingScreenshots: PendingScreenshot[]
 ) {
   const { feedbackId } = await transport.create({
     context: submission.context,

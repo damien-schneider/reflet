@@ -146,3 +146,10 @@
     @apply mx-auto max-w-3xl px-4 pt-12 pb-8;
   }
 }
+
+@layer utilities {
+  /* Heading sizes balance their lines, which switches wrapping back on. */
+  .truncate.truncate {
+    text-wrap: nowrap;
+  }
+}

@@ -79,7 +79,7 @@ export function floatingStyles({
   viewport: VisibleViewport;
 }): string {
   const { horizontal, vertical } = edges;
-  const viewportStyles = `${anchorSelector} { --rf-viewport-width: ${viewport.width}px; --rf-viewport-top: ${viewport.top}px; --rf-viewport-bottom: ${viewport.bottom}px; --rf-viewport-left: ${viewport.left}px; --rf-viewport-right: ${viewport.right}px; }`;
+  const viewportStyles = `${anchorSelector} { --rf-viewport-width: ${viewport.width}px; --rf-viewport-height: ${viewport.height}px; --rf-viewport-top: ${viewport.top}px; --rf-viewport-bottom: ${viewport.bottom}px; --rf-viewport-left: ${viewport.left}px; --rf-viewport-right: ${viewport.right}px; }`;
   const anchorStyles = position
     ? `${anchorSelector}[data-moved="true"] { left: auto; right: auto; top: auto; bottom: auto; ${horizontal}: ${position.x + viewport[horizontal]}px; ${vertical}: ${position.y + viewport[vertical]}px; }`
     : "";
