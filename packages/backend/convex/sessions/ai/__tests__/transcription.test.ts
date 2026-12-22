@@ -7,7 +7,7 @@ import { rateLimiter } from "../../../shared/rate_limits";
 import { setupTest, type TestContext } from "../../../test.helpers";
 import { TRANSCRIPTION_NOT_CONFIGURED } from "../configuration";
 import { scheduleTranscription } from "../transcription";
-import { captureLogs, seedSegment, seedSession } from "./session_fixtures";
+import { captureLogs, seedSegment, seedSession } from "./session.fixture";
 
 const SPOKEN = "Il faudrait un historique.";
 const WAV_BYTES = new Uint8Array([82, 73, 70, 70, 1, 2, 3, 250]);

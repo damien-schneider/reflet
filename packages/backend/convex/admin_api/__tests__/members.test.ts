@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import { setupTest } from "../../test.helpers";
 
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 describe("admin_api_members", () => {
   test("listMembers should return org members", async () => {

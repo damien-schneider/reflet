@@ -254,7 +254,7 @@ function SendingDomainDetails({
       />
 
       {domain.error ? (
-        <Alert variant="destructive">
+        <Alert tone="danger">
           <WarningCircle aria-hidden />
           <AlertTitle>Domain setup failed</AlertTitle>
           <AlertDescription>{domain.error}</AlertDescription>

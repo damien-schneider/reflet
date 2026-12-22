@@ -32,15 +32,15 @@
     "test:unit:watch": "vitest"
   },
   "dependencies": {
-    "@react-email/render": "^2.1.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "react-email": "^6.9.5"
+    "@react-email/render": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-email": "^6.11.21"
   },
   "devDependencies": {
     "@reflet/config": "workspace:*",
-    "@types/node": "^26.1.2",
-    "@types/react": "^19.3.0",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

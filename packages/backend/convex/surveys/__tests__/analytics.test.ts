@@ -9,7 +9,7 @@ import {
   insertSurvey,
   SURVEY_TEST_USERS,
   setupSurveyTest,
-} from "./survey_seed";
+} from "./survey_seed.fixture";
 
 const setup = () =>
   setupSurveyTest(setupTest({ authUsers: SURVEY_TEST_USERS }));

@@ -5,7 +5,7 @@ import {
   seedSegment,
   seedSession,
   settingsFrame,
-} from "./session_fixtures";
+} from "./session.fixture";
 
 export const WISH = "Il faudrait un historique.";
 export const SAVED_NEED = "Savoir que mes modifications sont enregistrées";

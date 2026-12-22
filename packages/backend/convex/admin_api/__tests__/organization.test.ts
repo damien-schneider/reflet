@@ -5,7 +5,7 @@ import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules, setupTest } from "../../test.helpers";
 
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 const testSchema = schema as any;
 

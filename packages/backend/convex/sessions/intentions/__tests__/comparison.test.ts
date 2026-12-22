@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
-import { proposalOutput } from "../../ai/__tests__/ostal_session";
+import { proposalOutput } from "../../ai/__tests__/ostal_session.fixture";
 import {
   findContribution,
   type IntentionWorld,

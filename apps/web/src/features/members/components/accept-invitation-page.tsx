@@ -184,7 +184,7 @@ function PendingInvitation({
       title={`Join ${organizationName}`}
     >
       {error ? (
-        <Alert variant="destructive">
+        <Alert tone="danger">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}

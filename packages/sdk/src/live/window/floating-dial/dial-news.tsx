@@ -48,7 +48,7 @@ function NewsText({
       role="status"
       size="caption"
       title={text}
-      tone={isFailure ? "destructive" : "muted"}
+      tone={isFailure ? "danger" : "muted"}
     >
       {text}
     </Text>

@@ -1,5 +1,6 @@
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
-@import "@xyflow/react/dist/base.css" layer(base);
+@import "@xyflow/react/dist/base.css";
 @import "tw-animate-css";
 @import "@ctrl-ui/react/styles/index.css";
 @import "../src/styles/reflet-skin.css";
@@ -8,6 +9,7 @@
 @source "./**/*.{js,ts,jsx,tsx,mdx}";
 @source "../node_modules/streamdown/dist/*.js";
 @source "../node_modules/@ctrl-ui/react/dist";
+@source not "../node_modules/@ctrl-ui/react/dist/docs";
 
 @theme inline {
   --color-chart-1: var(--chart-1);

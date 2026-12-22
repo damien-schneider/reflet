@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@reflet/config": "workspace:*",
-    "@types/node": "^26.1.2",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   }
 }

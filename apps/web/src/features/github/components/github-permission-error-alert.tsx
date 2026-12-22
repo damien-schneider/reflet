@@ -23,7 +23,7 @@ export function GitHubPermissionErrorAlert({
   onDismiss,
 }: GitHubPermissionErrorAlertProps) {
   return (
-    <Alert variant="destructive">
+    <Alert tone="danger">
       <Warning aria-hidden="true" />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>

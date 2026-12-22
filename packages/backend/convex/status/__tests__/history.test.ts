@@ -117,11 +117,9 @@ describe("status history", () => {
 
   test("pruning drops old raw checks but keeps their daily uptime", async () => {
     vi.useFakeTimers();
-    const now = Date.now();
     const { monitorId, recordCheck, t } = await setup();
-    vi.setSystemTime(now - 3 * DAY_MS);
     await recordCheck(false);
-    vi.setSystemTime(now);
+    vi.advanceTimersByTime(3 * DAY_MS);
     await recordCheck(true, 50);
 
     await t.mutation(internal.status.history.pruneStatusHistory, {});

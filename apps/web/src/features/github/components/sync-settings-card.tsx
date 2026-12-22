@@ -50,7 +50,7 @@ function SyncSettingsError({
   }
 
   return (
-    <Alert variant="destructive">
+    <Alert tone="danger">
       <Warning aria-hidden="true" />
       <AlertTitle>{ERROR_TITLE}</AlertTitle>
       <AlertDescription>

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import { seedBranchingSurvey } from "./branching_seed";
+import { seedBranchingSurvey } from "./branching_seed.fixture";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 

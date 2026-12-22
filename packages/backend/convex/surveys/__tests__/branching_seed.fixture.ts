@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
-import { insertQuestion, insertSurvey } from "./survey_seed";
+import { insertQuestion, insertSurvey } from "./survey_seed.fixture";
 
 export const PROMOTER_ENDING = { id: "promoter", title: "Thanks, fan!" };
 export const DETRACTOR_ENDING = { id: "detractor", title: "We'll fix it" };

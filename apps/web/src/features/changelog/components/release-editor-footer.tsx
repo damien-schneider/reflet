@@ -123,7 +123,7 @@ export function ReleaseEditorFooter({
         />
       )}
       {pushFailed && !isPermissionError && release?.githubPushError && (
-        <Alert variant="destructive">
+        <Alert tone="danger">
           <WarningCircle aria-hidden="true" />
           <AlertTitle>GitHub push failed</AlertTitle>
           <AlertDescription>{release.githubPushError}</AlertDescription>
@@ -227,7 +227,7 @@ function GithubPermissionAlert({
   reconnectUrl: string | undefined;
 }) {
   return (
-    <Alert variant="destructive">
+    <Alert tone="danger">
       <WarningCircle aria-hidden="true" />
       <AlertTitle>GitHub can’t accept this release</AlertTitle>
       <AlertDescription>

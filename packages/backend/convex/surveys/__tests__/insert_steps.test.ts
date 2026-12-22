@@ -9,7 +9,7 @@ import {
   DETRACTOR_ENDING,
   PROMOTER_ENDING,
   seedBranchingSurvey,
-} from "./branching_seed";
+} from "./branching_seed.fixture";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 const OUTSIDER = { _id: "user_outsider", email: "outsider@example.com" };

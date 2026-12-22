@@ -8,7 +8,6 @@
  * @module
  */
 
-import type * as admin_api___tests___test_helpers from "../admin_api/__tests__/test_helpers.js";
 import type * as admin_api_comments from "../admin_api/comments.js";
 import type * as admin_api_duplicates from "../admin_api/duplicates.js";
 import type * as admin_api_feedback from "../admin_api/feedback.js";
@@ -243,8 +242,6 @@ import type * as organizations_tableFields from "../organizations/tableFields.js
 import type * as organizations_tag_manager_actions from "../organizations/tag_manager_actions.js";
 import type * as organizations_visibility_log from "../organizations/visibility_log.js";
 import type * as sessions_access from "../sessions/access.js";
-import type * as sessions_ai___tests___ostal_session from "../sessions/ai/__tests__/ostal_session.js";
-import type * as sessions_ai___tests___session_fixtures from "../sessions/ai/__tests__/session_fixtures.js";
 import type * as sessions_ai_analysis_apply from "../sessions/ai/analysis_apply.js";
 import type * as sessions_ai_analysis_model from "../sessions/ai/analysis_model.js";
 import type * as sessions_ai_analysis_prompt from "../sessions/ai/analysis_prompt.js";
@@ -378,8 +375,6 @@ import type * as support_team_notifications from "../support/team_notifications.
 import type * as support_thread_links from "../support/thread_links.js";
 import type * as support_thread_tokens from "../support/thread_tokens.js";
 import type * as support_validators from "../support/validators.js";
-import type * as surveys___tests___branching_seed from "../surveys/__tests__/branching_seed.js";
-import type * as surveys___tests___survey_seed from "../surveys/__tests__/survey_seed.js";
 import type * as surveys_ai from "../surveys/ai.js";
 import type * as surveys_analytics from "../surveys/analytics.js";
 import type * as surveys_editing_button_links from "../surveys/editing/button_links.js";
@@ -427,7 +422,6 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  "admin_api/__tests__/test_helpers": typeof admin_api___tests___test_helpers;
   "admin_api/comments": typeof admin_api_comments;
   "admin_api/duplicates": typeof admin_api_duplicates;
   "admin_api/feedback": typeof admin_api_feedback;
@@ -662,8 +656,6 @@ declare const fullApi: ApiFromModules<{
   "organizations/tag_manager_actions": typeof organizations_tag_manager_actions;
   "organizations/visibility_log": typeof organizations_visibility_log;
   "sessions/access": typeof sessions_access;
-  "sessions/ai/__tests__/ostal_session": typeof sessions_ai___tests___ostal_session;
-  "sessions/ai/__tests__/session_fixtures": typeof sessions_ai___tests___session_fixtures;
   "sessions/ai/analysis_apply": typeof sessions_ai_analysis_apply;
   "sessions/ai/analysis_model": typeof sessions_ai_analysis_model;
   "sessions/ai/analysis_prompt": typeof sessions_ai_analysis_prompt;
@@ -797,8 +789,6 @@ declare const fullApi: ApiFromModules<{
   "support/thread_links": typeof support_thread_links;
   "support/thread_tokens": typeof support_thread_tokens;
   "support/validators": typeof support_validators;
-  "surveys/__tests__/branching_seed": typeof surveys___tests___branching_seed;
-  "surveys/__tests__/survey_seed": typeof surveys___tests___survey_seed;
   "surveys/ai": typeof surveys_ai;
   "surveys/analytics": typeof surveys_analytics;
   "surveys/editing/button_links": typeof surveys_editing_button_links;

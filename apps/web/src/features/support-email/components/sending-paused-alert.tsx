@@ -18,7 +18,7 @@ export function SendingPausedAlert({
   reason: SendingPauseReason | undefined;
 }) {
   return (
-    <Alert variant="destructive">
+    <Alert tone="danger">
       <WarningCircle aria-hidden />
       <AlertTitle>Customer emails are paused</AlertTitle>
       <AlertDescription>

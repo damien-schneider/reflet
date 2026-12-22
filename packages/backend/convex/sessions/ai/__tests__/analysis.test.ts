@@ -11,8 +11,8 @@ import {
   SAVED_NEED,
   seedOstalSession,
   WISH,
-} from "./ostal_session";
-import { captureLogs, seedProposal, seedSegment } from "./session_fixtures";
+} from "./ostal_session.fixture";
+import { captureLogs, seedProposal, seedSegment } from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({
   generateStructured: vi.fn(),

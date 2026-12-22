@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.helpers";
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 async function setup() {
   const t = convexTest(schema, modules);

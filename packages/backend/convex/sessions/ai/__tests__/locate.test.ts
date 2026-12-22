@@ -12,7 +12,7 @@ import {
   seedSegment,
   seedSession,
   settingsFrame,
-} from "./session_fixtures";
+} from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({
   generateStructured: vi.fn(),

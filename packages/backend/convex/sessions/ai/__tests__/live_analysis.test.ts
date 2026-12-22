@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
-import { setupTest, type TestContext } from "../../../test.helpers";
+import {
+  SCHEDULER_SLACK_MS,
+  setupTest,
+  type TestContext,
+} from "../../../test.helpers";
 import { requestAnalysis } from "../analysis_request";
-import { proposalOutput, SAVED_NEED } from "./ostal_session";
-import { seedSegment, seedSession } from "./session_fixtures";
+import { proposalOutput, SAVED_NEED } from "./ostal_session.fixture";
+import { seedSegment, seedSession } from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({
   generateStructured: vi.fn(),
@@ -137,7 +141,7 @@ describe("analysis while recording", () => {
       state: "succeeded",
     });
 
-    vi.advanceTimersByTime(LIVE_ANALYSIS_GAP_MS);
+    vi.advanceTimersByTime(LIVE_ANALYSIS_GAP_MS + SCHEDULER_SLACK_MS);
     await t.finishInProgressScheduledFunctions();
 
     expect(await runningAnalysisId(t, ids.sessionId)).not.toBe(firstRunId);

@@ -128,7 +128,7 @@ export function RepositorySelectorSection({
   return (
     <div className="space-y-3">
       {error ? (
-        <Alert variant="destructive">
+        <Alert tone="danger">
           <Warning aria-hidden="true" />
           <AlertTitle>Unable to load repositories</AlertTitle>
           <AlertDescription>

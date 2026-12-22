@@ -49,7 +49,7 @@ export function AuthSocialProviders({ redirectTo }: AuthSocialProvidersProps) {
   return (
     <div className="mb-6 space-y-2">
       {error ? (
-        <Alert variant="destructive">
+        <Alert tone="danger">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}

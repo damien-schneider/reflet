@@ -346,7 +346,7 @@ function CustomDomainDetails({
       </div>
 
       {error ? (
-        <Alert variant="destructive">
+        <Alert tone="danger">
           <WarningCircle aria-hidden />
           <AlertTitle>Domain configuration problem</AlertTitle>
           <AlertDescription>{error}</AlertDescription>

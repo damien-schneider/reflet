@@ -7,7 +7,7 @@ import {
   prepareAnalysisPrompt,
   prepareRefinementPrompt,
 } from "../analysis_prompt";
-import { saveButton, settingsFrame } from "./session_fixtures";
+import { saveButton, settingsFrame } from "./session.fixture";
 
 const CLOSING_TRANSCRIPT_TAG = /<\/session_transcript>/g;
 const CLOSING_DATA_TAG = /<\/session_data>/g;

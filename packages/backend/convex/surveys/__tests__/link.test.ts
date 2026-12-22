@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { api, internal } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed";
+import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed.fixture";
 
 async function setup(linkEnabled = true) {
   // Custom colors are a Pro feature; a free organization shows the default.

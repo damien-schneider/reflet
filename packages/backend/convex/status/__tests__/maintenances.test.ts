@@ -4,7 +4,7 @@ import { api, internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { seedOrganization } from "../../test.fixtures";
-import { setupTest } from "../../test.helpers";
+import { SCHEDULER_SLACK_MS, setupTest } from "../../test.helpers";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -202,7 +202,7 @@ describe("status maintenances", () => {
     });
 
     await t.finishInProgressScheduledFunctions();
-    vi.advanceTimersByTime(0);
+    vi.advanceTimersByTime(SCHEDULER_SLACK_MS);
     await t.finishInProgressScheduledFunctions();
 
     expect(await emailedSubscribers()).toEqual([CONFIRMED]);

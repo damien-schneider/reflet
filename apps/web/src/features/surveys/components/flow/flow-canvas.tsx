@@ -10,7 +10,7 @@ import {
   type Connection,
   type EdgeTypes,
   type FitViewOptions,
-  type NodeChange,
+  type NodeChangeset,
   type NodeTypes,
   useNodesInitialized,
   useReactFlow,
@@ -46,10 +46,10 @@ const NODE_TYPES: NodeTypes = {
 const EDGE_TYPES: EdgeTypes = { step: StepEdge };
 
 const REVEAL_DURATION_MS = 300;
-const REVEAL_PADDING = 0.8;
+const REVEAL_PADDING = "22%";
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 1.5;
-const FIT_VIEW_OPTIONS: FitViewOptions = { maxZoom: 1, padding: 0.15 };
+const FIT_VIEW_OPTIONS: FitViewOptions = { maxZoom: 1, padding: "7%" };
 
 type MeasuredSizes = Record<string, { height: number; width: number }>;
 
@@ -107,13 +107,15 @@ export function FlowCanvas() {
     setRevealRequest,
   ]);
 
-  const handleNodesChange = (changes: NodeChange<SurveyFlowNode>[]) => {
+  const handleNodesChange = (changes: NodeChangeset<SurveyFlowNode>) => {
     const resized: MeasuredSizes = {};
-    for (const change of changes) {
-      if (change.type === "dimensions" && change.dimensions) {
+    for (const change of changes.getByType("dimensions")) {
+      if (change.dimensions) {
         resized[change.id] = change.dimensions;
       }
-      if (change.type === "select" && change.selected) {
+    }
+    for (const change of changes.getByType("select")) {
+      if (change.selected) {
         selectStep(stepRefForNode(model, change.id));
       }
     }

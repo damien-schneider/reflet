@@ -80,7 +80,7 @@ export function PendingInvitationsList() {
       </div>
 
       {error && (
-        <Alert className="mb-4" variant="destructive">
+        <Alert className="mb-4" tone="danger">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}

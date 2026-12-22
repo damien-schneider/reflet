@@ -36,7 +36,7 @@ export function SyncStatusLine(props: SyncStatusLineProps) {
       aria-live="polite"
       as="p"
       numeric
-      tone={status?.failed ? "destructive" : "muted"}
+      tone={status?.failed ? "danger" : "muted"}
     >
       {status?.text}
     </Text>

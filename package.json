@@ -8,15 +8,34 @@
       "packages/*"
     ],
     "catalog": {
-      "dotenv": "^17.4.2",
-      "zod": "^4.6.5",
-      "typescript": "^7.0.2",
-      "tsdown": "^0.23.0",
-      "vite": "^8.3.0",
-      "vitest": "^5.0.1",
-      "convex": "^1.46.0",
-      "better-auth": "~1.6.33",
-      "@convex-dev/better-auth": "^0.12.5"
+      "@base-ui/react": "^1.10.0",
+      "@convex-dev/better-auth": "^0.13.1",
+      "@ctrl-ui/react": "^0.17.0",
+      "@openrouter/ai-sdk-provider": "^3.1.0",
+      "@phosphor-icons/react": "^2.1.10",
+      "@react-email/render": "^2.3.2",
+      "@testing-library/dom": "^10.4.2",
+      "@testing-library/react": "^16.3.3",
+      "@types/node": "^26.6.12",
+      "@types/react": "^19.3.4",
+      "@types/react-dom": "^19.3.0",
+      "ai": "^7.1.17",
+      "better-auth": "~1.7.31",
+      "class-variance-authority": "^0.7.1",
+      "clsx": "^2.1.1",
+      "convex": "^1.52.0",
+      "dotenv": "^18.0.10",
+      "jsdom": "^31.3.0",
+      "motion": "^15.0.3",
+      "react": "^19.3.1",
+      "react-dom": "^19.3.1",
+      "tailwind-merge": "^3.7.3",
+      "tailwindcss": "^4.3.5",
+      "tsdown": "^0.23.11",
+      "typescript": "^7.1.2",
+      "vite": "^8.4.5",
+      "vitest": "^5.1.2",
+      "zod": "^4.6.7"
     }
   },
   "scripts": {
@@ -34,26 +53,26 @@
     "test:unit": "turbo run test:unit --concurrency=1"
   },
   "overrides": {
-    "dompurify": "^3.4.16",
-    "next": "^16.3.8",
-    "postcss-selector-parser": "^7.1.6",
-    "prosemirror-model": "^1.25.11",
+    "dompurify": "^3.5.2",
+    "next": "^16.5.3",
+    "postcss-selector-parser": "^7.2.1",
+    "prosemirror-model": "^1.26.0",
     "prosemirror-state": "^1.4.4",
-    "prosemirror-transform": "^1.12.0",
-    "prosemirror-view": "^1.42.2",
-    "sharp": "^0.35.5",
-    "source-map-js": "^1.2.2"
+    "prosemirror-transform": "^1.13.1",
+    "prosemirror-view": "^1.45.0",
+    "sharp": "^0.35.6",
+    "source-map-js": "^1.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.14",
+    "@biomejs/biome": "2.6.11",
     "@reflet/config": "workspace:*",
-    "@types/node": "^26.1.2",
+    "@types/node": "catalog:",
     "husky": "^9.1.7",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:",
-    "ultracite": "7.12.0"
+    "ultracite": "8.4.1"
   },
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.5.0",
   "engines": {
     "node": "^22.18.0 || >=24.11.0"
   }

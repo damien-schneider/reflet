@@ -4,8 +4,8 @@ import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed";
-import { insertResponse } from "./survey_seed";
+import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed.fixture";
+import { insertResponse } from "./survey_seed.fixture";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 

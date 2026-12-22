@@ -5,8 +5,8 @@ import type { Doc } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
 import { setupTest, type TestContext } from "../../../test.helpers";
 import { requestRefinement } from "../analysis_request";
-import { proposalOutput, SAVED_NEED, seedOstalSession } from "./ostal_session";
-import { seedProposal } from "./session_fixtures";
+import { proposalOutput, SAVED_NEED, seedOstalSession } from "./ostal_session.fixture";
+import { seedProposal } from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({
   generateStructured: vi.fn(),

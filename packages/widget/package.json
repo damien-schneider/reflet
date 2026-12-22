@@ -13,8 +13,8 @@
     "test:unit": "vitest run"
   },
   "devDependencies": {
-    "@types/node": "^26.1.2",
-    "jsdom": "^30.1.0",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

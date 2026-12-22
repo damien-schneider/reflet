@@ -10,6 +10,12 @@ import schema from "./schema";
 
 const MAX_DRAIN_ROUNDS = 50;
 
+/**
+ * Transactions pin their clock at or after the last write, so a function they
+ * schedule can become due a few milliseconds past the faked wall clock.
+ */
+export const SCHEDULER_SLACK_MS = 100;
+
 export const modules = import.meta.glob("./**/*.*s");
 
 export interface AuthTestUser {

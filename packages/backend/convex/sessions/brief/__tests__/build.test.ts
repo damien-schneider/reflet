@@ -10,7 +10,7 @@ import {
   seedSegment,
   seedSession,
   settingsFrame,
-} from "../../ai/__tests__/session_fixtures";
+} from "../../ai/__tests__/session.fixture";
 import type { SessionEventValue } from "../../linking";
 import { buildSessionBrief } from "../build";
 
