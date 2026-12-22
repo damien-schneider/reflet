@@ -9,25 +9,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
-import { toast } from "@ctrl-ui/react/ui/toast";
 import { BellSimple, SignOut, UserCircle } from "@phosphor-icons/react";
-import posthog from "posthog-js";
+import { signOut } from "@/features/auth/lib/sign-out";
 import { HelpItems } from "@/features/dashboard/components/menus/help-items";
 import { MenuLink } from "@/features/dashboard/components/menus/menu-link";
 import { ThemeSubmenu } from "@/features/dashboard/components/menus/theme-submenu";
-import { capture } from "@/lib/analytics";
-import { authClient } from "@/lib/auth-client";
 import type { Person } from "@/lib/person";
 
-const signOut = async () => {
-  capture("sign_out");
-  const { error } = await authClient.signOut();
-  if (error) {
-    toast.error("Couldn’t sign you out. Check your connection and try again.");
-    return;
+const leave = async () => {
+  if (await signOut()) {
+    window.location.href = "/";
   }
-  posthog.reset();
-  window.location.href = "/";
 };
 
 interface AccountMenuProps {
@@ -69,7 +61,7 @@ export function AccountMenu({ person, side, trigger }: AccountMenuProps) {
         <DropdownMenuSeparator />
         <HelpItems />
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={signOut}>
+        <DropdownMenuItem onClick={leave}>
           <SignOut aria-hidden="true" />
           Sign out
         </DropdownMenuItem>

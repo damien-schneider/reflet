@@ -2,7 +2,6 @@
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { toast } from "@ctrl-ui/react/ui/toast";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
@@ -11,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/state/notice";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
+import { signOut } from "@/features/auth/lib/sign-out";
 import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 import { useAcceptInvitation } from "@/features/organizations/hooks/use-accept-invitation";
@@ -59,9 +59,7 @@ function SwitchAccount({
 
   const switchAccount = async () => {
     setIsSwitching(true);
-    const { error } = await authClient.signOut();
-    if (error) {
-      toast.error(error.message || "Couldn’t sign you out. Try again.");
+    if (!(await signOut())) {
       setIsSwitching(false);
     }
   };

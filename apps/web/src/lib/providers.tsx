@@ -5,9 +5,9 @@ import { env } from "@reflet/env/web";
 import dynamic from "next/dynamic";
 import type { PostHog } from "posthog-js";
 import { useEffect, useState } from "react";
-import { hasAnalyticsConsent } from "@/lib/cookie-consent";
-import { authClient } from "./auth-client";
-import { KeepAliveConvexClient } from "./keep-alive-convex-client";
+import { authClient } from "@/lib/auth-client";
+import { KeepAliveConvexClient } from "@/lib/keep-alive-convex-client";
+import { loadPostHog } from "@/lib/posthog";
 
 const PostHogIdentifier = dynamic(
   () =>
@@ -17,34 +17,7 @@ const PostHogIdentifier = dynamic(
   { ssr: false }
 );
 
-const convexUrl = env.NEXT_PUBLIC_CONVEX_URL;
-if (!convexUrl) {
-  throw new Error("NEXT_PUBLIC_CONVEX_URL is not set");
-}
-
-const convex = new KeepAliveConvexClient(convexUrl);
-
-const isPostHogConfigured =
-  Boolean(env.NEXT_PUBLIC_POSTHOG_KEY) && env.NODE_ENV !== "development";
-
-interface PostHogBundle {
-  client: PostHog;
-  Provider: React.ComponentType<{
-    client: PostHog;
-    children: React.ReactNode;
-  }>;
-}
-
-async function loadPostHog(): Promise<PostHogBundle> {
-  const [posthogModule, reactModule] = await Promise.all([
-    import("posthog-js"),
-    import("posthog-js/react"),
-  ]);
-  return {
-    client: posthogModule.default,
-    Provider: reactModule.PostHogProvider,
-  };
-}
+const convex = new KeepAliveConvexClient(env.NEXT_PUBLIC_CONVEX_URL);
 
 export function Providers({
   children,
@@ -53,43 +26,20 @@ export function Providers({
   children: React.ReactNode;
   initialToken?: string;
 }) {
-  const [posthog, setPosthog] = useState<PostHogBundle | null>(null);
+  const [posthog, setPosthog] = useState<PostHog | null>(null);
 
   useEffect(() => {
-    if (!(isPostHogConfigured && hasAnalyticsConsent())) {
-      return;
-    }
-    let cancelled = false;
-    loadPostHog()
-      .then((bundle) => {
-        if (!cancelled) {
-          setPosthog(bundle);
-        }
-      })
-      .catch(() => {
-        setPosthog(null);
-      });
-    return () => {
-      cancelled = true;
-    };
+    loadPostHog().then(setPosthog);
   }, []);
 
-  const isPostHogEnabled = isPostHogConfigured && hasAnalyticsConsent();
-
-  const inner = (
+  return (
     <ConvexBetterAuthProvider
       authClient={authClient}
       client={convex}
       initialToken={initialToken}
     >
-      {isPostHogEnabled && posthog && <PostHogIdentifier />}
+      {posthog && <PostHogIdentifier posthog={posthog} />}
       {children}
     </ConvexBetterAuthProvider>
   );
-
-  if (!posthog) {
-    return inner;
-  }
-
-  return <posthog.Provider client={posthog.client}>{inner}</posthog.Provider>;
 }

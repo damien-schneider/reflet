@@ -1,8 +1,14 @@
 "use client";
 
 import { env } from "@reflet/env/web";
+import dynamic from "next/dynamic";
 import { useSyncExternalStore } from "react";
-import { RefletFeedback } from "reflet-sdk/feedback";
+
+/** In the root layout, a plain import would put the widget in every page. */
+const RefletFeedback = dynamic(
+  () => import("reflet-sdk/feedback").then((module) => module.RefletFeedback),
+  { ssr: false }
+);
 
 const neverChanges = () => () => undefined;
 const isFramed = () => window.parent !== window;

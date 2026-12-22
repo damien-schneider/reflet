@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
-import { toast } from "@ctrl-ui/react/ui/toast";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import {
   ArrowSquareInIcon,
@@ -23,22 +22,17 @@ import { useSetAtom } from "jotai";
 import Link from "next/link";
 import { ProductIcon } from "@/components/brand/product-icon";
 import { PersonAvatar } from "@/components/person/person-avatar";
+import { signOut } from "@/features/auth/lib/sign-out";
 import { ThemeSubmenu } from "@/features/dashboard/components/menus/theme-submenu";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
-import { capture } from "@/lib/analytics";
-import { authClient } from "@/lib/auth-client";
 import { signInForAtom } from "@/store/portal";
 
-const signOut = async () => {
-  capture("sign_out");
-  const { error } = await authClient.signOut();
-  if (error) {
-    toast.error("Couldn’t sign you out. Check your connection and try again.");
-    return;
+const leave = async () => {
+  if (await signOut()) {
+    window.location.reload();
   }
-  window.location.reload();
 };
 
 function PortalNotifications() {
@@ -119,7 +113,7 @@ function AccountMenu({
           <ThemeSubmenu />
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={signOut}>
+        <DropdownMenuItem onClick={leave}>
           <SignOutIcon aria-hidden="true" />
           Sign out
         </DropdownMenuItem>
