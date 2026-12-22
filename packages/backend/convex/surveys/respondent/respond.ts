@@ -77,11 +77,11 @@ const requireInProgress = (response: Doc<"surveyResponses">): void => {
 export const saveAnswer = async (
   ctx: MutationCtx,
   response: Doc<"surveyResponses">,
-  rawQuestionId: string,
-  value: AnswerValue | null
+  answer: { questionId: string; value: AnswerValue | null }
 ): Promise<Id<"surveyAnswers"> | null> => {
+  const { value } = answer;
   requireInProgress(response);
-  const questionId = ctx.db.normalizeId("surveyQuestions", rawQuestionId);
+  const questionId = ctx.db.normalizeId("surveyQuestions", answer.questionId);
   const question = questionId ? await ctx.db.get(questionId) : null;
   if (!question || question.surveyId !== response.surveyId) {
     throw new ConvexError("Question not found.");

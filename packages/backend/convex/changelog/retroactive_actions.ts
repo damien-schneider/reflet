@@ -1,8 +1,13 @@
 "use node";
 
 import { v } from "convex/values";
+import { z } from "zod";
 import { internal } from "../_generated/api";
+import type { Doc } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
 import { internalAction } from "../_generated/server";
+import { GITHUB_API_URL } from "../integrations/github/github_constants";
+import type { CommitFetch } from "./retroactive_pipeline/fetch_commits";
 import {
   fetchCommitsByTags,
   fetchCommitsByTime,
@@ -10,12 +15,35 @@ import {
 import {
   fetchAllTags,
   fetchGitHub,
-  GITHUB_API_URL,
   getErrorMessage,
   githubBranchExists,
 } from "./retroactive_pipeline/github";
-import { loadActiveJob } from "./retroactive_pipeline/job_state";
+import {
+  loadActiveJob,
+  reportProgress,
+} from "./retroactive_pipeline/job_state";
 import { sortTagsNewestFirst } from "./source";
+
+const repositorySchema = z.object({ default_branch: z.string() });
+
+/** The connected repository and a token that can read it. */
+async function openRepository(
+  ctx: ActionCtx,
+  job: Doc<"retroactiveJobs">
+): Promise<{ repoFullName: string; token: string }> {
+  const connection = await ctx.runQuery(
+    internal.integrations.github.queries.getConnectionInternal,
+    { organizationId: job.organizationId }
+  );
+  if (!connection?.repositoryFullName) {
+    throw new Error("No GitHub repository connected");
+  }
+  const { token } = await ctx.runAction(
+    internal.integrations.github.node_actions.getInstallationTokenInternal,
+    { installationId: connection.installationId }
+  );
+  return { repoFullName: connection.repositoryFullName, token };
+}
 
 /**
  * Phase 1: fetch every tag of the connected repository.
@@ -29,57 +57,28 @@ export const fetchTagsPhase = internalAction({
     }
 
     try {
-      const connection = await ctx.runQuery(
-        internal.integrations.github.queries.getConnectionInternal,
-        { organizationId: job.organizationId }
-      );
+      await reportProgress(ctx, args.jobId, {
+        currentStep: "Fetching tags...",
+        status: "fetching_tags",
+      });
+      const { repoFullName, token } = await openRepository(ctx, job);
+      const tags = sortTagsNewestFirst(await fetchAllTags(token, repoFullName));
 
-      if (!connection?.repositoryFullName) {
-        throw new Error("No GitHub repository connected");
-      }
-
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          currentStep: `Fetching tags from ${connection.repositoryFullName}...`,
-          jobId: args.jobId,
-          status: "fetching_tags",
-        }
-      );
-
-      const { token } = await ctx.runAction(
-        internal.integrations.github.node_actions.getInstallationTokenInternal,
-        { installationId: connection.installationId }
-      );
-
-      const allTags = sortTagsNewestFirst(
-        await fetchAllTags(token, connection.repositoryFullName)
-      );
-
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          currentStep: `Found ${allTags.length} version tags`,
-          jobId: args.jobId,
-          tags: allTags,
-          totalTags: allTags.length,
-        }
-      );
-
+      await reportProgress(ctx, args.jobId, {
+        currentStep: `Found ${tags.length} version tags`,
+        tags,
+        totalTags: tags.length,
+      });
       await ctx.scheduler.runAfter(
         0,
         internal.changelog.retroactive_actions.fetchCommitsPhase,
         { jobId: args.jobId }
       );
     } catch (error) {
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          error: `Failed to fetch tags: ${getErrorMessage(error)}`,
-          jobId: args.jobId,
-          status: "error",
-        }
-      );
+      await reportProgress(ctx, args.jobId, {
+        error: `Failed to fetch tags: ${getErrorMessage(error)}`,
+        status: "error",
+      });
     }
   },
 });
@@ -96,9 +95,10 @@ async function resolveEffectiveBranch(
 ): Promise<string> {
   let defaultBranch: string;
   try {
-    const { data } = await fetchGitHub<{ default_branch: string }>(
+    const { data } = await fetchGitHub(
       `${GITHUB_API_URL}/repos/${repoFullName}`,
-      token
+      token,
+      repositorySchema
     );
     defaultBranch = data.default_branch;
   } catch (repoError) {
@@ -116,6 +116,44 @@ async function resolveEffectiveBranch(
   return defaultBranch;
 }
 
+async function fetchCommitBatch(
+  ctx: ActionCtx,
+  job: Doc<"retroactiveJobs">,
+  cursor: number | undefined
+): Promise<void> {
+  const { repoFullName, token } = await openRepository(ctx, job);
+  const branch = await resolveEffectiveBranch(
+    token,
+    repoFullName,
+    job.targetBranch
+  );
+  const batch: CommitFetch = {
+    cursor,
+    jobId: job._id,
+    previouslyFetched: job.fetchedCommits ?? 0,
+    repoFullName,
+    tags: job.tags ?? [],
+    token,
+  };
+
+  // "auto" and "weekly" always fetch by time — tag comparison breaks when
+  // two tags share no common ancestor, e.g. after a force push
+  const useTagStrategy =
+    job.groupingStrategy === "tags" && batch.tags.length > 1;
+  if (!useTagStrategy) {
+    await fetchCommitsByTime(ctx, batch, branch);
+    return;
+  }
+
+  const fetched = await fetchCommitsByTags(ctx, batch);
+  if (fetched === 0 && !cursor) {
+    console.warn(
+      "[retroactive] Tag-based fetching produced 0 commits, falling back to time-based fetching"
+    );
+    await fetchCommitsByTime(ctx, { ...batch, previouslyFetched: 0 }, branch);
+  }
+}
+
 /**
  * Phase 2: fetch commits, grouped either by tag pairs or by time window.
  */
@@ -131,89 +169,16 @@ export const fetchCommitsPhase = internalAction({
     }
 
     try {
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          currentStep: "Fetching commits...",
-          jobId: args.jobId,
-          status: "fetching_commits",
-        }
-      );
-
-      const connection = await ctx.runQuery(
-        internal.integrations.github.queries.getConnectionInternal,
-        { organizationId: job.organizationId }
-      );
-
-      if (!connection?.repositoryFullName) {
-        throw new Error("No GitHub repository connected");
-      }
-
-      const { token } = await ctx.runAction(
-        internal.integrations.github.node_actions.getInstallationTokenInternal,
-        { installationId: connection.installationId }
-      );
-
-      const effectiveBranch = await resolveEffectiveBranch(
-        token,
-        connection.repositoryFullName,
-        job.targetBranch
-      );
-
-      const tags = job.tags ?? [];
-      // "auto" and "weekly" always fetch by time — tag comparison breaks when
-      // two tags share no common ancestor, e.g. after a force push
-      const useTagStrategy = job.groupingStrategy === "tags" && tags.length > 1;
-
-      console.log(
-        `[retroactive] fetchCommitsPhase: fetchStrategy=${useTagStrategy ? "tags" : "time"}, tags=${tags.length}, cursor=${args.cursor ?? "none"}, groupingStrategy=${job.groupingStrategy}, branch=${effectiveBranch}`
-      );
-
-      if (!useTagStrategy) {
-        await fetchCommitsByTime(
-          ctx,
-          args,
-          token,
-          connection.repositoryFullName,
-          effectiveBranch,
-          job.fetchedCommits ?? 0,
-          tags
-        );
-        return;
-      }
-
-      const fetched = await fetchCommitsByTags(
-        ctx,
-        args,
-        tags,
-        token,
-        connection.repositoryFullName,
-        job.fetchedCommits ?? 0
-      );
-
-      if (fetched === 0 && !args.cursor) {
-        console.warn(
-          "[retroactive] Tag-based fetching produced 0 commits, falling back to time-based fetching"
-        );
-        await fetchCommitsByTime(
-          ctx,
-          args,
-          token,
-          connection.repositoryFullName,
-          effectiveBranch,
-          0,
-          tags
-        );
-      }
+      await reportProgress(ctx, args.jobId, {
+        currentStep: "Fetching commits...",
+        status: "fetching_commits",
+      });
+      await fetchCommitBatch(ctx, job, args.cursor);
     } catch (error) {
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          error: `Failed to fetch commits: ${getErrorMessage(error)}`,
-          jobId: args.jobId,
-          status: "error",
-        }
-      );
+      await reportProgress(ctx, args.jobId, {
+        error: `Failed to fetch commits: ${getErrorMessage(error)}`,
+        status: "error",
+      });
     }
   },
 });

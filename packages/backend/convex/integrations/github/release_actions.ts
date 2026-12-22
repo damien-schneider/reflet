@@ -1,12 +1,11 @@
 import { v } from "convex/values";
+import { z } from "zod";
 import { internalAction } from "../../_generated/server";
+import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 
-const GITHUB_API_URL = "https://api.github.com";
-
-const GITHUB_HEADERS = {
-  Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28",
-} as const;
+const branchesSchema = z.array(
+  z.object({ name: z.string(), protected: z.boolean() })
+);
 
 /**
  * Fetch branches from a GitHub repository
@@ -20,26 +19,18 @@ export const fetchBranches = internalAction({
   handler: async (_ctx, args) => {
     const response = await fetch(
       `${GITHUB_API_URL}/repos/${args.repositoryFullName}/branches?per_page=100`,
-      {
-        headers: {
-          Authorization: `Bearer ${args.installationToken}`,
-          ...GITHUB_HEADERS,
-        },
-      }
+      { headers: githubApiHeaders(args.installationToken) }
     );
 
     if (!response.ok) {
       throw new Error(`Failed to fetch branches: ${response.statusText}`);
     }
 
-    const branches = (await response.json()) as Array<{
-      name: string;
-      protected: boolean;
-    }>;
-
+    const branches = branchesSchema.parse(await response.json());
     return branches.map((branch) => ({
       isProtected: branch.protected,
       name: branch.name,
     }));
   },
+  returns: v.array(v.object({ isProtected: v.boolean(), name: v.string() })),
 });

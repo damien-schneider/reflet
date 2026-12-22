@@ -248,6 +248,8 @@ export class RefletWidget {
 
   private async loadOpenConversation(): Promise<void> {
     if (!this.state.hasConversation) {
+      this.state.isLoading = false;
+      this.render();
       return;
     }
     this.state.isLoading = this.state.messages.length === 0;

@@ -1,25 +1,17 @@
-import { z } from "zod";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { readStageLog } from "../feedback/stage_log";
 import { STATUS_DEFINITIONS } from "../organizations/status_definitions";
-import { isFeedbackStatusValue } from "../shared/validators";
 import { optedInEmailAddress } from "./team_alerts";
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const DIGEST_LIST_SIZE = 5;
+/** Moves read to fill the list: some are of requests deleted since. */
+const MAX_MOVES_READ = 50;
 /** Keeps the digest of a very large workspace inside one transaction. */
 const MAX_REQUESTS_READ = 3000;
 const MAX_VOTES_PER_REQUEST = 1000;
 const MAX_MEMBERS = 500;
-
-const statusChangeDetails = z.object({
-  newStatus: z.string(),
-  oldStatus: z.string(),
-});
-
-/** Activity logs store the raw status value; readers see its display name. */
-const statusName = (status: string): string =>
-  isFeedbackStatusValue(status) ? STATUS_DEFINITIONS[status].name : status;
 
 export interface WeeklyDigest {
   newFeedbackCount: number;
@@ -54,6 +46,7 @@ const countVotesSince = async (
   return votes.reduce((total, itemVotes) => total + itemVotes.length, 0);
 };
 
+/** The latest moves of the week, of requests that can still be opened. */
 const statusChangesSince = async (
   ctx: MutationCtx,
   organizationId: Id<"organizations">,
@@ -67,18 +60,22 @@ const statusChangesSince = async (
         .eq("action", "status_changed")
         .gte("createdAt", since)
     )
-    .take(DIGEST_LIST_SIZE);
+    .order("desc")
+    .take(MAX_MOVES_READ);
   const changes: WeeklyDigest["statusChanges"] = [];
   for (const log of logs) {
     const feedback = log.feedbackId && (await ctx.db.get(log.feedbackId));
-    if (feedback && log.details) {
-      const details = statusChangeDetails.parse(JSON.parse(log.details));
+    const { newStatus, oldStatus } = readStageLog(log);
+    if (feedback && !feedback.deletedAt && newStatus && oldStatus) {
       changes.push({
         feedbackId: feedback._id,
-        from: statusName(details.oldStatus),
+        from: STATUS_DEFINITIONS[oldStatus].name,
         title: feedback.title,
-        to: statusName(details.newStatus),
+        to: STATUS_DEFINITIONS[newStatus].name,
       });
+    }
+    if (changes.length === DIGEST_LIST_SIZE) {
+      break;
     }
   }
   return changes;
@@ -94,7 +91,12 @@ const mostVoted = async (
       q.eq("organizationId", organizationId).eq("isApproved", true)
     )
     .order("desc")
-    .filter((q) => q.eq(q.field("deletedAt"), undefined))
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("deletedAt"), undefined),
+        q.neq(q.field("isMerged"), true)
+      )
+    )
     .take(DIGEST_LIST_SIZE);
 
 export const weeklyDigestOf = async (

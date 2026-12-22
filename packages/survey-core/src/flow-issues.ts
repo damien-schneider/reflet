@@ -70,15 +70,15 @@ const targetIssue = (
   if (target.kind === "ending") {
     return endings.some((ending) => ending.id === target.endingId)
       ? null
-      : "This jump points to an ending that no longer exists.";
+      : "This path leads to an ending that no longer exists.";
   }
   const destination = byId.get(target.questionId);
   if (!destination) {
-    return "This jump points to a question that no longer exists.";
+    return "This path leads to a question that no longer exists.";
   }
   return destination.order > question.order
     ? null
-    : "Jumps can only go to a later question.";
+    : "A path can only lead to a later question.";
 };
 
 export const ruleIssue = (

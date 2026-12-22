@@ -1,3 +1,4 @@
+import type { GitTag } from "../source";
 import type { ReleaseCommit } from "../tableFields";
 import type { GitHubCommit } from "./github";
 import { formatCommit } from "./github";
@@ -121,6 +122,27 @@ export function groupCommitsByTagBoundaries(
   }
 
   return result;
+}
+
+/** The groups to write notes for: newest first, a tag name is a version. */
+export function newestGroups(
+  entries: [string, GroupMapValue][],
+  tags: GitTag[],
+  limit: number
+) {
+  const tagNames = new Set(tags.map((tag) => tag.name));
+  return entries
+    .toSorted(([, a], [, b]) => b.dateTo - a.dateTo)
+    .slice(0, limit)
+    .map(([groupId, { commits, dateFrom, dateTo }]) => ({
+      commitCount: commits.length,
+      dateFrom,
+      dateTo,
+      id: groupId,
+      status: "pending" as const,
+      title: groupId,
+      version: tagNames.has(groupId) ? groupId : undefined,
+    }));
 }
 
 /**

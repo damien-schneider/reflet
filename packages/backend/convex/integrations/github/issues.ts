@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query } from "../../_generated/server";
 import { isOrgMemberViewer } from "../../shared/access";
+import { findGithubConnection } from "./find_connection";
 
 export const getLabelMappings = query({
   args: { organizationId: v.id("organizations") },
@@ -9,12 +10,7 @@ export const getLabelMappings = query({
       return [];
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return [];
@@ -53,12 +49,7 @@ export const getIssueSyncStatus = query({
       return null;
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return {

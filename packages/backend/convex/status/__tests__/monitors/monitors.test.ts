@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../_generated/api";
-import { PLAN_LIMITS } from "../../../billing/queries";
+import { PLAN_LIMITS } from "../../../billing/plan_limits";
 import { seedOrganization } from "../../../test.fixtures";
 import { setupTest } from "../../../test.helpers";
 

@@ -3,7 +3,7 @@
  * Called directly from the React client via useAction().
  * Reads check org membership via getConnection; writes require an org admin.
  */
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { api, internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
@@ -37,14 +37,14 @@ async function requireAdminGithubConnection(
 ): Promise<Doc<"githubConnections">> {
   const user = await authComponent.safeGetAuthUser(ctx);
   if (!user) {
-    throw new Error("Not authenticated");
+    throw new ConvexError("Not authenticated");
   }
   const membership = await ctx.runQuery(
     internal.shared.access.membershipForUser,
     { organizationId, userId: user._id }
   );
   if (!isOrgAdmin(membership?.role)) {
-    throw new Error("Only admins can manage the GitHub integration");
+    throw new ConvexError("Only admins can manage the GitHub integration");
   }
 
   const connection = await ctx.runQuery(
@@ -52,7 +52,7 @@ async function requireAdminGithubConnection(
     { organizationId }
   );
   if (!connection) {
-    throw new Error("No GitHub connection found");
+    throw new ConvexError("No GitHub connection found");
   }
   return connection;
 }
@@ -64,7 +64,7 @@ async function requireAdminConnection(
   const connection = await requireAdminGithubConnection(ctx, organizationId);
   const { repositoryFullName } = connection;
   if (!repositoryFullName) {
-    throw new Error("No repository connected");
+    throw new ConvexError("No repository connected");
   }
   return { ...connection, repositoryFullName };
 }
@@ -84,7 +84,7 @@ export const listRepositories = action({
 
     const { accessibleRepositories } = connection;
     if (!accessibleRepositories) {
-      throw new Error(
+      throw new ConvexError(
         "Reconnect GitHub to confirm which repositories you can access."
       );
     }
@@ -289,11 +289,11 @@ export const createIssueFromFeedback = action({
       id: args.feedbackId,
     });
     if (!feedback) {
-      throw new Error("Feedback not found");
+      throw new ConvexError("Feedback not found");
     }
     const isAdmin = feedback.role === "admin" || feedback.role === "owner";
     if (!isAdmin) {
-      throw new Error("Only admins can create GitHub issues");
+      throw new ConvexError("Only admins can create GitHub issues");
     }
     return await ctx.runAction(
       internal.integrations.github.issue_promote.promoteFeedback,

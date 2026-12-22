@@ -24,7 +24,7 @@ npx reflet-cli doctor
 
 ## Manage feedback
 
-An organization owner or administrator creates a secret `fb_sec_` key in Settings → Agents & CLI. Keep it out of browser code and git.
+An organization owner or administrator creates a secret `fb_sec_` key in Developers → Keys. Keep it out of browser code and git.
 
 ```sh
 npx reflet-cli login

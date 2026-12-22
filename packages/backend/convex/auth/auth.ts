@@ -47,6 +47,61 @@ export const authComponent = {
       : await betterAuthClient.safeGetAuthUser(ctx),
 };
 
+interface EmailRequest {
+  url: string;
+  user: { email: string; name: string };
+}
+
+/** Email leaves through the scheduler, which only mutations and actions have. */
+async function sendResetPassword(
+  ctx: GenericCtx<DataModel>,
+  { url, user }: EmailRequest
+): Promise<void> {
+  if (!("scheduler" in ctx)) {
+    console.error("[Auth] Cannot schedule password reset email");
+    return;
+  }
+  try {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.email.renderer.sendPasswordResetEmail,
+      { resetUrl: url, to: user.email, userName: user.name }
+    );
+  } catch (error: unknown) {
+    console.error("[Auth] Failed to schedule password reset email:", error);
+  }
+}
+
+async function sendVerificationEmail(
+  ctx: GenericCtx<DataModel>,
+  { url, user }: EmailRequest
+): Promise<void> {
+  if (!("scheduler" in ctx)) {
+    console.error("[Auth] Cannot schedule verification email");
+    return;
+  }
+  try {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.email.renderer.sendVerificationEmail,
+      { to: user.email, userName: user.name, verificationUrl: url }
+    );
+  } catch (error: unknown) {
+    console.error("[Auth] Failed to schedule verification email:", error);
+  }
+}
+
+const socialProviders = {
+  ...(githubClientId &&
+    githubClientSecret && {
+      github: { clientId: githubClientId, clientSecret: githubClientSecret },
+    }),
+  ...(googleClientId &&
+    googleClientSecret && {
+      google: { clientId: googleClientId, clientSecret: googleClientSecret },
+    }),
+};
+
 function createAuth(ctx: GenericCtx<DataModel>) {
   return betterAuth({
     baseURL: siteUrl,
@@ -55,67 +110,15 @@ function createAuth(ctx: GenericCtx<DataModel>) {
       enabled: true,
       // Require email verification (can be disabled for e2e tests via SKIP_EMAIL_VERIFICATION=true)
       requireEmailVerification: !skipEmailVerification,
-      // Password reset callback
-      sendResetPassword: async ({
-        user,
-        url,
-      }: {
-        user: { email: string; name: string };
-        url: string;
-      }) => {
-        if (!("scheduler" in ctx)) {
-          console.error("[Auth] Cannot schedule password reset email");
-          return;
-        }
-
-        try {
-          await ctx.scheduler.runAfter(
-            0,
-            internal.email.renderer.sendPasswordResetEmail,
-            {
-              resetUrl: url,
-              to: user.email,
-              userName: user.name,
-            }
-          );
-        } catch (error: unknown) {
-          console.error(
-            "[Auth] Failed to schedule password reset email:",
-            error
-          );
-        }
-      },
+      sendResetPassword: (request: EmailRequest) =>
+        sendResetPassword(ctx, request),
     },
     // Email verification config is separate from emailAndPassword
     emailVerification: {
       autoSignInAfterVerification: true,
       sendOnSignUp: !skipEmailVerification,
-      sendVerificationEmail: async ({
-        user,
-        url,
-      }: {
-        user: { email: string; name: string };
-        url: string;
-      }) => {
-        if (!("scheduler" in ctx)) {
-          console.error("[Auth] Cannot schedule verification email");
-          return;
-        }
-
-        try {
-          await ctx.scheduler.runAfter(
-            0,
-            internal.email.renderer.sendVerificationEmail,
-            {
-              to: user.email,
-              userName: user.name,
-              verificationUrl: url,
-            }
-          );
-        } catch (error: unknown) {
-          console.error("[Auth] Failed to schedule verification email:", error);
-        }
-      },
+      sendVerificationEmail: (request: EmailRequest) =>
+        sendVerificationEmail(ctx, request),
     },
     hooks: {
       before: createAuthEmailRateLimitHook(ctx),
@@ -132,22 +135,7 @@ function createAuth(ctx: GenericCtx<DataModel>) {
       // Refresh session when it's 7 days old
       updateAge: 60 * 60 * 24 * 7,
     },
-    socialProviders: {
-      ...(githubClientId &&
-        githubClientSecret && {
-          github: {
-            clientId: githubClientId,
-            clientSecret: githubClientSecret,
-          },
-        }),
-      ...(googleClientId &&
-        googleClientSecret && {
-          google: {
-            clientId: googleClientId,
-            clientSecret: googleClientSecret,
-          },
-        }),
-    },
+    socialProviders,
     trustedOrigins: [siteUrl, ...additionalOrigins],
     // Verified users confirm the new address through the link sent to it.
     user: { changeEmail: { enabled: true } },

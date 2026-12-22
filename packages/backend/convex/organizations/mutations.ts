@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
@@ -27,7 +27,7 @@ const assertSlugAvailable = async (
     .withIndex("by_slug", (q) => q.eq("slug", options.slug))
     .unique();
   if (existingOrg || (await isSlugHeldByAnotherOrganization(ctx, options))) {
-    throw new Error("This slug is already taken");
+    throw new ConvexError("This slug is already taken");
   }
 };
 
@@ -125,7 +125,7 @@ const assertValidGitBranch = (branch: string | undefined): void => {
   }
   validateInputLength(branch, MAX_GIT_BRANCH_LENGTH, "Target branch");
   if (!GIT_BRANCH_PATTERN.test(branch)) {
-    throw new Error("Target branch is not a valid git branch name");
+    throw new ConvexError("Target branch is not a valid git branch name");
   }
 };
 
@@ -141,7 +141,7 @@ export const assertPlanAllowsBranding = async (
     return;
   }
   if ((await getOrgTier(ctx, args.id)) !== "pro") {
-    throw new Error("Custom branding requires a Pro subscription");
+    throw new ConvexError("Custom branding requires a Pro subscription");
   }
 };
 
@@ -153,7 +153,7 @@ export const parseOrganizationName = (
   }
   const trimmed = name.trim();
   if (!trimmed) {
-    throw new Error("Name can't be empty");
+    throw new ConvexError("Name can't be empty");
   }
   validateInputLength(trimmed, MAX_TITLE_LENGTH, "Name");
   return trimmed;
@@ -209,7 +209,7 @@ export const update = mutation({
 
     const org = await ctx.db.get(args.id);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new ConvexError("Organization not found");
     }
     await assertPlanAllowsBranding(ctx, args);
 

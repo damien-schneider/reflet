@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import { internalQuery, query } from "../../_generated/server";
 import { isOrgMemberViewer } from "../../shared/access";
+import { findGithubConnection } from "./find_connection";
+import { groupBySync } from "./release_sync_state";
 
 /**
  * Get GitHub connection for an organization
@@ -12,12 +14,7 @@ export const getConnection = query({
       return null;
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return null;
@@ -41,12 +38,7 @@ export const listGithubReleases = query({
       return [];
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return [];
@@ -74,12 +66,7 @@ export const getConnectionStatus = query({
       return null;
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return {
@@ -115,12 +102,7 @@ export const getReleaseSyncStatus = query({
       return { githubOnly: [], refletOnly: [], synced: [] };
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return { githubOnly: [], refletOnly: [], synced: [] };
@@ -140,42 +122,7 @@ export const getReleaseSyncStatus = query({
       )
       .collect();
 
-    const githubOnly = githubReleases
-      .filter((gr) => !(gr.isDraft || gr.refletReleaseId))
-      .map((gr) => ({
-        _id: gr._id,
-        createdAt: gr.createdAt,
-        githubReleaseId: gr.githubReleaseId,
-        htmlUrl: gr.htmlUrl,
-        name: gr.name,
-        publishedAt: gr.publishedAt,
-        tagName: gr.tagName,
-      }));
-
-    const refletOnly = refletReleases
-      .filter((r) => r.publishedAt && !r.githubReleaseId && !r.syncedFromGithub)
-      .map((r) => ({
-        _id: r._id,
-        githubPushError: r.githubPushError,
-        githubPushErrorType: r.githubPushErrorType,
-        githubPushStatus: r.githubPushStatus,
-        publishedAt: r.publishedAt,
-        title: r.title,
-        version: r.version,
-      }));
-
-    const synced = refletReleases
-      .filter((r) => r.githubReleaseId)
-      .map((r) => ({
-        _id: r._id,
-        githubHtmlUrl: r.githubHtmlUrl,
-        githubReleaseId: r.githubReleaseId,
-        publishedAt: r.publishedAt,
-        title: r.title,
-        version: r.version,
-      }));
-
-    return { githubOnly, refletOnly, synced };
+    return groupBySync(githubReleases, refletReleases);
   },
 });
 
@@ -247,12 +194,7 @@ export const getConnectionForRepository = internalQuery({
 export const getConnectionInternal = internalQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     return connection;
   },
@@ -266,12 +208,7 @@ export const getReleasePushContext = internalQuery({
       return null;
     }
     const organization = await ctx.db.get(release.organizationId);
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", release.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, release.organizationId);
     const sourceSnapshot = await ctx.db
       .query("releaseCommits")
       .withIndex("by_release", (q) => q.eq("releaseId", release._id))

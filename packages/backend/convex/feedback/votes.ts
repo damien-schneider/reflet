@@ -1,9 +1,11 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
+import { requireAuthUser, requireOrgMember } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
+import { askerValidator, resolveAsker } from "./creation/asker";
 import { canViewFeedback } from "./public_projection";
-import { toggleVote } from "./voting/toggle_vote";
+import { follow } from "./voting/follows";
+import { toggleVote, votesBy } from "./voting/toggle_vote";
 
 /**
  * Toggle the signed-in user's vote: the same type removes it, the other type
@@ -35,4 +37,35 @@ export const toggle = mutation({
     });
   },
   returns: v.object({ voteCount: v.number(), voted: v.boolean() }),
+});
+
+/**
+ * A teammate heard the same wish from one more customer: the customer votes for
+ * the request that is there and follows it, instead of a second request.
+ */
+export const addForCustomer = mutation({
+  args: { feedbackId: v.id("feedback"), onBehalfOf: askerValidator },
+  handler: async (ctx, args) => {
+    const feedback = await ctx.db.get(args.feedbackId);
+    if (!feedback || feedback.deletedAt || feedback.isMerged) {
+      throw new ConvexError("This request is gone");
+    }
+    const { organizationId } = feedback;
+    const { user } = await requireOrgMember(ctx, organizationId);
+    await rateLimiter.limit(ctx, "feedbackInteractionPerUser", {
+      key: user._id,
+      throws: true,
+    });
+    const voter = {
+      externalUserId: await resolveAsker(ctx, organizationId, args.onBehalfOf),
+    };
+    await follow(ctx, feedback._id, voter);
+    const [vote] = await votesBy(ctx, feedback._id, voter);
+    if (vote?.voteType === "upvote") {
+      return { added: false };
+    }
+    await toggleVote(ctx, feedback, { voter, voteType: "upvote" });
+    return { added: true };
+  },
+  returns: v.object({ added: v.boolean() }),
 });

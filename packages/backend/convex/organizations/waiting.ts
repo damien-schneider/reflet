@@ -158,28 +158,35 @@ const waitingSummary = v.object({
   /** Null for members, who have no inbox. */
   inbox: v.union(v.object({ waiting: v.number() }), v.null()),
   roadmap: v.object({ inReview: v.number() }),
-  status: v.object({
-    affectedMonitors: v.array(v.string()),
-    level: overallStatusValidator,
-  }),
   surveys: v.object({ responsesThisWeek: v.number() }),
 });
+
+const serviceStatus = v.object({
+  /** Up to three names, for "API is slow". */
+  affectedMonitors: v.array(v.string()),
+  level: overallStatusValidator,
+});
+
+const findMembership = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+) => {
+  const user = await authComponent.safeGetAuthUser(ctx);
+  return user && (await getOrgMembership(ctx, organizationId, user._id));
+};
 
 /** What waits in each section, for the dots and tips of the rail. */
 export const get = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<Infer<typeof waitingSummary> | null> => {
     const { organizationId } = args;
-    const user = await authComponent.safeGetAuthUser(ctx);
-    const membership =
-      user && (await getOrgMembership(ctx, organizationId, user._id));
+    const membership = await findMembership(ctx, organizationId);
     if (!membership) {
       return null;
     }
-    const [requests, changelog, status, responsesThisWeek] = await Promise.all([
+    const [requests, changelog, responsesThisWeek] = await Promise.all([
       summarizeRequests(ctx, organizationId),
       summarizeReleases(ctx, organizationId),
-      summarizeStatus(ctx, organizationId),
       countResponsesThisWeek(ctx, organizationId),
     ]);
     return {
@@ -188,9 +195,18 @@ export const get = query({
       inbox: isOrgAdmin(membership.role)
         ? { waiting: await countWaitingConversations(ctx, organizationId) }
         : null,
-      status,
       surveys: { responsesThisWeek },
     };
   },
   returns: v.union(waitingSummary, v.null()),
+});
+
+/** Apart from the counts, so that a health check never makes them run again. */
+export const getStatus = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args): Promise<Infer<typeof serviceStatus> | null> =>
+    (await findMembership(ctx, args.organizationId))
+      ? await summarizeStatus(ctx, args.organizationId)
+      : null,
+  returns: v.union(serviceStatus, v.null()),
 });

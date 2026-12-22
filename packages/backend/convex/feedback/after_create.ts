@@ -1,6 +1,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import {
   awaitTriageBeforeAlert,
   notifyTeamOfNewFeedback,
@@ -24,12 +25,7 @@ export async function afterApproval(
   if (feedback.githubIssueId) {
     return;
   }
-  const connection = await ctx.db
-    .query("githubConnections")
-    .withIndex("by_organization", (q) =>
-      q.eq("organizationId", feedback.organizationId)
-    )
-    .first();
+  const connection = await findGithubConnection(ctx, feedback.organizationId);
   if (connection?.promoteTrigger === "on_create") {
     await ctx.scheduler.runAfter(
       0,

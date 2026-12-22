@@ -232,6 +232,7 @@ import type * as http_admin_management from "../http/admin_management.js";
 import type * as http_admin_survey_schemas from "../http/admin_survey_schemas.js";
 import type * as http_admin_surveys from "../http/admin_surveys.js";
 import type * as http_devtools_routes from "../http/devtools_routes.js";
+import type * as http_endpoint from "../http/endpoint.js";
 import type * as http_github_webhook from "../http/github_webhook.js";
 import type * as http_helpers from "../http/helpers.js";
 import type * as http_public_api from "../http/public_api.js";
@@ -253,6 +254,7 @@ import type * as http_sessions_team_access_routes from "../http/sessions/team_ac
 import type * as integrations_github_actions from "../integrations/github/actions.js";
 import type * as integrations_github_client_actions from "../integrations/github/client_actions.js";
 import type * as integrations_github_connection_cleanup from "../integrations/github/connection_cleanup.js";
+import type * as integrations_github_find_connection from "../integrations/github/find_connection.js";
 import type * as integrations_github_github_constants from "../integrations/github/github_constants.js";
 import type * as integrations_github_github_pagination from "../integrations/github/github_pagination.js";
 import type * as integrations_github_github_release_payload from "../integrations/github/github_release_payload.js";
@@ -293,6 +295,7 @@ import type * as notifications_tableFields from "../notifications/tableFields.js
 import type * as notifications_team_alerts from "../notifications/team_alerts.js";
 import type * as notifications_weekly_digest from "../notifications/weekly_digest.js";
 import type * as notifications_weekly_digest_data from "../notifications/weekly_digest_data.js";
+import type * as organizations_address from "../organizations/address.js";
 import type * as organizations_branding from "../organizations/branding.js";
 import type * as organizations_content_search from "../organizations/content_search.js";
 import type * as organizations_content_search_groups from "../organizations/content_search_groups.js";
@@ -322,6 +325,7 @@ import type * as organizations_tag_manager_actions from "../organizations/tag_ma
 import type * as organizations_visibility_log from "../organizations/visibility_log.js";
 import type * as organizations_waiting from "../organizations/waiting.js";
 import type * as organizations_widget_config from "../organizations/widget_config.js";
+import type * as organizations_widget_preview from "../organizations/widget_preview.js";
 import type * as organizations_widget_settings from "../organizations/widget_settings.js";
 import type * as people_activity from "../people/activity.js";
 import type * as people_app_fields from "../people/app_fields.js";
@@ -329,6 +333,7 @@ import type * as people_email_proof from "../people/email_proof.js";
 import type * as people_identity from "../people/identity.js";
 import type * as people_known_author from "../people/known_author.js";
 import type * as people_profile from "../people/profile.js";
+import type * as people_public_name from "../people/public_name.js";
 import type * as people_reach from "../people/reach.js";
 import type * as roadmap_lane_order from "../roadmap/lane_order.js";
 import type * as roadmap_pending_moves from "../roadmap/pending_moves.js";
@@ -432,6 +437,7 @@ import type * as status_lib_uptime_day_trouble from "../status/lib/uptime/day_tr
 import type * as status_lib_uptime_uptime_bars from "../status/lib/uptime/uptime_bars.js";
 import type * as status_lib_visibility from "../status/lib/visibility.js";
 import type * as status_maintenances from "../status/maintenances.js";
+import type * as status_monitorTest from "../status/monitorTest.js";
 import type * as status_monitors from "../status/monitors.js";
 import type * as status_publicQueries from "../status/publicQueries.js";
 import type * as status_reorder from "../status/reorder.js";
@@ -782,6 +788,7 @@ declare const fullApi: ApiFromModules<{
   "http/admin_survey_schemas": typeof http_admin_survey_schemas;
   "http/admin_surveys": typeof http_admin_surveys;
   "http/devtools_routes": typeof http_devtools_routes;
+  "http/endpoint": typeof http_endpoint;
   "http/github_webhook": typeof http_github_webhook;
   "http/helpers": typeof http_helpers;
   "http/public_api": typeof http_public_api;
@@ -803,6 +810,7 @@ declare const fullApi: ApiFromModules<{
   "integrations/github/actions": typeof integrations_github_actions;
   "integrations/github/client_actions": typeof integrations_github_client_actions;
   "integrations/github/connection_cleanup": typeof integrations_github_connection_cleanup;
+  "integrations/github/find_connection": typeof integrations_github_find_connection;
   "integrations/github/github_constants": typeof integrations_github_github_constants;
   "integrations/github/github_pagination": typeof integrations_github_github_pagination;
   "integrations/github/github_release_payload": typeof integrations_github_github_release_payload;
@@ -843,6 +851,7 @@ declare const fullApi: ApiFromModules<{
   "notifications/team_alerts": typeof notifications_team_alerts;
   "notifications/weekly_digest": typeof notifications_weekly_digest;
   "notifications/weekly_digest_data": typeof notifications_weekly_digest_data;
+  "organizations/address": typeof organizations_address;
   "organizations/branding": typeof organizations_branding;
   "organizations/content_search": typeof organizations_content_search;
   "organizations/content_search_groups": typeof organizations_content_search_groups;
@@ -872,6 +881,7 @@ declare const fullApi: ApiFromModules<{
   "organizations/visibility_log": typeof organizations_visibility_log;
   "organizations/waiting": typeof organizations_waiting;
   "organizations/widget_config": typeof organizations_widget_config;
+  "organizations/widget_preview": typeof organizations_widget_preview;
   "organizations/widget_settings": typeof organizations_widget_settings;
   "people/activity": typeof people_activity;
   "people/app_fields": typeof people_app_fields;
@@ -879,6 +889,7 @@ declare const fullApi: ApiFromModules<{
   "people/identity": typeof people_identity;
   "people/known_author": typeof people_known_author;
   "people/profile": typeof people_profile;
+  "people/public_name": typeof people_public_name;
   "people/reach": typeof people_reach;
   "roadmap/lane_order": typeof roadmap_lane_order;
   "roadmap/pending_moves": typeof roadmap_pending_moves;
@@ -982,6 +993,7 @@ declare const fullApi: ApiFromModules<{
   "status/lib/uptime/uptime_bars": typeof status_lib_uptime_uptime_bars;
   "status/lib/visibility": typeof status_lib_visibility;
   "status/maintenances": typeof status_maintenances;
+  "status/monitorTest": typeof status_monitorTest;
   "status/monitors": typeof status_monitors;
   "status/publicQueries": typeof status_publicQueries;
   "status/reorder": typeof status_reorder;

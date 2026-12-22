@@ -1,8 +1,9 @@
 import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
 import { mintSpeakerToken } from "../../sessions/speakers/token";
+import { registerEndpoints } from "../endpoint";
 import type { SessionEndpoint } from "./route";
-import { registerSessionEndpoint, sessionGet, sessionPost } from "./route";
+import { sessionGet, sessionPost } from "./route";
 import {
   collectionBody,
   correctSegmentBody,
@@ -185,7 +186,5 @@ const CAPTURE_ENDPOINTS: SessionEndpoint[] = [
 ];
 
 export function registerSessionCaptureRoutes(http: HttpRouter): void {
-  for (const endpoint of CAPTURE_ENDPOINTS) {
-    registerSessionEndpoint(http, endpoint);
-  }
+  registerEndpoints(http, CAPTURE_ENDPOINTS);
 }

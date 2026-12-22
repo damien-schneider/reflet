@@ -132,6 +132,30 @@ describe("widget conversations", () => {
     );
   });
 
+  test("a new address is told about the next reply, whatever the old one got", async () => {
+    const { t } = await setup();
+    const { conversationId } = await t.mutation(api.widget.public.sendMessage, {
+      ...VISITOR,
+      body: "Hello",
+    });
+    const setEmail = (email: string) =>
+      t.mutation(api.widget.public.setEmail, { ...VISITOR, email });
+    const noticeSentAt = () =>
+      t.run(
+        async (ctx) =>
+          (await ctx.db.get(conversationId))?.customerNoticeSentAt ?? null
+      );
+    await setEmail("jnae@example.com");
+    await t.run((ctx) =>
+      ctx.db.patch(conversationId, { customerNoticeSentAt: Date.now() })
+    );
+
+    await setEmail("jnae@example.com");
+    expect(await noticeSentAt()).not.toBeNull();
+    await setEmail("jane@example.com");
+    expect(await noticeSentAt()).toBeNull();
+  });
+
   test("an already confirmed visitor email needs no confirmation", async () => {
     const { organizationId, t } = await setup();
     await t.mutation(api.widget.public.sendMessage, { ...VISITOR, body: "Hi" });

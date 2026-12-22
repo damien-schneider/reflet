@@ -59,9 +59,17 @@ export const stubSupportResendKeyForFile = () => {
   });
 };
 
-export const setupSupportTeam = async (options: { pro?: boolean } = {}) => {
+export const setupSupportTeam = async (
+  options: { adminName?: string; pro?: boolean } = {}
+) => {
   const t = setupTest({
-    authUsers: [OWNER, ADMIN, MEMBER, OUTSIDER, CUSTOMER],
+    authUsers: [
+      OWNER,
+      { ...ADMIN, name: options.adminName ?? ADMIN.name },
+      MEMBER,
+      OUTSIDER,
+      CUSTOMER,
+    ],
     stripeSubscriptionStatus: options.pro ? "active" : null,
   });
   const organizationId = await t.run(async (ctx) => {

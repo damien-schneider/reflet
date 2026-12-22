@@ -1,6 +1,7 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
+import { findGithubConnection } from "./find_connection";
 import {
   findMatchingMapping,
   importIssueAsFeedback,
@@ -29,21 +30,16 @@ export const upsertLabelMapping = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure label mappings");
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
-      throw new Error("No GitHub connection found");
+      throw new ConvexError("No GitHub connection found");
     }
 
     if (args.targetTagId) {
       const targetTag = await ctx.db.get(args.targetTagId);
       if (targetTag?.organizationId !== args.organizationId) {
-        throw new Error("Tag not found");
+        throw new ConvexError("Tag not found");
       }
     }
 
@@ -94,7 +90,7 @@ export const deleteLabelMapping = mutation({
   handler: async (ctx, args) => {
     const mapping = await ctx.db.get(args.mappingId);
     if (!mapping) {
-      throw new Error("Mapping not found");
+      throw new ConvexError("Mapping not found");
     }
 
     await requireOrgAdmin(ctx, mapping.organizationId, "delete label mappings");
@@ -110,15 +106,10 @@ export const autoImportIssuesByLabel = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
-      throw new Error("No GitHub connection found");
+      throw new ConvexError("No GitHub connection found");
     }
     if (!connection.issuesSyncEnabled) {
       return { imported: 0 };

@@ -159,6 +159,83 @@ describe("weekly team digest", () => {
     ]);
   });
 
+  test("tells the latest moves of requests that still exist, whatever the log holds", async () => {
+    const t = setupTest({ authUsers: [OWNER] });
+    const organizationId = await t.run(async (ctx) => {
+      const id = await seedOrganization(ctx);
+      await addMember(ctx, id, OWNER._id);
+      const now = Date.now();
+      const logMove = async (
+        title: string,
+        hoursAgo: number,
+        overrides: { deletedAt?: number; details?: string } = {}
+      ) => {
+        await ctx.db.insert("activityLogs", {
+          action: "status_changed",
+          authorId: OWNER._id,
+          createdAt: now - hoursAgo * 60 * 60 * 1000,
+          details:
+            overrides.details ??
+            JSON.stringify({ newStatus: "planned", oldStatus: "open" }),
+          feedbackId: await seedFeedback(ctx, id, {
+            deletedAt: overrides.deletedAt,
+            title,
+          }),
+          organizationId: id,
+        });
+      };
+      for (const hoursAgo of [60, 50, 40, 30, 20, 10]) {
+        await logMove(`Moved ${hoursAgo} hours ago`, hoursAgo);
+      }
+      await logMove("Deleted since", 5, { deletedAt: now });
+      await logMove("Broken entry", 4, { details: "{" });
+      return id;
+    });
+
+    await t.mutation(
+      internal.notifications.weekly_digest.sendOrganizationDigest,
+      { organizationId }
+    );
+
+    const [email] = await scheduledArgs(t, DIGEST_EMAIL);
+    expect(
+      email.statusChanges.map((change: { title: string }) => change.title)
+    ).toEqual([
+      "Moved 10 hours ago",
+      "Moved 20 hours ago",
+      "Moved 30 hours ago",
+      "Moved 40 hours ago",
+      "Moved 50 hours ago",
+    ]);
+  });
+
+  test("leaves out of the most wanted what was merged into another request", async () => {
+    const t = setupTest({ authUsers: [OWNER] });
+    const organizationId = await t.run(async (ctx) => {
+      const id = await seedOrganization(ctx);
+      await addMember(ctx, id, OWNER._id);
+      const kept = await seedFeedback(ctx, id, {
+        title: "Dark mode",
+        voteCount: 9,
+      });
+      await seedFeedback(ctx, id, {
+        isMerged: true,
+        mergedIntoId: kept,
+        title: "Night theme",
+        voteCount: 8,
+      });
+      return id;
+    });
+
+    await t.mutation(
+      internal.notifications.weekly_digest.sendOrganizationDigest,
+      { organizationId }
+    );
+
+    const [email] = await scheduledArgs(t, DIGEST_EMAIL);
+    expect(email.topFeedback).toMatchObject([{ title: "Dark mode" }]);
+  });
+
   test("skips members whose address is suppressed", async () => {
     const t = setupTest({ authUsers: [OWNER, MEMBER] });
     const { organizationId } = await seedActiveOrganization(t);

@@ -274,12 +274,16 @@ async function authenticateAdminRequest(
 
 const TOO_MANY_REQUESTS = 429;
 
+interface ApiRequestOutcome {
+  actor: ApiRequestActor;
+  request: Request;
+  response: Response;
+}
+
 // A throttled caller must not turn the limiter into a write amplifier.
 const recordFailedApiRequest = async (
   ctx: ActionCtx,
-  request: Request,
-  actor: ApiRequestActor,
-  response: Response
+  { actor, request, response }: ApiRequestOutcome
 ): Promise<void> => {
   if (response.status < 400 || response.status === TOO_MANY_REQUESTS) {
     return;
@@ -328,7 +332,7 @@ export function apiRoute<TAuth extends ApiRequestActor>(
     } catch (error) {
       response = errorResponse(clientErrorMessage(error), errorStatus(error));
     }
-    await recordFailedApiRequest(ctx, request, auth, response);
+    await recordFailedApiRequest(ctx, { actor: auth, request, response });
     return response;
   });
 }

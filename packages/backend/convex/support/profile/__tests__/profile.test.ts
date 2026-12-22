@@ -80,6 +80,14 @@ describe("public support profile", () => {
     expect(JSON.stringify(profile)).not.toContain(ADMIN._id);
   });
 
+  test("leaves out a member whose only name is their address", async () => {
+    const team = await setupSupportTeam({ adminName: ADMIN.email });
+    await updateAs(team, OWNER, { shownMemberIds: [ADMIN._id, MEMBER._id] });
+    expect((await publicProfile(team))?.members).toEqual([
+      { name: MEMBER.name },
+    ]);
+  });
+
   test("changes one part at a time and removes empty hours", async () => {
     const team = await setupSupportTeam();
     await updateAs(team, ADMIN, { hoursText: "Weekdays" });

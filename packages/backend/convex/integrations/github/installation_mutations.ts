@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import { deleteConnectionCascade } from "./connection_cleanup";
+import { findGithubConnection } from "./find_connection";
 import { accessibleRepository } from "./tableFields";
 
 export const saveUserInstallation = internalMutation({
@@ -57,12 +58,7 @@ export const linkRepoToOrg = internalMutation({
       throw new Error("User GitHub connection not found");
     }
 
-    const existing = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const existing = await findGithubConnection(ctx, args.organizationId);
 
     const now = Date.now();
 

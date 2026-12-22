@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import { action, internalAction } from "../../_generated/server";
@@ -22,7 +22,7 @@ export const connectInstallation = action({
   handler: async (ctx, args) => {
     const user = await authComponent.safeGetAuthUser(ctx);
     if (!user) {
-      throw new Error("Not authenticated");
+      throw new ConvexError("Not authenticated");
     }
 
     if (args.organizationId) {
@@ -31,7 +31,9 @@ export const connectInstallation = action({
         { organizationId: args.organizationId, userId: user._id }
       );
       if (!isOrgAdmin(membership?.role)) {
-        throw new Error("Only admins can connect GitHub to an organization");
+        throw new ConvexError(
+          "Only admins can connect GitHub to an organization"
+        );
       }
     }
 

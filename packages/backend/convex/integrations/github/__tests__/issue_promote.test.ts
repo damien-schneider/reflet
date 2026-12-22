@@ -29,7 +29,9 @@ describe("linkGithubIssue", () => {
       const organizationId = await seedOrganization(ctx);
       const connectionId = await seedGithubConnection(ctx, organizationId);
       const feedbackId = await seedFeedback(ctx, organizationId);
-      const rowId = await seedGithubIssue(ctx, organizationId, connectionId);
+      const rowId = await seedGithubIssue(ctx, organizationId, {
+        githubConnectionId: connectionId,
+      });
       return { connectionId, feedbackId, organizationId, rowId };
     });
 
@@ -98,7 +100,8 @@ describe("autoImportIssueToFeedback", () => {
         updatedAt: 1,
       });
       const feedbackId = await seedFeedback(ctx, organizationId);
-      const issueId = await seedGithubIssue(ctx, organizationId, connectionId, {
+      const issueId = await seedGithubIssue(ctx, organizationId, {
+        githubConnectionId: connectionId,
         body: `Details\n\n[Open in Reflet](https://x) · \`reflet:${feedbackId}\``,
         githubLabels: ["bug"],
       });

@@ -156,6 +156,20 @@ export const findIdeas = async (
   };
 };
 
+/** Sharing "the" or "for" doesn't make two ideas alike. */
+const MIN_TELLING_WORD_LENGTH = 4;
+
+const sharesTellingWord = (title: string, words: string[]): boolean => {
+  const telling = words.filter(
+    (word) => word.length >= MIN_TELLING_WORD_LENGTH
+  );
+  const theirs = searchWords(title);
+  return (
+    telling.length === 0 ||
+    telling.some((word) => theirs.some((other) => other.startsWith(word)))
+  );
+};
+
 /** Published ideas that say something close to a title somebody is typing. */
 export const findSimilarIdeas = async (
   ctx: QueryCtx,
@@ -172,5 +186,10 @@ export const findSimilarIdeas = async (
       q.search("title", words.join(" ")).eq("organizationId", org._id)
     )
     .take(MAX_SIMILAR_CANDIDATES);
-  return candidates.filter(isPortalIdea).slice(0, MAX_SIMILAR_IDEAS);
+  return candidates
+    .filter(
+      (feedback) =>
+        isPortalIdea(feedback) && sharesTellingWord(feedback.title, words)
+    )
+    .slice(0, MAX_SIMILAR_IDEAS);
 };

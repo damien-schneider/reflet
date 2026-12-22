@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
@@ -149,11 +149,11 @@ export const remove = mutation({
     // Get the membership to remove
     const memberToRemove = await ctx.db.get(args.memberId);
     if (!memberToRemove) {
-      throw new Error("Member not found");
+      throw new ConvexError("Member not found");
     }
 
     if (memberToRemove.organizationId !== args.organizationId) {
-      throw new Error("Member does not belong to this organization");
+      throw new ConvexError("Member does not belong to this organization");
     }
 
     // Check current user's permission
@@ -165,7 +165,7 @@ export const remove = mutation({
       .unique();
 
     if (!currentMembership) {
-      throw new Error("You are not a member of this organization");
+      throw new ConvexError("You are not a member of this organization");
     }
 
     const isLeaving = memberToRemove.userId === user._id;
@@ -176,17 +176,17 @@ export const remove = mutation({
       currentMembership.role !== "owner" &&
       !isLeaving
     ) {
-      throw new Error("Only the owner can remove admins");
+      throw new ConvexError("Only the owner can remove admins");
     }
 
     // Cannot remove owner
     if (memberToRemove.role === "owner") {
-      throw new Error("Cannot remove the owner");
+      throw new ConvexError("Cannot remove the owner");
     }
 
     // Members can only remove themselves
     if (currentMembership.role === "member" && !isLeaving) {
-      throw new Error("You don't have permission to remove members");
+      throw new ConvexError("You don't have permission to remove members");
     }
 
     await releaseMemberAccess(ctx, memberToRemove);
@@ -210,12 +210,12 @@ export const updateRole = mutation({
 
     const memberToUpdate = await ctx.db.get(args.memberId);
     if (!memberToUpdate) {
-      throw new Error("Member not found");
+      throw new ConvexError("Member not found");
     }
 
     // Cannot change owner's role
     if (memberToUpdate.role === "owner") {
-      throw new Error("Cannot change the owner's role");
+      throw new ConvexError("Cannot change the owner's role");
     }
 
     // Check current user's permission
@@ -229,7 +229,7 @@ export const updateRole = mutation({
       .unique();
 
     if (!currentMembership) {
-      throw new Error("You are not a member of this organization");
+      throw new ConvexError("You are not a member of this organization");
     }
 
     // Only owner can change roles to/from admin
@@ -237,12 +237,12 @@ export const updateRole = mutation({
       (memberToUpdate.role === "admin" || args.role === "admin") &&
       currentMembership.role !== "owner"
     ) {
-      throw new Error("Only the owner can manage admin roles");
+      throw new ConvexError("Only the owner can manage admin roles");
     }
 
     // Admins can only change members to members (no-op)
     if (currentMembership.role === "admin" && args.role === "admin") {
-      throw new Error("Only the owner can promote members to admin");
+      throw new ConvexError("Only the owner can promote members to admin");
     }
 
     await ctx.db.patch(args.memberId, { role: args.role });

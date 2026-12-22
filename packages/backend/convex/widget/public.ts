@@ -292,7 +292,12 @@ export const setEmail = mutation({
       key: conversation._id,
       throws: true,
     });
-    await ctx.db.patch(conversation._id, { guestEmail: email });
+    await ctx.db.patch(conversation._id, {
+      guestEmail: email,
+      ...(email === conversation.guestEmail
+        ? {}
+        : { customerNoticeSentAt: undefined }),
+    });
     return await requestContactConfirmation(ctx, {
       email,
       organizationId: conversation.organizationId,

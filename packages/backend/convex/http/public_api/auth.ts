@@ -246,6 +246,27 @@ async function identifyEndUser(
     : { unverifiedExternalUserId: externalUserId };
 }
 
+/** The team sees which site was refused, in the install status. */
+async function refuseOrigin(
+  ctx: PublicApiCtx,
+  organizationId: Id<"organizations">,
+  host: string | null
+): Promise<AuthenticationResult> {
+  if (host) {
+    await ctx.runMutation(internal.feedback.install_status.recordRefusal, {
+      host,
+      organizationId,
+    });
+  }
+  return {
+    response: errorResponse(
+      "This API key is not allowed from this origin.",
+      403
+    ),
+    success: false,
+  };
+}
+
 export async function authenticateApiRequest(
   ctx: PublicApiCtx,
   request: Request
@@ -286,25 +307,11 @@ export async function authenticateApiRequest(
   const hasPrivateAccess = validation.isSecretKey ?? false;
   const host = hasPrivateAccess ? null : requestHost(request);
 
-  if (
-    !(
-      hasPrivateAccess ||
-      isRequestFromAllowedDomain(request, validation.allowedDomains)
-    )
-  ) {
-    if (host) {
-      await ctx.runMutation(internal.feedback.install_status.recordRefusal, {
-        host,
-        organizationId,
-      });
-    }
-    return {
-      response: errorResponse(
-        "This API key is not allowed from this origin.",
-        403
-      ),
-      success: false,
-    };
+  const isAllowedOrigin =
+    hasPrivateAccess ||
+    isRequestFromAllowedDomain(request, validation.allowedDomains);
+  if (!isAllowedOrigin) {
+    return await refuseOrigin(ctx, organizationId, host);
   }
 
   await ctx.runMutation(

@@ -110,8 +110,7 @@ export const respondentHistory = async (
 export const inAppEligibilityIssue = async (
   ctx: QueryCtx,
   survey: Doc<"surveys">,
-  respondent: Respondent,
-  now: number
+  { now, respondent }: { now: number; respondent: Respondent }
 ): Promise<string | null> => {
   const closedReason = surveyClosedReason(survey, now);
   if (closedReason) {
@@ -152,12 +151,7 @@ export const listEligibleSurveys = async (
   );
   const eligible: PublicSurveyRecord[] = [];
   for (const survey of candidates) {
-    const issue = await inAppEligibilityIssue(
-      ctx,
-      survey,
-      args.respondent,
-      args.now
-    );
+    const issue = await inAppEligibilityIssue(ctx, survey, args);
     if (issue === null) {
       eligible.push(
         toPublicSurvey(survey, await loadSortedQuestions(ctx, survey._id))

@@ -13,7 +13,10 @@ export const recentCheckValidator = v.object({
   underMaintenance: v.boolean(),
 });
 
-const failureReasonOf = (check: Doc<"statusChecks">): string | null => {
+/** Why a check failed, in the words the team reads; null when it passed. */
+export const failureReasonOf = (
+  check: Pick<Doc<"statusChecks">, "errorMessage" | "isUp" | "statusCode">
+): string | null => {
   if (check.isUp) {
     return null;
   }

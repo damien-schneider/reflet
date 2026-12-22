@@ -5,7 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { PLAN_LIMITS } from "../billing/queries";
+import { PLAN_LIMITS } from "../billing/plan_limits";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH } from "../shared/constants";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
@@ -161,6 +161,7 @@ const createMonitorArgs = {
   alertThreshold: v.optional(v.number()),
   bodyKeyword: v.optional(v.string()),
   checkIntervalMinutes: v.optional(v.number()),
+  degradedResponseTimeMs: v.optional(v.number()),
   expectedStatusCodes: v.optional(v.array(v.number())),
   groupName: v.optional(v.string()),
   isPublic: v.optional(v.boolean()),
@@ -223,6 +224,7 @@ export const insertMonitor = async (
     status: "operational",
     updatedAt: now,
     url: args.url,
+    ...slowThresholdChange(args.degradedResponseTimeMs),
   });
 };
 

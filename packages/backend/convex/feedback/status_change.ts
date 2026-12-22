@@ -1,6 +1,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import { notifyAuthorOfStatusChange } from "../notifications/status_change";
 import type { StagePosition } from "../roadmap/pending_moves";
 import {
@@ -57,12 +58,7 @@ async function scheduleGithubSideEffects(
   if (feedback.githubIssueId || !feedback.isApproved) {
     return;
   }
-  const connection = await ctx.db
-    .query("githubConnections")
-    .withIndex("by_organization", (q) =>
-      q.eq("organizationId", feedback.organizationId)
-    )
-    .first();
+  const connection = await findGithubConnection(ctx, feedback.organizationId);
   const promotesOnThisStatus =
     connection?.promoteTrigger === "on_status" &&
     connection.promoteStatus === status;
@@ -162,6 +158,14 @@ async function tellStageChange(
   }
 }
 
+/** A request back where it stood was finished when it was, not just now. */
+const restoreFinishDate = (
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  from: StagePosition
+): Promise<void> =>
+  ctx.db.patch(feedback._id, { completedAt: from.completedAt });
+
 /** Moves a request and tells everybody at once. */
 export async function changeFeedbackStatus(
   ctx: MutationCtx,
@@ -173,7 +177,9 @@ export async function changeFeedbackStatus(
     return false;
   }
   const from = await takeAnnouncedStage(ctx, feedback);
-  if (!isSameStage(from, stage)) {
+  if (isSameStage(from, stage)) {
+    await restoreFinishDate(ctx, feedback, from);
+  } else {
     await tellStageChange(
       ctx,
       { ...feedback, ...stage },
@@ -202,7 +208,7 @@ export async function moveFeedbackQuietly(
   }
   const from = await takeAnnouncedStage(ctx, feedback);
   if (isSameStage(from, stage)) {
-    await ctx.db.patch(feedback._id, { completedAt: from.completedAt });
+    await restoreFinishDate(ctx, feedback, from);
     return true;
   }
   await holdMove(ctx, {

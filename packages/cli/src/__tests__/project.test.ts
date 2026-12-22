@@ -27,7 +27,7 @@ describe("detectPackageManager", () => {
     ).toBe("yarn");
   });
 
-  it("recognises the legacy bun lockfile", () => {
+  it("recognizes the legacy bun lockfile", () => {
     expect(
       detectPackageManager(memoryFiles({ "/app/bun.lockb": "" }), "/app")
     ).toBe("bun");

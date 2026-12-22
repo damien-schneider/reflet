@@ -1,6 +1,9 @@
-import type { httpRouter } from "convex/server";
+import type { FunctionReference, HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
+import type { Id } from "../../_generated/dataModel";
 import type { WidgetConfig } from "../../organizations/widget_config";
+import type { ApiEndpoint } from "../endpoint";
+import { registerEndpoints } from "../endpoint";
 import {
   errorResponse,
   jsonResponse,
@@ -18,8 +21,6 @@ import {
   saveScreenshotSchema,
   voteFeedbackSchema,
 } from "./schemas";
-
-type Router = ReturnType<typeof httpRouter>;
 
 const SCREENSHOTS_OFF = "Screenshots are turned off for this widget.";
 
@@ -40,9 +41,51 @@ const acceptsScreenshots = (
   widget: WidgetConfig
 ): boolean => auth.hasPrivateAccess || widget.allowScreenshots;
 
-export function registerFeedbackWriteRoutes(http: Router): void {
+const userRequired = (): Response =>
+  errorResponse(
+    "User identification required. Provide X-User-Token header.",
+    401
+  );
+
+type FollowMutation = FunctionReference<
+  "mutation",
+  "internal",
+  {
+    externalUserId: Id<"externalUsers">;
+    feedbackId: Id<"feedback">;
+    hasPrivateAccess?: boolean;
+    organizationId: Id<"organizations">;
+  }
+>;
+
+const followRoute = (change: FollowMutation) =>
+  publicApiRoute(async ({ auth, ctx, request }) => {
+    if (!auth.externalUserId) {
+      return userRequired();
+    }
+    const body = await readJsonBody(request, feedbackIdBodySchema);
+    if (!body.success) {
+      return body.response;
+    }
+    if (!body.data.feedbackId) {
+      return errorResponse("Feedback ID is required", 400);
+    }
+    const quota = await checkWriteQuota(ctx, auth);
+    if (!quota.allowed) {
+      return quota.response;
+    }
+    const result = await ctx.runMutation(change, {
+      externalUserId: auth.externalUserId,
+      feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
+      hasPrivateAccess: auth.hasPrivateAccess,
+      organizationId: auth.organizationId,
+    });
+    return jsonResponse(result);
+  });
+
+const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
   // POST /api/v1/feedback/create - Create new feedback
-  http.route({
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       const body = await readJsonBody(request, createFeedbackSchema);
       if (!body.success) {
@@ -89,16 +132,12 @@ export function registerFeedbackWriteRoutes(http: Router): void {
     }),
     method: "POST",
     path: "/api/v1/feedback/create",
-  });
-
+  },
   // POST /api/v1/feedback/vote - Vote on feedback
-  http.route({
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       if (!auth.externalUserId) {
-        return errorResponse(
-          "User identification required. Provide X-User-Token header.",
-          401
-        );
+        return userRequired();
       }
 
       const body = await readJsonBody(request, voteFeedbackSchema);
@@ -131,16 +170,12 @@ export function registerFeedbackWriteRoutes(http: Router): void {
     }),
     method: "POST",
     path: "/api/v1/feedback/vote",
-  });
-
+  },
   // POST /api/v1/feedback/comment - Add comment to feedback
-  http.route({
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       if (!auth.externalUserId) {
-        return errorResponse(
-          "User identification required. Provide X-User-Token header.",
-          401
-        );
+        return userRequired();
       }
 
       const body = await readJsonBody(request, commentBodySchema);
@@ -173,90 +208,25 @@ export function registerFeedbackWriteRoutes(http: Router): void {
     }),
     method: "POST",
     path: "/api/v1/feedback/comment",
-  });
-
+  },
   // POST /api/v1/feedback/subscribe - Subscribe to feedback updates
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, request }) => {
-      if (!auth.externalUserId) {
-        return errorResponse(
-          "User identification required. Provide X-User-Token header.",
-          401
-        );
-      }
-
-      const body = await readJsonBody(request, feedbackIdBodySchema);
-      if (!body.success) {
-        return body.response;
-      }
-
-      if (!body.data.feedbackId) {
-        return errorResponse("Feedback ID is required", 400);
-      }
-
-      const quota = await checkWriteQuota(ctx, auth);
-      if (!quota.allowed) {
-        return quota.response;
-      }
-
-      const result = await ctx.runMutation(
-        internal.feedback.api_public_write.subscribeFeedbackByOrganization,
-        {
-          externalUserId: auth.externalUserId,
-          feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
-          hasPrivateAccess: auth.hasPrivateAccess,
-          organizationId: auth.organizationId,
-        }
-      );
-
-      return jsonResponse(result);
-    }),
+  {
+    handler: followRoute(
+      internal.feedback.api_public_write.subscribeFeedbackByOrganization
+    ),
     method: "POST",
     path: "/api/v1/feedback/subscribe",
-  });
-
+  },
   // POST /api/v1/feedback/unsubscribe - Unsubscribe from feedback updates
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, request }) => {
-      if (!auth.externalUserId) {
-        return errorResponse(
-          "User identification required. Provide X-User-Token header.",
-          401
-        );
-      }
-
-      const body = await readJsonBody(request, feedbackIdBodySchema);
-      if (!body.success) {
-        return body.response;
-      }
-
-      if (!body.data.feedbackId) {
-        return errorResponse("Feedback ID is required", 400);
-      }
-
-      const quota = await checkWriteQuota(ctx, auth);
-      if (!quota.allowed) {
-        return quota.response;
-      }
-
-      const result = await ctx.runMutation(
-        internal.feedback.api_public_write.unsubscribeFeedbackByOrganization,
-        {
-          externalUserId: auth.externalUserId,
-          feedbackId: parseId<"feedback">(body.data.feedbackId, "feedbackId"),
-          hasPrivateAccess: auth.hasPrivateAccess,
-          organizationId: auth.organizationId,
-        }
-      );
-
-      return jsonResponse(result);
-    }),
+  {
+    handler: followRoute(
+      internal.feedback.api_public_write.unsubscribeFeedbackByOrganization
+    ),
     method: "POST",
     path: "/api/v1/feedback/unsubscribe",
-  });
-
+  },
   // POST /api/v1/feedback/screenshot/upload-url - Generate upload URL for screenshot
-  http.route({
+  {
     handler: publicApiRoute(async ({ auth, ctx }) => {
       const quota = await checkWriteQuota(
         ctx,
@@ -279,10 +249,9 @@ export function registerFeedbackWriteRoutes(http: Router): void {
     }),
     method: "POST",
     path: "/api/v1/feedback/screenshot/upload-url",
-  });
-
+  },
   // POST /api/v1/feedback/screenshot/save - Save screenshot metadata after upload
-  http.route({
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       const body = await readJsonBody(request, saveScreenshotSchema);
       if (!body.success) {
@@ -318,5 +287,9 @@ export function registerFeedbackWriteRoutes(http: Router): void {
     }),
     method: "POST",
     path: "/api/v1/feedback/screenshot/save",
-  });
+  },
+];
+
+export function registerFeedbackWriteRoutes(http: HttpRouter): void {
+  registerEndpoints(http, FEEDBACK_WRITE_ENDPOINTS);
 }

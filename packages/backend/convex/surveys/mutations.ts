@@ -202,7 +202,11 @@ export const updateQuestion = mutation({
       ...(next ? [next] : []),
     ];
     for (const target of targets) {
-      assertTargetValid(target, question.order, siblings, endingIds);
+      assertTargetValid(target, {
+        endingIds,
+        fromOrder: question.order,
+        siblings,
+      });
     }
     const nextType = type ?? question.type;
     const carriedOverLogic =

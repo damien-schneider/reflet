@@ -166,7 +166,7 @@ export const listResponseRows = async (
         )
     : ctx.db
         .query("surveyResponses")
-        .withIndex("by_survey", (q) => q.eq("surveyId", surveyId));
+        .withIndex("by_survey_started", (q) => q.eq("surveyId", surveyId));
   const result = await responsesQuery.order("desc").paginate({
     ...paginationOpts,
     numItems: Math.min(paginationOpts.numItems, MAX_RESPONSE_PAGE_SIZE),

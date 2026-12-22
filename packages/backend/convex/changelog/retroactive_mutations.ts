@@ -1,3 +1,4 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -78,32 +79,34 @@ export const deleteCommitDoc = internalMutation({
   },
 });
 
+const jobProgress = v.object({
+  completedAt: v.optional(v.number()),
+  createdReleaseIds: v.optional(v.array(v.id("releases"))),
+  currentStep: v.optional(v.string()),
+  error: v.optional(v.string()),
+  fetchedCommits: v.optional(v.number()),
+  processedGroups: v.optional(v.number()),
+  status: v.optional(
+    v.union(
+      v.literal("pending"),
+      v.literal("fetching_tags"),
+      v.literal("fetching_commits"),
+      v.literal("generating"),
+      v.literal("creating_releases"),
+      v.literal("completed"),
+      v.literal("error"),
+      v.literal("cancelled")
+    )
+  ),
+  tags: v.optional(v.array(v.object({ name: v.string(), sha: v.string() }))),
+  totalCommits: v.optional(v.number()),
+  totalGroups: v.optional(v.number()),
+  totalTags: v.optional(v.number()),
+});
+export type JobProgress = Infer<typeof jobProgress>;
+
 export const updateJobProgress = internalMutation({
-  args: {
-    completedAt: v.optional(v.number()),
-    createdReleaseIds: v.optional(v.array(v.id("releases"))),
-    currentStep: v.optional(v.string()),
-    error: v.optional(v.string()),
-    fetchedCommits: v.optional(v.number()),
-    jobId: v.id("retroactiveJobs"),
-    processedGroups: v.optional(v.number()),
-    status: v.optional(
-      v.union(
-        v.literal("pending"),
-        v.literal("fetching_tags"),
-        v.literal("fetching_commits"),
-        v.literal("generating"),
-        v.literal("creating_releases"),
-        v.literal("completed"),
-        v.literal("error"),
-        v.literal("cancelled")
-      )
-    ),
-    tags: v.optional(v.array(v.object({ name: v.string(), sha: v.string() }))),
-    totalCommits: v.optional(v.number()),
-    totalGroups: v.optional(v.number()),
-    totalTags: v.optional(v.number()),
-  },
+  args: { ...jobProgress.fields, jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => {
     const { jobId, ...updates } = args;
     const cleanUpdates: Record<string, unknown> = { updatedAt: Date.now() };

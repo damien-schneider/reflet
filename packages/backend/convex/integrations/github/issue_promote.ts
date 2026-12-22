@@ -11,6 +11,7 @@ import {
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import { apiError } from "../../shared/api_errors";
 import { emitWebhookEvent } from "../../webhooks/mutations";
+import { findGithubConnection } from "./find_connection";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 import { buildIssueBody } from "./issue_body";
 
@@ -73,12 +74,7 @@ export const getPromoteContext = internalQuery({
       return null;
     }
     const organization = await ctx.db.get(feedback.organizationId);
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", feedback.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, feedback.organizationId);
 
     const feedbackTags = await ctx.db
       .query("feedbackTags")
@@ -184,6 +180,27 @@ export const linkGithubIssue = internalMutation({
   },
 });
 
+async function createGithubIssue(
+  repositoryFullName: string,
+  token: string,
+  issue: { body: string; labels: string[]; title: string }
+) {
+  const response = await fetch(
+    `${GITHUB_API_URL}/repos/${repositoryFullName}/issues`,
+    {
+      body: JSON.stringify(issue),
+      headers: githubApiHeaders(token),
+      method: "POST",
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      `Failed to create GitHub issue: ${response.status} ${await response.text()}`
+    );
+  }
+  return createdIssueSchema.parse(await response.json());
+}
+
 export const promoteFeedback = internalAction({
   args: {
     feedbackId: v.id("feedback"),
@@ -216,28 +233,19 @@ export const promoteFeedback = internalAction({
       { installationId: connection.installationId }
     );
     const siteUrl = process.env.SITE_URL ?? "";
-    const response = await fetch(
-      `${GITHUB_API_URL}/repos/${connection.repositoryFullName}/issues`,
+    const issue = await createGithubIssue(
+      connection.repositoryFullName,
+      token,
       {
-        body: JSON.stringify({
-          body: buildIssueBody({
-            dashboardUrl: `${siteUrl}/dashboard/${context.organizationSlug}/feedback/${feedback._id}`,
-            feedback,
-            screenshots: context.screenshots,
-          }),
-          labels: context.labels,
-          title: feedback.title,
+        body: buildIssueBody({
+          dashboardUrl: `${siteUrl}/dashboard/${context.organizationSlug}/feedback/${feedback._id}`,
+          feedback,
+          screenshots: context.screenshots,
         }),
-        headers: githubApiHeaders(token),
-        method: "POST",
+        labels: context.labels,
+        title: feedback.title,
       }
     );
-    if (!response.ok) {
-      throw new Error(
-        `Failed to create GitHub issue: ${response.status} ${await response.text()}`
-      );
-    }
-    const issue = createdIssueSchema.parse(await response.json());
 
     await ctx.runMutation(
       internal.integrations.github.issue_promote.linkGithubIssue,

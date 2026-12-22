@@ -1,16 +1,12 @@
-import type { HttpRouter, PublicHttpAction } from "convex/server";
+import type { PublicHttpAction } from "convex/server";
 import { ConvexError } from "convex/values";
 import { z } from "zod";
 import type { httpAction } from "../../_generated/server";
 import type { SessionActor } from "../../sessions/access";
 import type { SessionApiPath } from "../../sessions/constants";
 import { rateLimiter } from "../../shared/rate_limits";
-import {
-  apiRoute,
-  corsOptionsHandler,
-  errorResponse,
-  jsonResponse,
-} from "../helpers";
+import type { ApiEndpoint } from "../endpoint";
+import { apiRoute, errorResponse, jsonResponse } from "../helpers";
 import { readJsonBody } from "../public_api/route";
 import type { SessionMember } from "./member_auth";
 import { authenticateSessionMember } from "./member_auth";
@@ -87,20 +83,6 @@ export function sessionPost<TSchema extends z.ZodType>(
   });
 }
 
-export interface SessionEndpoint {
-  handler: PublicHttpAction;
-  method: "GET" | "POST";
+export interface SessionEndpoint extends ApiEndpoint {
   path: SessionApiPath;
-}
-
-export function registerSessionEndpoint(
-  http: HttpRouter,
-  endpoint: SessionEndpoint
-): void {
-  http.route(endpoint);
-  http.route({
-    handler: corsOptionsHandler(),
-    method: "OPTIONS",
-    path: endpoint.path,
-  });
 }

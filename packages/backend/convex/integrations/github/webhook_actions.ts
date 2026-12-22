@@ -1,10 +1,13 @@
 import { v } from "convex/values";
+import { z } from "zod";
 import { internal } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
 import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 
 const HTTP_NOT_FOUND = 404;
+
+const createdWebhookSchema = z.object({ id: z.number() });
 
 interface RepositoryWebhook {
   installationId: string;
@@ -102,7 +105,7 @@ export const createWebhook = internalAction({
       );
     }
 
-    const webhook = (await response.json()) as { id: number };
+    const webhook = createdWebhookSchema.parse(await response.json());
     return { webhookId: String(webhook.id) };
   },
 });

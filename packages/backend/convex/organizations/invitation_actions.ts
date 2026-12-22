@@ -1,7 +1,7 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { PLAN_LIMITS } from "../billing/queries";
+import { PLAN_LIMITS } from "../billing/plan_limits";
 import { normalizeEmail } from "../email/suppression";
 import { requireAuthUser } from "../shared/access";
 import { deliverInvitation, INVITATION_TTL_MS } from "./invitations";
@@ -21,23 +21,27 @@ export const accept = mutation({
       .unique();
 
     if (!invitation) {
-      throw new Error("Invitation not found");
+      throw new ConvexError("Invitation not found");
     }
 
     if (invitation.status !== "pending") {
-      throw new Error("This invitation has already been used or expired");
+      throw new ConvexError("This invitation has already been used or expired");
     }
 
     if (invitation.expiresAt < Date.now()) {
       await ctx.db.patch(invitation._id, { status: "expired" });
-      throw new Error("This invitation has expired");
+      throw new ConvexError("This invitation has expired");
     }
 
     if (normalizeEmail(user.email) !== invitation.email) {
-      throw new Error("This invitation was sent to a different email address");
+      throw new ConvexError(
+        "This invitation was sent to a different email address"
+      );
     }
     if (emailVerificationRequired && !user.emailVerified) {
-      throw new Error("Verify your email address to accept this invitation");
+      throw new ConvexError(
+        "Verify your email address to accept this invitation"
+      );
     }
 
     const existingMembership = await ctx.db
@@ -48,12 +52,12 @@ export const accept = mutation({
       .unique();
 
     if (existingMembership) {
-      throw new Error("You are already a member of this organization");
+      throw new ConvexError("You are already a member of this workspace");
     }
 
     const org = await ctx.db.get(invitation.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new ConvexError("Organization not found");
     }
 
     const currentMembers = await ctx.db
@@ -66,7 +70,7 @@ export const accept = mutation({
     const tier = await getOrgTier(ctx, org._id);
     const limit = PLAN_LIMITS[tier].maxMembers;
     if (currentMembers.length >= limit) {
-      throw new Error(
+      throw new ConvexError(
         `Cannot join: organization has reached its member limit of ${limit}`
       );
     }
@@ -92,7 +96,7 @@ export const cancel = mutation({
 
     const invitation = await ctx.db.get(args.invitationId);
     if (!invitation) {
-      throw new Error("Invitation not found");
+      throw new ConvexError("Invitation not found");
     }
 
     const membership = await ctx.db
@@ -103,7 +107,7 @@ export const cancel = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("You don't have permission to cancel invitations");
+      throw new ConvexError("You don't have permission to cancel invitations");
     }
 
     await ctx.db.delete(args.invitationId);
@@ -121,11 +125,11 @@ export const resend = mutation({
 
     const invitation = await ctx.db.get(args.invitationId);
     if (!invitation) {
-      throw new Error("Invitation not found");
+      throw new ConvexError("Invitation not found");
     }
 
     if (invitation.status !== "pending") {
-      throw new Error("This invitation is no longer pending");
+      throw new ConvexError("This invitation is no longer pending");
     }
 
     const membership = await ctx.db
@@ -136,7 +140,7 @@ export const resend = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("You don't have permission to resend invitations");
+      throw new ConvexError("You don't have permission to resend invitations");
     }
 
     const lastSent = invitation.lastSentAt ?? invitation.createdAt;
@@ -146,14 +150,14 @@ export const resend = mutation({
       const remainingSeconds = Math.ceil(
         (RESEND_COOLDOWN_MS - timeSinceLastSent) / 1000
       );
-      throw new Error(
+      throw new ConvexError(
         `Please wait ${remainingSeconds} seconds before resending`
       );
     }
 
     const org = await ctx.db.get(invitation.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new ConvexError("Organization not found");
     }
 
     const now = Date.now();

@@ -25,7 +25,11 @@ import {
 } from "./lib/maintenanceWindows";
 import type { CheckIntervalFloor } from "./lib/monitors/checkInterval";
 import { loadCheckIntervalFloor } from "./lib/monitors/checkInterval";
-import type { DueMonitor, ProbeResult } from "./lib/monitors/probe";
+import type {
+  DueMonitor,
+  ProbeResult,
+  ProbeTarget,
+} from "./lib/monitors/probe";
 import {
   CHECK_TIMEOUT_MS,
   dueMonitor,
@@ -206,7 +210,7 @@ export const recordCheck = internalMutation({
 });
 
 const probeOnce = async (
-  monitor: DueMonitor,
+  monitor: ProbeTarget,
   method: Infer<typeof monitorMethod>
 ): Promise<ProbeResult | null> => {
   const startTime = Date.now();
@@ -241,7 +245,9 @@ const probeOnce = async (
   }
 };
 
-const probeMonitor = (monitor: DueMonitor): Promise<ProbeResult | null> => {
+export const probeMonitor = (
+  monitor: ProbeTarget
+): Promise<ProbeResult | null> => {
   const method = monitor.method ?? "HEAD";
   return probeConfirmingFailure((failedProbe) => {
     const serverRejectedHead =

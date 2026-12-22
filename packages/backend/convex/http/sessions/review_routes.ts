@@ -1,7 +1,8 @@
 import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
+import { registerEndpoints } from "../endpoint";
 import type { SessionEndpoint } from "./route";
-import { registerSessionEndpoint, sessionPost } from "./route";
+import { sessionPost } from "./route";
 import {
   briefSelectionBody,
   clarifyProposalBody,
@@ -123,7 +124,5 @@ const REVIEW_ENDPOINTS: SessionEndpoint[] = [
 ];
 
 export function registerSessionReviewRoutes(http: HttpRouter): void {
-  for (const endpoint of REVIEW_ENDPOINTS) {
-    registerSessionEndpoint(http, endpoint);
-  }
+  registerEndpoints(http, REVIEW_ENDPOINTS);
 }

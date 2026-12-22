@@ -4,6 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
 import {
   deleteRelease,
@@ -95,12 +96,7 @@ export const startRetroactiveChangelog = mutation({
     }
 
     const org = await ctx.db.get(args.organizationId);
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       throw new Error(

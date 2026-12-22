@@ -1,6 +1,8 @@
 import { TRIGGER_TYPES } from "@reflet/survey-core";
 import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
+import type { ApiEndpoint } from "../endpoint";
+import { registerEndpoints } from "../endpoint";
 import { errorResponse, jsonResponse } from "../helpers";
 import type { ApiAuthContext, PublicApiCtx } from "./auth";
 import { checkWriteQuota, parseEnumParam } from "./auth";
@@ -22,8 +24,8 @@ const checkSurveyStartQuota = (ctx: PublicApiCtx, auth: ApiAuthContext) =>
 const checkSurveyAnswerQuota = (ctx: PublicApiCtx, auth: ApiAuthContext) =>
   checkWriteQuota(ctx, auth, "publicApiSurveyAnswerPerPublicKey");
 
-export function registerSurveyRoutes(http: HttpRouter): void {
-  http.route({
+const SURVEY_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: publicApiRoute(async ({ auth, ctx, url }) => {
       const surveys = await ctx.runQuery(
         internal.surveys.responses.getEligibleSurveys,
@@ -37,9 +39,8 @@ export function registerSurveyRoutes(http: HttpRouter): void {
     }),
     method: "GET",
     path: "/api/v1/surveys/eligible",
-  });
-
-  http.route({
+  },
+  {
     handler: publicApiRoute(async ({ auth, ctx, url }) => {
       const survey = await ctx.runQuery(
         internal.surveys.responses.getActiveSurvey,
@@ -58,9 +59,8 @@ export function registerSurveyRoutes(http: HttpRouter): void {
     }),
     method: "GET",
     path: "/api/v1/surveys/active",
-  });
-
-  http.route({
+  },
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       const body = await readJsonBody(request, startSurveyResponseSchema);
       if (!body.success) {
@@ -85,9 +85,8 @@ export function registerSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/surveys/respond/start",
-  });
-
-  http.route({
+  },
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       const body = await readJsonBody(request, submitSurveyAnswerSchema);
       if (!body.success) {
@@ -113,9 +112,8 @@ export function registerSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/surveys/respond/answer",
-  });
-
-  http.route({
+  },
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       const body = await readJsonBody(request, surveyResponseIdSchema);
       if (!body.success) {
@@ -136,9 +134,8 @@ export function registerSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/surveys/respond/complete",
-  });
-
-  http.route({
+  },
+  {
     handler: publicApiRoute(async ({ auth, ctx, request }) => {
       const body = await readJsonBody(request, surveyResponseIdSchema);
       if (!body.success) {
@@ -156,5 +153,9 @@ export function registerSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/surveys/respond/dismiss",
-  });
+  },
+];
+
+export function registerSurveyRoutes(http: HttpRouter): void {
+  registerEndpoints(http, SURVEY_ENDPOINTS);
 }

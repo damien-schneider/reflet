@@ -1,10 +1,11 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import {
   deleteConnectionCascade,
   forgetPreviousRepository,
 } from "./connection_cleanup";
+import { findGithubConnection } from "./find_connection";
 import { isRepositoryAccessible } from "./user_access";
 
 export const selectRepository = mutation({
@@ -21,15 +22,10 @@ export const selectRepository = mutation({
       "configure GitHub repository"
     );
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
-      throw new Error("No GitHub connection found");
+      throw new ConvexError("No GitHub connection found");
     }
 
     const canUseRepository = isRepositoryAccessible(
@@ -37,7 +33,7 @@ export const selectRepository = mutation({
       { fullName: args.repositoryFullName, id: args.repositoryId }
     );
     if (!canUseRepository) {
-      throw new Error(
+      throw new ConvexError(
         "This repository is not available to the GitHub account that connected Reflet. Reconnect GitHub and try again."
       );
     }
@@ -85,15 +81,10 @@ export const toggleAutoSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure sync settings");
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
-      throw new Error("No GitHub connection found");
+      throw new ConvexError("No GitHub connection found");
     }
 
     await ctx.db.patch(connection._id, {
@@ -133,12 +124,7 @@ export const dismissWebhookCleanupError = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure GitHub");
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
     if (connection) {
       await ctx.db.patch(connection._id, {
         updatedAt: Date.now(),

@@ -13,9 +13,9 @@ export type TeamOriginProblem = typeof teamOriginProblemValidator.type;
 export const TEAM_ORIGIN_PROBLEM_MESSAGES = {
   invalid: "This sign-in link is invalid. Start again from your app.",
   no_allowed_domains:
-    "Add this app's domain in Reflet → API keys to enable team tools.",
+    "Add this app's domain to its key in Reflet, under Developers and Keys, to turn on team tools.",
   not_allowed:
-    "This app's domain isn't in the API key's allowed domains. Add it in Reflet → API keys to enable team tools.",
+    "This app's domain is not on the list of its key. Add it in Reflet, under Developers and Keys, to turn on team tools.",
 } as const satisfies Record<TeamOriginProblem, string>;
 
 function parseSecureOrigin(value: string): URL | null {

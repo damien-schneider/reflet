@@ -53,7 +53,7 @@ describe("referencePiece", () => {
 });
 
 describe("ReferenceClips", () => {
-  it("joins short turns of the same voice until it is long enough to recognise", () => {
+  it("joins short turns of the same voice until it is long enough to recognize", () => {
     const clips = new ReferenceClips({});
     const chunk = chunkOf(0, 20_000);
     expect(

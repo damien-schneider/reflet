@@ -11,6 +11,7 @@ import {
   dueMonitor,
   judgeStatusCode,
   probeConfirmingFailure,
+  probeResult,
 } from "./lib/monitors/probe";
 
 const MAX_KEYWORD_SCAN_BYTES = 1_000_000;
@@ -78,4 +79,16 @@ export const checkKeywordMonitors = internalAction({
     await Promise.all(args.monitors.map(checkKeywordMonitor));
   },
   returns: v.null(),
+});
+
+/** One look at a page that isn't monitored yet. */
+export const probeKeyword = internalAction({
+  args: {
+    bodyKeyword: v.string(),
+    expectedStatusCodes: v.optional(v.array(v.number())),
+    url: v.string(),
+  },
+  handler: (_ctx, args) =>
+    probeKeywordOnce(args.url, args.bodyKeyword, args.expectedStatusCodes),
+  returns: probeResult,
 });

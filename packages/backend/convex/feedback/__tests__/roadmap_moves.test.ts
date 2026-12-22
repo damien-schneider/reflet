@@ -137,7 +137,8 @@ describe("moving a request on the roadmap", () => {
     } = await setup();
     await t.run(async (ctx) => {
       const connection = await seedGithubConnection(ctx, organizationId);
-      await seedGithubIssue(ctx, organizationId, connection, {
+      await seedGithubIssue(ctx, organizationId, {
+        githubConnectionId: connection,
         refletFeedbackId: feedbackId,
       });
     });
@@ -244,6 +245,32 @@ describe("moving a request on the roadmap", () => {
 
     await move(planned);
     await move(done);
+
+    expect((await request())?.completedAt).toBe(finishedAt);
+  });
+
+  test("keeps that date as well when something else than the board puts it back", async () => {
+    const { done, feedbackId, move, planned, request, t } = await setup();
+    const finishedAt = Date.now() - 1000;
+    await t.run((ctx) =>
+      ctx.db.patch(feedbackId, {
+        completedAt: finishedAt,
+        organizationStatusId: done,
+        status: "completed",
+      })
+    );
+
+    await move(planned);
+    await t.run(async (ctx) => {
+      const moved = await ctx.db.get(feedbackId);
+      if (moved) {
+        await changeFeedbackStatus(ctx, moved, {
+          actorId: MEMBER._id,
+          organizationStatusId: done,
+          source: "api",
+        });
+      }
+    });
 
     expect((await request())?.completedAt).toBe(finishedAt);
   });

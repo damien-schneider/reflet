@@ -1,6 +1,7 @@
 import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
+import { publicName } from "../../people/public_name";
 import type { ConversationAccess } from "../access";
 import { attachmentViewsByMessage } from "../attachments";
 import { describeMessageEmail } from "../email/message_email";
@@ -71,7 +72,11 @@ const loadSenderViews = async (
       }
       return isAdmin || !sender
         ? sender
-        : { id: idOf(senderId), image: sender.image, name: sender.name };
+        : {
+            id: idOf(senderId),
+            image: sender.image,
+            name: publicName(sender.name),
+          };
     },
   };
 };

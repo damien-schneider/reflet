@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "../_generated/server";
 import { organizationTables } from "../organizations/tableFields";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
@@ -49,7 +49,7 @@ export const updateSettings = mutation({
       daysInactive < 1 ||
       daysInactive > MAX_DAYS_INACTIVE
     ) {
-      throw new Error(
+      throw new ConvexError(
         `Days inactive must be a whole number from 1 to ${MAX_DAYS_INACTIVE}`
       );
     }

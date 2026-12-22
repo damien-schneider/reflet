@@ -11,7 +11,7 @@ export interface PublicRouteArgs {
   url: URL;
 }
 
-type PublicHandler = (args: PublicRouteArgs) => Promise<Response>;
+export type PublicHandler = (args: PublicRouteArgs) => Promise<Response>;
 
 export function publicApiRoute(
   handler: PublicHandler

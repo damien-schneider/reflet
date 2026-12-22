@@ -60,12 +60,11 @@ export async function seedGithubConnection(
 export async function seedGithubIssue(
   ctx: MutationCtx,
   organizationId: Id<"organizations">,
-  githubConnectionId: Id<"githubConnections">,
-  overrides: Partial<Doc<"githubIssues">> = {}
+  issue: Partial<Doc<"githubIssues">> &
+    Pick<Doc<"githubIssues">, "githubConnectionId">
 ): Promise<Id<"githubIssues">> {
   const now = Date.now();
   return await ctx.db.insert("githubIssues", {
-    githubConnectionId,
     githubCreatedAt: now,
     githubIssueId: "issue-1",
     githubIssueNumber: 42,
@@ -76,7 +75,7 @@ export async function seedGithubIssue(
     organizationId,
     state: "open",
     title: "Draft lost on save",
-    ...overrides,
+    ...issue,
   });
 }
 

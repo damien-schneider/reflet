@@ -16,6 +16,7 @@ const UNKNOWN_ADDRESS = "unknown";
 const MAX_SAME_ADDRESS = 5;
 
 export const personRef = v.union(
+  v.object({ commentId: v.id("comments") }),
   v.object({ conversationId: v.id("supportConversations") }),
   v.object({ externalUserId: v.id("externalUsers") }),
   v.object({ feedbackId: v.id("feedback") }),
@@ -131,6 +132,24 @@ const fromConversation = async (
   };
 };
 
+/** Whoever wrote a reply, so the thread never has to show their id. */
+const fromComment = async (
+  ctx: QueryCtx,
+  scope: ProfileScope,
+  comment: Doc<"comments">
+): Promise<PersonIdentity | null> => {
+  const feedback = await ctx.db.get(comment.feedbackId);
+  if (feedback?.organizationId !== scope.organizationId) {
+    return null;
+  }
+  const { authorId, externalUserId } = comment;
+  const externalUser = externalUserId && (await ctx.db.get(externalUserId));
+  if (externalUser) {
+    return fromExternalUser(externalUser);
+  }
+  return authorId ? await fromAuthorId(ctx, scope, authorId) : null;
+};
+
 const identify = async (
   ctx: QueryCtx,
   scope: ProfileScope,
@@ -144,6 +163,10 @@ const identify = async (
     return externalUser?.organizationId === scope.organizationId
       ? fromExternalUser(externalUser)
       : null;
+  }
+  if ("commentId" in person) {
+    const comment = await ctx.db.get(person.commentId);
+    return comment ? await fromComment(ctx, scope, comment) : null;
   }
   if ("feedbackId" in person) {
     const feedback = await ctx.db.get(person.feedbackId);

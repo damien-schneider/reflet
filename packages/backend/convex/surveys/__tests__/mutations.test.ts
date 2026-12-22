@@ -121,7 +121,7 @@ describe("editing the flow", () => {
         next: { kind: "question", questionId: score },
         questionId: fix,
       })
-    ).rejects.toThrow("Jumps can only go to a later question.");
+    ).rejects.toThrow("A path can only lead to a later question.");
     await admin.mutation(api.surveys.mutations.updateQuestion, {
       next: { kind: "question", questionId: fix },
       questionId: love,

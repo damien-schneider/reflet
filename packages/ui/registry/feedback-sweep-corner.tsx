@@ -269,8 +269,58 @@ function SweepCornerTag({ children, color, className }: SweepCornerTagProps) {
   );
 }
 
+const VOTE_BUTTONS = {
+  downvote: {
+    Icon: CaretDown,
+    label: "Downvote",
+    pressedClassName: "bg-destructive text-destructive-foreground",
+    pressedLabel: "Remove downvote",
+  },
+  upvote: {
+    Icon: CaretUp,
+    label: "Upvote",
+    pressedClassName: "bg-primary text-primary-foreground",
+    pressedLabel: "Remove upvote",
+  },
+};
+
+function SweepCornerVoteButton({
+  direction,
+}: {
+  direction: keyof typeof VOTE_BUTTONS;
+}) {
+  const { vote, voteType } = useSweepCornerContext();
+  const { Icon, label, pressedClassName, pressedLabel } =
+    VOTE_BUTTONS[direction];
+  const isPressed = voteType === direction;
+
+  return (
+    <m.button
+      aria-label={isPressed ? pressedLabel : label}
+      aria-pressed={isPressed}
+      className={cn(
+        "focus-visible:outline-ring relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
+        isPressed
+          ? pressedClassName
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+      )}
+      onClick={(e) => {
+        e.stopPropagation();
+        vote(direction);
+      }}
+      type="button"
+    >
+      <Icon
+        aria-hidden
+        className="h-3.5 w-3.5"
+        weight={isPressed ? "bold" : "regular"}
+      />
+    </m.button>
+  );
+}
+
 function SweepCornerBadge() {
-  const { voteType, upvotes, downvotes, vote } = useSweepCornerContext();
+  const { voteType, upvotes, downvotes } = useSweepCornerContext();
   const net = upvotes - downvotes;
 
   return (
@@ -281,28 +331,7 @@ function SweepCornerBadge() {
       className="border-border/30 bg-card absolute top-0 right-0 z-20 flex items-center gap-0 overflow-hidden border-b border-l shadow-sm"
       transition={{ damping: 20, stiffness: 300, type: "spring" }}
     >
-      <m.button
-        aria-label={voteType === "upvote" ? "Remove upvote" : "Upvote"}
-        aria-pressed={voteType === "upvote"}
-        className={cn(
-          "focus-visible:outline-ring relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
-          voteType === "upvote"
-            ? "bg-primary text-primary-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-        )}
-        onClick={(e) => {
-          e.stopPropagation();
-          vote("upvote");
-        }}
-        type="button"
-      >
-        <CaretUp
-          aria-hidden
-          className="h-3.5 w-3.5"
-          weight={voteType === "upvote" ? "bold" : "regular"}
-        />
-      </m.button>
-
+      <SweepCornerVoteButton direction="upvote" />
       <AnimatedCount
         className={cn(
           "px-2 py-1.5 text-xs font-bold",
@@ -315,28 +344,7 @@ function SweepCornerBadge() {
       <span aria-live="polite" className="sr-only">
         {`${net} net votes`}
       </span>
-
-      <m.button
-        aria-label={voteType === "downvote" ? "Remove downvote" : "Downvote"}
-        aria-pressed={voteType === "downvote"}
-        className={cn(
-          "focus-visible:outline-ring relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
-          voteType === "downvote"
-            ? "bg-destructive text-destructive-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-        )}
-        onClick={(e) => {
-          e.stopPropagation();
-          vote("downvote");
-        }}
-        type="button"
-      >
-        <CaretDown
-          aria-hidden
-          className="h-3.5 w-3.5"
-          weight={voteType === "downvote" ? "bold" : "regular"}
-        />
-      </m.button>
+      <SweepCornerVoteButton direction="downvote" />
     </m.div>
   );
 }

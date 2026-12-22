@@ -103,7 +103,7 @@ export const create = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw new ConvexError("Organization not found");
     }
 
     const now = Date.now();

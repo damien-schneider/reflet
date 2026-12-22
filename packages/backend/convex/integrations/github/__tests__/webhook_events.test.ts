@@ -44,7 +44,8 @@ async function seedLinked(
       organizationId,
       feedbackOverrides
     );
-    await seedGithubIssue(ctx, organizationId, connectionId, {
+    await seedGithubIssue(ctx, organizationId, {
+      githubConnectionId: connectionId,
       refletFeedbackId: feedbackId,
     });
     return { connectionId, feedbackId, organizationId };

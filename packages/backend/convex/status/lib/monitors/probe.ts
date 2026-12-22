@@ -1,26 +1,35 @@
-import type { Infer } from "convex/values";
+import type { Infer, ObjectType } from "convex/values";
 import { v } from "convex/values";
 import { monitorMethod } from "../../tableFields";
 
 export const CHECK_TIMEOUT_MS = 10_000;
 
-export const dueMonitor = v.object({
-  _id: v.id("statusMonitors"),
+/** What a check needs to know, whether or not the monitor is saved yet. */
+export const probeTargetFields = {
   bodyKeyword: v.optional(v.string()),
-  checkIntervalMinutes: v.optional(v.number()),
   expectedStatusCodes: v.optional(v.array(v.number())),
   method: v.optional(monitorMethod),
   url: v.string(),
+};
+
+export type ProbeTarget = ObjectType<typeof probeTargetFields>;
+
+export const dueMonitor = v.object({
+  ...probeTargetFields,
+  _id: v.id("statusMonitors"),
+  checkIntervalMinutes: v.optional(v.number()),
 });
 
 export type DueMonitor = Infer<typeof dueMonitor>;
 
-export interface ProbeResult {
-  errorMessage?: string;
-  isUp: boolean;
-  responseTimeMs: number;
-  statusCode?: number;
-}
+export const probeResult = v.object({
+  errorMessage: v.optional(v.string()),
+  isUp: v.boolean(),
+  responseTimeMs: v.number(),
+  statusCode: v.optional(v.number()),
+});
+
+export type ProbeResult = Infer<typeof probeResult>;
 
 type StatusVerdict = Pick<ProbeResult, "errorMessage" | "isUp">;
 

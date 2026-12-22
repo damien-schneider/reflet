@@ -3,7 +3,7 @@
  * The installation token is minted and used server-side only — it never
  * reaches the browser.
  */
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
@@ -27,25 +27,25 @@ async function requireRepoAccess(
 ): Promise<RepoAccess> {
   const user = await authComponent.safeGetAuthUser(ctx);
   if (!user) {
-    throw new Error("Not authenticated");
+    throw new ConvexError("Not authenticated");
   }
   const membership = await ctx.runQuery(
     internal.shared.access.membershipForUser,
     { organizationId, userId: user._id }
   );
   if (!isOrgAdmin(membership?.role)) {
-    throw new Error("Only admins can browse the connected repository");
+    throw new ConvexError("Only admins can browse the connected repository");
   }
   const connection = await ctx.runQuery(
     internal.integrations.github.queries.getConnectionInternal,
     { organizationId }
   );
   if (!connection) {
-    throw new Error("No GitHub connection found");
+    throw new ConvexError("No GitHub connection found");
   }
 
   if (!connection.repositoryFullName) {
-    throw new Error("No repository connected");
+    throw new ConvexError("No repository connected");
   }
 
   const { token } = await ctx.runAction(

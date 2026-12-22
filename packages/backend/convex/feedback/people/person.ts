@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
+import { publicName } from "../../people/public_name";
 import { nonUserActorName, SYSTEM_ACTOR_ID } from "../../shared/actors";
 
 const ANONYMOUS_PREFIX = "anonymous:";
@@ -83,6 +84,11 @@ const companyOf = (metadata: unknown): string | null => {
   return parsed.success ? parsed.data.company : null;
 };
 
+const nameFor = (
+  name: string | undefined,
+  { isMember }: Pick<Viewer, "isMember">
+): string | null => (isMember ? name : publicName(name)) || null;
+
 export function externalPerson(
   user: Doc<"externalUsers">,
   isMember: boolean
@@ -94,7 +100,7 @@ export function externalPerson(
     email: isMember ? user.email : undefined,
     image: user.avatar ?? null,
     kind: isKnown ? "customer" : "visitor",
-    name: user.name ?? null,
+    name: nameFor(user.name, { isMember }),
     trust: isMember && isKnown ? trust : null,
   };
 }
@@ -129,6 +135,28 @@ const machinePerson = (authorId: string): Person => ({
       : (nonUserActorName(authorId) ?? null),
 });
 
+const asTeammate = (userId: string, account: Account): Teammate => ({
+  email: account.email,
+  id: userId,
+  image: account.image ?? null,
+  name: account.name ?? null,
+});
+
+/** One read per key, shared by everybody who asks while it is on its way. */
+function readOnce<T>(
+  reads: Map<string, Promise<T>>,
+  key: string,
+  read: () => Promise<T>
+): Promise<T> {
+  const known = reads.get(key);
+  if (known) {
+    return known;
+  }
+  const started = read();
+  reads.set(key, started);
+  return started;
+}
+
 /**
  * Turns the ids on requests and comments into people, for one viewer. Emails,
  * companies and trust are for members only. Each account is read once.
@@ -137,18 +165,12 @@ export function createPersonResolver(ctx: QueryCtx, viewer: Viewer) {
   const accounts = new Map<string, Promise<Account | null>>();
   const externalUsers = new Map<string, Promise<Person>>();
 
-  const accountOf = (userId: string): Promise<Account | null> => {
-    const known = accounts.get(userId);
-    if (known) {
-      return known;
-    }
-    const account =
+  const accountOf = (userId: string): Promise<Account | null> =>
+    readOnce(accounts, userId, () =>
       accounts.size < MAX_ACCOUNTS
         ? authComponent.getAnyUserById(ctx, userId)
-        : Promise.resolve(null);
-    accounts.set(userId, account);
-    return account;
-  };
+        : Promise.resolve(null)
+    );
 
   const accountPerson = async (userId: string): Promise<Person> => {
     const account = await accountOf(userId);
@@ -158,22 +180,16 @@ export function createPersonResolver(ctx: QueryCtx, viewer: Viewer) {
       email: viewer.isMember ? account?.email : undefined,
       image: account?.image ?? null,
       kind: isTeam ? "team" : "customer",
-      name: account?.name ?? null,
+      name: nameFor(account?.name, viewer),
       trust: viewer.isMember && account && !isTeam ? "portal" : null,
     };
   };
 
-  const externalPersonOf = (id: Id<"externalUsers">): Promise<Person> => {
-    const known = externalUsers.get(id);
-    if (known) {
-      return known;
-    }
-    const person = ctx.db
-      .get(id)
-      .then((user) => (user ? externalPerson(user, viewer.isMember) : NOBODY));
-    externalUsers.set(id, person);
-    return person;
-  };
+  const externalPersonOf = (id: Id<"externalUsers">): Promise<Person> =>
+    readOnce(externalUsers, id, async () => {
+      const user = await ctx.db.get(id);
+      return user ? externalPerson(user, viewer.isMember) : NOBODY;
+    });
 
   return {
     accountPerson,
@@ -196,14 +212,7 @@ export function createPersonResolver(ctx: QueryCtx, viewer: Viewer) {
       userId: string | undefined
     ): Promise<Teammate | null> => {
       const account = userId ? await accountOf(userId) : null;
-      return userId && account
-        ? {
-            email: account.email,
-            id: userId,
-            image: account.image ?? null,
-            name: account.name ?? null,
-          }
-        : null;
+      return userId && account ? asTeammate(userId, account) : null;
     },
   };
 }

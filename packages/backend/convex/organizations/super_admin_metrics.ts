@@ -5,18 +5,27 @@ import { assertSuperAdmin } from "../shared/access";
 import { nonUserActorName } from "../shared/actors";
 import { feedbackStatus, subscriptionStatus } from "../shared/validators";
 
-interface GrowthCounts {
-  comments: number;
-  feedback: number;
-  organizations: number;
-  subscriptions: number;
-  users: number;
-  votes: number;
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The UTC calendar day, as YYYY-MM-DD. */
 const dayKey = (timestamp: number): string =>
   new Date(timestamp).toISOString().slice(0, 10);
+
+/** Today and the days before it, oldest first. */
+const lastDays = (count: number, now: number): string[] =>
+  Array.from({ length: count }, (_, index) =>
+    dayKey(now - (count - 1 - index) * DAY_MS)
+  );
+
+/** How many rows were made on a given day. */
+const perDay = (rows: { createdAt: number }[]): ((day: string) => number) => {
+  const counts = new Map<string, number>();
+  for (const { createdAt } of rows) {
+    const day = dayKey(createdAt);
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+  }
+  return (day) => counts.get(day) ?? 0;
+};
 
 export const getTopVotedFeedback = query({
   args: { limit: v.optional(v.number()) },
@@ -134,101 +143,33 @@ export const getTrends = query({
   handler: async (ctx, args) => {
     await assertSuperAdmin(ctx);
 
-    const days = args.days ?? 30;
-    const now = Date.now();
-    const cutoff = now - days * 24 * 60 * 60 * 1000;
-
-    const [
-      allFeedback,
-      allMembers,
-      allOrganizations,
-      allVotes,
-      allComments,
-      allSubscriptions,
-    ] = await Promise.all([
-      ctx.db.query("feedback").collect(),
-      ctx.db.query("organizationMembers").collect(),
-      ctx.db.query("organizations").collect(),
-      ctx.db.query("feedbackVotes").collect(),
-      ctx.db.query("comments").collect(),
-      ctx.db.query("subscriptions").collect(),
-    ]);
-
-    const recentFeedback = allFeedback.filter(
-      (f) => !f.deletedAt && f.createdAt >= cutoff
-    );
-    const recentMembers = allMembers.filter((m) => m.createdAt >= cutoff);
-    const recentOrgs = allOrganizations.filter((o) => o.createdAt >= cutoff);
-    const recentVotes = allVotes.filter((v) => v.createdAt >= cutoff);
-    const recentComments = allComments.filter((c) => c.createdAt >= cutoff);
-    const recentSubscriptions = allSubscriptions.filter(
-      (s) => s.createdAt >= cutoff
-    );
-
-    // Initialize day buckets
-    const buckets = new Map<string, GrowthCounts>();
-
-    for (let i = 0; i < days; i++) {
-      const key = dayKey(now - i * 24 * 60 * 60 * 1000);
-      buckets.set(key, {
-        comments: 0,
-        feedback: 0,
-        organizations: 0,
-        subscriptions: 0,
-        users: 0,
-        votes: 0,
-      });
-    }
-
-    const increment = (key: string, field: keyof GrowthCounts) => {
-      const bucket = buckets.get(key);
-      if (bucket) {
-        bucket[field] += 1;
-      }
+    const [feedback, members, organizations, votes, comments, subscriptions] =
+      await Promise.all([
+        ctx.db.query("feedback").collect(),
+        ctx.db.query("organizationMembers").collect(),
+        ctx.db.query("organizations").collect(),
+        ctx.db.query("feedbackVotes").collect(),
+        ctx.db.query("comments").collect(),
+        ctx.db.query("subscriptions").collect(),
+      ]);
+    const on = {
+      comments: perDay(comments),
+      feedback: perDay(feedback.filter((item) => !item.deletedAt)),
+      organizations: perDay(organizations),
+      subscriptions: perDay(subscriptions),
+      users: perDay(members),
+      votes: perDay(votes),
     };
 
-    for (const f of recentFeedback) {
-      increment(dayKey(f.createdAt), "feedback");
-    }
-    for (const m of recentMembers) {
-      increment(dayKey(m.createdAt), "users");
-    }
-    for (const o of recentOrgs) {
-      increment(dayKey(o.createdAt), "organizations");
-    }
-    for (const vote of recentVotes) {
-      increment(dayKey(vote.createdAt), "votes");
-    }
-    for (const c of recentComments) {
-      increment(dayKey(c.createdAt), "comments");
-    }
-    for (const s of recentSubscriptions) {
-      increment(dayKey(s.createdAt), "subscriptions");
-    }
-
-    const sortedDays = [...buckets.keys()].sort();
-
-    const empty = {
-      comments: 0,
-      feedback: 0,
-      organizations: 0,
-      subscriptions: 0,
-      users: 0,
-      votes: 0,
-    };
-
-    return sortedDays.map((date) => {
-      const b = buckets.get(date) ?? empty;
-      return {
-        comments: b.comments,
-        date,
-        feedback: b.feedback,
-        organizations: b.organizations,
-        subscriptions: b.subscriptions,
-        users: b.users,
-        votes: b.votes,
-      };
-    });
+    return lastDays(args.days ?? 30, Date.now()).map((date) => ({
+      comments: on.comments(date),
+      date,
+      feedback: on.feedback(date),
+      organizations: on.organizations(date),
+      subscriptions: on.subscriptions(date),
+      users: on.users(date),
+      votes: on.votes(date),
+    }));
   },
   returns: v.array(
     v.object({

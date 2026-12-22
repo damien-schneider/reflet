@@ -147,7 +147,7 @@ function reportChanges(report: InitReport, dryRun: boolean): void {
     `\n${indent(
       [
         needsKey
-          ? `Set ${style.cyan(report.envKey)} to your fb_pub_… key (Reflet dashboard → Settings → API Keys & Widget).`
+          ? `Set ${style.cyan(report.envKey)} to your fb_pub_… key (Reflet, Developers → Keys).`
           : null,
         "Start the app and click the floating button.",
         `Stuck? ${style.cyan("npx reflet-cli doctor")}`,

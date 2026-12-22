@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { mutation } from "../_generated/server";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import { requireOrgAdmin } from "../shared/access";
 import { feedbackStatus } from "../shared/validators";
 import { requireOwnStage } from "./announcements/choice";
@@ -148,12 +149,7 @@ export const triggerGithubSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "trigger sync");
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       throw new Error("No GitHub connection found");

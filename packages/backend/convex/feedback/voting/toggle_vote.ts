@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -72,13 +73,17 @@ async function notifyVoteMilestone(
 /**
  * The one way a vote changes: the same type again takes it back, the other type
  * switches it. Keeps the counters of the request in step and leaves at most one
- * vote per person.
+ * vote per person. A merged request passed its votes on, so one added to it now
+ * would count nowhere.
  */
 export async function toggleVote(
   ctx: MutationCtx,
   feedback: Doc<"feedback">,
   ballot: { voter: Participant; voteType: VoteType }
 ): Promise<{ voteCount: number; voted: boolean }> {
+  if (feedback.deletedAt || feedback.isMerged) {
+    throw new ConvexError("This request is gone");
+  }
   const firstAnswer = await settledFirstAnswer(ctx, feedback);
   let counts = await voteCountsOf(ctx, feedback);
 

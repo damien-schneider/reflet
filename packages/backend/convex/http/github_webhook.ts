@@ -260,11 +260,15 @@ async function handlePullRequestWebhook(
   return webhookJson({ action: "pr_processed", success: true });
 }
 
+interface SignedDelivery {
+  body: string;
+  payload: Record<string, unknown>;
+  signature: string | null;
+}
+
 async function verifySignatureSource(
   ctx: WebhookCtx,
-  body: string,
-  signature: string | null,
-  payload: Record<string, unknown>
+  { body, payload, signature }: SignedDelivery
 ): Promise<SignatureSource | null> {
   if (!signature) {
     return null;
@@ -338,12 +342,11 @@ export function registerGithubWebhookRoutes(http: Router): void {
           return webhookJson({ error: "Invalid webhook payload" }, 400);
         }
 
-        const source = await verifySignatureSource(
-          ctx,
+        const source = await verifySignatureSource(ctx, {
           body,
+          payload: parsed,
           signature,
-          parsed
-        );
+        });
         if (!source) {
           return webhookJson({ error: "Invalid webhook signature" }, 401);
         }

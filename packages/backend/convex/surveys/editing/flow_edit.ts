@@ -14,29 +14,32 @@ export type StoredRule = Infer<typeof logicRuleValidator>;
 type QuestionType = Infer<typeof questionTypeValidator>;
 type Question = Doc<"surveyQuestions">;
 
+/** Where a jump leaves from, and everything it could reach. */
+export interface JumpOrigin {
+  endingIds: readonly string[];
+  fromOrder: number;
+  siblings: readonly Pick<Question, "_id" | "order">[];
+}
+
 /** Jumps must land on an existing, later question or an existing ending so flows never loop. */
 export const assertTargetValid = (
   target: StoredTarget,
-  fromOrder: number,
-  siblings: readonly Pick<Question, "_id" | "order">[],
-  endingIds: readonly string[]
+  { endingIds, fromOrder, siblings }: JumpOrigin
 ): void => {
   if (target.kind === "ending") {
     if (!endingIds.includes(target.endingId)) {
-      throw new ConvexError(
-        "This jump points to an ending that doesn't exist."
-      );
+      throw new ConvexError("This path leads to an ending that doesn't exist.");
     }
     return;
   }
   const destination = siblings.find((q) => q._id === target.questionId);
   if (!destination) {
     throw new ConvexError(
-      "This jump points to a question that doesn't exist in this survey."
+      "This path leads to a question that doesn't exist in this survey."
     );
   }
   if (destination.order <= fromOrder) {
-    throw new ConvexError("Jumps can only go to a later question.");
+    throw new ConvexError("A path can only lead to a later question.");
   }
 };
 

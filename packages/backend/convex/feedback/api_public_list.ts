@@ -1,3 +1,4 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
@@ -7,6 +8,7 @@ import {
   getFeedbackCategories,
 } from "./categories/visibility";
 import { toPagePathPattern } from "./page_path";
+import { externalPerson } from "./people/person";
 import { isFeedbackPublishable, publicationState } from "./property_values";
 import { isFollowing } from "./voting/follows";
 import { votesBy } from "./voting/toggle_vote";
@@ -56,11 +58,12 @@ async function loadAuthor(
   if (!extUser) {
     return null;
   }
+  const person = externalPerson(extUser, includePrivateContext);
   return {
-    avatar: extUser.avatar,
-    email: includePrivateContext ? extUser.email : undefined,
+    avatar: person.image ?? undefined,
+    email: person.email,
     isExternal: true,
-    name: extUser.name,
+    name: person.name ?? undefined,
   };
 }
 
@@ -148,84 +151,127 @@ function privateFeedbackFields(feedback: Doc<"feedback">) {
   };
 }
 
-export const listFeedbackByOrganization = internalQuery({
-  args: {
-    externalUserId: v.optional(v.id("externalUsers")),
-    includePrivateContext: v.optional(v.boolean()),
-    limit: v.optional(v.number()),
-    offset: v.optional(v.number()),
-    organizationId: v.id("organizations"),
-    pagePath: v.optional(v.string()),
-    search: v.optional(v.string()),
-    sortBy: v.optional(
-      v.union(
-        v.literal("votes"),
-        v.literal("newest"),
-        v.literal("oldest"),
-        v.literal("comments")
-      )
+interface FeedbackViewer {
+  externalUserId?: Id<"externalUsers">;
+  includePrivateContext: boolean;
+}
+
+async function toFeedbackItem(
+  ctx: QueryCtx,
+  feedback: Doc<"feedback">,
+  options: FeedbackViewer & {
+    organizationStatus: Doc<"organizationStatuses"> | null | undefined;
+  }
+) {
+  const { externalUserId, includePrivateContext, organizationStatus } = options;
+  return {
+    ...(includePrivateContext ? privateFeedbackFields(feedback) : {}),
+    author: await loadAuthor(
+      ctx,
+      feedback.externalUserId,
+      includePrivateContext
     ),
-    status: v.optional(feedbackStatus),
-    statusId: v.optional(v.id("organizationStatuses")),
-    tagId: v.optional(v.id("tags")),
-  },
+    commentCount: feedback.commentCount,
+    completedAt: feedback.completedAt,
+    createdAt: feedback.createdAt,
+    description: feedback.description,
+    hasVoted: await hasVotedOn(ctx, feedback._id, externalUserId),
+    id: feedback._id,
+    isPinned: feedback.isPinned,
+    organizationStatus: organizationStatus
+      ? {
+          color: organizationStatus.color,
+          id: organizationStatus._id,
+          name: organizationStatus.name,
+        }
+      : null,
+    status: feedback.status,
+    tags: await loadTags(ctx, feedback._id, includePrivateContext),
+    title: feedback.title,
+    updatedAt: feedback.updatedAt,
+    voteCount: feedback.voteCount,
+  };
+}
+
+const feedbackListArgs = v.object({
+  externalUserId: v.optional(v.id("externalUsers")),
+  includePrivateContext: v.optional(v.boolean()),
+  limit: v.optional(v.number()),
+  offset: v.optional(v.number()),
+  organizationId: v.id("organizations"),
+  pagePath: v.optional(v.string()),
+  search: v.optional(v.string()),
+  sortBy: v.optional(
+    v.union(
+      v.literal("votes"),
+      v.literal("newest"),
+      v.literal("oldest"),
+      v.literal("comments")
+    )
+  ),
+  status: v.optional(feedbackStatus),
+  statusId: v.optional(v.id("organizationStatuses")),
+  tagId: v.optional(v.id("tags")),
+});
+
+type FeedbackListArgs = Infer<typeof feedbackListArgs>;
+
+function matchesFilters(
+  feedback: Doc<"feedback">,
+  args: FeedbackListArgs
+): boolean {
+  const canRead =
+    args.includePrivateContext === true || isFeedbackPublishable(feedback);
+  const search = args.search?.toLowerCase();
+  return (
+    canRead &&
+    !feedback.deletedAt &&
+    !feedback.isMerged &&
+    (!args.statusId || feedback.organizationStatusId === args.statusId) &&
+    (!args.status || feedback.status === args.status) &&
+    (!search ||
+      feedback.title.toLowerCase().includes(search) ||
+      feedback.description.toLowerCase().includes(search))
+  );
+}
+
+/** Everything that matches, sorted: the page is cut from it. */
+async function findFeedback(
+  ctx: QueryCtx,
+  args: FeedbackListArgs
+): Promise<Doc<"feedback">[]> {
+  const all = await ctx.db
+    .query("feedback")
+    .withIndex("by_organization", (q) =>
+      q.eq("organizationId", args.organizationId)
+    )
+    .collect();
+  let found = all.filter((feedback) => matchesFilters(feedback, args));
+  if (args.pagePath) {
+    found = filterByPagePath(found, args.pagePath);
+  }
+  if (args.tagId) {
+    found = await filterByTag(ctx, found, {
+      isMember: args.includePrivateContext === true,
+      tagId: args.tagId,
+    });
+  }
+  sortFeedback(found, args.sortBy ?? "votes");
+  return found;
+}
+
+export const listFeedbackByOrganization = internalQuery({
+  args: feedbackListArgs,
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
       return { hasMore: false, items: [], total: 0 };
     }
 
-    const includePrivateContext = args.includePrivateContext === true;
-    const all = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    let feedbackItems = all.filter(
-      (f) =>
-        (includePrivateContext || isFeedbackPublishable(f)) &&
-        !f.deletedAt &&
-        !f.isMerged
-    );
-
-    if (args.pagePath) {
-      feedbackItems = filterByPagePath(feedbackItems, args.pagePath);
-    }
-
-    if (args.statusId) {
-      feedbackItems = feedbackItems.filter(
-        (f) => f.organizationStatusId === args.statusId
-      );
-    }
-
-    if (args.status) {
-      feedbackItems = feedbackItems.filter((f) => f.status === args.status);
-    }
-
-    if (args.tagId) {
-      feedbackItems = await filterByTag(ctx, feedbackItems, {
-        isMember: includePrivateContext,
-        tagId: args.tagId,
-      });
-    }
-
-    if (args.search) {
-      const searchLower = args.search.toLowerCase();
-      feedbackItems = feedbackItems.filter(
-        (f) =>
-          f.title.toLowerCase().includes(searchLower) ||
-          f.description.toLowerCase().includes(searchLower)
-      );
-    }
-
-    sortFeedback(feedbackItems, args.sortBy ?? "votes");
-
-    const total = feedbackItems.length;
+    const found = await findFeedback(ctx, args);
+    const total = found.length;
     const offset = args.offset ?? 0;
     const limit = Math.min(args.limit ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    const page = feedbackItems.slice(offset, offset + limit);
 
     const orgStatuses = await ctx.db
       .query("organizationStatuses")
@@ -233,44 +279,19 @@ export const listFeedbackByOrganization = internalQuery({
         q.eq("organizationId", args.organizationId)
       )
       .collect();
-    const statusMap = new Map(orgStatuses.map((s) => [s._id, s]));
+    const statuses = new Map(orgStatuses.map((status) => [status._id, status]));
 
     const items = await Promise.all(
-      page.map(async (f) => {
-        const orgStatus = f.organizationStatusId
-          ? statusMap.get(f.organizationStatusId)
-          : null;
-
-        return {
-          ...(includePrivateContext ? privateFeedbackFields(f) : {}),
-          author: await loadAuthor(
-            ctx,
-            f.externalUserId,
-            includePrivateContext
-          ),
-          commentCount: f.commentCount,
-          completedAt: f.completedAt,
-          createdAt: f.createdAt,
-          description: f.description,
-          hasVoted: await hasVotedOn(ctx, f._id, args.externalUserId),
-          id: f._id,
-          isPinned: f.isPinned,
-          organizationStatus: orgStatus
-            ? {
-                color: orgStatus.color,
-                id: orgStatus._id,
-                name: orgStatus.name,
-              }
+      found.slice(offset, offset + limit).map((feedback) =>
+        toFeedbackItem(ctx, feedback, {
+          externalUserId: args.externalUserId,
+          includePrivateContext: args.includePrivateContext === true,
+          organizationStatus: feedback.organizationStatusId
+            ? statuses.get(feedback.organizationStatusId)
             : null,
-          status: f.status,
-          tags: await loadTags(ctx, f._id, includePrivateContext),
-          title: f.title,
-          updatedAt: f.updatedAt,
-          voteCount: f.voteCount,
-        };
-      })
+        })
+      )
     );
-
     return { hasMore: offset + limit < total, items, total };
   },
 });
@@ -278,53 +299,20 @@ export const listFeedbackByOrganization = internalQuery({
 export async function shapeFeedbackDetail(
   ctx: QueryCtx,
   feedback: Doc<"feedback">,
-  options: {
-    externalUserId?: Id<"externalUsers">;
-    includePrivateContext: boolean;
-  }
+  viewer: FeedbackViewer
 ) {
-  let organizationStatus: {
-    color: string;
-    id: Id<"organizationStatuses">;
-    name: string;
-  } | null = null;
-  if (feedback.organizationStatusId) {
-    const status = await ctx.db.get(feedback.organizationStatusId);
-    if (status) {
-      organizationStatus = {
-        color: status.color,
-        id: status._id,
-        name: status.name,
-      };
-    }
-  }
-
-  const { externalUserId } = options;
-  const isSubscribed = externalUserId
-    ? await isFollowing(ctx, feedback._id, { externalUserId })
-    : false;
-
+  const { externalUserId } = viewer;
+  const item = await toFeedbackItem(ctx, feedback, {
+    ...viewer,
+    organizationStatus: feedback.organizationStatusId
+      ? await ctx.db.get(feedback.organizationStatusId)
+      : null,
+  });
   return {
-    ...(options.includePrivateContext ? privateFeedbackFields(feedback) : {}),
-    author: await loadAuthor(
-      ctx,
-      feedback.externalUserId,
-      options.includePrivateContext
-    ),
-    commentCount: feedback.commentCount,
-    completedAt: feedback.completedAt,
-    createdAt: feedback.createdAt,
-    description: feedback.description,
-    hasVoted: await hasVotedOn(ctx, feedback._id, options.externalUserId),
-    id: feedback._id,
-    isPinned: feedback.isPinned,
-    isSubscribed,
-    organizationStatus,
-    status: feedback.status,
-    tags: await loadTags(ctx, feedback._id, options.includePrivateContext),
-    title: feedback.title,
-    updatedAt: feedback.updatedAt,
-    voteCount: feedback.voteCount,
+    ...item,
+    isSubscribed: externalUserId
+      ? await isFollowing(ctx, feedback._id, { externalUserId })
+      : false,
   };
 }
 

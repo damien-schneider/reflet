@@ -32,7 +32,9 @@ export const create = mutation({
       args.organizationId,
       "create releases"
     );
-    await assertVersionAvailable(ctx, args.organizationId, args.version);
+    await assertVersionAvailable(ctx, args.organizationId, {
+      version: args.version,
+    });
 
     const now = Date.now();
     return await ctx.db.insert("releases", {
@@ -84,12 +86,10 @@ export const update = mutation({
     }
     await requireOrgAdmin(ctx, release.organizationId, "update releases");
     const version = args.version?.trim();
-    await assertVersionAvailable(
-      ctx,
-      release.organizationId,
+    await assertVersionAvailable(ctx, release.organizationId, {
+      current: release.version,
       version,
-      release.version
-    );
+    });
 
     await requireOwnMilestone(ctx, release, args.milestoneId);
 

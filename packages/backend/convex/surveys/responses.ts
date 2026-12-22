@@ -91,12 +91,10 @@ export const startResponse = internalMutation({
       externalUserId: args.externalUserId,
       respondentId: args.respondentId,
     };
-    const issue = await inAppEligibilityIssue(
-      ctx,
-      survey,
+    const issue = await inAppEligibilityIssue(ctx, survey, {
+      now: Date.now(),
       respondent,
-      Date.now()
-    );
+    });
     if (issue) {
       throw new ConvexError(issue);
     }
@@ -123,7 +121,7 @@ export const submitAnswer = internalMutation({
       organizationId: args.organizationId,
       responseId: args.responseId,
     });
-    return await saveAnswer(ctx, response, args.questionId, args.value);
+    return await saveAnswer(ctx, response, args);
   },
   returns: v.union(v.id("surveyAnswers"), v.null()),
 });

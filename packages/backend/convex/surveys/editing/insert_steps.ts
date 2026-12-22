@@ -115,6 +115,91 @@ const planSplit = (
   };
 };
 
+interface InsertInput {
+  after?: InsertAfter;
+  drafts: QuestionDraft[];
+  splits?: JumpToSplit;
+}
+
+/** The survey's steps once the new ones are in, in order. */
+interface InsertedSteps {
+  endingIds: string[];
+  insertedIds: QuestionId[];
+  siblings: { _id: QuestionId; order: number }[];
+}
+
+/** Stores the drafts from `insertAt` on and moves the later questions down. */
+const insertRowsAt = async (
+  ctx: MutationCtx,
+  survey: Doc<"surveys">,
+  {
+    drafts,
+    insertAt,
+    questions,
+  }: { drafts: QuestionDraft[]; insertAt: number; questions: Question[] }
+): Promise<InsertedSteps> => {
+  const insertedIds = await insertDraftRows(ctx, {
+    drafts,
+    firstOrder: insertAt,
+    organizationId: survey.organizationId,
+    surveyId: survey._id,
+  });
+  const ordered = [
+    ...questions.slice(0, insertAt),
+    ...insertedIds.map((_id, index) => ({ _id, order: insertAt + index })),
+    ...questions.slice(insertAt),
+  ];
+  await renumber(ctx, ordered);
+  return {
+    endingIds: endingsOf(survey.endings).map((ending) => ending.id),
+    insertedIds,
+    siblings: ordered.map(({ _id }, order) => ({ _id, order })),
+  };
+};
+
+interface StepLinks {
+  logic?: StoredRule[];
+  next: StoredTarget | undefined;
+  questionId: QuestionId;
+}
+
+const patchWithValidJumps = async (
+  ctx: MutationCtx,
+  { endingIds, siblings }: InsertedSteps,
+  { questionId, ...links }: StepLinks
+): Promise<void> => {
+  const fromOrder = siblings.findIndex(({ _id }) => _id === questionId);
+  const targets = [
+    ...(links.logic ?? []).map((rule) => rule.target),
+    ...(links.next ? [links.next] : []),
+  ];
+  for (const target of targets) {
+    assertTargetValid(target, { endingIds, fromOrder, siblings });
+  }
+  await ctx.db.patch(questionId, links);
+};
+
+/** The jumps of the new steps. The last one goes where a split jump used to. */
+const linksOfDrafts = (
+  drafts: readonly QuestionDraft[],
+  { endingIds, insertedIds }: InsertedSteps,
+  formerTarget: StoredTarget | undefined
+): StepLinks[] => {
+  const scope: DraftScope = {
+    draftLabel: "New step",
+    endingIds,
+    fallbackEndingId: endingIds[0],
+    questionIds: insertedIds,
+  };
+  return drafts.flatMap((draft, index) => {
+    const questionId = insertedIds[index];
+    const { logic, next: ownNext } = resolveDraftLinks(draft, index, scope);
+    const isLast = index === drafts.length - 1;
+    const next = isLast && !draft.next ? formerTarget : ownNext;
+    return questionId && (logic || next) ? [{ logic, next, questionId }] : [];
+  });
+};
+
 /**
  * Inserts the drafts as consecutive steps with their jumps, optionally routing an
  * existing jump through them; any invalid target rejects the whole insert.
@@ -122,75 +207,32 @@ const planSplit = (
 export const insertStepsIntoSurvey = async (
   ctx: MutationCtx,
   survey: Doc<"surveys">,
-  input: { after?: InsertAfter; drafts: QuestionDraft[]; splits?: JumpToSplit }
+  { after, drafts, splits }: InsertInput
 ): Promise<QuestionId[]> => {
-  if (input.drafts.length === 0) {
+  if (drafts.length === 0) {
     throw new ConvexError("Add at least one step.");
   }
-  const configs = input.drafts.map((draft) => draft.config);
+  const configs = drafts.map((draft) => draft.config);
   assertButtonLinksSafe({ configs });
   assertSettingsInRange({ configs });
   const questions = await loadSortedQuestions(ctx, survey._id);
-  const insertAt = insertIndexFor(questions, input.after);
-  const split =
-    input.splits && planSplit(questions, survey.endings, input.splits);
+  const insertAt = insertIndexFor(questions, after);
+  const split = splits && planSplit(questions, survey.endings, splits);
 
-  const insertedIds = await insertDraftRows(ctx, {
-    drafts: input.drafts,
-    firstOrder: insertAt,
-    organizationId: survey.organizationId,
-    surveyId: survey._id,
+  const steps = await insertRowsAt(ctx, survey, {
+    drafts,
+    insertAt,
+    questions,
   });
-  const orderedIds = [
-    ...questions.slice(0, insertAt).map((question) => question._id),
-    ...insertedIds,
-    ...questions.slice(insertAt).map((question) => question._id),
-  ];
-  await renumber(ctx, [
-    ...questions.slice(0, insertAt),
-    ...insertedIds.map((_id, index) => ({ _id, order: insertAt + index })),
-    ...questions.slice(insertAt),
-  ]);
-
-  const siblings = orderedIds.map((_id, order) => ({ _id, order }));
-  const endingIds = endingsOf(survey.endings).map((ending) => ending.id);
-  const patchWithValidJumps = async (
-    questionId: QuestionId,
-    links: { logic?: StoredRule[]; next: StoredTarget | undefined }
-  ) => {
-    const fromOrder = orderedIds.indexOf(questionId);
-    const targets = [
-      ...(links.logic ?? []).map((rule) => rule.target),
-      ...(links.next ? [links.next] : []),
-    ];
-    for (const target of targets) {
-      assertTargetValid(target, fromOrder, siblings, endingIds);
-    }
-    await ctx.db.patch(questionId, links);
-  };
-
-  const scope: DraftScope = {
-    draftLabel: "New step",
-    endingIds,
-    fallbackEndingId: endingIds[0],
-    questionIds: insertedIds,
-  };
-  const lastIndex = input.drafts.length - 1;
-  for (const [index, draft] of input.drafts.entries()) {
-    const questionId = insertedIds[index];
-    const links = resolveDraftLinks(draft, index, scope);
-    const next =
-      index === lastIndex && !draft.next ? split?.formerTarget : links.next;
-    if (questionId && (links.logic || next)) {
-      await patchWithValidJumps(questionId, { logic: links.logic, next });
-    }
+  for (const links of linksOfDrafts(drafts, steps, split?.formerTarget)) {
+    await patchWithValidJumps(ctx, steps, links);
   }
-  const [firstInsertedId] = insertedIds;
+  const [firstInsertedId] = steps.insertedIds;
   if (split && firstInsertedId) {
-    await patchWithValidJumps(
-      split.source._id,
-      split.rewireSource(firstInsertedId)
-    );
+    await patchWithValidJumps(ctx, steps, {
+      ...split.rewireSource(firstInsertedId),
+      questionId: split.source._id,
+    });
   }
-  return insertedIds;
+  return steps.insertedIds;
 };

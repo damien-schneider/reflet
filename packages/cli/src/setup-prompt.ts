@@ -53,7 +53,7 @@ already has:
 ></script>
 \`\`\`
 
-Anything beyond key, position, colour and theme goes through a config object
+Anything beyond key, position, color and theme goes through a config object
 declared before the script loads:
 
 \`\`\`html
@@ -69,7 +69,7 @@ declared before the script loads:
 
 \`${publicKey}\`
 
-It is safe in the browser and comes from Reflet Dashboard → In-App. Put it in
+It is safe in the browser and comes from Developers → Install in Reflet. Put it in
 whichever env file this framework reads, under whichever prefix that framework
 exposes to the browser — \`NEXT_PUBLIC_\`, \`VITE_\`, \`NUXT_PUBLIC_\`,
 \`PUBLIC_\`, \`EXPO_PUBLIC_\`, \`REACT_APP_\`. Read it the way the rest of this
@@ -113,7 +113,7 @@ through \`window.Reflet\`.
 
 - \`position\` — "bottom-right" (default), "bottom-left", "top-right",
   "top-left". Check what already sits in that corner before choosing.
-- \`primaryColor\` — any CSS colour, to match the product's brand.
+- \`primaryColor\` — any CSS color, to match the product's brand.
 - \`theme\` — "auto" (default), "light", "dark". If this app owns a theme
   toggle, pass its current value rather than leaving it on "auto".
 - \`enabled\` — gate the launcher on an app-owned boolean, for example

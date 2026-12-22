@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -6,7 +6,7 @@ import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { findUserIdByEmail } from "../auth/helpers";
 import { getOrgTier } from "../billing/org_subscription";
-import { PLAN_LIMITS } from "../billing/queries";
+import { PLAN_LIMITS } from "../billing/plan_limits";
 import { normalizeEmail } from "../email/suppression";
 import { requireOrgAdmin } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
@@ -126,11 +126,16 @@ export const getByToken = query({
 
     return {
       ...invitation,
+      organizationLogo: org.logo,
       organizationName: org.name,
     };
   },
   returns: v.union(
-    v.object({ ...invitationDoc.fields, organizationName: v.string() }),
+    v.object({
+      ...invitationDoc.fields,
+      organizationLogo: v.optional(v.string()),
+      organizationName: v.string(),
+    }),
     v.null()
   ),
 });
@@ -162,19 +167,21 @@ const assertInvitationSlotAvailable = async (
   const tier = await getOrgTier(ctx, org._id);
   const limit = PLAN_LIMITS[tier].maxMembers;
   if (currentMembers.length + pendingInvitations.length >= limit) {
-    throw new Error(
+    throw new ConvexError(
       `Member limit reached. Your ${tier} plan allows ${limit} members.`
     );
   }
 
   if (pendingInvitations.some((invitation) => invitation.email === email)) {
-    throw new Error("An invitation has already been sent to this email");
+    throw new ConvexError("An invitation has already been sent to this email");
   }
 
   for (const member of currentMembers) {
     const memberUser = await authComponent.getAnyUserById(ctx, member.userId);
     if (memberUser?.email?.toLowerCase() === email) {
-      throw new Error("This person is already a member of this organization");
+      throw new ConvexError(
+        "This person is already a member of this workspace"
+      );
     }
   }
 };
@@ -199,7 +206,7 @@ export const deliverInvitation = async (
 ): Promise<void> => {
   const { invitation, inviter, organizationName } = options;
   if (invitation.role === "owner") {
-    throw new Error("Owner invitations are not supported");
+    throw new ConvexError("Owner invitations are not supported");
   }
   await rateLimiter.limit(ctx, "invitationEmailPerOrg", {
     key: invitation.organizationId,
@@ -256,12 +263,12 @@ export const inviteToOrganization = async (
 ): Promise<{ invitationId: Id<"invitations">; token: string }> => {
   const email = normalizeEmail(options.email);
   if (!isValidEmail(email)) {
-    throw new Error("Invalid email address");
+    throw new ConvexError("Invalid email address");
   }
 
   const org = await ctx.db.get(options.organizationId);
   if (!org) {
-    throw new Error("Organization not found");
+    throw new ConvexError("Organization not found");
   }
   await assertInvitationSlotAvailable(ctx, { email, org });
 
@@ -302,7 +309,7 @@ export const create = mutation({
       "invite members"
     );
     if (args.role === "admin" && membership.role !== "owner") {
-      throw new Error("Only the owner can invite admins");
+      throw new ConvexError("Only the owner can invite admins");
     }
     return await inviteToOrganization(ctx, { ...args, inviter: user });
   },

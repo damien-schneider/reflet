@@ -139,7 +139,7 @@ describe("portal.listIdeas", () => {
   test("sorts by votes, by date and by what's moving, pinned first", async () => {
     const { add, organizationId, t } = await setupPortal();
     const now = Date.now();
-    await add("old favourite", {
+    await add("old favorite", {
       createdAt: now - 200 * DAY_MS,
       voteCount: 40,
     });
@@ -154,19 +154,19 @@ describe("portal.listIdeas", () => {
       titles(
         await t.query(api.feedback.portal.listIdeas, { organizationId, sort })
       );
-    const byVotes = ["pinned", "old favourite", "rising", "fresh"];
+    const byVotes = ["pinned", "old favorite", "rising", "fresh"];
     expect(await sorted()).toEqual(byVotes);
     expect(await sorted("top")).toEqual(byVotes);
     expect(await sorted("new")).toEqual([
       "pinned",
       "fresh",
       "rising",
-      "old favourite",
+      "old favorite",
     ]);
     expect(await sorted("trending")).toEqual([
       "pinned",
       "rising",
-      "old favourite",
+      "old favorite",
       "fresh",
     ]);
   });
@@ -269,6 +269,19 @@ describe("portal.similarIdeas", () => {
     });
     expect(similar).toHaveLength(5);
     expect(similar.every((idea) => idea.title.includes("public"))).toBe(true);
+  });
+
+  test("leaves out ideas that only share a small word", async () => {
+    const { add, organizationId, t } = await setupPortal();
+    await add("Export the roadmap to CSV");
+    await add("Match the system theme");
+    const similar = await t.query(api.feedback.portal.similarIdeas, {
+      organizationId,
+      title: "export the board",
+    });
+    expect(similar.map((idea) => idea.title)).toEqual([
+      "Export the roadmap to CSV",
+    ]);
   });
 
   test("needs three characters and a public portal", async () => {

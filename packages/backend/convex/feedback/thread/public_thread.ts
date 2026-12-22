@@ -1,6 +1,7 @@
 import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import type { PersonResolver } from "../people/person";
+import { externalPerson } from "../people/person";
 import { teamCommentAuthor } from "../team_comment_author";
 
 const MAX_COMMENTS = 1000;
@@ -20,11 +21,12 @@ async function writerOf(
     ? await ctx.db.get(comment.externalUserId)
     : null;
   if (externalUser) {
+    const person = externalPerson(externalUser, reader.includeEmails);
     return {
-      avatar: externalUser.avatar,
-      email: reader.includeEmails ? externalUser.email : undefined,
+      avatar: person.image ?? undefined,
+      email: person.email,
       isExternal: true,
-      name: externalUser.name,
+      name: person.name ?? undefined,
     };
   }
   if (comment.authorId) {

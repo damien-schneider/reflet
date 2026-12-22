@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { z } from "zod";
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 
@@ -8,10 +9,9 @@ const CHALLENGE_RECORD_PREFIX = "_reflet-challenge";
 const TXT_SEGMENT_JOIN_PATTERN = /"\s+"/g;
 const TXT_QUOTE_PATTERN = /^"|"$/g;
 
-interface DnsJsonAnswer {
-  data: string;
-  type: number;
-}
+const dnsJsonSchema = z.object({
+  Answer: z.array(z.object({ data: z.string(), type: z.number() })).optional(),
+});
 
 const hasChallengeTxtRecord = async (
   domain: string,
@@ -26,7 +26,7 @@ const hasChallengeTxtRecord = async (
   if (!response.ok) {
     return false;
   }
-  const body: { Answer?: DnsJsonAnswer[] } = await response.json();
+  const body = dnsJsonSchema.parse(await response.json());
   return (body.Answer ?? []).some(
     (answer) =>
       answer.type === DNS_RECORD_TYPE_TXT &&

@@ -84,6 +84,27 @@ test("the checklist can be put away", async () => {
   });
 });
 
+test("the list of workspaces says how far each first visit is", async () => {
+  const { as, join, organizationId } = await setupNewWorkspace();
+  await join(MEMBER, "member");
+  const { dismissChecklist, finishWelcome } = api.organizations.first_visit;
+  const setupOf = async (user: { _id: string }) => {
+    const workspaces = await as(user).query(api.organizations.queries.list);
+    return workspaces.map(({ setup }) => setup);
+  };
+  expect(await setupOf(MEMBER)).toEqual([null, null]);
+  expect(await setupOf(OWNER)).toEqual([null, "welcome"]);
+
+  await as(OWNER).mutation(finishWelcome, {
+    organizationId,
+    outcome: "skipped",
+  });
+  expect(await setupOf(OWNER)).toEqual([null, "checklist"]);
+
+  await as(OWNER).mutation(dismissChecklist, { organizationId });
+  expect(await setupOf(OWNER)).toEqual([null, null]);
+});
+
 test("workspaces from before see neither, and closing changes nothing", async () => {
   const team = await setupSupportTeam();
   const args = { organizationId: team.organizationId };

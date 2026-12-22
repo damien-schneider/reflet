@@ -1,7 +1,7 @@
 import type { Id } from "../../../_generated/dataModel";
 import type { QueryCtx } from "../../../_generated/server";
 import { getOrgTier } from "../../../billing/org_subscription";
-import { PLAN_LIMITS } from "../../../billing/queries";
+import { PLAN_LIMITS } from "../../../billing/plan_limits";
 
 export const DEFAULT_CHECK_INTERVAL_MINUTES = 5;
 

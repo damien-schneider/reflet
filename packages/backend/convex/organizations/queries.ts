@@ -23,6 +23,30 @@ const MAX_COUNTED_MEMBERS = 200;
 const organizationFields = organizationTables.organizations.validator.fields;
 
 /**
+ * How far the first visit is, for the admins of a workspace that has one.
+ * Read `first_visit.getSetup` only while this is not null.
+ */
+const setupStage = v.union(
+  /** Nobody answered or skipped the first question yet. */
+  v.literal("welcome"),
+  /** Getting started was not put away yet. */
+  v.literal("checklist"),
+  v.null()
+);
+
+const toSetupStage = ({
+  firstVisit,
+}: Doc<"organizations">): Infer<typeof setupStage> => {
+  if (!firstVisit) {
+    return null;
+  }
+  if (!(firstVisit.completedAt || firstVisit.skippedAt)) {
+    return "welcome";
+  }
+  return firstVisit.checklistDismissedAt ? null : "checklist";
+};
+
+/**
  * A workspace as its own members see it in menus. Billing ids and domain
  * tokens stay on the server.
  */
@@ -41,6 +65,7 @@ const workspaceRow = v.object({
   plan: organizationFields.subscriptionTier,
   primaryColor: organizationFields.primaryColor,
   role: memberRole,
+  setup: setupStage,
   slug: organizationFields.slug,
   subscriptionTier: organizationFields.subscriptionTier,
   supportEnabled: organizationFields.supportEnabled,
@@ -56,7 +81,7 @@ type WorkspaceRow = Infer<typeof workspaceRow>;
 /** What a page needs to know about the workspace it belongs to. */
 export type MemberOrganization = Omit<
   WorkspaceRow,
-  "memberCount" | "plan" | "waiting"
+  "memberCount" | "plan" | "setup" | "waiting"
 >;
 
 const countMembers = async (
@@ -87,6 +112,7 @@ const toWorkspaceRow = async (
   plan: await getOrgTier(ctx, org._id),
   primaryColor: org.primaryColor,
   role,
+  setup: isOrgAdmin(role) ? toSetupStage(org) : null,
   slug: org.slug,
   subscriptionTier: org.subscriptionTier,
   supportEnabled: org.supportEnabled,

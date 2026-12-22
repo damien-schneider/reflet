@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { describe, expect, test } from "vitest";
-import { api } from "../../_generated/api";
+import { api, internal } from "../../_generated/api";
 import {
   ADMIN,
   setupSupportTeam,
@@ -14,8 +14,8 @@ const PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
-const setup = async () => {
-  const team = await setupSupportTeam();
+const setup = async (options?: Parameters<typeof setupSupportTeam>[0]) => {
+  const team = await setupSupportTeam(options);
   await team.t.run((ctx) =>
     ctx.db.insert("widgets", {
       createdAt: Date.now(),
@@ -54,6 +54,20 @@ describe("chat messages", () => {
     expect(messages[0]?.senderName).toBeUndefined();
     expect(JSON.stringify(messages)).not.toContain(ADMIN.email);
     expect(JSON.stringify(messages)).not.toContain(ADMIN._id);
+  });
+
+  test("never show the address of a teammate whose account has no other name", async () => {
+    const { reply, t, write } = await setup({ adminName: ADMIN.email });
+    const { conversationId } = await write("Hello");
+    const messageId = await reply(conversationId, "Hi there");
+
+    const messages = await t.query(api.widget.public.listMessages, VISITOR);
+    expect(JSON.stringify(messages)).not.toContain(ADMIN.email);
+    const email = await t.query(
+      internal.support.email.outbound.getDeliveryContext,
+      { messageId }
+    );
+    expect(email?.authorName).toBeUndefined();
   });
 
   test("store a visitor's language and time zone, cut to a sane length", async () => {

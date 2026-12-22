@@ -1,13 +1,14 @@
-import type { httpRouter } from "convex/server";
+import type { HttpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import { RELEASE_LIST_STATUSES } from "../admin_api/releases";
 import { FEEDBACK_STATUS_VALUES } from "../shared/validators";
+import type { ApiEndpoint } from "./endpoint";
+import { registerEndpoints } from "./endpoint";
 import {
   adminGet,
   adminPost,
   bool,
-  corsOptionsHandler,
   num,
   optionalChoice,
   optionalTagColor,
@@ -17,8 +18,6 @@ import {
   requireTagColor,
   str,
 } from "./helpers";
-
-type Router = ReturnType<typeof httpRouter>;
 
 const LINK_ACTIONS = ["link", "unlink"] as const;
 const DUPLICATE_ACTIONS = ["confirm", "reject"] as const;
@@ -33,42 +32,15 @@ function requireEpochMs(value: unknown, fieldName: string): number {
   return ms;
 }
 
-const ADMIN_CONTENT_PATHS = [
-  "/api/v1/admin/tags",
-  "/api/v1/admin/tag/create",
-  "/api/v1/admin/tag/update",
-  "/api/v1/admin/tag/delete",
-  "/api/v1/admin/releases",
-  "/api/v1/admin/release",
-  "/api/v1/admin/release/create",
-  "/api/v1/admin/release/update",
-  "/api/v1/admin/release/publish",
-  "/api/v1/admin/release/unpublish",
-  "/api/v1/admin/release/delete",
-  "/api/v1/admin/release/link-feedback",
-  "/api/v1/admin/release/schedule",
-  "/api/v1/admin/release/cancel-schedule",
-  "/api/v1/admin/statuses",
-  "/api/v1/admin/status/create",
-  "/api/v1/admin/status/update",
-  "/api/v1/admin/status/delete",
-  "/api/v1/admin/duplicates",
-  "/api/v1/admin/duplicate/resolve",
-  "/api/v1/admin/duplicate/merge",
-  "/api/v1/admin/screenshots",
-  "/api/v1/admin/screenshot/delete",
-] as const;
-
-export function registerAdminContentRoutes(http: Router): void {
-  http.route({
+const TAG_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet(async (ctx, { organizationId }) =>
       ctx.runQuery(internal.admin_api.tags.listTags, { organizationId })
     ),
     method: "GET",
     path: "/api/v1/admin/tags",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.tags.createTag, {
         color: requireTagColor(body.color),
@@ -81,9 +53,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/tag/create",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.tags.updateTag, {
         color: optionalTagColor(body.color),
@@ -97,9 +68,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/tag/update",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.tags.deleteTag, {
         organizationId,
@@ -108,8 +78,11 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/tag/delete",
-  });
-  http.route({
+  },
+];
+
+const RELEASE_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet(async (ctx, { organizationId }, url) => {
       const statusParam = url.searchParams.get("status");
       const limitParam = url.searchParams.get("limit");
@@ -123,9 +96,8 @@ export function registerAdminContentRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/admin/releases",
-  });
-
-  http.route({
+  },
+  {
     handler: adminGet(async (ctx, { organizationId }, url) => {
       const id = url.searchParams.get("id");
       return await ctx.runQuery(internal.admin_api.releases.getRelease, {
@@ -135,9 +107,8 @@ export function registerAdminContentRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/admin/release",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.createRelease, {
         description: str(body.description),
@@ -148,9 +119,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/create",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.updateRelease, {
         description: str(body.description),
@@ -162,9 +132,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/update",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.publishRelease, {
         organizationId,
@@ -173,9 +142,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/publish",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.unpublishRelease, {
         organizationId,
@@ -184,9 +152,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/unpublish",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.deleteRelease, {
         organizationId,
@@ -195,9 +162,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/delete",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.linkReleaseFeedback, {
         action: requireChoice(body.action, "action", LINK_ACTIONS),
@@ -208,9 +174,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/link-feedback",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.scheduleRelease, {
         feedbackStatus: optionalChoice(
@@ -228,9 +193,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/schedule",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.releases.cancelScheduledRelease, {
         organizationId,
@@ -239,8 +203,11 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/release/cancel-schedule",
-  });
-  http.route({
+  },
+];
+
+const STATUS_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet(async (ctx, { organizationId }) =>
       ctx.runQuery(internal.admin_api.statuses.listStatuses, {
         organizationId,
@@ -248,9 +215,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "GET",
     path: "/api/v1/admin/statuses",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.statuses.createStatus, {
         color: requireTagColor(body.color),
@@ -261,9 +227,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/status/create",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.statuses.updateStatus, {
         color: optionalTagColor(body.color),
@@ -278,9 +243,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/status/update",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.statuses.deleteStatus, {
         organizationId,
@@ -292,8 +256,11 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/status/delete",
-  });
-  http.route({
+  },
+];
+
+const DUPLICATE_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet(async (ctx, { organizationId }) =>
       ctx.runQuery(internal.admin_api.duplicates.listPendingDuplicates, {
         organizationId,
@@ -301,9 +268,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "GET",
     path: "/api/v1/admin/duplicates",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.duplicates.resolveDuplicate, {
         action: requireChoice(body.action, "action", DUPLICATE_ACTIONS),
@@ -314,9 +280,8 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/duplicate/resolve",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.duplicates.mergeFeedback, {
         mergedBy: "api-admin",
@@ -336,8 +301,11 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/duplicate/merge",
-  });
-  http.route({
+  },
+];
+
+const SCREENSHOT_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet((ctx, { organizationId }, url) => {
       const feedbackId = parseId<"feedback">(
         requireStr(url.searchParams.get("feedbackId"), "feedbackId"),
@@ -350,9 +318,8 @@ export function registerAdminContentRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/admin/screenshots",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.screenshots.deleteScreenshot, {
         organizationId,
@@ -364,8 +331,15 @@ export function registerAdminContentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/screenshot/delete",
-  });
-  for (const path of ADMIN_CONTENT_PATHS) {
-    http.route({ handler: corsOptionsHandler(), method: "OPTIONS", path });
-  }
+  },
+];
+
+export function registerAdminContentRoutes(http: HttpRouter): void {
+  registerEndpoints(http, [
+    ...TAG_ENDPOINTS,
+    ...RELEASE_ENDPOINTS,
+    ...STATUS_ENDPOINTS,
+    ...DUPLICATE_ENDPOINTS,
+    ...SCREENSHOT_ENDPOINTS,
+  ]);
 }

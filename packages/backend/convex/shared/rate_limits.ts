@@ -86,6 +86,12 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: DAY,
     rate: 50,
   },
+  monitorTestPerOrg: {
+    capacity: 30,
+    kind: "token bucket",
+    period: HOUR,
+    rate: 120,
+  },
   newFeedbackAlertPerMember: {
     capacity: 20,
     kind: "token bucket",

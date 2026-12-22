@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
+import { publicName } from "../../people/public_name";
 import { getOrgMembership } from "../../shared/membership";
 import { medianFirstReplyMs } from "./reply_time";
 
@@ -38,9 +39,8 @@ const publicMember = async (
   }
   const user = await authComponent.getAnyUserById(ctx, userId);
   // Without a name only the email would be left to show, and that stays private.
-  return user?.name
-    ? { image: user.image || undefined, name: user.name }
-    : null;
+  const name = publicName(user?.name);
+  return name ? { image: user?.image || undefined, name } : null;
 };
 
 export const loadPublicSupportProfile = async (

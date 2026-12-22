@@ -1,13 +1,13 @@
-import type { httpRouter } from "convex/server";
+import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
+import type { ApiEndpoint } from "../endpoint";
+import { registerEndpoints } from "../endpoint";
 import { errorResponse, jsonResponse } from "../helpers";
 import { publicApiRoute } from "./route";
 
-type Router = ReturnType<typeof httpRouter>;
-
-export function registerWidgetRoutes(http: Router): void {
+const WIDGET_ENDPOINTS: ApiEndpoint[] = [
   // GET /api/v1/widget/config - What the feedback widget shows and accepts
-  http.route({
+  {
     handler: publicApiRoute(async ({ auth, ctx }) => {
       const config = await ctx.runQuery(
         internal.organizations.widget_settings.getForPublicKey,
@@ -19,5 +19,9 @@ export function registerWidgetRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/widget/config",
-  });
+  },
+];
+
+export function registerWidgetRoutes(http: HttpRouter): void {
+  registerEndpoints(http, WIDGET_ENDPOINTS);
 }

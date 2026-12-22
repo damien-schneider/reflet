@@ -144,7 +144,9 @@ export const createRelease = internalMutation({
   },
   handler: async (ctx, args) => {
     validateInputLength(args.version, MAX_CHANGELOG_VERSION_LENGTH, "Version");
-    await assertVersionAvailable(ctx, args.organizationId, args.version);
+    await assertVersionAvailable(ctx, args.organizationId, {
+      version: args.version,
+    });
 
     const now = Date.now();
     const id = await ctx.db.insert("releases", {
@@ -176,12 +178,10 @@ export const updateRelease = internalMutation({
     }
 
     validateInputLength(args.version, MAX_CHANGELOG_VERSION_LENGTH, "Version");
-    await assertVersionAvailable(
-      ctx,
-      args.organizationId,
-      args.version,
-      release.version
-    );
+    await assertVersionAvailable(ctx, args.organizationId, {
+      current: release.version,
+      version: args.version,
+    });
 
     const { organizationId: _organizationId, releaseId, ...updates } = args;
     await ctx.db.patch(releaseId, { ...updates, updatedAt: Date.now() });

@@ -289,6 +289,33 @@ describe("changelog email subscriptions", () => {
     expect(await subscriberRow("active@example.com")).not.toBeNull();
   });
 
+  test("unsubscribing while signed in also stops the address typed by hand", async () => {
+    const reader = {
+      _id: "user_reader",
+      email: "reader@example.com",
+      emailVerified: true,
+    };
+    const { notifiedEmails, organizationId, t } = await setup([reader]);
+    const asReader = t.withIdentity({
+      sessionId: reader._id,
+      subject: reader._id,
+    });
+    await asReader.mutation(api.changelog.subscriptions.subscribeByEmail, {
+      email: reader.email,
+      organizationId,
+    });
+    await asReader.mutation(api.changelog.subscriptions.subscribe, {
+      organizationId,
+    });
+    expect(await notifiedEmails()).toEqual([reader.email]);
+
+    await asReader.mutation(api.changelog.subscriptions.unsubscribe, {
+      organizationId,
+    });
+
+    expect(await notifiedEmails()).toEqual([]);
+  });
+
   test("a mail client's one-click unsubscribe removes the subscription", async () => {
     const { notifiedEmails, organizationId, t } = await setup();
     await t.run((ctx) =>

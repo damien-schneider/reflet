@@ -12,6 +12,7 @@ export {
   NPS_MIN,
   OPERATORS_BY_TYPE,
   operatorTakesValue,
+  ratingFace,
   ratingRange,
   takesAnswer,
   textMaxChars,

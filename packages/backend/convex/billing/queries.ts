@@ -13,8 +13,6 @@ import {
 import { PLAN_LIMITS } from "./plan_limits";
 import { stripeTimestampToMs } from "./stripe_timestamp";
 
-export { PLAN_LIMITS } from "./plan_limits";
-
 /** Feedback in the trash does not count against the plan limit. */
 export const countActiveFeedback = async (
   ctx: QueryCtx,

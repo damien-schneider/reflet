@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -52,7 +52,7 @@ export const create = mutation({
     await requireOrgAdmin(ctx, args.organizationId, "manage webhooks");
     assertPublicHttpUrl(args.url);
     if (args.events.length === 0) {
-      throw new Error("Select at least one event");
+      throw new ConvexError("Select at least one event");
     }
 
     const secret = randomSecretHex();
@@ -88,14 +88,14 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const webhook = await ctx.db.get(args.webhookId);
     if (!webhook) {
-      throw new Error("Webhook not found");
+      throw new ConvexError("Webhook not found");
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
     if (args.url !== undefined) {
       assertPublicHttpUrl(args.url);
     }
     if (args.events !== undefined && args.events.length === 0) {
-      throw new Error("Select at least one event");
+      throw new ConvexError("Select at least one event");
     }
 
     const { webhookId, ...updates } = args;
@@ -131,7 +131,7 @@ export const sendTest = mutation({
   handler: async (ctx, args) => {
     const webhook = await ctx.db.get(args.webhookId);
     if (!webhook) {
-      throw new Error("Webhook not found");
+      throw new ConvexError("Webhook not found");
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
     return await queueDelivery(ctx, {

@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { undoReleaseMoves } from "../roadmap/pending_moves";
@@ -168,14 +169,15 @@ export async function findReleaseByVersion(
 export async function assertVersionAvailable(
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
-  version: string | undefined,
-  currentVersion?: string
+  { current, version }: { current?: string; version: string | undefined }
 ): Promise<void> {
-  if (!version || version === currentVersion) {
+  if (!version || version === current) {
     return;
   }
   if (await findReleaseByVersion(ctx, organizationId, version)) {
-    throw new Error(`Version ${version} is already used by another release`);
+    throw new ConvexError(
+      `Version ${version} is already used by another release`
+    );
   }
 }
 

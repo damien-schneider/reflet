@@ -42,10 +42,6 @@ type Stages = ReadonlyMap<
   Doc<"organizationStatuses">
 >;
 
-/** Accounts made with an email link can carry the address as their name. */
-const publicName = (name: string | null): string | null =>
-  name && !name.includes("@") ? name : null;
-
 const voteOf = async (
   ctx: QueryCtx,
   feedbackId: Id<"feedback">,
@@ -89,7 +85,7 @@ export const createIdeaPresenter = async (
       author: {
         image: author.image,
         isTeam: author.kind === "team",
-        name: publicName(author.name),
+        name: author.name,
       },
       commentCount: feedback.commentCount,
       createdAt: feedback.createdAt,

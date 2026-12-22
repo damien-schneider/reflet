@@ -2,7 +2,7 @@ import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import { getOrgTier } from "../../billing/org_subscription";
-import { PLAN_LIMITS } from "../../billing/queries";
+import { PLAN_LIMITS } from "../../billing/plan_limits";
 import {
   isSupportRecipientSuppressed,
   normalizeEmail,

@@ -6,33 +6,16 @@ import {
   adminUpdateSurveySchema,
   describeIssue,
 } from "./admin_survey_schemas";
-import {
-  adminGet,
-  adminPost,
-  corsOptionsHandler,
-  parseId,
-  requireStr,
-  str,
-} from "./helpers";
+import type { ApiEndpoint } from "./endpoint";
+import { registerEndpoints } from "./endpoint";
+import { adminGet, adminPost, parseId, requireStr, str } from "./helpers";
 import { parseEnumParam, parseIntParam } from "./public_api/auth";
 
 const SURVEY_STATUSES = ["draft", "active", "paused", "closed"] as const;
 const RESPONSE_STATUSES = ["in_progress", "completed", "abandoned"] as const;
 
-const ADMIN_SURVEY_PATHS = [
-  "/api/v1/admin/surveys",
-  "/api/v1/admin/survey",
-  "/api/v1/admin/survey/create",
-  "/api/v1/admin/survey/update-status",
-  "/api/v1/admin/survey/delete",
-  "/api/v1/admin/survey/analytics",
-  "/api/v1/admin/survey/duplicate",
-  "/api/v1/admin/survey/update",
-  "/api/v1/admin/survey/responses",
-] as const;
-
-export function registerAdminSurveyRoutes(http: HttpRouter): void {
-  http.route({
+const SURVEY_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet((ctx, { organizationId }, url) =>
       ctx.runQuery(internal.admin_api.survey.listSurveys, {
         organizationId,
@@ -41,9 +24,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     ),
     method: "GET",
     path: "/api/v1/admin/surveys",
-  });
-
-  http.route({
+  },
+  {
     handler: adminGet((ctx, { organizationId }, url) =>
       ctx.runQuery(internal.admin_api.survey.getSurvey, {
         organizationId,
@@ -52,9 +34,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     ),
     method: "GET",
     path: "/api/v1/admin/survey",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost((ctx, { organizationId }, body) => {
       const parsed = adminCreateSurveySchema.safeParse(body);
       if (!parsed.success) {
@@ -67,9 +48,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/admin/survey/create",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost((ctx, { organizationId }, body) => {
       const status = parseEnumParam(str(body.status) ?? null, SURVEY_STATUSES);
       if (!status) {
@@ -85,9 +65,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/admin/survey/update-status",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost((ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.survey_lifecycle.deleteSurvey, {
         organizationId,
@@ -96,9 +75,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     ),
     method: "POST",
     path: "/api/v1/admin/survey/delete",
-  });
-
-  http.route({
+  },
+  {
     handler: adminGet((ctx, { organizationId }, url) =>
       ctx.runQuery(internal.admin_api.survey_results.getAnalytics, {
         organizationId,
@@ -107,9 +85,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     ),
     method: "GET",
     path: "/api/v1/admin/survey/analytics",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost((ctx, { organizationId }, body) =>
       ctx.runMutation(internal.admin_api.survey_lifecycle.duplicateSurvey, {
         organizationId,
@@ -119,9 +96,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     ),
     method: "POST",
     path: "/api/v1/admin/survey/duplicate",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost((ctx, { organizationId }, body) => {
       const parsed = adminUpdateSurveySchema.safeParse(body);
       if (!parsed.success) {
@@ -136,9 +112,8 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     }),
     method: "POST",
     path: "/api/v1/admin/survey/update",
-  });
-
-  http.route({
+  },
+  {
     handler: adminGet((ctx, { organizationId }, url) =>
       ctx.runQuery(internal.admin_api.survey_results.listResponses, {
         cursor: url.searchParams.get("cursor"),
@@ -156,10 +131,9 @@ export function registerAdminSurveyRoutes(http: HttpRouter): void {
     ),
     method: "GET",
     path: "/api/v1/admin/survey/responses",
-  });
+  },
+];
 
-  // --- CORS preflight for all admin content routes ---
-  for (const path of ADMIN_SURVEY_PATHS) {
-    http.route({ handler: corsOptionsHandler(), method: "OPTIONS", path });
-  }
+export function registerAdminSurveyRoutes(http: HttpRouter): void {
+  registerEndpoints(http, SURVEY_ENDPOINTS);
 }

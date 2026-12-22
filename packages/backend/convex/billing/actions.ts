@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { action } from "../_generated/server";
 import { requireAuthUser } from "../shared/access";
@@ -27,11 +27,11 @@ export const createCheckoutSession = action({
     );
 
     if (!membership) {
-      throw new Error("You are not a member of this organization");
+      throw new ConvexError("You are not a member of this organization");
     }
 
     if (membership.role !== "owner") {
-      throw new Error("Only the organization owner can manage billing");
+      throw new ConvexError("Only the organization owner can manage billing");
     }
 
     const org = await ctx.runQuery(internal.billing.internal.getOrg, {
@@ -39,12 +39,12 @@ export const createCheckoutSession = action({
     });
 
     if (!org) {
-      throw new Error("Organization not found");
+      throw new ConvexError("Organization not found");
     }
 
     const priceId = STRIPE_PRICES[args.priceKey];
     if (!priceId) {
-      throw new Error(
+      throw new ConvexError(
         `Invalid price key: ${args.priceKey}. Check STRIPE_PRICE_PRO_MONTHLY and STRIPE_PRICE_PRO_YEARLY environment variables.`
       );
     }
@@ -97,7 +97,7 @@ export const createCustomerPortalSession = action({
     );
 
     if (membership?.role !== "owner") {
-      throw new Error("Only the organization owner can manage billing");
+      throw new ConvexError("Only the organization owner can manage billing");
     }
 
     const org = await ctx.runQuery(internal.billing.internal.getOrg, {
@@ -105,7 +105,9 @@ export const createCustomerPortalSession = action({
     });
 
     if (!org?.stripeCustomerId) {
-      throw new Error("No billing account found. Please subscribe first.");
+      throw new ConvexError(
+        "No billing account found. Please subscribe first."
+      );
     }
 
     const result = await stripeClient.createCustomerPortalSession(ctx, {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { internalAction } from "../_generated/server";
 
 const VERCEL_API_BASE = "https://api.vercel.com";
+const HTTP_NOT_FOUND = 404;
 
 const DOMAIN_FORMAT_REGEX =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
@@ -34,16 +35,12 @@ const getProjectId = (): string => {
 export const validateDomainFormat = (domain: string): boolean =>
   DOMAIN_FORMAT_REGEX.test(domain.toLowerCase());
 
-const vercelDomainResponseSchema = z.object({
-  apexName: z.string().optional(),
-  error: z
-    .object({
-      code: z.string(),
-      message: z.string(),
-    })
-    .optional(),
-  name: z.string(),
-  projectId: z.string().optional(),
+const vercelErrorSchema = z.object({
+  error: z.object({ message: z.string() }),
+});
+
+/** An answer with an `error` holds nothing else. */
+const vercelDomainResponseSchema = vercelErrorSchema.partial().extend({
   verification: z
     .array(
       z.object({
@@ -84,8 +81,7 @@ export const addDomainToVercel = internalAction({
       }
     );
 
-    const raw: unknown = await response.json();
-    const data = vercelDomainResponseSchema.parse(raw);
+    const data = vercelDomainResponseSchema.parse(await response.json());
 
     if (data.error) {
       return { error: data.error.message, success: false };
@@ -129,16 +125,19 @@ export const removeDomainFromVercel = internalAction({
       }
     );
 
-    if (!response.ok) {
-      const raw: unknown = await response.json();
-      const errorMessage =
-        typeof raw === "object" && raw !== null && "error" in raw
-          ? String((raw as { error: { message: string } }).error.message)
-          : "Failed to remove domain from Vercel";
-      return { error: errorMessage, success: false };
+    // Already gone is what was asked for: the workspace must get free of it.
+    if (response.ok || response.status === HTTP_NOT_FOUND) {
+      return { success: true };
     }
-
-    return { success: true };
+    const refusal = vercelErrorSchema.safeParse(
+      await response.json().catch(() => null)
+    );
+    return {
+      error: refusal.success
+        ? refusal.data.error.message
+        : "Failed to remove domain from Vercel",
+      success: false,
+    };
   },
   returns: v.object({
     error: v.optional(v.string()),
@@ -158,8 +157,7 @@ export const verifyDomain = internalAction({
       }
     );
 
-    const raw: unknown = await response.json();
-    const data = vercelDomainResponseSchema.parse(raw);
+    const data = vercelDomainResponseSchema.parse(await response.json());
 
     if (data.error) {
       return { error: data.error.message, verified: false };
@@ -209,8 +207,7 @@ export const getDomainConfig = internalAction({
       };
     }
 
-    const raw: unknown = await response.json();
-    const data = vercelDomainConfigSchema.parse(raw);
+    const data = vercelDomainConfigSchema.parse(await response.json());
 
     return {
       configuredBy: data.configuredBy ?? undefined,

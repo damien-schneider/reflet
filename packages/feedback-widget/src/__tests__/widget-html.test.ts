@@ -75,7 +75,7 @@ describe("feedback widget rendering", () => {
     );
   });
 
-  it("drops tag and status colours that could escape the style attribute", () => {
+  it("drops tag and status colors that could escape the style attribute", () => {
     const hostile = `red" onmouseover="alert(1)`;
     const root = mount(
       renderWidgetHTML(

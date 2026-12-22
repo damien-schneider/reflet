@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -91,7 +91,7 @@ export const create = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("Only admins can add website references");
+      throw new ConvexError("Only admins can add website references");
     }
 
     const parsedUrl = assertPublicHttpUrl(args.url);
@@ -112,7 +112,7 @@ export const create = mutation({
       .first();
 
     if (existing) {
-      throw new Error("This URL has already been added");
+      throw new ConvexError("This page is already on the list");
     }
 
     const now = Date.now();
@@ -149,7 +149,7 @@ export const remove = mutation({
 
     const reference = await ctx.db.get(args.id);
     if (!reference) {
-      throw new Error("Website reference not found");
+      throw new ConvexError("Website reference not found");
     }
 
     // Check admin permission
@@ -161,7 +161,7 @@ export const remove = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("Only admins can remove website references");
+      throw new ConvexError("Only admins can remove website references");
     }
 
     await ctx.db.delete(args.id);
@@ -179,7 +179,7 @@ export const refresh = mutation({
 
     const reference = await ctx.db.get(args.id);
     if (!reference) {
-      throw new Error("Website reference not found");
+      throw new ConvexError("Website reference not found");
     }
 
     // Check admin permission
@@ -191,7 +191,7 @@ export const refresh = mutation({
       .unique();
 
     if (!membership || membership.role === "member") {
-      throw new Error("Only admins can refresh website references");
+      throw new ConvexError("Only admins can refresh website references");
     }
 
     // Update status to fetching

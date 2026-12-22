@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])$/;
 
 const NON_SLUG_CHARS = /[^a-z0-9]+/g;
@@ -64,6 +66,8 @@ const RESERVED_SLUGS: readonly string[] = [
   "test-tiptap",
   "verify",
   "widget",
+  "widget-preview",
+  "workspaces",
   "www",
 ];
 
@@ -77,11 +81,10 @@ export const slugify = (value: string): string =>
 const trimEdges = (slug: string, length: number): string =>
   slug.slice(0, length).replace(EDGE_HYPHENS, "");
 
-export const deriveSlugFromName = (name: string): string => {
-  const base = trimEdges(slugify(name), MAX_SLUG_LENGTH);
-  if (SLUG_PATTERN.test(base) && !RESERVED_SLUGS.includes(base)) {
-    return base;
-  }
+export const isValidSlug = (slug: string): boolean =>
+  SLUG_PATTERN.test(slug) && !RESERVED_SLUGS.includes(slug);
+
+export const withRandomSuffix = (base: string): string => {
   const head = trimEdges(base, MAX_SLUG_LENGTH - SUFFIX_LENGTH - 1) || "org";
   const suffix = Math.random()
     .toString(SUFFIX_RADIX)
@@ -90,13 +93,18 @@ export const deriveSlugFromName = (name: string): string => {
   return `${head}-${suffix}`;
 };
 
+export const deriveSlugFromName = (name: string): string => {
+  const base = trimEdges(slugify(name), MAX_SLUG_LENGTH);
+  return isValidSlug(base) ? base : withRandomSuffix(base);
+};
+
 export const assertValidSlug = (slug: string): void => {
   if (!SLUG_PATTERN.test(slug)) {
-    throw new Error(
+    throw new ConvexError(
       "Slugs must be 2-48 characters of lowercase letters, numbers and hyphens"
     );
   }
   if (RESERVED_SLUGS.includes(slug)) {
-    throw new Error("This slug is reserved");
+    throw new ConvexError("This slug is reserved");
   }
 };

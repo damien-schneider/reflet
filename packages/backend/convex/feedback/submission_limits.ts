@@ -1,7 +1,8 @@
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { countActiveFeedback, PLAN_LIMITS } from "../billing/queries";
+import { PLAN_LIMITS } from "../billing/plan_limits";
+import { countActiveFeedback } from "../billing/queries";
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,

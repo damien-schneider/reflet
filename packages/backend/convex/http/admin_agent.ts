@@ -1,4 +1,4 @@
-import type { httpRouter } from "convex/server";
+import type { HttpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -6,23 +6,9 @@ import type { ActionCtx } from "../_generated/server";
 import { apiError } from "../shared/api_errors";
 import type { FeedbackStatusValue } from "../shared/validators";
 import { isFeedbackStatusValue } from "../shared/validators";
-import {
-  adminGet,
-  adminPost,
-  corsOptionsHandler,
-  optionalId,
-  requireStr,
-  strArr,
-} from "./helpers";
-
-type Router = ReturnType<typeof httpRouter>;
-
-const ADMIN_AGENT_PATHS = [
-  "/api/v1/admin/feedback/next",
-  "/api/v1/admin/feedback/claim-next",
-  "/api/v1/admin/feedback/claim",
-  "/api/v1/admin/feedback/create-github-issue",
-] as const;
+import type { ApiEndpoint } from "./endpoint";
+import { registerEndpoints } from "./endpoint";
+import { adminGet, adminPost, optionalId, requireStr, strArr } from "./helpers";
 
 function parseStatuses(
   values: string[] | undefined
@@ -98,8 +84,8 @@ async function requireFeedbackId(
   return result;
 }
 
-export function registerAdminAgentRoutes(http: Router): void {
-  http.route({
+const AGENT_ENDPOINTS: ApiEndpoint[] = [
+  {
     handler: adminGet(async (ctx, { organizationId }, url) =>
       ctx.runQuery(internal.feedback.agent_queue.nextFeedback, {
         organizationId,
@@ -108,9 +94,8 @@ export function registerAdminAgentRoutes(http: Router): void {
     ),
     method: "GET",
     path: "/api/v1/admin/feedback/next",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.feedback.agent_queue.claimNext, {
         claimedBy: requireStr(body.claimedBy, "claimedBy"),
@@ -120,9 +105,8 @@ export function registerAdminAgentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/feedback/claim-next",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runMutation(internal.feedback.agent_queue.claimFeedback, {
         claimedBy: requireStr(body.claimedBy, "claimedBy"),
@@ -136,9 +120,8 @@ export function registerAdminAgentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/feedback/claim",
-  });
-
-  http.route({
+  },
+  {
     handler: adminPost(async (ctx, { organizationId }, body) =>
       ctx.runAction(
         internal.integrations.github.issue_promote.promoteFeedback,
@@ -154,9 +137,9 @@ export function registerAdminAgentRoutes(http: Router): void {
     ),
     method: "POST",
     path: "/api/v1/admin/feedback/create-github-issue",
-  });
+  },
+];
 
-  for (const path of ADMIN_AGENT_PATHS) {
-    http.route({ handler: corsOptionsHandler(), method: "OPTIONS", path });
-  }
+export function registerAdminAgentRoutes(http: HttpRouter): void {
+  registerEndpoints(http, AGENT_ENDPOINTS);
 }

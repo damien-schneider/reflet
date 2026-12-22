@@ -1,16 +1,21 @@
-import type { TriageTag } from "../convex/feedback/triage_evaluation";
+import { z } from "zod";
+import type { Id } from "../convex/_generated/dataModel";
 import { evaluateFeedbackTriage } from "../convex/feedback/triage_evaluation";
+import type { TriageTag } from "../convex/feedback/triage_questions";
 
-const tags = [
+/** The model only sees the name; no such row has to exist. */
+const tagId = z.custom<Id<"tags">>((value) => typeof value === "string");
+
+const tags: TriageTag[] = [
   {
-    _id: "t_billing",
+    _id: tagId.parse("t_billing"),
     description: "Charges, invoices, refunds",
     name: "Billing",
   },
-  { _id: "t_bug", name: "Bug" },
-  { _id: "t_mobile", name: "Mobile" },
-  { _id: "t_docs", name: "Docs" },
-] as TriageTag[];
+  { _id: tagId.parse("t_bug"), name: "Bug" },
+  { _id: tagId.parse("t_mobile"), name: "Mobile" },
+  { _id: tagId.parse("t_docs"), name: "Docs" },
+];
 
 const cases = [
   {

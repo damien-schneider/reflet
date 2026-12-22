@@ -1,21 +1,75 @@
+import { z } from "zod";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
+import { GITHUB_API_URL } from "../../integrations/github/github_constants";
 import type { GitTag } from "../source";
-import type { GitHubCommit } from "./github";
 import {
   fetchComparedCommits,
   fetchGitHub,
-  GITHUB_API_URL,
   getErrorMessage,
+  githubCommitSchema,
   TAG_PAIRS_PER_BATCH,
 } from "./github";
 import { groupCommitsByWeek } from "./grouping";
-import { saveGroupCommits } from "./job_state";
+import { reportProgress, saveGroupCommits } from "./job_state";
 
-interface PhaseArgs {
-  cursor?: number;
+export interface CommitFetch {
+  /** Where the previous batch stopped: a tag pair, or a page of commits. */
+  cursor: number | undefined;
   jobId: Id<"retroactiveJobs">;
+  previouslyFetched: number;
+  repoFullName: string;
+  /** Newest first. */
+  tags: GitTag[];
+  token: string;
+}
+
+async function scheduleNextBatch(
+  ctx: ActionCtx,
+  jobId: Id<"retroactiveJobs">,
+  cursor: number
+): Promise<void> {
+  await ctx.scheduler.runAfter(
+    0,
+    internal.changelog.retroactive_actions.fetchCommitsPhase,
+    { cursor, jobId }
+  );
+}
+
+async function scheduleGrouping(
+  ctx: ActionCtx,
+  jobId: Id<"retroactiveJobs">
+): Promise<void> {
+  await ctx.scheduler.runAfter(
+    0,
+    internal.changelog.retroactive_pipeline.group_phase.groupCommitsPhase,
+    { jobId }
+  );
+}
+
+/** Saves the commits between two tags. A pair GitHub cannot compare counts 0. */
+async function saveTagPair(
+  ctx: ActionCtx,
+  fetch: CommitFetch,
+  pair: { base: GitTag; head: GitTag }
+): Promise<{ isSkipped: boolean; saved: number }> {
+  const { base, head } = pair;
+  try {
+    const { commits } = await fetchComparedCommits({
+      baseRef: base.sha,
+      headSha: head.sha,
+      repoFullName: fetch.repoFullName,
+      token: fetch.token,
+    });
+    await saveGroupCommits(ctx, fetch.jobId, { commits, groupId: head.name });
+    return { isSkipped: false, saved: commits.length };
+  } catch (error) {
+    console.warn(
+      `[retroactive] Failed to compare ${base.name}...${head.name}: ${getErrorMessage(error)}`
+    );
+    return { isSkipped: true, saved: 0 };
+  }
 }
 
 /**
@@ -26,15 +80,13 @@ interface PhaseArgs {
  */
 export async function fetchCommitsByTags(
   ctx: ActionCtx,
-  args: PhaseArgs,
-  tags: GitTag[],
-  token: string,
-  repoFullName: string,
-  previouslyFetched: number
+  fetch: CommitFetch
 ): Promise<number> {
-  const startIndex = args.cursor ?? 0;
-  const endIndex = Math.min(startIndex + TAG_PAIRS_PER_BATCH, tags.length - 1);
-  let totalFetched = previouslyFetched;
+  const { jobId, tags } = fetch;
+  const pairCount = tags.length - 1;
+  const startIndex = fetch.cursor ?? 0;
+  const endIndex = Math.min(startIndex + TAG_PAIRS_PER_BATCH, pairCount);
+  let totalFetched = fetch.previouslyFetched;
   let skippedPairs = 0;
 
   for (let i = startIndex; i < endIndex; i++) {
@@ -43,22 +95,9 @@ export async function fetchCommitsByTags(
     if (!(base && head)) {
       continue;
     }
-
-    try {
-      const { commits } = await fetchComparedCommits(
-        token,
-        repoFullName,
-        base.sha,
-        head.sha
-      );
-      await saveGroupCommits(ctx, args.jobId, head.name, commits);
-      totalFetched += commits.length;
-    } catch (error) {
-      console.warn(
-        `[retroactive] Failed to compare ${base.name}...${head.name}: ${getErrorMessage(error)}`
-      );
-      skippedPairs++;
-    }
+    const { isSkipped, saved } = await saveTagPair(ctx, fetch, { base, head });
+    totalFetched += saved;
+    skippedPairs += isSkipped ? 1 : 0;
   }
 
   if (skippedPairs > 0) {
@@ -66,65 +105,30 @@ export async function fetchCommitsByTags(
       `[retroactive] Skipped ${skippedPairs} of ${endIndex - startIndex} tag pairs due to errors`
     );
   }
+  await reportProgress(ctx, jobId, {
+    currentStep: `Fetched commits for ${endIndex} of ${pairCount} tag pairs (${totalFetched} commits)`,
+    fetchedCommits: totalFetched,
+  });
 
-  await ctx.runMutation(
-    internal.changelog.retroactive_mutations.updateJobProgress,
-    {
-      currentStep: `Fetched commits for ${endIndex} of ${tags.length - 1} tag pairs (${totalFetched} commits)`,
-      fetchedCommits: totalFetched,
-      jobId: args.jobId,
-    }
-  );
-
-  const hasMorePairs = endIndex < tags.length - 1;
-  if (hasMorePairs) {
-    await ctx.scheduler.runAfter(
-      0,
-      internal.changelog.retroactive_actions.fetchCommitsPhase,
-      { cursor: endIndex, jobId: args.jobId }
-    );
+  if (endIndex < pairCount) {
+    await scheduleNextBatch(ctx, jobId, endIndex);
   } else if (totalFetched > 0) {
-    await ctx.scheduler.runAfter(
-      0,
-      internal.changelog.retroactive_pipeline.group_phase.groupCommitsPhase,
-      { jobId: args.jobId }
-    );
+    await scheduleGrouping(ctx, jobId);
   }
-
   return totalFetched;
 }
 
 export async function fetchCommitsByTime(
   ctx: ActionCtx,
-  args: PhaseArgs,
-  token: string,
-  repoFullName: string,
-  branch: string,
-  previouslyFetched: number,
-  tags: GitTag[]
+  fetch: CommitFetch,
+  branch: string
 ): Promise<void> {
-  let totalFetched = previouslyFetched;
-  const page = (args.cursor ?? 0) + 1;
-
-  const url = `${GITHUB_API_URL}/repos/${repoFullName}/commits?per_page=100&sha=${encodeURIComponent(branch)}&page=${page}`;
-  console.log(`[retroactive] Fetching commits: ${url}`);
-
-  const { data: rawCommits, linkHeader } = await fetchGitHub<GitHubCommit[]>(
-    url,
-    token
-  );
-
-  if (!Array.isArray(rawCommits)) {
-    console.error(
-      `[retroactive] Unexpected response type: ${typeof rawCommits}, value: ${JSON.stringify(rawCommits).slice(0, 200)}`
-    );
-    throw new Error(
-      `GitHub commits API returned unexpected response type: ${typeof rawCommits}`
-    );
-  }
-
-  console.log(
-    `[retroactive] Fetched page ${page}: ${rawCommits.length} commits from ${repoFullName} (branch: ${branch})`
+  const { jobId, repoFullName, tags } = fetch;
+  const page = (fetch.cursor ?? 0) + 1;
+  const { data: rawCommits, linkHeader } = await fetchGitHub(
+    `${GITHUB_API_URL}/repos/${repoFullName}/commits?per_page=100&sha=${encodeURIComponent(branch)}&page=${page}`,
+    fetch.token,
+    z.array(githubCommitSchema)
   );
 
   if (rawCommits.length === 0 && page === 1) {
@@ -133,38 +137,20 @@ export async function fetchCommitsByTime(
     );
   }
 
-  for (const [weekKey, commits] of groupCommitsByWeek(
-    rawCommits,
-    new Set(tags.map((tag) => tag.sha))
-  )) {
-    await saveGroupCommits(ctx, args.jobId, weekKey, commits);
+  let totalFetched = fetch.previouslyFetched;
+  const taggedShas = new Set(tags.map((tag) => tag.sha));
+  for (const [groupId, commits] of groupCommitsByWeek(rawCommits, taggedShas)) {
+    await saveGroupCommits(ctx, jobId, { commits, groupId });
     totalFetched += commits.length;
   }
-
-  await ctx.runMutation(
-    internal.changelog.retroactive_mutations.updateJobProgress,
-    {
-      currentStep: `Fetched ${totalFetched} commits (page ${page})`,
-      fetchedCommits: totalFetched,
-      jobId: args.jobId,
-    }
-  );
+  await reportProgress(ctx, jobId, {
+    currentStep: `Fetched ${totalFetched} commits (page ${page})`,
+    fetchedCommits: totalFetched,
+  });
 
   const hasNextPage =
     (linkHeader?.includes('rel="next"') ?? false) && rawCommits.length > 0;
-
-  if (hasNextPage) {
-    await ctx.scheduler.runAfter(
-      0,
-      internal.changelog.retroactive_actions.fetchCommitsPhase,
-      { cursor: page, jobId: args.jobId }
-    );
-    return;
-  }
-
-  await ctx.scheduler.runAfter(
-    0,
-    internal.changelog.retroactive_pipeline.group_phase.groupCommitsPhase,
-    { jobId: args.jobId }
-  );
+  await (hasNextPage
+    ? scheduleNextBatch(ctx, jobId, page)
+    : scheduleGrouping(ctx, jobId));
 }

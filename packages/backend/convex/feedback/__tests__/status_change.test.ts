@@ -246,10 +246,12 @@ describe("changeFeedbackStatus", () => {
       const connectionId = await seedGithubConnection(ctx, organizationId);
       const openFeedbackId = await seedFeedback(ctx, organizationId);
       const closedFeedbackId = await seedFeedback(ctx, organizationId);
-      await seedGithubIssue(ctx, organizationId, connectionId, {
+      await seedGithubIssue(ctx, organizationId, {
+        githubConnectionId: connectionId,
         refletFeedbackId: openFeedbackId,
       });
-      await seedGithubIssue(ctx, organizationId, connectionId, {
+      await seedGithubIssue(ctx, organizationId, {
+        githubConnectionId: connectionId,
         githubIssueId: "issue-2",
         githubIssueNumber: 43,
         refletFeedbackId: closedFeedbackId,

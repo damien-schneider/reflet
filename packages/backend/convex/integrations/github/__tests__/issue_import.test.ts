@@ -62,11 +62,9 @@ describe("GitHub issue import", () => {
     const t = convexTest(schema, modules);
     const ids = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx);
-      const issueId = await seedGithubIssue(
-        ctx,
-        setup.organizationId,
-        setup.connectionId
-      );
+      const issueId = await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
+      });
       return { ...setup, issueId };
     });
 
@@ -95,12 +93,10 @@ describe("GitHub issue import", () => {
       const setup = await seedSyncSetup(ctx, {
         connection: { issuesSyncEnabled: false },
       });
-      return await seedGithubIssue(
-        ctx,
-        setup.organizationId,
-        setup.connectionId,
-        { githubLabels: ["bug"] }
-      );
+      return await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
+        githubLabels: ["bug"],
+      });
     });
 
     await t.mutation(autoImport, { issueId });
@@ -115,12 +111,10 @@ describe("GitHub issue import", () => {
     const t = convexTest(schema, modules);
     const issueId = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx);
-      return await seedGithubIssue(
-        ctx,
-        setup.organizationId,
-        setup.connectionId,
-        { githubLabels: ["bug"] }
-      );
+      return await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
+        githubLabels: ["bug"],
+      });
     });
 
     await t.mutation(autoImport, { issueId });
@@ -136,7 +130,8 @@ describe("GitHub issue import", () => {
     const t = convexTest(schema, modules);
     const organizationId = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx, { mappingAutoSync: false });
-      await seedGithubIssue(ctx, setup.organizationId, setup.connectionId, {
+      await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
         githubLabels: ["bug"],
       });
       await ctx.db.insert("organizationWebhooks", {
@@ -191,7 +186,9 @@ describe("GitHub connection cleanup", () => {
     const t = convexTest(schema, modules);
     const counts = await t.run(async (ctx) => {
       const setup = await seedSyncSetup(ctx);
-      await seedGithubIssue(ctx, setup.organizationId, setup.connectionId);
+      await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
+      });
       await deleteConnectionCascade(ctx, setup.connectionId);
       return await countConnectionRows(ctx, setup.connectionId);
     });
@@ -208,7 +205,9 @@ describe("GitHub connection cleanup", () => {
           webhookSecret: "secret",
         },
       });
-      await seedGithubIssue(ctx, setup.organizationId, setup.connectionId);
+      await seedGithubIssue(ctx, setup.organizationId, {
+        githubConnectionId: setup.connectionId,
+      });
       const before = await ctx.db.get(setup.connectionId);
       if (!before) {
         throw new Error("connection missing");

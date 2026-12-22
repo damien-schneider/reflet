@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import { seedOrganization } from "../../test.fixtures";
-import type { TestContext } from "../../test.helpers";
+import type { AuthTestUser, TestContext } from "../../test.helpers";
 import { setupTest } from "../../test.helpers";
 
 export const ADMIN = {
@@ -32,9 +32,10 @@ const USERS = [ADMIN, MEMBER, CUSTOMER, OUTSIDER];
  * and an outsider who owns another workspace.
  */
 export async function setupWorkspace(
-  organization: Partial<Doc<"organizations">> = {}
+  organization: Partial<Doc<"organizations">> = {},
+  authUsers: AuthTestUser[] = USERS
 ) {
-  const t = setupTest({ authUsers: USERS });
+  const t = setupTest({ authUsers });
   const ids = await t.run(async (ctx) => {
     const organizationId = await seedOrganization(ctx, organization);
     const otherOrganizationId = await seedOrganization(ctx, {

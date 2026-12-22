@@ -15,6 +15,7 @@ import {
 } from "../billing/org_subscription";
 import { STRIPE_PRICES } from "../billing/stripe";
 import { stripeTimestampToMs } from "../billing/stripe_timestamp";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import { assertSuperAdmin } from "../shared/access";
 import { nonUserActorName } from "../shared/actors";
 import { subscriptionTier } from "../shared/validators";
@@ -91,24 +92,11 @@ const lastSessionAtOf = async (ctx: QueryCtx, userId: string) => {
   );
 };
 
-export const usageOf = async (
+const readContent = async (
   ctx: QueryCtx,
-  org: Doc<"organizations">
-): Promise<Infer<typeof usageValidator>> => {
-  const organizationId = org._id;
-  const now = Date.now();
-  const since = now - DAY_MS;
-  const [
-    members,
-    feedback,
-    releases,
-    monitors,
-    githubConnection,
-    newestActivityLogs,
-    apiKeys,
-    apiErrors,
-    triageFailures,
-  ] = await Promise.all([
+  organizationId: Doc<"organizations">["_id"]
+) => {
+  const [members, feedback, releases, monitors] = await Promise.all([
     ctx.db
       .query("organizationMembers")
       .withIndex("by_organization", (q) =>
@@ -133,12 +121,22 @@ export const usageOf = async (
         q.eq("organizationId", organizationId)
       )
       .collect(),
-    ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", organizationId)
-      )
-      .first(),
+  ]);
+  return {
+    activeFeedback: feedback.filter((item) => !item.deletedAt),
+    members,
+    monitors,
+    releases,
+  };
+};
+
+/** Who used the workspace last, and what failed since `since`. */
+const readActivity = async (
+  ctx: QueryCtx,
+  organizationId: Doc<"organizations">["_id"],
+  since: number
+) => {
+  const [newestLogs, apiKeys, apiErrors, triageFailures] = await Promise.all([
     ctx.db
       .query("activityLogs")
       .withIndex("by_organization", (q) =>
@@ -168,28 +166,43 @@ export const usageOf = async (
       )
       .collect(),
   ]);
-  const activeFeedback = feedback.filter((item) => !item.deletedAt);
+  return {
+    apiErrorsLast24h: apiErrors.length,
+    lastActivityAt: newestLogs.find(
+      (log) => nonUserActorName(log.authorId) === undefined
+    )?._creationTime,
+    lastApiRequestAt: latestOf(apiKeys.map((key) => key.lastUsedAt)),
+    triageFailuresLast24h: triageFailures.length,
+  };
+};
+
+export const usageOf = async (
+  ctx: QueryCtx,
+  org: Doc<"organizations">
+): Promise<Infer<typeof usageValidator>> => {
+  const now = Date.now();
+  const [content, activity, githubConnection] = await Promise.all([
+    readContent(ctx, org._id),
+    readActivity(ctx, org._id, now - DAY_MS),
+    findGithubConnection(ctx, org._id),
+  ]);
+  const { activeFeedback, members, monitors, releases } = content;
   const recentFeedbackSince = now - RECENT_FEEDBACK_WINDOW_MS;
   const memberSessionTimes = await Promise.all(
     members.map((member) => lastSessionAtOf(ctx, member.userId))
   );
   return {
-    apiErrorsLast24h: apiErrors.length,
+    ...activity,
     feedback: activeFeedback.length,
     feedbackLast30Days: activeFeedback.filter(
       (item) => item.createdAt > recentFeedbackSince
     ).length,
     githubConnected: githubConnection !== null,
-    lastActivityAt: newestActivityLogs.find(
-      (log) => nonUserActorName(log.authorId) === undefined
-    )?._creationTime,
-    lastApiRequestAt: latestOf(apiKeys.map((key) => key.lastUsedAt)),
     lastFeedbackAt: latestOf(activeFeedback.map((item) => item.createdAt)),
     lastTeamSeenAt: latestOf(memberSessionTimes),
     members: members.length,
     monitors: monitors.length,
     publishedReleases: releases.filter((release) => release.publishedAt).length,
-    triageFailuresLast24h: triageFailures.length,
   };
 };
 

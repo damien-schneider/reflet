@@ -161,7 +161,7 @@ export const answer = mutation({
       channel: "link",
       responseId: args.responseId,
     });
-    return await saveAnswer(ctx, response, args.questionId, args.value);
+    return await saveAnswer(ctx, response, args);
   },
   returns: v.union(v.id("surveyAnswers"), v.null()),
 });

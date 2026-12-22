@@ -13,6 +13,7 @@ import {
 import { isOrgMemberViewer, requireAuthUser } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
 import { countAudience } from "./announcements/audience_count";
+import { sameAddressSubscriptions } from "./subscribers/addresses";
 import {
   confirmSubscription,
   emailLinkResult,
@@ -118,6 +119,7 @@ export const subscribe = mutation({
   returns: v.id("changelogSubscribers"),
 });
 
+/** Stops every email to this person, also when they once typed their address. */
 export const unsubscribe = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
@@ -127,8 +129,11 @@ export const unsubscribe = mutation({
       args.organizationId,
       user._id
     );
-    if (subscription) {
-      await ctx.db.delete(subscription._id);
+    const rows = subscription
+      ? await sameAddressSubscriptions(ctx, subscription)
+      : [];
+    for (const row of rows) {
+      await ctx.db.delete(row._id);
     }
     return true;
   },

@@ -23,6 +23,11 @@ const waitingFor = (team: Team, user: { _id: string }) =>
     organizationId: team.organizationId,
   });
 
+const statusFor = (team: Team, user: { _id: string }) =>
+  team.as(user).query(api.organizations.waiting.getStatus, {
+    organizationId: team.organizationId,
+  });
+
 const seedRequest = (team: Team, overrides: Partial<Doc<"feedback">> = {}) =>
   team.t.run((ctx) =>
     seedFeedback(ctx, team.organizationId, {
@@ -55,8 +60,11 @@ test("a new workspace has nothing waiting and no status to show", async () => {
     feedback: { firstAnswer: 0, pendingReview: 0 },
     inbox: { waiting: 0 },
     roadmap: { inReview: 0 },
-    status: { affectedMonitors: [], level: "no_monitors" },
     surveys: { responsesThisWeek: 0 },
+  });
+  expect(await statusFor(team, OWNER)).toEqual({
+    affectedMonitors: [],
+    level: "no_monitors",
   });
 });
 
@@ -150,7 +158,7 @@ test("names what is slow or down, and ignores paused monitors", async () => {
     await seedMonitor(ctx, team, { name: "Site", status: "operational" });
     await seedMonitor(ctx, team, { name: "Old", status: "paused" });
   });
-  expect((await waitingFor(team, ADMIN))?.status).toEqual({
+  expect(await statusFor(team, ADMIN)).toEqual({
     affectedMonitors: [],
     level: "operational",
   });
@@ -158,7 +166,7 @@ test("names what is slow or down, and ignores paused monitors", async () => {
   await team.t.run((ctx) =>
     seedMonitor(ctx, team, { name: "API", status: "degraded" })
   );
-  expect((await waitingFor(team, ADMIN))?.status).toEqual({
+  expect(await statusFor(team, ADMIN)).toEqual({
     affectedMonitors: ["API"],
     level: "degraded",
   });
@@ -198,6 +206,7 @@ test("tells people outside the workspace nothing", async () => {
   await team.openGuestConversation();
   expect(await waitingFor(team, OUTSIDER)).toBeNull();
   expect(await waitingFor(team, CUSTOMER)).toBeNull();
+  expect(await statusFor(team, OUTSIDER)).toBeNull();
   expect(
     await team.t.query(api.organizations.waiting.get, {
       organizationId: team.organizationId,

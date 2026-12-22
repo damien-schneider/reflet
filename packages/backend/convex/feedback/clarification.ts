@@ -10,6 +10,7 @@ import {
 } from "../_generated/server";
 import { FEEDBACK_WRITER_SYSTEM_PROMPT } from "../ai/feedback_writer_prompt";
 import { textModel } from "../ai/openrouter";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import { formatWebsiteContext } from "../integrations/website_references";
 import { requireAuthUser, requireOrgMember } from "../shared/access";
 
@@ -191,12 +192,10 @@ export const generateCodingPrompt = query({
       return null;
     }
 
-    const githubConnection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", feedback.organizationId)
-      )
-      .first();
+    const githubConnection = await findGithubConnection(
+      ctx,
+      feedback.organizationId
+    );
 
     const promptParts: string[] = [];
 

@@ -160,3 +160,45 @@ test("a widget user left with two votes by an old merge can still vote, and ends
   expect(left.follows).toEqual([]);
   expect(left.votes).toHaveLength(1);
 });
+
+test("a request that was merged or deleted takes no more votes", async () => {
+  const t = setupTest({ authUsers: [VOTER] });
+  const organizationId = await t.run((ctx) => seedOrganization(ctx));
+  const externalUserId = await seedExternalUser(t, organizationId);
+  const [merged, deleted] = await t.run(async (ctx) => {
+    await ctx.db.insert("organizationMembers", {
+      createdAt: Date.now(),
+      organizationId,
+      role: "member",
+      userId: VOTER._id,
+    });
+    const kept = await seedFeedback(ctx, organizationId);
+    return [
+      await seedFeedback(ctx, organizationId, {
+        isMerged: true,
+        mergedIntoId: kept,
+      }),
+      await seedFeedback(ctx, organizationId, { deletedAt: Date.now() }),
+    ];
+  });
+
+  for (const feedbackId of [merged, deleted]) {
+    await expect(
+      signIn(t).mutation(api.feedback.votes.toggle, {
+        feedbackId,
+        voteType: "upvote",
+      })
+    ).rejects.toThrow("This request is gone");
+  }
+  await expect(
+    t.mutation(internal.feedback.api_public_write.voteFeedbackByOrganization, {
+      externalUserId,
+      feedbackId: merged,
+      hasPrivateAccess: false,
+      organizationId,
+    })
+  ).rejects.toThrow("This request is gone");
+  expect(await t.run((ctx) => ctx.db.query("feedbackVotes").collect())).toEqual(
+    []
+  );
+});
