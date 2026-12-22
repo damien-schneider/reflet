@@ -5,7 +5,6 @@ import { InvitationEmail } from "./invitation-email";
 describe("InvitationEmail", () => {
   it("renders with inviter name", async () => {
     const html = await render(
-      // biome-ignore lint/a11y/useValidAriaRole: role is a component prop, not ARIA role
       <InvitationEmail
         acceptUrl="https://app.reflet.dev/invite/abc123"
         inviterName="John Doe"
@@ -19,7 +18,6 @@ describe("InvitationEmail", () => {
 
   it("renders member role correctly", async () => {
     const html = await render(
-      // biome-ignore lint/a11y/useValidAriaRole: role is a component prop, not ARIA role
       <InvitationEmail
         acceptUrl="https://app.reflet.dev/invite/abc123"
         inviterName="John Doe"
@@ -33,7 +31,6 @@ describe("InvitationEmail", () => {
 
   it("renders admin role correctly", async () => {
     const html = await render(
-      // biome-ignore lint/a11y/useValidAriaRole: role is a component prop, not ARIA role
       <InvitationEmail
         acceptUrl="https://app.reflet.dev/invite/abc123"
         inviterName="John Doe"
@@ -47,7 +44,6 @@ describe("InvitationEmail", () => {
 
   it("renders accept button with correct URL", async () => {
     const html = await render(
-      // biome-ignore lint/a11y/useValidAriaRole: role is a component prop, not ARIA role
       <InvitationEmail
         acceptUrl="https://app.reflet.dev/invite/abc123"
         inviterName="John Doe"
@@ -61,7 +57,6 @@ describe("InvitationEmail", () => {
 
   it("previews the invitation to the organization in the inbox", async () => {
     const html = await render(
-      // biome-ignore lint/a11y/useValidAriaRole: role is a component prop, not ARIA role
       <InvitationEmail
         acceptUrl="https://app.reflet.dev/invite/abc123"
         inviterName="John Doe"

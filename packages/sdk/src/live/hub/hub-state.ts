@@ -1,13 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { basename, relative, sep } from "node:path";
-import {
-  type ListedConnection,
-  listConnections,
-} from "../../devtools/server/connect/connection-store";
-import {
-  type DevtoolsOutcome,
-  failure,
-} from "../../devtools/server/json-response";
+import type { ListedConnection } from "../../devtools/server/connect/connection-store";
+import { listConnections } from "../../devtools/server/connect/connection-store";
+import type { DevtoolsOutcome } from "../../devtools/server/json-response";
+import { failure } from "../../devtools/server/json-response";
 import type {
   LiveApp,
   LiveAppIdentity,
@@ -17,9 +13,11 @@ import type {
   LiveStatus,
   LiveWindowState,
 } from "../protocol";
-import { type FeedPoller, pollLiveFeed } from "./feed/feed-cache";
+import type { FeedPoller } from "./feed/feed-cache";
+import { pollLiveFeed } from "./feed/feed-cache";
 import { PresenceTimeline } from "./feed/presence-timeline";
-import { type SendToWindow, WindowChannel } from "./window-channel";
+import type { SendToWindow } from "./window-channel";
+import { WindowChannel } from "./window-channel";
 
 export type LiveHubEvent =
   | { kind: "app-joined"; app: LiveApp }

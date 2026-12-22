@@ -7,13 +7,8 @@ import {
   SidebarMenuItem,
 } from "@ctrl-ui/react/ui/sidebar";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import {
-  ChartBar,
-  FlowArrow,
-  Gear,
-  type Icon,
-  ListChecks,
-} from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
+import { ChartBar, FlowArrow, Gear, ListChecks } from "@phosphor-icons/react";
 import type { Ref } from "react";
 import { SectionPanel } from "@/features/dashboard/components/section-panel";
 import type { FlowSurvey } from "@/features/surveys/components/flow/flow-model";

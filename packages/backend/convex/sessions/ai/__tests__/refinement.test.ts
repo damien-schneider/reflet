@@ -3,9 +3,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Doc } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
-import { setupTest, type TestContext } from "../../../test.helpers";
+import type { TestContext } from "../../../test.helpers";
+import { setupTest } from "../../../test.helpers";
 import { requestRefinement } from "../analysis_request";
-import { proposalOutput, SAVED_NEED, seedOstalSession } from "./ostal_session.fixture";
+import {
+  proposalOutput,
+  SAVED_NEED,
+  seedOstalSession,
+} from "./ostal_session.fixture";
 import { seedProposal } from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({

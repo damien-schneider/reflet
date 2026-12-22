@@ -6,29 +6,31 @@ import {
   FlowControls,
   FlowPanel,
 } from "@ctrl-ui/react/ui/flow";
-import {
-  type Connection,
-  type EdgeTypes,
-  type FitViewOptions,
-  type NodeChangeset,
-  type NodeTypes,
-  useNodesInitialized,
-  useReactFlow,
+import type {
+  Connection,
+  EdgeTypes,
+  FitViewOptions,
+  NodeChangeset,
+  NodeTypes,
 } from "@xyflow/react";
+import { useNodesInitialized, useReactFlow } from "@xyflow/react";
 import { useAtom, useAtomValue } from "jotai";
 import { useReducedMotion } from "motion/react";
-import { type KeyboardEvent, useEffect, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 import { CanvasToolbar } from "@/features/surveys/components/flow/canvas-toolbar";
 import {
   nodeIdOf,
   useFlowEditor,
   useSelectFlowStep,
 } from "@/features/surveys/components/flow/flow-context";
+import type {
+  StepFlowEdge,
+  SurveyFlowNode,
+} from "@/features/surveys/components/flow/flow-elements";
 import {
   buildFlowEdges,
   buildFlowNodes,
-  type StepFlowEdge,
-  type SurveyFlowNode,
   stepRefForNode,
 } from "@/features/surveys/components/flow/flow-elements";
 import { EndingNode } from "@/features/surveys/components/flow/nodes/ending-node";

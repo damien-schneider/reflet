@@ -43,7 +43,8 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import { MAX_WIDGET_Z_INDEX } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/branding";
 
 type WidgetWithSettings = Doc<"widgets"> & {

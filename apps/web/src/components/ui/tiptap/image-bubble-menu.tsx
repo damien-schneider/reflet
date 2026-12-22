@@ -6,8 +6,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
+import type { Icon } from "@phosphor-icons/react";
 import {
-  type Icon,
   TextAlignCenter,
   TextAlignLeft,
   TextAlignRight,

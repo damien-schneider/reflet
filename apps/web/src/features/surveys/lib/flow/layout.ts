@@ -1,11 +1,13 @@
+import type {
+  FlowQuestion,
+  FlowTarget,
+  LogicRule,
+  SurveyEnding,
+} from "@reflet/survey-core";
 import {
   DEFAULT_ENDING,
   endingsOf,
-  type FlowQuestion,
-  type FlowTarget,
   flowEdges,
-  type LogicRule,
-  type SurveyEnding,
   sortByOrder,
 } from "@reflet/survey-core";
 

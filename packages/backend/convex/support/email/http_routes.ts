@@ -3,11 +3,8 @@ import { v } from "convex/values";
 import { Webhook } from "svix";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
-import {
-  type ActionCtx,
-  httpAction,
-  internalMutation,
-} from "../../_generated/server";
+import type { ActionCtx } from "../../_generated/server";
+import { httpAction, internalMutation } from "../../_generated/server";
 import { supportResend } from "./client";
 import { unsubscribeThread } from "./contacts";
 

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
 import { findOrganizationBySlug } from "../organizations/slug_history";
 import {
   loadLatencyByHour,

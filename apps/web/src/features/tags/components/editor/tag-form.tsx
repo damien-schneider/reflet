@@ -6,10 +6,8 @@ import {
   CategoryAudienceField,
   TagNameField,
 } from "@/features/tags/components/editor/form-fields";
-import {
-  type TagFormTarget,
-  useTagFormState,
-} from "@/features/tags/components/editor/form-state";
+import type { TagFormTarget } from "@/features/tags/components/editor/form-state";
+import { useTagFormState } from "@/features/tags/components/editor/form-state";
 
 interface TagFormProps {
   actions: { onCancel: () => void; onSuccess: () => void };

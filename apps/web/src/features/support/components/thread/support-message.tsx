@@ -73,7 +73,7 @@ export function SupportMessage({
         <ChatMessageBody>
           {startsBurst && (
             <ChatMessageHeader className={cn(isOwn && "justify-end")}>
-              <span className="font-medium text-foreground">{authorLabel}</span>
+              <span className="text-foreground font-medium">{authorLabel}</span>
               {message.senderType === "admin" && !isOwn && (
                 <Badge color="blue" size="sm">
                   Support
@@ -90,7 +90,7 @@ export function SupportMessage({
           <ChatMessageContent className="whitespace-pre-wrap">
             {isAutomaticReply ? (
               <details>
-                <summary className="cursor-pointer text-muted-foreground">
+                <summary className="text-muted-foreground cursor-pointer">
                   Automatic reply
                 </summary>
                 {message.body}

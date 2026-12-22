@@ -69,7 +69,7 @@ export function AssigneeDisplay({
           value={assignee?.id ?? "unassigned"}
         >
           <DropdownMenuRadioItem value="unassigned">
-            <User className="h-4 w-4 text-muted-foreground" />
+            <User className="text-muted-foreground h-4 w-4" />
             Unassigned
           </DropdownMenuRadioItem>
           {members.map((member) => (

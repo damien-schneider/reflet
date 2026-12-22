@@ -1,12 +1,10 @@
+import type { ResolvedProposal } from "../convex/sessions/ai/analysis_model";
 import {
   generateSessionAnalysis,
-  type ResolvedProposal,
   resolveProposals,
 } from "../convex/sessions/ai/analysis_model";
-import {
-  type AnalysisSource,
-  prepareAnalysisPrompt,
-} from "../convex/sessions/ai/analysis_prompt";
+import type { AnalysisSource } from "../convex/sessions/ai/analysis_prompt";
+import { prepareAnalysisPrompt } from "../convex/sessions/ai/analysis_prompt";
 
 type Proposal = ResolvedProposal<string, string>;
 

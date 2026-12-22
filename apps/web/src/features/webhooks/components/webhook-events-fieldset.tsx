@@ -1,8 +1,6 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import {
-  EVENT_OPTIONS,
-  type WebhookEvent,
-} from "@/features/webhooks/lib/webhook-events";
+import type { WebhookEvent } from "@/features/webhooks/lib/webhook-events";
+import { EVENT_OPTIONS } from "@/features/webhooks/lib/webhook-events";
 
 function toggleEvent(
   events: WebhookEvent[],
@@ -24,7 +22,7 @@ export function WebhookEventsFieldset({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-medium text-label">Events</legend>
+      <legend className="text-label mb-2 font-medium">Events</legend>
       {EVENT_OPTIONS.map((option) => {
         const hintId = `${idPrefix}-event-${option.value}`;
         return (
@@ -40,7 +38,7 @@ export function WebhookEventsFieldset({
                 onChange(toggleEvent(events, option.value, checked))
               }
             />
-            <code className="font-mono text-caption">{option.value}</code>
+            <code className="text-caption font-mono">{option.value}</code>
             <span className="text-caption text-muted-foreground" id={hintId}>
               {option.hint}
             </span>

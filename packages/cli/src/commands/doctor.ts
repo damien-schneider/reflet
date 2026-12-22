@@ -1,4 +1,5 @@
-import { detectProject, type FileSystemPort } from "../project";
+import type { FileSystemPort } from "../project";
+import { detectProject } from "../project";
 import { SDK_PACKAGE } from "./init";
 
 export interface DoctorCheck {

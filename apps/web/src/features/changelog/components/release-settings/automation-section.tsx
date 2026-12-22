@@ -44,18 +44,18 @@ export const AutomationSection = ({
   targetBranch,
 }: AutomationSectionProps) => (
   <div className="space-y-4 rounded-lg border p-4">
-    <h3 className="font-medium text-sm">Automation</h3>
+    <h3 className="text-sm font-medium">Automation</h3>
 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <GitBranch aria-hidden className="size-4 text-muted-foreground" />
+          <GitBranch aria-hidden className="text-muted-foreground size-4" />
           <Label htmlFor="settings-target-branch">Target branch</Label>
         </div>
         {isLoadingBranches ? (
           <div
             aria-live="polite"
-            className="flex h-8 w-40 items-center gap-1.5 text-muted-foreground text-xs"
+            className="text-muted-foreground flex h-8 w-40 items-center gap-1.5 text-xs"
           >
             <Spinner size="xs" />
             Loading branches…
@@ -84,7 +84,7 @@ export const AutomationSection = ({
                   {branch.isProtected && (
                     <LockSimple
                       aria-label="Protected"
-                      className="size-3.5 text-muted-foreground"
+                      className="text-muted-foreground size-3.5"
                     />
                   )}
                 </SelectItem>

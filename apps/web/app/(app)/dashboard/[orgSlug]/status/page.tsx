@@ -24,10 +24,8 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { use, useState } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
-import {
-  AddMonitorInput,
-  type NewMonitor,
-} from "@/features/status/components/add-monitor-input";
+import type { NewMonitor } from "@/features/status/components/add-monitor-input";
+import { AddMonitorInput } from "@/features/status/components/add-monitor-input";
 import { AlertChannels } from "@/features/status/components/alert-channels";
 import { IncidentComposer } from "@/features/status/components/incident-composer";
 import { MaintenanceComposer } from "@/features/status/components/maintenance-composer";

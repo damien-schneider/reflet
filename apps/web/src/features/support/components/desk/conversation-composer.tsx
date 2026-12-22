@@ -146,7 +146,7 @@ export function ConversationComposer({
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {error && (
-          <p className="mr-auto text-destructive text-sm" role="alert">
+          <p className="text-destructive mr-auto text-sm" role="alert">
             {error}
           </p>
         )}

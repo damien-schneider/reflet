@@ -2,7 +2,8 @@ import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id, TableNames } from "../_generated/dataModel";
 import { httpAction } from "../_generated/server";
-import { isTagColor, type TagColor } from "../feedback/tag_colors";
+import type { TagColor } from "../feedback/tag_colors";
+import { isTagColor } from "../feedback/tag_colors";
 import { readApiError } from "../shared/api_errors";
 import { MAX_USER_AGENT_LENGTH } from "../shared/constants";
 import type { ApiCredential } from "./public_api/auth";
@@ -14,8 +15,7 @@ import type { ApiCredential } from "./public_api/auth";
 type ActionCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 
 export type RequestCredential =
-  | ApiCredential
-  | { teamTokenId: Id<"teamAccessTokens"> };
+  ApiCredential | { teamTokenId: Id<"teamAccessTokens"> };
 
 export interface ApiRequestActor {
   credential: RequestCredential;
@@ -27,8 +27,7 @@ export interface AdminAuth extends ApiRequestActor {
 }
 
 type AuthenticationOutcome<TAuth> =
-  | { success: true; auth: TAuth }
-  | { success: false; response: Response };
+  { success: true; auth: TAuth } | { success: false; response: Response };
 
 // ============================================
 // RESPONSE HELPERS

@@ -1,4 +1,5 @@
-import { A2A_PROTOCOL_VERSION, type AgentCard } from "@a2a-js/sdk";
+import type { AgentCard } from "@a2a-js/sdk";
+import { A2A_PROTOCOL_VERSION } from "@a2a-js/sdk";
 import { documentName } from "@/lib/agents/documents";
 import { BASE_URL, SITE_NAME } from "@/lib/seo-config";
 export const A2A_ENDPOINT = new URL("/api/a2a", BASE_URL).href;

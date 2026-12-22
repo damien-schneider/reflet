@@ -4,7 +4,8 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import resendTest from "@convex-dev/resend/test";
 import { defineSchema, queryGeneric } from "convex/server";
 import { v } from "convex/values";
-import { convexTest, type TestConvex } from "convex-test";
+import type { TestConvex } from "convex-test";
+import { convexTest } from "convex-test";
 import { onTestFinished, vi } from "vitest";
 import schema from "./schema";
 

@@ -180,8 +180,4 @@ export interface RefletFeedbackProps {
 }
 
 export type WidgetStep =
-  | "annotate"
-  | "compose"
-  | "email"
-  | "picking"
-  | "success";
+  "annotate" | "compose" | "email" | "picking" | "success";

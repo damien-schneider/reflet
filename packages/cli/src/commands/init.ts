@@ -1,12 +1,7 @@
 import { injectWidget } from "../codemod";
 import { upsertEnvVar } from "../env-file";
-import {
-  detectPackageManager,
-  detectProject,
-  type FileSystemPort,
-  type Framework,
-  type PackageManager,
-} from "../project";
+import type { FileSystemPort, Framework, PackageManager } from "../project";
+import { detectPackageManager, detectProject } from "../project";
 import type { WidgetPosition } from "../widget-position";
 
 export const SDK_PACKAGE = "reflet-sdk";

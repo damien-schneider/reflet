@@ -29,10 +29,10 @@ import {
 } from "@/features/surveys/components/flow/flow-context";
 import { reachableInsertAnchor } from "@/features/surveys/components/flow/flow-elements";
 import { QUESTION_TYPE_ICONS } from "@/features/surveys/lib/question-type-icons";
+import type { SurveyQuestion } from "@/store/surveys";
 import {
   flowOutlineOpenAtom,
   flowPreviewOpenAtom,
-  type SurveyQuestion,
   selectedFlowStepAtom,
 } from "@/store/surveys";
 
@@ -119,7 +119,7 @@ function StepSearch() {
           <InputGroupAddon>
             <MagnifyingGlass
               aria-hidden
-              className="size-4 text-muted-foreground"
+              className="text-muted-foreground size-4"
             />
           </InputGroupAddon>
           <ComboboxInput
@@ -141,7 +141,7 @@ function StepSearch() {
                 <ComboboxItem key={question._id} value={question}>
                   <TypeIcon
                     aria-hidden
-                    className="me-2 size-4 shrink-0 text-muted-foreground"
+                    className="text-muted-foreground me-2 size-4 shrink-0"
                   />
                   <span className="truncate">{question.title}</span>
                 </ComboboxItem>

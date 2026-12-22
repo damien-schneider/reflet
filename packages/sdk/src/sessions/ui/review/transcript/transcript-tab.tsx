@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { copyToClipboard } from "../../../../devtools/client/clipboard";
 import { announce, reportFailure } from "../../../../devtools/client/notices";
 import type { SessionDetail } from "../../../protocol";
@@ -6,7 +7,8 @@ import { formatClock } from "../../session-format";
 import { useSessionAction, useSessionWorkspace } from "../../session-workspace";
 import { submitOnModEnter } from "../../submit-shortcut";
 import type { ShowMoment } from "../proposals/proposal-details";
-import { type ReviewHandle, withSegment } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withSegment } from "../use-session-detail";
 import { MomentTime, SegmentRow, useOpenMomentOnRowClick } from "./segment-row";
 import { buildTimeline } from "./timeline";
 import { transcriptForAgent } from "./transcript-export";

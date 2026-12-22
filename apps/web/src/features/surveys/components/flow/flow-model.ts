@@ -1,14 +1,12 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
-import {
-  type FlowIssue,
-  flowIssues,
-  hasBlockingIssues,
-  type SurveyEnding,
-} from "@reflet/survey-core";
+import type { FlowIssue, SurveyEnding } from "@reflet/survey-core";
+import { flowIssues, hasBlockingIssues } from "@reflet/survey-core";
 import type { FunctionReturnType } from "convex/server";
+import type {
+  FlowConnection,
+  FlowLayoutNode,
+} from "@/features/surveys/lib/flow/layout";
 import {
-  type FlowConnection,
-  type FlowLayoutNode,
   flowConnections,
   layoutSurveyFlow,
 } from "@/features/surveys/lib/flow/layout";

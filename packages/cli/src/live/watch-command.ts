@@ -1,13 +1,14 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { fetchHubFeed } from "reflet-sdk/live-hub";
-import { type FileSystemPort, nodeFileSystem } from "../project";
+import type { FileSystemPort } from "../project";
+import { nodeFileSystem } from "../project";
 import { style } from "../render";
 import { saveCitedScreenshots } from "./live-screenshots";
+import type { WatchState } from "./watch";
 import {
   DEFAULT_TIMEOUT_SECONDS,
   WATCH_STATE_FILE,
-  type WatchState,
   watchLiveSession,
 } from "./watch";
 import { jsonReport, LIVE_NOT_RUNNING, textReport } from "./watch-report";

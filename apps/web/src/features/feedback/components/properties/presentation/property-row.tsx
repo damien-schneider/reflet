@@ -21,7 +21,7 @@ export function PropertyRow({
     >
       <span
         aria-hidden
-        className="w-20 shrink-0 text-label text-muted-foreground"
+        className="text-label text-muted-foreground w-20 shrink-0"
       >
         {label}
       </span>

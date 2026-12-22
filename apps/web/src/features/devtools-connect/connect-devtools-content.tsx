@@ -12,9 +12,9 @@ import { useState } from "react";
 import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import type { ConnectClient } from "./connect-devtools-copy";
 import {
   CONNECT_COPY,
-  type ConnectClient,
   DESKTOP_APP_CLIENT_PARAM,
 } from "./connect-devtools-copy";
 
@@ -202,7 +202,7 @@ function ConsentView({
         {copy.consent({ organizationName, serverOrigin: request.serverOrigin })}
       </Text>
       <p
-        className="mb-4 min-h-[1lh] text-destructive-text text-sm"
+        className="text-destructive-text mb-4 min-h-[1lh] text-sm"
         role="alert"
       >
         {error}

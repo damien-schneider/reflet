@@ -1,10 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  type AccountTab,
-  accountTabSchema,
-} from "@/features/account/lib/account-tabs";
+import type { AccountTab } from "@/features/account/lib/account-tabs";
+import { accountTabSchema } from "@/features/account/lib/account-tabs";
 
 export function useAccountTab() {
   const router = useRouter();

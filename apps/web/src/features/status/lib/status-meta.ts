@@ -1,9 +1,5 @@
 export type MonitorStatus =
-  | "operational"
-  | "degraded"
-  | "major_outage"
-  | "maintenance"
-  | "paused";
+  "operational" | "degraded" | "major_outage" | "maintenance" | "paused";
 
 export type OverallStatus = Exclude<MonitorStatus, "paused"> | "no_monitors";
 

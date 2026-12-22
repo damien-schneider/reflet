@@ -4,7 +4,8 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 export const MEMBER_A = { token: `fb_dev_${"a".repeat(64)}`, userId: "user-a" };
 export const MEMBER_B = { token: `fb_dev_${"b".repeat(64)}`, userId: "user-b" };

@@ -6,20 +6,20 @@ import { MAX_SUPPORT_SUBJECT_LENGTH } from "../shared/constants";
 import { rateLimiter } from "../shared/rate_limits";
 import { isValidEmail, validateInputLength } from "../shared/validators";
 import { resolveConversationAccess, supportCredential } from "./access";
+import type { ConversationCustomer } from "./conversation_writes";
 import {
-  type ConversationCustomer,
   createCustomerConversation,
   requireMessageBody,
 } from "./conversation_writes";
 import { requestContactConfirmation } from "./email/contacts";
-import {
-  type CustomerDelivery,
-  resolveCustomerDelivery,
-} from "./email/delivery_policy";
+import type { CustomerDelivery } from "./email/delivery_policy";
+import { resolveCustomerDelivery } from "./email/delivery_policy";
 import { resolveAssignedUser, resolveConversationPerson } from "./people";
+import type {
+  SupportConversationDetail,
+  SupportEmailChannel,
+} from "./validators";
 import {
-  type SupportConversationDetail,
-  type SupportEmailChannel,
   supportConversationDetail,
   supportConversationDoc,
 } from "./validators";

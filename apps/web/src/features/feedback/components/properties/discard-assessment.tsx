@@ -11,10 +11,8 @@ import {
   WITHHOLD_JUNK_THRESHOLD,
 } from "@reflet/backend/convex/feedback/triage_questions";
 import { AiRejectionBadge } from "@/features/feedback/components/properties/presentation/ai-rejection-badge";
-import {
-  type FeedbackPropertiesLayout,
-  PropertyRow,
-} from "@/features/feedback/components/properties/presentation/property-row";
+import type { FeedbackPropertiesLayout } from "@/features/feedback/components/properties/presentation/property-row";
+import { PropertyRow } from "@/features/feedback/components/properties/presentation/property-row";
 
 export function DiscardAssessment({
   probability,
@@ -39,7 +37,7 @@ export function DiscardAssessment({
           }
         />
         <PopoverContent align="start" className="w-72 space-y-2">
-          <p className="font-medium text-sm">Discard recommendation</p>
+          <p className="text-sm font-medium">Discard recommendation</p>
           <p className="text-muted-foreground text-xs">
             AI estimates a {Math.round(probability * 100)}% probability that
             this submission should be withheld. This is an AI assessment. It

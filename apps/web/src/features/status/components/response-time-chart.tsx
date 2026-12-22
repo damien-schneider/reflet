@@ -65,7 +65,7 @@ export function ResponseTimeChart({
             height={80}
           />
         </Chart>
-        <div className="mt-2 flex items-center justify-between text-caption text-muted-foreground">
+        <div className="text-caption text-muted-foreground mt-2 flex items-center justify-between">
           <span>24 h ago</span>
           <span>Now</span>
         </div>

@@ -1,8 +1,7 @@
 import type { DevtoolsErrorBody } from "../protocol";
 
 export type DevtoolsOutcome<T> =
-  | { ok: true; value: T }
-  | { error: string; ok: false; status: number };
+  { ok: true; value: T } | { error: string; ok: false; status: number };
 
 export const JSON_RESPONSE_HEADERS = {
   "cache-control": "no-store",

@@ -33,14 +33,13 @@ import { Plus } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { type FormEvent, use, useState } from "react";
+import type { FormEvent } from "react";
+import { use, useState } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 import { FeedbackCollectorCard } from "@/features/in-app/components/feedback-collector-card";
 import { LiveChatSupportOffAlert } from "@/features/in-app/components/live-chat-support-off-alert";
-import {
-  WidgetCard,
-  type WidgetWithSettings,
-} from "@/features/in-app/components/widget-card";
+import type { WidgetWithSettings } from "@/features/in-app/components/widget-card";
+import { WidgetCard } from "@/features/in-app/components/widget-card";
 
 function WidgetList({
   widgets,

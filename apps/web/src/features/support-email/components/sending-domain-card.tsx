@@ -216,7 +216,7 @@ function SendingDomainDetails({
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <code className="break-all font-mono text-label">
+          <code className="text-label font-mono break-all">
             {domain.domain}
           </code>
           <Badge color={badge.color}>
@@ -263,7 +263,7 @@ function SendingDomainDetails({
 
       {domain.records.length > 0 && domain.status !== "verified" ? (
         <div className="flex flex-col gap-3">
-          <p className="text-pretty text-body text-muted-foreground">
+          <p className="text-body text-muted-foreground text-pretty">
             Add these records at your DNS provider, then select Check. DNS
             changes can take a few hours to propagate.
           </p>
@@ -337,7 +337,7 @@ function FromLocalPartForm({
               spellCheck={false}
               value={value}
             />
-            <span className="break-all font-mono text-label">@{domain}</span>
+            <span className="text-label font-mono break-all">@{domain}</span>
           </div>
           <Button
             disabled={isSaving || isUnchanged || !value.trim()}

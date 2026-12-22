@@ -8,24 +8,24 @@ export default function DocsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-svh bg-background">
+    <div className="bg-background min-h-svh">
       <a
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-body"
+        className="focus:bg-background focus:text-body sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-3 focus:py-2"
         href="#docs-content"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
           <DocsMobileNav />
           <Link
-            className="font-semibold text-body text-foreground"
+            className="text-body text-foreground font-semibold"
             href="/docs"
           >
             Reflet Docs
           </Link>
           <Link
-            className="ml-auto flex items-center gap-1.5 text-body text-muted-foreground hover:text-foreground"
+            className="text-body text-muted-foreground hover:text-foreground ml-auto flex items-center gap-1.5"
             href="/"
           >
             <ArrowLeft aria-hidden className="size-4" />

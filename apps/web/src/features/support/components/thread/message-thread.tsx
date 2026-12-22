@@ -19,10 +19,8 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { SupportCredential } from "@reflet/backend/convex/support/access";
 import { useMutation, useQuery } from "convex/react";
 import type { ReactNode } from "react";
-import {
-  SupportMessage,
-  type SupportMessageData,
-} from "@/features/support/components/thread/support-message";
+import type { SupportMessageData } from "@/features/support/components/thread/support-message";
+import { SupportMessage } from "@/features/support/components/thread/support-message";
 import {
   dayLabel,
   groupMessagesByDay,

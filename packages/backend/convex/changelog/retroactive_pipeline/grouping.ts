@@ -1,5 +1,6 @@
 import type { ReleaseCommit } from "../tableFields";
-import { formatCommit, type GitHubCommit } from "./github";
+import type { GitHubCommit } from "./github";
+import { formatCommit } from "./github";
 
 export interface GroupMapValue {
   commits: ReleaseCommit[];

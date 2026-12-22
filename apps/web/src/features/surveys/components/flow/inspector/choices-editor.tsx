@@ -38,7 +38,7 @@ export function ChoicesEditor({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 font-medium text-sm">Options</legend>
+      <legend className="mb-1.5 text-sm font-medium">Options</legend>
       <ol className="flex flex-col gap-1.5">
         {choices.map((choice, index) => (
           <ChoiceRow

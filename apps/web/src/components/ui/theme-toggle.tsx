@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, type ButtonSize } from "@ctrl-ui/react/ui/button";
+import type { ButtonSize } from "@ctrl-ui/react/ui/button";
+import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -8,12 +9,8 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
-import {
-  type Theme,
-  themeIcons,
-  themeLabels,
-  themes,
-} from "@/components/ui/theme-options";
+import type { Theme } from "@/components/ui/theme-options";
+import { themeIcons, themeLabels, themes } from "@/components/ui/theme-options";
 
 const isValidTheme = (value: string | undefined): value is Theme =>
   themes.some((theme) => theme === value);

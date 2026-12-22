@@ -8,12 +8,12 @@ import {
   spokenLine,
   wrapUntrusted,
 } from "../formatters";
-import {
-  type ContextPin,
-  type LinkableEvidence,
-  resolveSegmentContext,
-  type SessionEventValue,
+import type {
+  ContextPin,
+  LinkableEvidence,
+  SessionEventValue,
 } from "../linking";
+import { resolveSegmentContext } from "../linking";
 import type { SpokenRun } from "../speakers/attribution";
 
 const MAX_PROMPT_SEGMENTS = 300;

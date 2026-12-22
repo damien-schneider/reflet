@@ -15,7 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { DotsThreeVertical } from "@phosphor-icons/react";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Fragment } from "react";
 
 export interface MilestoneAction {
   danger?: boolean;
@@ -61,7 +62,7 @@ export function MilestoneActionsMenu({
 }) {
   return (
     <DropdownMenu>
-      <span className="absolute top-1/2 right-1 z-10 flex -translate-y-1/2 opacity-0 pointer-coarse:opacity-100 transition-opacity group-focus-within/seg:opacity-100 group-hover/seg:opacity-100">
+      <span className="absolute top-1/2 right-1 z-10 flex -translate-y-1/2 opacity-0 transition-opacity group-focus-within/seg:opacity-100 group-hover/seg:opacity-100 pointer-coarse:opacity-100">
         <DropdownMenuTrigger
           aria-label={`Actions for ${milestoneName}`}
           className="size-6 [--cui-button-foreground:var(--band-foreground)] [--cui-button-hover-foreground:var(--band-foreground)]"

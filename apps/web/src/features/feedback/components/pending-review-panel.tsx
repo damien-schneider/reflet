@@ -119,7 +119,7 @@ function PendingReviewCard({
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h3 className="text-pretty font-medium text-sm leading-tight">
+            <h3 className="text-sm leading-tight font-medium text-pretty">
               {item.title}
             </h3>
             <CardDescription>
@@ -140,7 +140,7 @@ function PendingReviewCard({
       </CardHeader>
       <CardContent className="space-y-3">
         {item.description ? (
-          <p className="line-clamp-2 text-pretty text-muted-foreground text-sm">
+          <p className="text-muted-foreground line-clamp-2 text-sm text-pretty">
             {item.description}
           </p>
         ) : (

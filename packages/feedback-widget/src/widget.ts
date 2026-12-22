@@ -1,5 +1,6 @@
 import { capturePageScreenshot, getPageUrl } from "./screenshot";
-import { EMPTY_CREATE_FORM, type Remote, type WidgetState } from "./types";
+import type { Remote, WidgetState } from "./types";
+import { EMPTY_CREATE_FORM } from "./types";
 import { WidgetCore } from "./widget-core";
 
 const SUBMIT_FAILED = "Couldn’t send your feedback. Try again.";

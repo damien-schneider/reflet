@@ -3,11 +3,8 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import {
-  ComposerIcon,
-  InlineFeedbackForm,
-  type InlineFeedbackTag,
-} from "./inline-feedback-form";
+import type { InlineFeedbackTag } from "./inline-feedback-form";
+import { ComposerIcon, InlineFeedbackForm } from "./inline-feedback-form";
 import {
   useComposerExpansion,
   useInlineFeedbackForm,
@@ -50,7 +47,7 @@ function CollapsedComposerButton({
       variant="ghost"
     >
       <ComposerIcon />
-      <span className="font-normal text-muted-foreground">
+      <span className="text-muted-foreground font-normal">
         Share an idea or suggestion…
       </span>
     </Button>
@@ -78,10 +75,10 @@ export function InlineFeedbackInput({
     <div ref={containerRef}>
       <div
         className={cn(
-          "rounded-xl border bg-card transition-[border-color,box-shadow] duration-(--duration-fast)",
+          "bg-card rounded-xl border transition-[border-color,box-shadow] duration-(--duration-fast)",
           isExpanded
-            ? "border-border shadow-sm focus-within:border-ring"
-            : "border-border/50 border-dashed hover:border-border"
+            ? "border-border focus-within:border-ring shadow-sm"
+            : "border-border/50 hover:border-border border-dashed"
         )}
       >
         {isExpanded ? (
@@ -101,7 +98,7 @@ export function InlineFeedbackInput({
       </div>
 
       <p
-        className="mt-2 text-center text-muted-foreground text-xs empty:hidden"
+        className="text-muted-foreground mt-2 text-center text-xs empty:hidden"
         role="status"
       >
         {composer.confirmation}

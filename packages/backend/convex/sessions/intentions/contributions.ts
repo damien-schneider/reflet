@@ -1,9 +1,9 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
+import type { SessionActor } from "../access";
 import {
   loadSession,
   loadSessionChild,
-  type SessionActor,
   sessionConflict,
   sessionFailure,
 } from "../access";

@@ -1,6 +1,8 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
 import {
   MAX_EMAIL_LENGTH,

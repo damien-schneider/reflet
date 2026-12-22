@@ -13,11 +13,10 @@ import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { addHours, format } from "date-fns";
-import { type FormEvent, useId, useState } from "react";
-import {
-  AffectedMonitorsField,
-  type MonitorOption,
-} from "@/features/status/components/affected-monitors-field";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
+import type { MonitorOption } from "@/features/status/components/affected-monitors-field";
+import { AffectedMonitorsField } from "@/features/status/components/affected-monitors-field";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface MaintenanceComposerProps {

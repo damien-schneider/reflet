@@ -1,12 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { LiveApp } from "../../../protocol";
-import {
-  type BackendLiveFeed,
-  type FeedSnapshot,
-  initialFeed,
-  mergeFeed,
-} from "../feed-cache";
+import type { BackendLiveFeed, FeedSnapshot } from "../feed-cache";
+import { initialFeed, mergeFeed } from "../feed-cache";
 
 const web: LiveApp = {
   id: "http://localhost:3000|/code/web",

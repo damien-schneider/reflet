@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireAuthUser } from "../shared/access";
 import { MAX_COMMENT_LENGTH } from "../shared/constants";

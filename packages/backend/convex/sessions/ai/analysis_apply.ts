@@ -1,10 +1,8 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  type MutationCtx,
-  type QueryCtx,
-} from "../../_generated/server";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
 import { calloutTargetValidator } from "../validators";
 import {
   applyContinuationResult,

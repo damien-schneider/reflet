@@ -2,7 +2,8 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { FieldSet } from "@ctrl-ui/react/ui/field";
-import { FlagCheckered, type Icon, Lightning, X } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
+import { FlagCheckered, Lightning, X } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import {
@@ -30,7 +31,7 @@ function useInspectorView(): InspectorView | null {
     return {
       body: (
         <div className="flex flex-col gap-4">
-          <p className="text-pretty text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm text-pretty">
             {triggerSummary(
               model.survey.triggerType,
               model.survey.triggerConfig
@@ -100,11 +101,11 @@ export function StepInspector() {
   return (
     <aside
       aria-label={`${title} settings`}
-      className="flex w-[22rem] shrink-0 flex-col border-s bg-background"
+      className="bg-background flex w-[22rem] shrink-0 flex-col border-s"
     >
       <header className="flex items-center gap-2 border-b py-2 ps-4 pe-2">
-        <ViewIcon aria-hidden className="size-4 text-muted-foreground" />
-        <h2 className="min-w-0 flex-1 truncate font-medium text-sm">{title}</h2>
+        <ViewIcon aria-hidden className="text-muted-foreground size-4" />
+        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
         <Button
           aria-label="Close step settings"
           iconOnly
@@ -121,7 +122,7 @@ export function StepInspector() {
         ) : (
           <FieldSet className="gap-4" disabled>
             <p
-              className="text-pretty text-muted-foreground text-sm"
+              className="text-muted-foreground text-sm text-pretty"
               role="note"
             >
               Only organization admins can edit steps.

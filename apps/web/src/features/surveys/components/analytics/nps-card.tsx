@@ -8,10 +8,10 @@ import {
   NPS_PROMOTER_MIN,
 } from "@reflet/survey-core";
 import { AnalyticsCardTitle } from "@/features/surveys/components/analytics/analytics-card-title";
+import type { SurveyAnalytics } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   numberFormat,
   percentFormat,
-  type SurveyAnalytics,
   shareOf,
 } from "@/features/surveys/components/analytics/analytics-summary";
 
@@ -45,7 +45,7 @@ export function NpsCard({ nps }: { nps: NpsResult }) {
         <AnalyticsCardTitle icon={Gauge}>Net Promoter Score</AnalyticsCardTitle>
 
         <div className="flex flex-col gap-0.5">
-          <p className="font-semibold text-4xl tabular-nums">
+          <p className="text-4xl font-semibold tabular-nums">
             {nps.score ?? "—"}
           </p>
           <p className="text-muted-foreground text-sm">
@@ -75,7 +75,7 @@ export function NpsCard({ nps }: { nps: NpsResult }) {
         <dl className="mt-auto grid grid-cols-3 gap-4 text-sm">
           {segments.map((segment) => (
             <div className="flex flex-col gap-0.5" key={segment.label}>
-              <dt className="flex items-center gap-1.5 text-muted-foreground text-xs">
+              <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
                 <span
                   aria-hidden
                   className={cn("size-2 rounded-full", segment.colorClassName)}
@@ -85,7 +85,7 @@ export function NpsCard({ nps }: { nps: NpsResult }) {
               </dt>
               <dd className="font-medium tabular-nums">
                 {numberFormat.format(segment.count)}{" "}
-                <span className="font-normal text-muted-foreground">
+                <span className="text-muted-foreground font-normal">
                   {percentFormat.format(shareOf(segment.count, nps.total))}
                 </span>
               </dd>

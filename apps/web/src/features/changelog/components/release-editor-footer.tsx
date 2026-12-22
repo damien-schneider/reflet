@@ -78,7 +78,7 @@ export function ReleaseEditorFooter({
     pushFailed && release?.githubPushErrorType === "permission_denied";
 
   return (
-    <div className="flex flex-col gap-3 border-t bg-muted/30 px-6 py-4">
+    <div className="bg-muted/30 flex flex-col gap-3 border-t px-6 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <PrimaryPublishButton
@@ -210,7 +210,7 @@ function PushToGithubButton({
 function ViewOnGithubLink({ href }: { href: string }) {
   return (
     <a
-      className="flex items-center gap-1.5 text-sm text-success-text underline-offset-4 hover:underline"
+      className="text-success-text flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
       href={href}
       rel="noopener noreferrer"
       target="_blank"

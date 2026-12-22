@@ -1,11 +1,10 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
   internalMutation,
   internalQuery,
-  type MutationCtx,
   mutation,
-  type QueryCtx,
   query,
 } from "../_generated/server";
 import { authComponent } from "../auth/auth";

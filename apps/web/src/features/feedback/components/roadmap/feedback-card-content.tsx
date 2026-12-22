@@ -27,11 +27,11 @@ function CardTitle({
   const content = <>{item.title}</>;
 
   if (!onOpen) {
-    return <h4 className="text-pretty font-medium text-sm">{content}</h4>;
+    return <h4 className="text-sm font-medium text-pretty">{content}</h4>;
   }
 
   return (
-    <h4 className="text-pretty font-medium text-sm">
+    <h4 className="text-sm font-medium text-pretty">
       <CardLink onClick={onOpen}>{content}</CardLink>
     </h4>
   );
@@ -102,7 +102,7 @@ export function FeedbackCardContent({
         {item.milestones && item.milestones.length > 0 && (
           <CardMilestones milestones={item.milestones} />
         )}
-        <div className="flex items-center gap-3 text-muted-foreground text-xs">
+        <div className="text-muted-foreground flex items-center gap-3 text-xs">
           <span className="flex items-center gap-1">
             <CaretUp aria-hidden className="size-3" />
             <span className="tabular-nums">{item.voteCount}</span>

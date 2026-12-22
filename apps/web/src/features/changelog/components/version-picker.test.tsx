@@ -66,10 +66,8 @@ vi.mock("@ctrl-ui/react/ui/input", () => ({
 }));
 
 import { VersionPicker } from "./version-picker";
-import {
-  getSuggestedVersion,
-  type VersionSuggestions,
-} from "./version-suggestions";
+import type { VersionSuggestions } from "./version-suggestions";
+import { getSuggestedVersion } from "./version-suggestions";
 
 afterEach(() => {
   vi.clearAllMocks();

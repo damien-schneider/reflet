@@ -1,7 +1,8 @@
 "use node";
 
 import { setTimeout as sleep } from "node:timers/promises";
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";

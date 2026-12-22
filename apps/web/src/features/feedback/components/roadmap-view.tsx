@@ -8,12 +8,11 @@ import {
 } from "@ctrl-ui/react/ui/empty";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import { toast } from "@ctrl-ui/react/ui/toast";
+import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import {
   closestCorners,
   DndContext,
-  type DragEndEvent,
   DragOverlay,
-  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   TouchSensor,

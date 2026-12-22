@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reportFailure } from "../../../devtools/client/notices";
 import { failureMessage } from "../../../sessions/ui/session-workspace";
-import {
-  LIVE_HUB_ENDPOINTS,
-  type LiveConnections,
-  liveConnectionsSchema,
-} from "../../protocol";
+import type { LiveConnections } from "../../protocol";
+import { LIVE_HUB_ENDPOINTS, liveConnectionsSchema } from "../../protocol";
 import { callHub } from "./hub-client";
 
 const CONNECTION_KEY = "reflet-live-connection";

@@ -1,12 +1,7 @@
 import type { BadgeColor, BadgeVariant } from "@ctrl-ui/react/ui/badge";
 // Feedback status types and configuration
 export type FeedbackStatus =
-  | "open"
-  | "under_review"
-  | "planned"
-  | "in_progress"
-  | "completed"
-  | "closed";
+  "open" | "under_review" | "planned" | "in_progress" | "completed" | "closed";
 
 // Sort options for feedback list
 export type SortOption = "newest" | "oldest" | "most_votes" | "most_comments";

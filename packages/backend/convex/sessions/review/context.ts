@@ -1,10 +1,8 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type QueryCtx,
-} from "../../_generated/server";
+import type { QueryCtx } from "../../_generated/server";
+import { internalMutation, internalQuery } from "../../_generated/server";
 import {
   loadSessionChild,
   requireIdsInSession,
@@ -14,12 +12,14 @@ import {
 } from "../access";
 import { flagProposalsCiting } from "../capture/segments";
 import { REVISION_CONFLICT } from "../constants";
+import type {
+  ContextPin,
+  LinkableEvent,
+  SegmentContextValue,
+} from "../linking";
 import {
-  type ContextPin,
   describeEvent,
   describeEvidence,
-  type LinkableEvent,
-  type SegmentContextValue,
   toLinkableEvent,
   toLinkableEvidence,
 } from "../linking";

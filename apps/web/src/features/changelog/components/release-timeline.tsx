@@ -27,7 +27,7 @@ const SKELETON_ROWS = ["first", "second"] as const;
 
 export function ReleaseTimelineSkeleton() {
   return (
-    <div aria-busy="true" className="divide-y divide-border">
+    <div aria-busy="true" className="divide-border divide-y">
       <span className="sr-only" role="status">
         Loading releases…
       </span>
@@ -79,7 +79,7 @@ export function ReleaseTimeline<T extends ReleaseData>({
   }
 
   return (
-    <div className="divide-y divide-border">
+    <div className="divide-border divide-y">
       {releases.map((release) => (
         <ReleaseItem
           isAdmin={isAdmin}

@@ -1,9 +1,9 @@
 import { describeStorageFailure } from "../../storage/indexed-db";
 import type { SessionApi } from "../api/session-api";
 import type { SessionLimitKind, SessionLimits } from "../protocol";
+import type { OperationOutcome } from "./outbox-operations";
 import {
   classifyFailure,
-  type OperationOutcome,
   operationBytes,
   sendOperation,
 } from "./outbox-operations";

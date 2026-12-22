@@ -51,7 +51,7 @@ export function BlogPostLayout({ meta, slug, children }: BlogPostLayoutProps) {
       <JsonLd data={breadcrumbJsonLd} />
 
       <div className="mx-auto max-w-prose">
-        <header className="mb-12 border-(--marketing-hairline) border-b pb-10">
+        <header className="mb-12 border-b border-(--marketing-hairline) pb-10">
           <nav aria-label="Breadcrumb" className="marketing-kicker">
             <Link className="marketing-text-link" href="/blog">
               Blog
@@ -59,13 +59,13 @@ export function BlogPostLayout({ meta, slug, children }: BlogPostLayoutProps) {
             <span aria-hidden="true"> / </span>
             <span>{getCategoryLabel(meta.category)}</span>
           </nav>
-          <h1 className="text-balance text-display md:text-[2.75rem]">
+          <h1 className="text-display text-balance md:text-[2.75rem]">
             {meta.title}
           </h1>
-          <p className="mt-5 text-pretty text-body-lg text-muted-foreground leading-relaxed">
+          <p className="text-body-lg text-muted-foreground mt-5 leading-relaxed text-pretty">
             {meta.description}
           </p>
-          <p className="mt-6 flex flex-wrap gap-x-2 text-body text-muted-foreground">
+          <p className="text-body text-muted-foreground mt-6 flex flex-wrap gap-x-2">
             <span>
               <span className="text-foreground">{meta.author}</span>
               {meta.authorRole ? `, ${meta.authorRole}` : null}
@@ -82,7 +82,7 @@ export function BlogPostLayout({ meta, slug, children }: BlogPostLayoutProps) {
         <MarkdownRoot>{children}</MarkdownRoot>
 
         {meta.tags.length > 0 ? (
-          <footer className="mt-14 border-(--marketing-hairline) border-t pt-8">
+          <footer className="mt-14 border-t border-(--marketing-hairline) pt-8">
             <h2 className="sr-only">Tags</h2>
             <ul className="flex flex-wrap gap-2">
               {meta.tags.map((tag) => (

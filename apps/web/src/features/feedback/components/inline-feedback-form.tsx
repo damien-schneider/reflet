@@ -30,7 +30,7 @@ export function ComposerIcon() {
   return (
     <span
       aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+      className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg"
     >
       <Lightning className="size-4" weight="fill" />
     </span>
@@ -71,7 +71,7 @@ function TagSelect({
     >
       <SelectTrigger
         aria-label="Tag"
-        className="w-auto min-w-28 max-w-44"
+        className="w-auto max-w-44 min-w-28"
         size="xs"
       >
         <SelectValue placeholder="Tag" />
@@ -152,7 +152,7 @@ function DetailFields({
   const { form, isSubmitting, updateForm } = composer;
   return (
     <>
-      <div className="mt-2 border-border/40 border-t pt-2">
+      <div className="border-border/40 mt-2 border-t pt-2">
         <TiptapMarkdownEditor
           disabled={isSubmitting}
           minimal
@@ -236,7 +236,7 @@ function DiscardDraftButton({ composer }: ComposerSectionProps) {
 
 function ComposerError({ id, message }: { id: string; message: string }) {
   return (
-    <p className="mt-2 text-destructive-text text-xs" id={id} role="alert">
+    <p className="text-destructive-text mt-2 text-xs" id={id} role="alert">
       {message}
     </p>
   );

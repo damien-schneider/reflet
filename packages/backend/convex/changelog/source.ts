@@ -1,5 +1,6 @@
 import type { Infer } from "convex/values";
-import { compareSemver, parseSemver, type SemverParts } from "./semver";
+import type { SemverParts } from "./semver";
+import { compareSemver, parseSemver } from "./semver";
 import type { releaseSourceValidator } from "./tableFields";
 
 export const MAX_SOURCE_COMMITS = 100;

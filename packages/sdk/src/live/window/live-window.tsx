@@ -1,10 +1,9 @@
 import { DialNotice } from "./floating-dial/dial/dial-notice";
 import { WaitingDial } from "./floating-dial/floating-dial";
-import {
-  type ConnectionsState,
-  useHubConnections,
-} from "./hub-link/use-hub-connections";
-import { type HubStream, useHubStream } from "./hub-link/use-hub-stream";
+import type { ConnectionsState } from "./hub-link/use-hub-connections";
+import { useHubConnections } from "./hub-link/use-hub-connections";
+import type { HubStream } from "./hub-link/use-hub-stream";
+import { useHubStream } from "./hub-link/use-hub-stream";
 import { IdleStateReport, LiveRecorder } from "./recorder/live-recorder";
 import { closeWindow } from "./window-host";
 

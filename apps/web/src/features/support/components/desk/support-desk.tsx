@@ -8,11 +8,10 @@ import { PencilSimpleLine } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { type ComponentProps, useState } from "react";
-import {
-  ConversationList,
-  type CustomerConversation,
-} from "@/features/support/components/conversation-list";
+import type { ComponentProps } from "react";
+import { useState } from "react";
+import type { CustomerConversation } from "@/features/support/components/conversation-list";
+import { ConversationList } from "@/features/support/components/conversation-list";
 import { NewConversation } from "@/features/support/components/desk/new-conversation";
 import { SupportThread } from "@/features/support/components/desk/support-thread";
 import { useGuestSession } from "@/features/support/hooks/use-guest-session";
@@ -120,7 +119,7 @@ function DeskHome({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium text-body">Your conversations</h2>
+        <h2 className="text-body font-medium">Your conversations</h2>
         <Button
           onClick={() => setIsComposing(true)}
           size="sm"

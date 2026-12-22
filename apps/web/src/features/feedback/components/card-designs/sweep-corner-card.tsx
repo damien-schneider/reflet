@@ -55,7 +55,7 @@ export function SweepCornerFeedCard({
               <>
                 <PushPin
                   aria-hidden
-                  className="mr-1 inline size-3.5 align-[-2px] text-primary"
+                  className="text-primary mr-1 inline size-3.5 align-[-2px]"
                   weight="fill"
                 />
                 <span className="sr-only">Pinned: </span>

@@ -1,23 +1,16 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import { singleLine } from "../formatters";
+import type { SessionEventValue } from "../linking";
 import {
   CONTEXT_WINDOW_AFTER_MS,
   CONTEXT_WINDOW_BEFORE_MS,
-  type SessionEventValue,
   toLinkableEvidence,
 } from "../linking";
 import type { SpeakerTurn } from "../speakers/attribution";
-import {
-  aliasOf,
-  describeEvidence,
-  type NamedEvidence,
-  nameEvidence,
-} from "./evidence_names";
-import {
-  type BriefSource,
-  formatRecordedAt,
-  intentionSection,
-} from "./intention_section";
+import type { NamedEvidence } from "./evidence_names";
+import { aliasOf, describeEvidence, nameEvidence } from "./evidence_names";
+import type { BriefSource } from "./intention_section";
+import { formatRecordedAt, intentionSection } from "./intention_section";
 
 export interface BriefSessionMaterial {
   events: SessionEventValue[];

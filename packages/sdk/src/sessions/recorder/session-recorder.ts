@@ -10,12 +10,7 @@ import type {
 import { RecordingController } from "./recording-controller";
 
 export type RecorderPhase =
-  | "idle"
-  | "requesting"
-  | "recording"
-  | "paused"
-  | "finishing"
-  | "failed";
+  "idle" | "requesting" | "recording" | "paused" | "finishing" | "failed";
 
 export interface RecorderFailure {
   kind: MicrophoneFailureKind | "storage" | "limit" | "auth" | "network";

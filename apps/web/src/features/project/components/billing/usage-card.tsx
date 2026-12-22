@@ -76,17 +76,17 @@ function FeatureStatus({
   enabled: boolean;
 }) {
   return (
-    <li className="flex items-center gap-2 text-body">
+    <li className="text-body flex items-center gap-2">
       {enabled ? (
         <CheckCircle
           aria-hidden
-          className="size-4 shrink-0 text-success-text"
+          className="text-success-text size-4 shrink-0"
           weight="fill"
         />
       ) : (
         <MinusCircle
           aria-hidden
-          className="size-4 shrink-0 text-muted-foreground"
+          className="text-muted-foreground size-4 shrink-0"
         />
       )}
       <span className={enabled ? undefined : "text-muted-foreground"}>

@@ -5,18 +5,14 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { NativeSelect } from "@ctrl-ui/react/ui/native-select";
 import { Trash } from "@phosphor-icons/react";
-import {
-  type LogicOperator,
-  OPERATORS_BY_TYPE,
-  operatorTakesValue,
-  type RuleValue,
-} from "@reflet/survey-core";
+import type { LogicOperator, RuleValue } from "@reflet/survey-core";
+import { OPERATORS_BY_TYPE, operatorTakesValue } from "@reflet/survey-core";
 import { useEffect, useId, useRef } from "react";
 import { useAutosavedText } from "@/features/surveys/components/flow/inspector/autosaved-field";
+import type { RuleValueOption } from "@/features/surveys/lib/flow/rules";
 import {
   defaultRuleValue,
   operatorLabel,
-  type RuleValueOption,
   ruleValueOptions,
 } from "@/features/surveys/lib/flow/rules";
 import type {
@@ -95,13 +91,13 @@ export function RuleRow({
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-card p-3",
+        "bg-card flex flex-col gap-2 rounded-xl border p-3",
         isFocused && "border-primary/60",
         issue && "border-red-500/50"
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-muted-foreground text-xs">
+        <span className="text-muted-foreground text-xs font-medium">
           If the answer
         </span>
         <Button
@@ -149,7 +145,7 @@ export function RuleRow({
       </div>
       <div className="flex flex-col gap-1">
         <label
-          className="font-medium text-muted-foreground text-xs"
+          className="text-muted-foreground text-xs font-medium"
           htmlFor={targetId}
         >
           Go to
@@ -164,7 +160,7 @@ export function RuleRow({
         </NativeSelect>
       </div>
       {issue ? (
-        <p className="text-red-700 text-xs dark:text-red-300">{issue}</p>
+        <p className="text-xs text-red-700 dark:text-red-300">{issue}</p>
       ) : null}
     </li>
   );

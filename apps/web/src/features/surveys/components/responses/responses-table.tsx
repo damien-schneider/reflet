@@ -10,10 +10,8 @@ import {
 } from "@ctrl-ui/react/ui/table";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { format, formatDistanceToNow } from "date-fns";
-import {
-  type ResponseRow,
-  respondentDisplayName,
-} from "@/features/surveys/components/responses/response-types";
+import type { ResponseRow } from "@/features/surveys/components/responses/response-types";
+import { respondentDisplayName } from "@/features/surveys/components/responses/response-types";
 import {
   RESPONSE_CHANNEL_LABELS,
   RESPONSE_STATUS_COLORS,

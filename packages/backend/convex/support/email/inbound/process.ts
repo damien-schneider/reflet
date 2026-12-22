@@ -2,15 +2,13 @@
 
 import { v } from "convex/values";
 import { internal } from "../../../_generated/api";
-import { type ActionCtx, internalAction } from "../../../_generated/server";
-import {
-  getReceivedEmail,
-  listReceivedAttachments,
-  type ReceivedAttachmentDownload,
-} from "../resend_api";
+import type { ActionCtx } from "../../../_generated/server";
+import { internalAction } from "../../../_generated/server";
+import type { ReceivedAttachmentDownload } from "../resend_api";
+import { getReceivedEmail, listReceivedAttachments } from "../resend_api";
+import type { InboundAttachment } from "./attachments";
 import {
   attachmentFilename,
-  type InboundAttachment,
   isAllowedAttachmentType,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS_PER_EMAIL,

@@ -1,11 +1,11 @@
 import type { PublicSurvey } from "@reflet/survey-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RefletFeedbackWidget } from "../widget";
+import type { MockedRefletApi } from "./survey-harness";
 import {
   buildQuestion,
   buildSurvey,
   click,
-  type MockedRefletApi,
   mockRefletApi,
   mountWidget,
   optionLabelled,

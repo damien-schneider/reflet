@@ -75,7 +75,7 @@ function ResendVerificationActions() {
       </Button>
       <p
         aria-live="polite"
-        className="min-h-[1lh] text-muted-foreground text-sm"
+        className="text-muted-foreground min-h-[1lh] text-sm"
       >
         {status}
       </p>

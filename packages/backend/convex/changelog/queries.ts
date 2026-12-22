@@ -1,16 +1,17 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
 import { getFeedbackCategories } from "../feedback/categories/visibility";
 import { isFeedbackPubliclyVisible } from "../feedback/public_projection";
 import { isOrgMemberViewer } from "../shared/access";
 import { releaseSourceDate } from "./release_lifecycle";
+import type { SemverParts } from "./semver";
 import {
   compareSemver,
   isVersionIncrement,
   nextVersions,
   parseSemver,
-  type SemverParts,
 } from "./semver";
 
 const MAX_PUBLIC_RELEASES = 100;

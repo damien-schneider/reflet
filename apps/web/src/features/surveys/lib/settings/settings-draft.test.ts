@@ -1,7 +1,7 @@
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { describe, expect, it } from "vitest";
+import type { SettingsSurvey } from "@/features/surveys/lib/settings/settings-draft";
 import {
-  type SettingsSurvey,
   settingsIssues,
   settingsToUpdate,
   toSettingsDraft,

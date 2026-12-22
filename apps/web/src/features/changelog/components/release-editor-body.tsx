@@ -59,7 +59,7 @@ export function ReleaseEditorBody({
         />
       </div>
 
-      <div className="mx-6 border-border/50 border-b" />
+      <div className="border-border/50 mx-6 border-b" />
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
         {isGenerating ? (

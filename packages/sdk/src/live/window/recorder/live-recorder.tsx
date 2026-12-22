@@ -5,10 +5,8 @@ import {
   useWorkspaceLoader,
 } from "../../../sessions/ui/session-workspace";
 import { DialNotice } from "../floating-dial/dial/dial-notice";
-import {
-  type OrganizationChoice,
-  OrganizationPage,
-} from "../floating-dial/dial-pages";
+import type { OrganizationChoice } from "../floating-dial/dial-pages";
+import { OrganizationPage } from "../floating-dial/dial-pages";
 import { WaitingDial } from "../floating-dial/floating-dial";
 import type { CommandChannel, HubActivity } from "../hub-link/use-hub-stream";
 import { closeWindow } from "../window-host";

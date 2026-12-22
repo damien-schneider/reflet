@@ -21,7 +21,7 @@ function AttachmentThumbnail({ src, alt }: { src: string; alt: string }) {
   return (
     <Image
       alt={alt}
-      className="object-cover outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+      className="object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
       fill
       sizes="80px"
       src={src}
@@ -75,7 +75,7 @@ export function FeedbackContent({
     <div className="space-y-4">
       {/* Title */}
       <TiptapTitleEditor
-        className="font-semibold text-xl leading-tight"
+        className="text-xl leading-tight font-semibold"
         disabled={!isAdmin}
         onChange={setEditedTitle}
         placeholder="Untitled"
@@ -101,7 +101,7 @@ export function FeedbackContent({
         <div className="flex flex-wrap gap-2">
           {attachments.map((url, index) => (
             <a
-              className="relative block h-20 w-20 overflow-hidden rounded-md border bg-muted transition-opacity hover:opacity-80"
+              className="bg-muted relative block h-20 w-20 overflow-hidden rounded-md border transition-opacity hover:opacity-80"
               href={url}
               key={url}
               rel="noopener noreferrer"

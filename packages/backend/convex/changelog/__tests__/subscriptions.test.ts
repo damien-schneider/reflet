@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../_generated/api";
 import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
-import { type AuthTestUser, setupTest } from "../../test.helpers";
+import type { AuthTestUser } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 const CONFIRMATION_EMAIL = "email/renderer:sendSubscriptionConfirmationEmail";
 const VICTIM = "victim@example.com";

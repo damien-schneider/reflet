@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Menu, type MenuItem } from "../../../devtools/client/menu";
+import type { MenuItem } from "../../../devtools/client/menu";
+import { Menu } from "../../../devtools/client/menu";
 import { announce } from "../../../devtools/client/notices";
 import { MoreIcon } from "../../../feedback/ui/icons";
 import type { SessionDetail, SessionSummary } from "../../protocol";

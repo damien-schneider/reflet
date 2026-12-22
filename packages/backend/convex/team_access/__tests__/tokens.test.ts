@@ -5,7 +5,8 @@ import { api, internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 import { TEAM_TOKEN_TTL_MS } from "../constants";
 
 const MEMBER = { _id: "user-1", email: "member@acme.test" };

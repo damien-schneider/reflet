@@ -4,7 +4,10 @@ import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import { DETRACTOR_ENDING, seedBranchingSurvey } from "./branching_seed.fixture";
+import {
+  DETRACTOR_ENDING,
+  seedBranchingSurvey,
+} from "./branching_seed.fixture";
 import { insertQuestion, insertSurvey } from "./survey_seed.fixture";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,4 +1,5 @@
-import { type RefObject, useEffect } from "react";
+import type { RefObject } from "react";
+import { useEffect } from "react";
 import { matchesHotkey } from "../keyboard";
 import type { WidgetState } from "../use-widget-state";
 import { listenToKeydown } from "../widget-events";

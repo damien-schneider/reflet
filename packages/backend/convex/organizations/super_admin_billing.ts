@@ -1,4 +1,5 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";

@@ -1,4 +1,3 @@
-// biome-ignore lint/performance/noBarrelFile: browser-only entry shared by the widget, SDK and dashboard
 export { getRespondentId } from "./respondent";
 export type {
   SurveySessionCallbacks,

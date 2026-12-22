@@ -3,10 +3,8 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
-import {
-  NativeSelect,
-  type NativeSelectProps,
-} from "@ctrl-ui/react/ui/native-select";
+import type { NativeSelectProps } from "@ctrl-ui/react/ui/native-select";
+import { NativeSelect } from "@ctrl-ui/react/ui/native-select";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { Copy, Key, Robot, Warning } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
@@ -129,7 +127,7 @@ function CodeSnippet({
       </div>
       <pre
         className={cn(
-          "overflow-x-auto rounded-lg bg-muted p-4 pr-12 font-mono text-sm",
+          "bg-muted overflow-x-auto rounded-lg p-4 pr-12 font-mono text-sm",
           scroll && "max-h-64 overflow-auto whitespace-pre-wrap"
         )}
       >
@@ -166,12 +164,12 @@ function ApiKeysBanner({
   };
 
   return (
-    <div className="rounded-lg border border-border bg-warning-subtle p-4">
+    <div className="border-border bg-warning-subtle rounded-lg border p-4">
       <div className="flex items-start gap-3">
-        <Warning aria-hidden className="mt-0.5 size-5 text-warning-text" />
+        <Warning aria-hidden className="text-warning-text mt-0.5 size-5" />
         <div className="flex-1">
-          <h4 className="font-medium text-warning-text">API keys required</h4>
-          <p className="mt-1 text-pretty text-muted-foreground text-sm">
+          <h4 className="text-warning-text font-medium">API keys required</h4>
+          <p className="text-muted-foreground mt-1 text-sm text-pretty">
             Generate API keys to get your public key. The embed code below uses
             a placeholder until keys are created.
           </p>
@@ -210,7 +208,7 @@ function SelectField({
 }: NativeSelectProps & { hint?: string; id: string; label: string }) {
   return (
     <div className="space-y-2">
-      <label className="font-medium text-sm" htmlFor={id}>
+      <label className="text-sm font-medium" htmlFor={id}>
         {label}
       </label>
       <NativeSelect className="w-full" id={id} {...select}>
@@ -224,14 +222,14 @@ function SelectField({
 function AiPromptSection({ prompt }: { prompt: string }) {
   return (
     <div>
-      <div className="rounded-lg border border-border bg-brand-subtle p-4">
+      <div className="border-border bg-brand-subtle rounded-lg border p-4">
         <div className="flex items-start gap-3">
-          <Robot aria-hidden className="mt-0.5 size-5 text-brand-text" />
+          <Robot aria-hidden className="text-brand-text mt-0.5 size-5" />
           <div className="flex-1">
-            <h4 className="font-medium text-brand-text">
+            <h4 className="text-brand-text font-medium">
               AI integration prompt
             </h4>
-            <p className="mt-1 text-pretty text-muted-foreground text-sm">
+            <p className="text-muted-foreground mt-1 text-sm text-pretty">
               Paste this prompt into Claude Code, Cursor, or any AI coding
               assistant to add the changelog widget to your project.
             </p>
@@ -273,8 +271,8 @@ export function ChangelogWidgetTab({
       {hasApiKeys ? null : <ApiKeysBanner organizationId={organizationId} />}
 
       <div>
-        <h3 className="font-semibold text-lg">Embed configuration</h3>
-        <p className="mt-1 text-muted-foreground">
+        <h3 className="text-lg font-semibold">Embed configuration</h3>
+        <p className="text-muted-foreground mt-1">
           Customize the widget appearance. The embed code below updates
           automatically.
         </p>
@@ -332,15 +330,15 @@ export function ChangelogWidgetTab({
           </SelectField>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 text-muted-foreground text-sm">
+        <div className="text-muted-foreground mt-4 flex items-center gap-2 text-sm">
           <div
             aria-hidden
-            className="size-4 rounded-full outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+            className="size-4 rounded-full outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
             style={{ backgroundColor: brandColor }}
           />
           <span>
             Brand color:{" "}
-            <code className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums">
+            <code className="bg-muted rounded-sm px-1.5 py-0.5 font-mono text-xs tabular-nums">
               {brandColor}
             </code>
           </span>
@@ -354,8 +352,8 @@ export function ChangelogWidgetTab({
       </div>
 
       <div>
-        <h3 className="font-semibold text-lg">Script tag</h3>
-        <p className="mt-1 text-muted-foreground">
+        <h3 className="text-lg font-semibold">Script tag</h3>
+        <p className="text-muted-foreground mt-1">
           Add this script to your HTML. Works with any website.
         </p>
         <CodeSnippet
@@ -365,8 +363,8 @@ export function ChangelogWidgetTab({
       </div>
 
       <div>
-        <h3 className="font-semibold text-lg">React SDK</h3>
-        <p className="mt-1 text-muted-foreground">
+        <h3 className="text-lg font-semibold">React SDK</h3>
+        <p className="text-muted-foreground mt-1">
           Use the React component for React or Next.js projects.
         </p>
         <CodeSnippet code={buildReactCode(config)} label="Copy React code" />
@@ -374,8 +372,8 @@ export function ChangelogWidgetTab({
 
       {mode === "trigger" && (
         <div>
-          <h3 className="font-semibold text-lg">Trigger element</h3>
-          <p className="mt-1 text-muted-foreground">
+          <h3 className="text-lg font-semibold">Trigger element</h3>
+          <p className="text-muted-foreground mt-1">
             Add this attribute to any button or element to open the changelog on
             click.
           </p>

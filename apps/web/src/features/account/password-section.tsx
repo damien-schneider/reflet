@@ -6,10 +6,8 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import {
-  type UpdatePasswordForm,
-  updatePasswordSchema,
-} from "@/features/account/account-schemas";
+import type { UpdatePasswordForm } from "@/features/account/account-schemas";
+import { updatePasswordSchema } from "@/features/account/account-schemas";
 import { PasswordInputField } from "@/features/account/password-input-field";
 import { SettingsSection } from "@/features/project/components/settings-page";
 import { authClient } from "@/lib/auth-client";

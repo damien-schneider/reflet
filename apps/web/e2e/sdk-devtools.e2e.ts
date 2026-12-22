@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 const DEMO_SOURCE = "apps/web/src/features/sdk-demo/sdk-demo.tsx";
 const PICK_BUTTON = /Pick an element/;

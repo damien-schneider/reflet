@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge, type BadgeProps } from "@ctrl-ui/react/ui/badge";
+import type { BadgeProps } from "@ctrl-ui/react/ui/badge";
+import { Badge } from "@ctrl-ui/react/ui/badge";
 import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Empty,
@@ -19,14 +20,14 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
 import { TagBadge } from "@/components/tag-badge";
 import { AddLabelMappingDialog } from "@/features/github/components/add-label-mapping-dialog";
-import {
-  type GitHubLabel,
-  type IssueStatus,
-  type NewLabelMapping,
-  type OrgStatus,
-  type RefletTag,
-  statusChoices,
+import type {
+  GitHubLabel,
+  IssueStatus,
+  NewLabelMapping,
+  OrgStatus,
+  RefletTag,
 } from "@/features/github/components/label-mapping-types";
+import { statusChoices } from "@/features/github/components/label-mapping-types";
 
 interface LabelMapping {
   _id: Id<"githubLabelMappings">;
@@ -94,7 +95,7 @@ function MappingRow({
     <li className="flex items-center justify-between gap-3 rounded-lg border p-3">
       <div className="flex min-w-0 items-center gap-3">
         <Badge
-          className="min-w-0 max-w-48"
+          className="max-w-48 min-w-0"
           size="sm"
           style={githubLabelKnobs(mapping.githubLabelColor)}
           title={mapping.githubLabelName}
@@ -108,7 +109,7 @@ function MappingRow({
             </span>
             <span className="sr-only">maps to</span>
             <TagBadge
-              className="min-w-0 max-w-48"
+              className="max-w-48 min-w-0"
               color={mapping.tagColor}
               size="sm"
               title={mapping.tagName}

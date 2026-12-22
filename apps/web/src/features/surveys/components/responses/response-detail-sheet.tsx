@@ -16,11 +16,11 @@ import { NPS_MAX, ratingRange } from "@reflet/survey-core";
 import { format } from "date-fns";
 import type { ReactNode } from "react";
 import { formatDuration } from "@/features/surveys/components/analytics/analytics-summary";
-import {
-  type ResponseRow,
-  respondentDisplayName,
-  type SurveyQuestionDetail,
+import type {
+  ResponseRow,
+  SurveyQuestionDetail,
 } from "@/features/surveys/components/responses/response-types";
+import { respondentDisplayName } from "@/features/surveys/components/responses/response-types";
 import {
   formatAnswerValue,
   RESPONSE_CHANNEL_LABELS,
@@ -135,7 +135,7 @@ function ResponseDetail({
           ) : null}
           {respondent.id ? (
             <DetailRow label="Respondent ID">
-              <span className="break-all font-mono text-xs">
+              <span className="font-mono text-xs break-all">
                 {respondent.id}
               </span>
             </DetailRow>
@@ -222,13 +222,13 @@ function AnswerValueDisplay({
         : ratingRange(question?.config).max;
     return (
       <p className="text-sm tabular-nums">
-        <span className="font-semibold text-lg">{value}</span>
+        <span className="text-lg font-semibold">{value}</span>
         <span className="text-muted-foreground"> / {scaleMax}</span>
       </p>
     );
   }
   return (
-    <p className="whitespace-pre-wrap break-words text-sm">
+    <p className="text-sm break-words whitespace-pre-wrap">
       {formatAnswerValue(value)}
     </p>
   );

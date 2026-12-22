@@ -164,7 +164,7 @@ function ResetPasswordContent() {
         </Field>
 
         <p
-          className="min-h-[1lh] text-caption text-destructive-text"
+          className="text-caption text-destructive-text min-h-[1lh]"
           role="alert"
         >
           {apiError}
@@ -183,7 +183,7 @@ function ResetPasswordContent() {
 
         <div className="pt-4 text-center">
           <Link
-            className="font-medium text-brand-text text-sm hover:underline"
+            className="text-brand-text text-sm font-medium hover:underline"
             href="/dashboard"
           >
             Back to sign in

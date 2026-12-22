@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createRef, type RefObject } from "react";
+import type { RefObject } from "react";
+import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandListHandle } from "./command-items";
 

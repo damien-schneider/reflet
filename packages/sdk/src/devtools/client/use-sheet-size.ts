@@ -1,13 +1,8 @@
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { VisibleViewport } from "../../feedback/ui/visible-viewport";
 import {
   onViewportChange,
-  type VisibleViewport,
   visibleViewport,
 } from "../../feedback/ui/visible-viewport";
 

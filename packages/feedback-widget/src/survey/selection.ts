@@ -1,5 +1,6 @@
 import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
-import { isChoiceSelected, type OtherChoice } from "./inputs";
+import type { OtherChoice } from "./inputs";
+import { isChoiceSelected } from "./inputs";
 
 export interface Selection {
   answer: AnswerValue | undefined;

@@ -6,10 +6,8 @@ import {
   StartProblem,
   useRecorderStart,
 } from "../../start/start-session";
-import {
-  ListSection,
-  type ProposalContext,
-} from "../proposals/proposal-details";
+import type { ProposalContext } from "../proposals/proposal-details";
+import { ListSection } from "../proposals/proposal-details";
 import { useFocusWhen } from "../transcript/remove-evidence";
 
 const MAX_TITLE_NEED_CHARS = 80;

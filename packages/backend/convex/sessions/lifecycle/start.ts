@@ -1,12 +1,9 @@
 import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
-import {
-  loadSession,
-  type SessionActor,
-  sessionActorValidator,
-  sessionConflict,
-} from "../access";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
+import type { SessionActor } from "../access";
+import { loadSession, sessionActorValidator, sessionConflict } from "../access";
 import { DEFAULT_SESSION_TITLE } from "../constants";
 import { linkContinuation } from "../intentions/lifecycle";
 import { gapReasonValidator } from "../validators";

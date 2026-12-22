@@ -33,10 +33,10 @@ export function ReviewSectionHeader({
 }) {
   return (
     <div className="flex min-h-7 items-center justify-between gap-3">
-      <h2 className="flex items-baseline gap-2 font-semibold text-heading-4">
+      <h2 className="text-heading-4 flex items-baseline gap-2 font-semibold">
         {title}
         {count !== undefined && (
-          <span className="font-normal text-muted-foreground tabular-nums">
+          <span className="text-muted-foreground font-normal tabular-nums">
             {count}
           </span>
         )}
@@ -51,7 +51,7 @@ export function AllCaughtUp({ description }: { description: string }) {
     <Empty>
       <EmptyHeader>
         <EmptyMedia>
-          <CheckCircle aria-hidden className="size-6 text-success" />
+          <CheckCircle aria-hidden className="text-success size-6" />
         </EmptyMedia>
         <EmptyTitle>All caught up</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>

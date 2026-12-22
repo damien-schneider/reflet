@@ -7,10 +7,8 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import {
-  type UpdateEmailForm,
-  updateEmailSchema,
-} from "@/features/account/account-schemas";
+import type { UpdateEmailForm } from "@/features/account/account-schemas";
+import { updateEmailSchema } from "@/features/account/account-schemas";
 import {
   SettingsRow,
   SettingsSection,
@@ -100,7 +98,7 @@ export function EmailSection({
           <div className="flex items-center justify-end gap-3">
             <output
               aria-live="polite"
-              className="me-auto text-body text-muted-foreground empty:hidden"
+              className="text-body text-muted-foreground me-auto empty:hidden"
             >
               {requestedEmail
                 ? `Check ${requestedEmail} for a link to confirm the change.`

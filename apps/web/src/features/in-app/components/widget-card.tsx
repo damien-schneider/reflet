@@ -123,7 +123,7 @@ export function WidgetCard({ widget }: WidgetCardProps) {
               Embed code
             </Text>
             <figure aria-labelledby={embedLabelId} className="relative">
-              <pre className="overflow-x-auto rounded-md bg-muted p-3 pr-12 font-mono text-xs">
+              <pre className="bg-muted overflow-x-auto rounded-md p-3 pr-12 font-mono text-xs">
                 {embedCode}
               </pre>
               <div className="absolute top-1 right-1">
@@ -144,7 +144,7 @@ export function WidgetCard({ widget }: WidgetCardProps) {
               <Badge size="sm" variant="outline">
                 <span
                   aria-hidden
-                  className="size-3 rounded-full outline outline-1 outline-foreground/10 -outline-offset-1"
+                  className="outline-foreground/10 size-3 rounded-full outline outline-1 -outline-offset-1"
                   style={{ backgroundColor: widget.settings.primaryColor }}
                 />
                 <span className="font-mono">

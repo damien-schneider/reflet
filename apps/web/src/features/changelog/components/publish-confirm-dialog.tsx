@@ -175,7 +175,7 @@ function PublishReleaseSummary({
 }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
-      <p className="min-w-0 text-pretty font-medium text-sm">
+      <p className="min-w-0 text-sm font-medium text-pretty">
         {title || UNTITLED_RELEASE_TITLE}
       </p>
       {version && (
@@ -209,7 +209,7 @@ function SubscriberEffect({
     <div className="flex items-start gap-2 text-sm">
       <PaperPlaneTilt
         aria-hidden="true"
-        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+        className="text-muted-foreground mt-0.5 size-4 shrink-0"
       />
       <span className="text-pretty tabular-nums">
         {subscriberSummary(audience, alreadyAnnounced)}
@@ -217,7 +217,7 @@ function SubscriberEffect({
           <>
             {" "}
             <Link
-              className="underline underline-offset-4 hover:text-foreground"
+              className="hover:text-foreground underline underline-offset-4"
               href={`/dashboard/${orgSlug}/project/billing`}
             >
               Upgrade
@@ -263,7 +263,7 @@ function PublishEffects({
 
   return (
     <div className="space-y-2">
-      <p className="font-medium text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-xs font-medium">
         {mode === "schedule" ? "When it goes live" : "On publish"}
       </p>
 
@@ -277,7 +277,7 @@ function PublishEffects({
         <div className="flex items-center gap-2 text-sm">
           <GithubLogo
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
+            className="text-muted-foreground size-4 shrink-0"
           />
           <span className="min-w-0 break-words">
             Create GitHub Release on {githubStatus?.repositoryFullName}
@@ -289,7 +289,7 @@ function PublishEffects({
         <div className="flex items-center gap-2 text-sm">
           <CheckCircle
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
+            className="text-muted-foreground size-4 shrink-0"
           />
           <span className="tabular-nums">
             Move {linkedFeedbackCount} linked feedback item
@@ -308,12 +308,12 @@ function PublishEffects({
 
 function GithubNotConnectedNotice({ orgSlug }: { orgSlug: string }) {
   return (
-    <div className="flex items-center gap-2 text-muted-foreground text-sm">
+    <div className="text-muted-foreground flex items-center gap-2 text-sm">
       <GithubLogo aria-hidden="true" className="size-4 shrink-0" />
       <span>
         GitHub push enabled but no repo connected.{" "}
         <Link
-          className="underline underline-offset-4 hover:text-foreground"
+          className="hover:text-foreground underline underline-offset-4"
           href={`/dashboard/${orgSlug}/project/github`}
         >
           Connect repository
@@ -361,12 +361,12 @@ function PublishModeTabs({
           value={scheduledDate}
         />
         {isScheduleValid && scheduledDate && (
-          <p className="mt-2 text-muted-foreground text-xs tabular-nums">
+          <p className="text-muted-foreground mt-2 text-xs tabular-nums">
             Goes live {format(scheduledDate, "MMM d, yyyy 'at' h:mm a")}
           </p>
         )}
         {!isScheduleValid && scheduledDate && (
-          <p className="mt-2 text-destructive-text text-xs" role="alert">
+          <p className="text-destructive-text mt-2 text-xs" role="alert">
             That time has passed. Pick a later one.
           </p>
         )}

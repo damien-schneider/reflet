@@ -1,11 +1,13 @@
-import { ConvexError, type Infer } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import type {
   draftTargetValidator,
   questionDraftValidator,
 } from "../tableFields";
-import { rulesUsableBy, type StoredRule, type StoredTarget } from "./flow_edit";
+import type { StoredRule, StoredTarget } from "./flow_edit";
+import { rulesUsableBy } from "./flow_edit";
 
 export type QuestionDraft = Infer<typeof questionDraftValidator>;
 type DraftTarget = Infer<typeof draftTargetValidator>;

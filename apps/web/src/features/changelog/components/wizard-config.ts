@@ -3,10 +3,7 @@ import type { VersionIncrement } from "./release-settings/types";
 export type Workflow = "ai_powered" | "automated" | "manual";
 
 export type SyncDirection =
-  | "github_first"
-  | "reflet_first"
-  | "bidirectional"
-  | "none";
+  "github_first" | "reflet_first" | "bidirectional" | "none";
 
 export interface SyncSettings {
   autoPublishImported: boolean;

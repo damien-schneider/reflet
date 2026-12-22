@@ -34,7 +34,7 @@ export function AuthForgotPasswordLink({
             variants={animationVariants}
           >
             <Link
-              className="font-medium text-brand-text text-sm hover:underline"
+              className="text-brand-text text-sm font-medium hover:underline"
               href={href}
             >
               Forgot password?

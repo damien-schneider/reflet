@@ -12,7 +12,8 @@ import { ArrowsClockwise, Warning, X } from "@phosphor-icons/react";
 
 import { GitHubPermissionErrorAlert } from "./github-permission-error-alert";
 import { SettingSwitchRow } from "./setting-switch-row";
-import { type SyncStatus, SyncStatusLine } from "./sync-status-line";
+import type { SyncStatus } from "./sync-status-line";
+import { SyncStatusLine } from "./sync-status-line";
 
 interface SyncSettingsCardProps {
   autoSyncEnabled: boolean;
@@ -56,7 +57,7 @@ function SyncSettingsError({
       <AlertDescription>
         <p className="text-pretty">{error.message}</p>
         {error.code === "LOCALHOST_NOT_SUPPORTED" ? (
-          <p className="mt-2 text-pretty text-muted-foreground">
+          <p className="text-muted-foreground mt-2 text-pretty">
             Try again in a deployed environment or use a tunneling service like
             ngrok for local development.
           </p>

@@ -9,10 +9,10 @@ interface InstallCommandProps {
 function InstallCommand({ command }: InstallCommandProps) {
   return (
     <div className={cn("flex items-center gap-2 py-1 pr-1.5 pl-4", CODE_FRAME)}>
-      <pre className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-foreground text-label">
+      <pre className="text-foreground text-label min-w-0 flex-1 overflow-x-auto py-1.5 font-mono">
         <code>
-          <span aria-hidden className="select-none text-muted-foreground">
-            ${" "}
+          <span aria-hidden className="text-muted-foreground select-none">
+            {" "}
           </span>
           {command}
         </code>

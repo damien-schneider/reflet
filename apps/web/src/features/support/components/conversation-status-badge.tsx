@@ -2,9 +2,9 @@
 
 import { Badge } from "@ctrl-ui/react/ui/badge";
 import { Circle } from "@phosphor-icons/react";
+import type { StatusViewer } from "@/features/support/lib/conversation-status";
 import {
   isConversationStatus,
-  type StatusViewer,
   statusMetaFor,
 } from "@/features/support/lib/conversation-status";
 

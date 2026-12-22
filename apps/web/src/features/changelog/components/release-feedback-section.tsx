@@ -277,7 +277,7 @@ export function ReleaseFeedbackSection({
       )}
 
       {linkedFeedback.length === 0 && !isMatching && (
-        <p className="text-pretty text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs text-pretty">
           {releaseId
             ? "Nothing linked yet. Find related feedback, or search for it."
             : "Start writing to save a draft, then link feedback."}

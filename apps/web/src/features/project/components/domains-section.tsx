@@ -22,11 +22,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { ROOT_DOMAIN } from "@/features/project/lib/root-domain";
-import {
-  DnsInstructions,
-  type DomainStatus,
-  DomainStatusBadge,
-} from "./domain-status";
+import type { DomainStatus } from "./domain-status";
+import { DnsInstructions, DomainStatusBadge } from "./domain-status";
 import { RemoveDomainButton } from "./remove-domain-button";
 import { SettingsPage, SettingsSection } from "./settings-page";
 
@@ -63,7 +60,7 @@ export function DomainsSection({
       <SettingsSection title="Subdomain">
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-1">
-            <code className="truncate font-mono text-label">{subdomain}</code>
+            <code className="text-label truncate font-mono">{subdomain}</code>
             <CopyButton label="Copy subdomain" size="xs" value={subdomain} />
           </div>
           {domainStatus?.isPublic ? (
@@ -107,7 +104,7 @@ function PrivateNotice({ orgSlug }: { orgSlug: string }) {
         Visitors can’t open your subdomain or custom domain until you make it
         public.{" "}
         <Link
-          className="font-medium text-foreground underline underline-offset-4"
+          className="text-foreground font-medium underline underline-offset-4"
           href={`/dashboard/${orgSlug}/project/general`}
         >
           Change visibility
@@ -309,7 +306,7 @@ function CustomDomainDetails({
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <code className="break-all font-mono text-label">{domain}</code>
+          <code className="text-label font-mono break-all">{domain}</code>
           {status ? <DomainStatusBadge status={status} /> : null}
           {isVerifiable && lastCheckedAt ? (
             <span className="text-caption text-muted-foreground">

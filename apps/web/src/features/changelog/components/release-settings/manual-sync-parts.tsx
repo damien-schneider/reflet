@@ -16,7 +16,7 @@ export function SyncStatusIndicator({
 }) {
   if (lastSyncStatus === "syncing") {
     return (
-      <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <Spinner size="xs" />
         Syncing…
       </span>
@@ -25,7 +25,7 @@ export function SyncStatusIndicator({
 
   if (lastSyncStatus === "error") {
     return (
-      <span className="flex items-center gap-1.5 text-destructive-text text-xs">
+      <span className="text-destructive-text flex items-center gap-1.5 text-xs">
         <WarningCircle aria-hidden className="size-3" />
         Sync failed
       </span>
@@ -34,7 +34,7 @@ export function SyncStatusIndicator({
 
   if (lastSyncAt) {
     return (
-      <span className="flex items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+      <span className="text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums">
         <CheckCircle aria-hidden className="size-3" />
         Synced{" "}
         <time
@@ -80,7 +80,7 @@ export function SyncGroup({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center gap-1 text-muted-foreground text-xs">
+      <p className="text-muted-foreground flex items-center gap-1 text-xs">
         <Icon aria-hidden className="size-3.5" />
         {label}
       </p>
@@ -103,7 +103,7 @@ export function SyncRow({
   title: string;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2">
+    <div className="bg-muted/40 flex items-center justify-between rounded-md px-3 py-2">
       <div className="flex items-center gap-2 overflow-hidden">
         {label && (
           <Badge

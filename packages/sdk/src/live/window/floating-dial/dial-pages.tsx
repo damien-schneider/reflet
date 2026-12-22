@@ -1,17 +1,15 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { type ReactNode, useEffect, useMemo } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 import { ArrowLeftIcon, CloseIcon } from "../../../feedback/ui/icons";
 import type { RecorderSnapshot } from "../../../sessions/recorder/session-recorder";
 import { PauseIcon, PlayIcon } from "../../../sessions/ui/session-icons";
 import type { LiveCommand } from "../../protocol";
 import type { LiveConnection } from "../hub-link/use-hub-connections";
 import { closeWindow } from "../window-host";
-import {
-  DIAL_READOUT,
-  type DialLayout,
-  dialLayout,
-} from "./dial/dial-geometry";
+import type { DialLayout } from "./dial/dial-geometry";
+import { DIAL_READOUT, dialLayout } from "./dial/dial-geometry";
 import { DialSegment } from "./dial/dial-segment";
 import { DialTracks } from "./dial/dial-tracks";
 
@@ -45,7 +43,7 @@ function RecordGlyph({ shape }: { shape: "record" | "stop" }) {
     <span
       aria-hidden="true"
       className={cn(
-        "shrink-0 bg-destructive shadow-[0_0_10px_oklch(from_var(--destructive)_l_c_h_/_0.45)]",
+        "bg-destructive shrink-0 shadow-[0_0_10px_oklch(from_var(--destructive)_l_c_h_/_0.45)]",
         shape === "record" ? "size-4 rounded-full" : "size-3 rounded-xs"
       )}
     />

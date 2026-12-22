@@ -4,10 +4,8 @@ import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import {
-  FeedFeedbackView,
-  type FeedFeedbackViewProps,
-} from "@/features/feedback/components/feed-feedback-view";
+import type { FeedFeedbackViewProps } from "@/features/feedback/components/feed-feedback-view";
+import { FeedFeedbackView } from "@/features/feedback/components/feed-feedback-view";
 
 const { openFeedback, vote } = vi.hoisted(() => ({
   openFeedback: vi.fn(),

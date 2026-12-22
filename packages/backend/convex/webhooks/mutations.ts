@@ -1,19 +1,13 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  internalMutation,
-  type MutationCtx,
-  mutation,
-} from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation, mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
-import {
-  WEBHOOK_TEST_EVENT,
-  type WebhookEvent,
-  webhookEvent,
-} from "./tableFields";
+import type { WebhookEvent } from "./tableFields";
+import { WEBHOOK_TEST_EVENT, webhookEvent } from "./tableFields";
 
 const RETRY_DELAYS_MS = [60_000, 600_000];
 export const CONSECUTIVE_FAILURES_BEFORE_DISABLE = 20;

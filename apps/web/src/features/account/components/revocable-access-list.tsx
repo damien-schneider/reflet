@@ -102,7 +102,7 @@ function RevocableAccessRow<TId extends string>({
   return (
     <li className="flex items-center justify-between gap-4 p-4">
       <div className="min-w-0">
-        <p className="truncate text-label" title={access.label}>
+        <p className="text-label truncate" title={access.label}>
           {access.label}
         </p>
         <p className="text-caption text-muted-foreground">{access.details}</p>

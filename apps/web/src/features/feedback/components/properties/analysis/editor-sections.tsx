@@ -9,10 +9,12 @@ import {
   resolvePropertyValue,
 } from "@reflet/backend/convex/feedback/property_values";
 import { useState } from "react";
+import type {
+  AnalysisEditor,
+  AnalysisPropertyName,
+  AnalysisPropertyValues,
+} from "@/features/feedback/components/properties/analysis/property-definition";
 import {
-  type AnalysisEditor,
-  type AnalysisPropertyName,
-  type AnalysisPropertyValues,
   PROPERTY_ORIGIN_LABELS,
   propertyValueLabel,
 } from "@/features/feedback/components/properties/analysis/property-definition";
@@ -27,7 +29,7 @@ export function AnalysisPropertyDescription({
   const effective = resolvePropertyValue(values.human, values.ai);
   return (
     <>
-      <p className="font-medium text-sm">{FEEDBACK_PROPERTIES[name].label}</p>
+      <p className="text-sm font-medium">{FEEDBACK_PROPERTIES[name].label}</p>
       <p className="text-muted-foreground text-xs">
         {FEEDBACK_PROPERTIES[name].meaning}
       </p>

@@ -1,8 +1,5 @@
 export type MicrophoneFailureKind =
-  | "insecure_context"
-  | "mic_blocked_by_site"
-  | "mic_denied"
-  | "mic_unavailable";
+  "insecure_context" | "mic_blocked_by_site" | "mic_denied" | "mic_unavailable";
 
 const FAILURE_MESSAGES: Record<MicrophoneFailureKind, string> = {
   insecure_context:

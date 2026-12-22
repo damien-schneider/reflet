@@ -10,10 +10,8 @@ import { AGENT_PROMPT } from "reflet-cli/agent-prompt";
 import { CopyBlock } from "@/components/docs/copy-block";
 import { InstallCommand } from "@/components/docs/install-command";
 import { SecretOnceBanner } from "@/components/secret-once-banner";
-import {
-  type UseAgentApiKeyReturn,
-  useAgentApiKey,
-} from "../hooks/use-agent-api-key";
+import type { UseAgentApiKeyReturn } from "../hooks/use-agent-api-key";
+import { useAgentApiKey } from "../hooks/use-agent-api-key";
 import { SettingsPage, SettingsSection } from "./settings-page";
 
 interface AgentsSectionProps {
@@ -108,7 +106,7 @@ function SecretKeySetting({ agentKey }: { agentKey: UseAgentApiKeyReturn }) {
         <Skeleton aria-busy="true" className="h-9 w-full" />
       ) : (
         <>
-          <p className="min-w-0 flex-1 basis-64 text-pretty text-body text-muted-foreground">
+          <p className="text-body text-muted-foreground min-w-0 flex-1 basis-64 text-pretty">
             {hasExistingKey
               ? "Your organization already has a key. Generate a new one to log in on another machine."
               : "Generate a secret key to connect the CLI to this organization."}
@@ -148,13 +146,13 @@ function SetupStep({
     <li className="flex gap-3">
       <span
         aria-hidden
-        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-caption tabular-nums"
+        className="bg-muted text-caption flex size-6 shrink-0 items-center justify-center rounded-full font-medium tabular-nums"
       >
         {step}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h3 className="text-heading-4">{title}</h3>
-        <p className="text-pretty text-body text-muted-foreground">
+        <p className="text-body text-muted-foreground text-pretty">
           {children}
         </p>
         <InstallCommand command={command} />

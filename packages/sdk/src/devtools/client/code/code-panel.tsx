@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { EditorId, LineRange, SourceFile } from "../../protocol";
 import { CopyButton } from "../copy-button";
-import { fetchSourceFile, type SourceRequest } from "../route/dev-route";
+import type { SourceRequest } from "../route/dev-route";
+import { fetchSourceFile } from "../route/dev-route";
 import { SourcePath } from "../source-path";
 import { editorUrl } from "./editor-url";
 

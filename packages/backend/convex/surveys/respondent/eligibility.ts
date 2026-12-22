@@ -1,23 +1,21 @@
+import type { RespondentHistory } from "@reflet/survey-core";
 import {
   displayOf,
   frequencyAllows,
   isSampledIn,
-  type RespondentHistory,
   schedulePhase,
 } from "@reflet/survey-core";
 import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import { completedSoFar, type SurveyCounts } from "../lib/completed_count";
+import type { SurveyCounts } from "../lib/completed_count";
+import { completedSoFar } from "../lib/completed_count";
 import type {
   surveyClosureValidator,
   triggerTypeValidator,
 } from "../tableFields";
-import {
-  loadSortedQuestions,
-  type PublicSurveyRecord,
-  toPublicSurvey,
-} from "./public_survey";
+import type { PublicSurveyRecord } from "./public_survey";
+import { loadSortedQuestions, toPublicSurvey } from "./public_survey";
 
 export interface Respondent {
   externalUserId?: Id<"externalUsers">;

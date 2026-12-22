@@ -1,19 +1,21 @@
 import type { FeedbackContext, FeedbackItem } from "../../../types";
+import type {
+  BoardAccess,
+  CodeSearchResult,
+  ConnectStartResponse,
+  DevtoolsStatus,
+  DisconnectResponse,
+  MachineAccount,
+  PROXIED_API_PATHS,
+  SourceFile,
+} from "../../protocol";
 import {
-  type BoardAccess,
-  type CodeSearchResult,
-  type ConnectStartResponse,
   DEVTOOLS_ACCOUNT_HEADER,
   DEVTOOLS_ENDPOINTS,
   DEVTOOLS_REQUEST_HEADER,
   DEVTOOLS_ROUTE_BASE,
   DEVTOOLS_STATUS_MARKER,
-  type DevtoolsStatus,
-  type DisconnectResponse,
   EDITORS,
-  type MachineAccount,
-  type PROXIED_API_PATHS,
-  type SourceFile,
 } from "../../protocol";
 
 export interface BoardFeedback extends FeedbackItem {

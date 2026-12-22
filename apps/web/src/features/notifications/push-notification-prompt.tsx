@@ -4,10 +4,8 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { BellRinging, X } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import {
-  type PushPromptActions,
-  usePushPromptActions,
-} from "@/features/notifications/use-push-prompt-actions";
+import type { PushPromptActions } from "@/features/notifications/use-push-prompt-actions";
+import { usePushPromptActions } from "@/features/notifications/use-push-prompt-actions";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 
 export function PushNotificationPrompt() {
@@ -41,9 +39,9 @@ function PushPromptContent({ actions }: { actions: PushPromptActions }) {
       <div className="flex items-start gap-2">
         <BellRinging
           aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          className="text-muted-foreground mt-0.5 size-4 shrink-0"
         />
-        <p className="text-pretty text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs text-pretty">
           Get browser notifications for new comments, messages, and status
           changes.
         </p>

@@ -31,7 +31,7 @@ export function PublicFeedbackVoting({
       variant="surface"
     >
       <CaretUp className="h-5 w-5" />
-      <span className="font-bold text-lg tabular-nums">{voteCount}</span>
+      <span className="text-lg font-bold tabular-nums">{voteCount}</span>
     </Button>
   );
 }

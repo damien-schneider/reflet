@@ -1,4 +1,5 @@
-import { type AnyExtension, Editor } from "@tiptap/core";
+import type { AnyExtension } from "@tiptap/core";
+import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
 import { afterEach, describe, expect, it, vi } from "vitest";

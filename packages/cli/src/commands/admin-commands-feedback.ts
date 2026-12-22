@@ -1,7 +1,7 @@
+import type { CommandSpec } from "./admin-flags";
 import {
   arg,
   bool,
-  type CommandSpec,
   choice,
   list,
   optionalChoice,

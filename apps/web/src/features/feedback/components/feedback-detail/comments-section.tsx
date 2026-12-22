@@ -62,10 +62,10 @@ export function CommentsSection({
 
   return (
     <div className="space-y-6">
-      <h3 className="font-medium text-sm">
+      <h3 className="text-sm font-medium">
         Discussion
         {commentCount > 0 && (
-          <span className="ml-2 text-muted-foreground tabular-nums">
+          <span className="text-muted-foreground ml-2 tabular-nums">
             ({commentCount})
           </span>
         )}
@@ -153,7 +153,7 @@ function CommentInput({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-muted/30 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/30">
+    <div className="bg-muted/30 focus-within:border-ring focus-within:ring-ring/30 overflow-hidden rounded-xl border focus-within:ring-1">
       <TiptapMarkdownEditor
         className="min-h-[80px]"
         editable
@@ -163,8 +163,8 @@ function CommentInput({
         placeholder="Write a comment…"
         value={value}
       />
-      <div className="flex items-center justify-end gap-2 border-t bg-muted/50 px-3 py-2">
-        <span className="mr-auto pointer-fine:inline hidden text-muted-foreground text-xs">
+      <div className="bg-muted/50 flex items-center justify-end gap-2 border-t px-3 py-2">
+        <span className="text-muted-foreground mr-auto hidden text-xs pointer-fine:inline">
           <kbd className="font-sans">⌘ Enter</kbd> to post
         </span>
         {isAdmin && (

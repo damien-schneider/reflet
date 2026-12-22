@@ -8,7 +8,8 @@ import {
   SidebarHeader,
   SidebarTrigger,
 } from "@ctrl-ui/react/ui/sidebar";
-import { catchError, type ErrorInfo } from "next/error";
+import type { ErrorInfo } from "next/error";
+import { catchError } from "next/error";
 import Link from "next/link";
 import { OrgNavigationMenu } from "@/features/dashboard/components/navigation/org-navigation";
 import { orgSections } from "@/features/dashboard/components/navigation/org-sections";
@@ -40,7 +41,7 @@ function DashboardErrorShell(
       <AppShellContent>
         <AppShellHeader className="lg:hidden">
           <SidebarTrigger label="Open navigation" />
-          <span className="truncate text-muted-foreground">Dashboard</span>
+          <span className="text-muted-foreground truncate">Dashboard</span>
         </AppShellHeader>
         <DashboardError error={error} retry={retry} />
       </AppShellContent>

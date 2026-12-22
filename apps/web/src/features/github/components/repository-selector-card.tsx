@@ -90,11 +90,11 @@ export function RepositorySelectorSection({
 }: RepositorySelectorCardProps) {
   if (hasRepository) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/50 px-4 py-3">
+      <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <GitBranch
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
+            className="text-muted-foreground size-4 shrink-0"
           />
           <Text
             as="p"
@@ -210,13 +210,13 @@ function RepositoryCombobox({
                 {repo.isPrivate ? (
                   <Lock
                     aria-label="Private"
-                    className="size-4 shrink-0 text-muted-foreground"
+                    className="text-muted-foreground size-4 shrink-0"
                     role="img"
                   />
                 ) : (
                   <Globe
                     aria-label="Public"
-                    className="size-4 shrink-0 text-muted-foreground"
+                    className="text-muted-foreground size-4 shrink-0"
                     role="img"
                   />
                 )}
@@ -225,7 +225,7 @@ function RepositoryCombobox({
                     {getRepositoryDisplayText(repo)}
                   </span>
                   <span
-                    className="truncate text-muted-foreground text-xs"
+                    className="text-muted-foreground truncate text-xs"
                     title={repo.fullName}
                   >
                     {repo.fullName}

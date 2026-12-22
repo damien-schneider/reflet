@@ -15,8 +15,8 @@ import {
   AnalysisPropertyDescription,
   AnalysisPropertyEditor,
 } from "@/features/feedback/components/properties/analysis/editor-sections";
+import type { AnalysisPropertyProps } from "@/features/feedback/components/properties/analysis/property-definition";
 import {
-  type AnalysisPropertyProps,
   PROPERTY_ORIGIN_LABELS,
   propertyValueLabel,
 } from "@/features/feedback/components/properties/analysis/property-definition";

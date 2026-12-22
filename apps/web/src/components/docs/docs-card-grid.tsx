@@ -19,14 +19,14 @@ function DocsCardGrid({ headingLevel: Heading, items }: DocsCardGridProps) {
       {items.map((item) => (
         <li key={item.href}>
           <Link
-            className="group flex h-full flex-col gap-1 rounded-xl border border-border bg-card p-5 hover:border-foreground/20"
+            className="group border-border bg-card hover:border-foreground/20 flex h-full flex-col gap-1 rounded-xl border p-5"
             href={item.href}
           >
-            <Heading className="flex items-center justify-between gap-2 font-semibold text-foreground text-heading-4">
+            <Heading className="text-foreground text-heading-4 flex items-center justify-between gap-2 font-semibold">
               {item.title}
               <ArrowRight
                 aria-hidden
-                className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+                className="text-muted-foreground group-hover:text-foreground size-4 shrink-0"
               />
             </Heading>
             <p className="text-body text-muted-foreground">

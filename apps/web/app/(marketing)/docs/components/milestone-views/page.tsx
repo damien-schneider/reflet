@@ -44,7 +44,7 @@ export default function MilestoneViewsPage() {
       title="Milestone views"
     >
       <DocsSection id="preview" sections={SECTIONS}>
-        <div className="rounded-lg border border-border bg-background p-4 sm:p-6">
+        <div className="border-border bg-background rounded-lg border p-4 sm:p-6">
           <TrackViewPreview />
         </div>
         <DocsText>

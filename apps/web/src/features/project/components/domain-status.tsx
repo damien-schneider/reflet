@@ -8,10 +8,8 @@ import {
   Warning,
   XCircle,
 } from "@phosphor-icons/react";
-import {
-  type DnsRecord,
-  DnsRecordsTable,
-} from "@/components/dns-records-table";
+import type { DnsRecord } from "@/components/dns-records-table";
+import { DnsRecordsTable } from "@/components/dns-records-table";
 
 const CNAME_TARGET = "cname.vercel-dns.com";
 
@@ -80,7 +78,7 @@ export function DnsInstructions({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h3 className="text-heading-4">DNS configuration required</h3>
-        <p className="text-pretty text-body text-muted-foreground">
+        <p className="text-body text-muted-foreground text-pretty">
           Add {records.length === 1 ? "this record" : "these records"} at your
           DNS provider.
         </p>
@@ -88,7 +86,7 @@ export function DnsInstructions({
 
       <DnsRecordsTable records={records} />
 
-      <p className="text-pretty text-caption text-muted-foreground">
+      <p className="text-caption text-muted-foreground text-pretty">
         DNS changes can take up to 48 hours to propagate. Select “Check
         verification” once the records are in place.
       </p>

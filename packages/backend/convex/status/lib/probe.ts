@@ -1,4 +1,5 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { monitorMethod } from "../tableFields";
 
 export const CHECK_TIMEOUT_MS = 10_000;

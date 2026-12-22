@@ -79,7 +79,7 @@ export function CommentItem({ comment, isReply = false }: CommentItemOwnProps) {
   };
 
   return (
-    <div className="group rounded-lg p-3 hover:bg-muted/30">
+    <div className="group hover:bg-muted/30 rounded-lg p-3">
       <div className="flex gap-3">
         <CommentAvatar
           image={comment.author?.image}
@@ -89,12 +89,12 @@ export function CommentItem({ comment, isReply = false }: CommentItemOwnProps) {
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate font-medium text-sm">
+            <span className="truncate text-sm font-medium">
               {comment.author?.name ?? "Anonymous"}
             </span>
             <CommentTimestamp createdAt={comment.createdAt} />
 
-            <span className="pointer-fine:pointer-events-none ml-auto pointer-fine:opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-data-popup-open:pointer-events-auto has-data-popup-open:opacity-100">
+            <span className="ml-auto group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 has-data-popup-open:pointer-events-auto has-data-popup-open:opacity-100 pointer-fine:pointer-events-none pointer-fine:opacity-0">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   aria-label="Comment actions"
@@ -158,7 +158,7 @@ export function CommentItem({ comment, isReply = false }: CommentItemOwnProps) {
             </div>
           ) : (
             <>
-              <p className="mt-1 whitespace-pre-wrap text-pretty text-sm leading-relaxed">
+              <p className="mt-1 text-sm leading-relaxed text-pretty whitespace-pre-wrap">
                 {comment.content}
               </p>
 
@@ -176,7 +176,7 @@ export function CommentItem({ comment, isReply = false }: CommentItemOwnProps) {
 
           {isReplying && (
             <div className="mt-3">
-              <div className="overflow-hidden rounded-lg border bg-muted/30">
+              <div className="bg-muted/30 overflow-hidden rounded-lg border">
                 <TiptapMarkdownEditor
                   autoFocus
                   className="min-h-[60px]"
@@ -187,7 +187,7 @@ export function CommentItem({ comment, isReply = false }: CommentItemOwnProps) {
                   placeholder="Write a reply…"
                   value={replyContent}
                 />
-                <div className="flex items-center justify-end gap-2 border-t bg-muted/50 px-3 py-2">
+                <div className="bg-muted/50 flex items-center justify-end gap-2 border-t px-3 py-2">
                   <Button
                     onClick={() => {
                       setIsReplying(false);
@@ -214,7 +214,7 @@ export function CommentItem({ comment, isReply = false }: CommentItemOwnProps) {
           )}
 
           {comment.replies.length > 0 && (
-            <div className="mt-3 space-y-1 border-border border-l-2 pl-3">
+            <div className="border-border mt-3 space-y-1 border-l-2 pl-3">
               {comment.replies.map((reply) => (
                 <CommentItem comment={reply} isReply key={reply.id} />
               ))}

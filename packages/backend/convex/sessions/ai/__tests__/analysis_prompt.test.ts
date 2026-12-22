@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import type { SessionEventValue } from "../../linking";
 import type { SpokenRun } from "../../speakers/attribution";
 import { resolveProposals } from "../analysis_model";
+import type { AnalysisSource } from "../analysis_prompt";
 import {
-  type AnalysisSource,
   prepareAnalysisPrompt,
   prepareRefinementPrompt,
 } from "../analysis_prompt";

@@ -1,6 +1,7 @@
 "use client";
 
-import { type MotionValue, m } from "motion/react";
+import type { MotionValue } from "motion/react";
+import { m } from "motion/react";
 import {
   JOURNEY_STEPS,
   journeyAnchorId,

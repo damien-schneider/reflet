@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@ctrl-ui/react/lib/cn";
-import { Badge, type BadgeColor } from "@ctrl-ui/react/ui/badge";
+import type { BadgeColor } from "@ctrl-ui/react/ui/badge";
+import { Badge } from "@ctrl-ui/react/ui/badge";
 import {
   Card,
   CardContent,
@@ -101,12 +102,12 @@ function StatCard({
   return (
     <Card size="sm">
       <CardContent className="flex items-center gap-4">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <Icon aria-hidden className="size-5 text-muted-foreground" />
+        <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
+          <Icon aria-hidden className="text-muted-foreground size-5" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-muted-foreground text-sm">{stat.title}</p>
-          <p className="font-semibold text-2xl tabular-nums">
+          <p className="text-muted-foreground truncate text-sm">{stat.title}</p>
+          <p className="text-2xl font-semibold tabular-nums">
             {stat.value.toLocaleString()}
           </p>
           <p

@@ -9,8 +9,7 @@ import type {
 } from "./types";
 
 export type FlowStep<Q extends FlowQuestion> =
-  | { kind: "question"; question: Q }
-  | { kind: "ending"; ending: SurveyEnding };
+  { kind: "question"; question: Q } | { kind: "ending"; ending: SurveyEnding };
 
 export interface FlowPath<Q extends FlowQuestion> {
   ending: SurveyEnding;

@@ -12,10 +12,10 @@ import {
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
 import { toast } from "@ctrl-ui/react/ui/toast";
+import type { Icon } from "@phosphor-icons/react";
 import {
   BellRinging,
   DiscordLogo,
-  type Icon,
   PaperPlaneTilt,
   SlackLogo,
   Trash,
@@ -27,7 +27,8 @@ import { MAX_ALERT_CHANNELS_PER_ORG } from "@reflet/backend/convex/status/lib/al
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { formatDistanceToNow } from "date-fns";
-import { type FormEvent, useId, useState } from "react";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
@@ -85,10 +86,10 @@ export function AlertChannels({
   return (
     <section aria-labelledby="alert-channels" className="space-y-3">
       <div className="space-y-1">
-        <h2 className="font-semibold text-heading-4" id="alert-channels">
+        <h2 className="text-heading-4 font-semibold" id="alert-channels">
           Alerts
         </h2>
-        <p className="text-pretty text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm text-pretty">
           Post to Slack, Discord or your own endpoint the moment an incident
           starts or resolves.
         </p>
@@ -170,9 +171,9 @@ function AlertChannelRow({
       <CardContent className="flex items-center gap-3">
         <KindIcon aria-hidden className="size-5 shrink-0" />
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="truncate font-medium text-sm">
+          <p className="truncate text-sm font-medium">
             {name}
-            <span className="ml-2 font-mono text-muted-foreground text-xs">
+            <span className="text-muted-foreground ml-2 font-mono text-xs">
               {channel.maskedUrl}
             </span>
           </p>

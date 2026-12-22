@@ -14,12 +14,7 @@ export interface RefletTag {
 }
 
 export type IssueStatus =
-  | "open"
-  | "under_review"
-  | "planned"
-  | "in_progress"
-  | "completed"
-  | "closed";
+  "open" | "under_review" | "planned" | "in_progress" | "completed" | "closed";
 
 export interface OrgStatus {
   _id: Id<"organizationStatuses">;

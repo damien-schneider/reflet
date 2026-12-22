@@ -8,10 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { User, X } from "@phosphor-icons/react";
 import Image from "next/image";
 import { useForm, useWatch } from "react-hook-form";
-import {
-  type UpdateProfileForm,
-  updateProfileSchema,
-} from "@/features/account/account-schemas";
+import type { UpdateProfileForm } from "@/features/account/account-schemas";
+import { updateProfileSchema } from "@/features/account/account-schemas";
 import {
   SettingsRow,
   SettingsSection,
@@ -78,22 +76,22 @@ export function ProfileSection({
         {previewSrc ? (
           <Image
             alt="Avatar preview"
-            className="size-14 shrink-0 rounded-full object-cover outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+            className="size-14 shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
             height={56}
             src={previewSrc}
             unoptimized
             width={56}
           />
         ) : (
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-muted">
-            <User aria-hidden className="size-6 text-muted-foreground" />
+          <div className="bg-muted flex size-14 shrink-0 items-center justify-center rounded-full">
+            <User aria-hidden className="text-muted-foreground size-6" />
           </div>
         )}
         <div className="min-w-0">
-          <p className="truncate text-label">{displayName}</p>
+          <p className="text-label truncate">{displayName}</p>
           {user?.email ? (
             <p
-              className="truncate text-caption text-muted-foreground"
+              className="text-caption text-muted-foreground truncate"
               title={user.email}
             >
               {user.email}

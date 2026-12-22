@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { SurveyTransport } from "../session";
 import {
   REQUIRED_ANSWER_MESSAGE,
   SAVE_FAILED_MESSAGE,
   SurveyRejectedError,
   SurveySession,
-  type SurveyTransport,
 } from "../session";
 import { npsSurvey, question } from "./fixtures";
 

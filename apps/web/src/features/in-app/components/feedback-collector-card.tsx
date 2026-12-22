@@ -67,9 +67,9 @@ function InstallPanel({ publicKey }: { publicKey: string }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-medium text-sm">
+          <p className="text-sm font-medium">
             With an AI coding agent
-            <span className="font-normal text-muted-foreground">
+            <span className="text-muted-foreground font-normal">
               {" "}
               · paste this prompt into Claude Code, Cursor or similar
             </span>
@@ -84,20 +84,20 @@ function InstallPanel({ publicKey }: { publicKey: string }) {
             {copied === "prompt" ? "Copied" : "Copy prompt"}
           </Button>
         </div>
-        <pre className="max-h-28 overflow-hidden whitespace-pre-wrap rounded-lg border p-4 font-sans text-muted-foreground text-xs leading-relaxed [mask-image:linear-gradient(to_bottom,#000_45%,transparent)]">
+        <pre className="text-muted-foreground max-h-28 overflow-hidden rounded-lg border [mask-image:linear-gradient(to_bottom,#000_45%,transparent)] p-4 font-sans text-xs leading-relaxed whitespace-pre-wrap">
           {setupPrompt}
         </pre>
       </div>
       <div className="space-y-2">
-        <p className="font-medium text-sm">
+        <p className="text-sm font-medium">
           Or from your terminal
-          <span className="font-normal text-muted-foreground">
+          <span className="text-muted-foreground font-normal">
             {" "}
             · run this in your project folder
           </span>
         </p>
         <div className="flex min-w-0 items-center gap-2 rounded-lg border p-1 pl-3">
-          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-xs">
+          <code className="min-w-0 flex-1 overflow-x-auto text-xs whitespace-nowrap">
             {installCommand}
           </code>
           <Button
@@ -136,8 +136,8 @@ function NoKeyPanel({
         className="space-y-3 motion-safe:animate-pulse"
         role="status"
       >
-        <div className="h-28 rounded-lg bg-muted" />
-        <div className="h-11 rounded-md bg-muted" />
+        <div className="bg-muted h-28 rounded-lg" />
+        <div className="bg-muted h-11 rounded-md" />
       </div>
     );
   }

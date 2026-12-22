@@ -6,7 +6,8 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { CompletionSummary } from "./retroactive-completion";
-import { type GroupingStrategy, isActiveStatus } from "./retroactive-constants";
+import type { GroupingStrategy } from "./retroactive-constants";
+import { isActiveStatus } from "./retroactive-constants";
 import { ProgressView } from "./retroactive-progress-view";
 import { TriggerView } from "./retroactive-trigger-view";
 

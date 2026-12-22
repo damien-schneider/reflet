@@ -5,7 +5,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { useState } from "react";
 import { AddStepPicker } from "@/features/surveys/components/flow/add-step/add-step-picker";
 import {
   useFlowEditor,

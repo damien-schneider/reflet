@@ -101,12 +101,12 @@ function ScreenshotTile({
             />
           </CardLink>
         ) : (
-          <div className="flex aspect-video items-center justify-center bg-muted">
-            <Camera aria-hidden className="size-6 text-muted-foreground" />
+          <div className="bg-muted flex aspect-video items-center justify-center">
+            <Camera aria-hidden className="text-muted-foreground size-6" />
             <span className="sr-only">Image unavailable</span>
           </div>
         )}
-        <div className="pointer-events-none pointer-coarse:pointer-events-auto absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-foreground/60 to-transparent p-2 opacity-0 pointer-coarse:opacity-100 transition-opacity duration-(--duration-fast) group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+        <div className="from-foreground/60 pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b to-transparent p-2 opacity-0 transition-opacity duration-(--duration-fast) group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100">
           <Badge size="sm">{screenshot.captureSource}</Badge>
           <div className="flex gap-1">
             {displayUrl && (
@@ -148,7 +148,7 @@ function ScreenshotTile({
             </Tooltip>
           </div>
         </div>
-        <p className="truncate px-2 py-1 text-muted-foreground text-xs">
+        <p className="text-muted-foreground truncate px-2 py-1 text-xs">
           {formatDistanceToNow(screenshot.createdAt, { addSuffix: true })}
         </p>
       </Card>
@@ -311,10 +311,10 @@ export function ScreenshotGallery({ feedbackId }: { feedbackId: FeedbackId }) {
     >
       <div className="flex items-center justify-between">
         <h3
-          className="flex items-center gap-1.5 font-medium text-sm"
+          className="flex items-center gap-1.5 text-sm font-medium"
           id={headingId}
         >
-          <Camera aria-hidden className="size-4 text-muted-foreground" />
+          <Camera aria-hidden className="text-muted-foreground size-4" />
           Screenshots
           <span className="text-muted-foreground tabular-nums">
             {screenshots.length}

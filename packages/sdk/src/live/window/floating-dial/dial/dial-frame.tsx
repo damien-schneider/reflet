@@ -28,11 +28,11 @@ export function DialLegend({
 }) {
   return (
     <div
-      className="live-dial-chip dark flex min-h-0 min-w-0 max-w-full flex-col items-center gap-0.5 rounded-[18px] px-3 py-1.5 text-foreground"
+      className="live-dial-chip dark text-foreground flex min-h-0 max-w-full min-w-0 flex-col items-center gap-0.5 rounded-[18px] px-3 py-1.5"
       data-expanded={isExpanded || undefined}
       data-skin=""
     >
-      <div className="flex min-w-0 max-w-full items-center gap-1">
+      <div className="flex max-w-full min-w-0 items-center gap-1">
         <Text className="truncate" size="label" title={title}>
           {title}
         </Text>
@@ -57,7 +57,7 @@ export function DialFrame({
   const isDraggable = canDragWindow();
   return (
     <main
-      className="flex h-dvh select-none flex-col items-center gap-2 overflow-hidden px-2 pt-3 text-center text-foreground"
+      className="text-foreground flex h-dvh flex-col items-center gap-2 overflow-hidden px-2 pt-3 text-center select-none"
       onPointerDown={isDraggable ? startWindowDrag : undefined}
     >
       <section

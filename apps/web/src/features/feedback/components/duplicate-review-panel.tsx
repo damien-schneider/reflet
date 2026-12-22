@@ -66,11 +66,11 @@ function FeedbackSide({
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
       <div className="min-w-0 flex-1 space-y-1.5">
-        <h3 className="text-pretty font-medium text-sm leading-tight">
+        <h3 className="text-sm leading-tight font-medium text-pretty">
           {feedback.title}
         </h3>
         {feedback.description && (
-          <p className="line-clamp-3 text-pretty text-muted-foreground text-sm">
+          <p className="text-muted-foreground line-clamp-3 text-sm text-pretty">
             {feedback.description}
           </p>
         )}
@@ -193,7 +193,7 @@ function MergeHistory({
             >
               <div className="min-w-0 space-y-0.5">
                 <p
-                  className="truncate font-medium text-sm"
+                  className="truncate text-sm font-medium"
                   title={entry.sourceTitle}
                 >
                   {entry.sourceTitle}
@@ -204,7 +204,7 @@ function MergeHistory({
                 </p>
               </div>
               <time
-                className="shrink-0 text-muted-foreground text-xs"
+                className="text-muted-foreground shrink-0 text-xs"
                 dateTime={new Date(entry.mergedAt).toISOString()}
               >
                 {formatDistanceToNow(entry.mergedAt, { addSuffix: true })}

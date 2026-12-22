@@ -16,11 +16,11 @@ import type { TimeHorizon } from "@/lib/milestone-constants";
 import { isTimeHorizon, TIME_HORIZONS } from "@/lib/milestone-constants";
 
 import type { MilestonesViewProps } from "../milestones-view";
+import type { TrackLayoutProps } from "./track-view-sections";
 import {
   DesktopTrack,
   MilestonePanelReveal,
   MobileTrack,
-  type TrackLayoutProps,
 } from "./track-view-sections";
 import { TrackZoomControls } from "./track-zoom-controls";
 import {
@@ -95,7 +95,7 @@ export function TrackView(view: MilestonesViewProps) {
         <span className="sr-only" role="status">
           Loading milestones…
         </span>
-        <Skeleton className="ml-auto h-control-xs w-28" />
+        <Skeleton className="h-control-xs ml-auto w-28" />
         <Skeleton className="h-16" shape="panel" />
       </div>
     );

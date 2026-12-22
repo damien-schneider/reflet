@@ -21,7 +21,8 @@ import type {
 } from "@reflet/survey-core";
 import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useId, useState } from "react";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
 import { TriggerPicker } from "@/features/surveys/components/settings/trigger-picker";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
@@ -115,7 +116,7 @@ export function ConfigureSurveyStep({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${formId}-description`}>
               Description{" "}
-              <span className="font-normal text-muted-foreground">
+              <span className="text-muted-foreground font-normal">
                 (optional)
               </span>
             </Label>
@@ -128,7 +129,7 @@ export function ConfigureSurveyStep({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="font-medium text-sm" id={`${formId}-trigger`}>
+            <span className="text-sm font-medium" id={`${formId}-trigger`}>
               When should this survey appear?
             </span>
             <TriggerPicker

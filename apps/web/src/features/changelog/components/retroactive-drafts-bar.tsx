@@ -52,8 +52,8 @@ export function RetroactiveDraftsBar({
   };
 
   return (
-    <div className="sticky top-0 z-20 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background/95 px-4 py-3 backdrop-blur">
-      <span className="font-medium text-sm tabular-nums">
+    <div className="bg-background/95 sticky top-0 z-20 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3 backdrop-blur">
+      <span className="text-sm font-medium tabular-nums">
         {retroactiveDrafts.length} draft release
         {retroactiveDrafts.length === 1 ? "" : "s"} ready to publish
       </span>

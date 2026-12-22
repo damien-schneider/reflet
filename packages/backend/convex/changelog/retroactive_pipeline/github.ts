@@ -1,4 +1,5 @@
-import { type GitTag, MAX_SOURCE_COMMITS, MAX_SOURCE_FILES } from "../source";
+import type { GitTag } from "../source";
+import { MAX_SOURCE_COMMITS, MAX_SOURCE_FILES } from "../source";
 import type { ReleaseCommit, ReleaseFile } from "../tableFields";
 
 export const GITHUB_API_URL = "https://api.github.com";

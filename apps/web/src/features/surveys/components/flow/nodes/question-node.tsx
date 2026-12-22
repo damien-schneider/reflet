@@ -2,7 +2,8 @@
 
 import { FlowHandle } from "@ctrl-ui/react/ui/flow";
 import { textMaxChars } from "@reflet/survey-core";
-import { type NodeProps, Position } from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
+import { Position } from "@xyflow/react";
 import { useFlowEditor } from "@/features/surveys/components/flow/flow-context";
 import type { QuestionFlowNode } from "@/features/surveys/components/flow/flow-elements";
 import { dropOffPercent } from "@/features/surveys/components/flow/flow-model";
@@ -136,7 +137,7 @@ export function QuestionNode({ data, selected }: NodeProps<QuestionFlowNode>) {
 
 function Chip({ children }: { children: string }) {
   return (
-    <span className="rounded-md bg-background px-1.5 py-0.5 font-medium text-[11px] text-muted-foreground ring-1 ring-border">
+    <span className="bg-background text-muted-foreground ring-border rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1">
       {children}
     </span>
   );

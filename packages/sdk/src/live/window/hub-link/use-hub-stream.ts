@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import {
-  LIVE_HUB_ENDPOINTS,
-  type LiveApp,
-  type LiveCapture,
-  type LiveCommand,
-  type LiveFocus,
-  type LiveHubEntry,
-  type LiveWindowMessage,
-  liveWindowMessageSchema,
+import type {
+  LiveApp,
+  LiveCapture,
+  LiveCommand,
+  LiveFocus,
+  LiveHubEntry,
+  LiveWindowMessage,
 } from "../../protocol";
+import { LIVE_HUB_ENDPOINTS, liveWindowMessageSchema } from "../../protocol";
 import { HUB_HEADERS } from "./hub-client";
 
 const RECONNECT_DELAY_MS = 2000;

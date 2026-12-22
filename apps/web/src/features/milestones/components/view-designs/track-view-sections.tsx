@@ -110,13 +110,13 @@ function TrackZone({
               trigger="block"
             />
           ) : (
-            <div className="h-10 w-full rounded-sm bg-muted/20" />
+            <div className="bg-muted/20 h-10 w-full rounded-sm" />
           )}
         </div>
       )}
 
       {isLast ? null : (
-        <div className="w-px shrink-0 self-stretch bg-border/30" />
+        <div className="bg-border/30 w-px shrink-0 self-stretch" />
       )}
     </>
   );
@@ -133,7 +133,7 @@ export function DesktopTrack({
 }) {
   const { activeHorizons } = layout;
   return (
-    <div className="overflow-hidden rounded-xl bg-secondary">
+    <div className="bg-secondary overflow-hidden rounded-xl">
       <ScrollArea lockAxis="y" ref={trackRef} viewportClassName="px-4">
         <div className="py-2">
           <div className="flex w-full items-stretch gap-0.5 p-0.5">
@@ -168,7 +168,7 @@ export function DesktopTrack({
 
           <div className="relative mt-1">
             <div className="flex items-center gap-1">
-              <div className="h-2 w-px rounded-full bg-primary" />
+              <div className="bg-primary h-2 w-px rounded-full" />
               <span className="text-caption text-primary">Today</span>
             </div>
           </div>
@@ -194,9 +194,9 @@ function MobileHorizonSection({
   return (
     <section aria-label={label} className="mb-6">
       <div className="mb-2 flex items-center gap-2">
-        <div className="h-px flex-1 bg-border" />
-        <h3 className="font-medium text-muted-foreground text-xs">{label}</h3>
-        <div className="h-px flex-1 bg-border" />
+        <div className="bg-border h-px flex-1" />
+        <h3 className="text-muted-foreground text-xs font-medium">{label}</h3>
+        <div className="bg-border h-px flex-1" />
       </div>
 
       <div className="space-y-1">

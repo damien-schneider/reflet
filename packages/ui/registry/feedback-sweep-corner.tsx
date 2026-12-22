@@ -188,7 +188,7 @@ function SweepCornerCard({ children, className }: SweepCornerCardProps) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-border/50 bg-card hover:border-border hover:shadow-sm",
+        "border-border/50 bg-card hover:border-border rounded-xl border hover:shadow-sm",
         className
       )}
     >
@@ -220,10 +220,10 @@ function SweepCornerTitle({
   onClick,
 }: SweepCornerTitleProps) {
   return (
-    <h3 className={cn("font-medium text-sm leading-snug", className)}>
+    <h3 className={cn("text-sm leading-snug font-medium", className)}>
       {onClick ? (
         <button
-          className="wrap-anywhere w-full cursor-pointer text-pretty text-left outline-none after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          className="focus-visible:after:ring-ring w-full cursor-pointer text-left text-pretty wrap-anywhere outline-none after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:ring-2"
           onClick={onClick}
           type="button"
         >
@@ -259,7 +259,7 @@ function SweepCornerTag({ children, color, className }: SweepCornerTagProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-sm px-2 py-0.5 font-normal text-[10px]",
+        "inline-flex items-center rounded-sm px-2 py-0.5 text-[10px] font-normal",
         colorClasses,
         className
       )}
@@ -278,14 +278,14 @@ function SweepCornerBadge() {
       animate={{
         borderRadius: voteType ? "0 12px 0 16px" : "0 12px 0 12px",
       }}
-      className="absolute top-0 right-0 z-20 flex items-center gap-0 overflow-hidden border-border/30 border-b border-l bg-card shadow-sm"
+      className="border-border/30 bg-card absolute top-0 right-0 z-20 flex items-center gap-0 overflow-hidden border-b border-l shadow-sm"
       transition={{ damping: 20, stiffness: 300, type: "spring" }}
     >
       <m.button
         aria-label={voteType === "upvote" ? "Remove upvote" : "Upvote"}
         aria-pressed={voteType === "upvote"}
         className={cn(
-          "relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+          "focus-visible:outline-ring relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
           voteType === "upvote"
             ? "bg-primary text-primary-foreground"
             : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -305,7 +305,7 @@ function SweepCornerBadge() {
 
       <AnimatedCount
         className={cn(
-          "px-2 py-1.5 font-bold text-xs",
+          "px-2 py-1.5 text-xs font-bold",
           voteType === "upvote" && "text-primary",
           voteType === "downvote" && "text-destructive",
           !voteType && "text-foreground"
@@ -320,7 +320,7 @@ function SweepCornerBadge() {
         aria-label={voteType === "downvote" ? "Remove downvote" : "Downvote"}
         aria-pressed={voteType === "downvote"}
         className={cn(
-          "relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+          "focus-visible:outline-ring relative cursor-pointer px-2.5 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
           voteType === "downvote"
             ? "bg-destructive text-destructive-foreground"
             : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -357,7 +357,7 @@ function SweepCornerFooter({
   return (
     <div
       className={cn(
-        "relative mt-3 overflow-hidden border-border/30 border-t",
+        "border-border/30 relative mt-3 overflow-hidden border-t",
         className
       )}
     >
@@ -369,8 +369,8 @@ function SweepCornerFooter({
             className={cn(
               "absolute inset-0",
               voteType === "upvote"
-                ? "bg-gradient-to-r from-transparent via-primary/12 to-transparent"
-                : "bg-gradient-to-r from-transparent via-destructive/12 to-transparent"
+                ? "via-primary/12 bg-gradient-to-r from-transparent to-transparent"
+                : "via-destructive/12 bg-gradient-to-r from-transparent to-transparent"
             )}
             exit={{ opacity: 0 }}
             initial={{ opacity: 1, x: "-100%" }}
@@ -380,7 +380,7 @@ function SweepCornerFooter({
         )}
       </AnimatePresence>
 
-      <div className="relative flex items-center gap-3 px-4 py-2 text-[11px] text-muted-foreground">
+      <div className="text-muted-foreground relative flex items-center gap-3 px-4 py-2 text-[11px]">
         <span className="flex items-center gap-1">
           <Chat aria-hidden className="h-3 w-3" />
           {comments}

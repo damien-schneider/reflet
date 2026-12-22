@@ -4,15 +4,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from "vitest";
+import type { Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { organizationSelectionAtom } from "@/features/organizations/lib/organization-selection";
 
 const dashboard = vi.hoisted<{

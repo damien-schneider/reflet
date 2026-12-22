@@ -11,10 +11,8 @@ import { useFlowEditor } from "@/features/surveys/components/flow/flow-context";
 import { AutosavedField } from "@/features/surveys/components/flow/inspector/autosaved-field";
 import { LogicSection } from "@/features/surveys/components/flow/inspector/logic-section";
 import { QuestionTypeFields } from "@/features/surveys/components/flow/inspector/question-type-fields";
-import {
-  type QuestionPatch,
-  useUpdateQuestion,
-} from "@/features/surveys/components/flow/use-update-question";
+import type { QuestionPatch } from "@/features/surveys/components/flow/use-update-question";
+import { useUpdateQuestion } from "@/features/surveys/components/flow/use-update-question";
 import {
   getDefaultConfig,
   QUESTION_TYPE_LABELS,
@@ -41,7 +39,7 @@ export function QuestionInspector({
   return (
     <div className="flex flex-col gap-5">
       {stepIssues.length > 0 ? (
-        <ul className="flex flex-col gap-1 rounded-xl bg-amber-500/10 p-3 text-amber-800 text-xs dark:text-amber-200">
+        <ul className="flex flex-col gap-1 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
           {stepIssues.map((issue) => (
             <li key={issue.message}>{issue.message}</li>
           ))}

@@ -1,18 +1,15 @@
 import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
 import { sessionActorValidator, sessionConflict } from "../access";
 import { SESSION_TEXT_LIMITS } from "../constants";
 import { truncateText } from "../formatters";
 import { loadOwnProposal } from "../review/proposals";
 import { loadProposalView } from "../views/detail";
 import { loadIntentionUpdate } from "../views/intentions";
-import {
-  applyChanges,
-  type ChangeInput,
-  intentionPatchOf,
-  valuesOf,
-} from "./changes";
+import type { ChangeInput } from "./changes";
+import { applyChanges, intentionPatchOf, valuesOf } from "./changes";
 import { loadOwnContribution, requireShareConsent } from "./contributions";
 import { detachContribution, requireContinuable } from "./lifecycle";
 

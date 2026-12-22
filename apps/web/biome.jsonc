@@ -9,6 +9,6 @@
     "@ctrl-ui/react/biome"
   ],
   "files": {
-    "includes": ["!.agents", "!**/.agents"]
+    "includes": ["!.agents", "!**/.agents", "!**/*.md"]
   }
 }

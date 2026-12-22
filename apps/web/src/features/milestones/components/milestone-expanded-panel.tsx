@@ -16,7 +16,8 @@ import { CalendarBlank, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { type ComponentProps, useState } from "react";
+import type { ComponentProps } from "react";
+import { useState } from "react";
 import { TagBadge } from "@/components/tag-badge";
 import {
   getDeadlineBadgeStyles,
@@ -76,7 +77,7 @@ function LinkedFeedbackRow({
         </ItemContent>
       </Item>
       {onRemove && (
-        <span className="pointer-fine:opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+        <span className="group-hover:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0">
           <Button
             aria-label={`Unlink ${feedback.title}`}
             iconOnly
@@ -107,7 +108,7 @@ function MilestoneStats({
     : null;
 
   return (
-    <div className="flex shrink-0 flex-col items-center gap-1 text-muted-foreground text-xs tabular-nums">
+    <div className="text-muted-foreground flex shrink-0 flex-col items-center gap-1 text-xs tabular-nums">
       <MilestoneProgressRing progress={progress} size={48} />
       <p>
         {progress.completed}/{progress.total} done
@@ -156,7 +157,7 @@ function LinkCandidateList({
         </Button>
       ))}
       {candidates.length === 0 && (
-        <p className="py-2 text-center text-muted-foreground text-xs">
+        <p className="text-muted-foreground py-2 text-center text-xs">
           No matching feedback
         </p>
       )}
@@ -240,7 +241,7 @@ function LinkedFeedbackSection({
 
   return (
     <div className="min-w-0 flex-1">
-      <h4 className="mb-2 font-medium text-muted-foreground text-xs tabular-nums">
+      <h4 className="text-muted-foreground mb-2 text-xs font-medium tabular-nums">
         Linked feedback ({linkedFeedback.length})
       </h4>
 
@@ -255,7 +256,7 @@ function LinkedFeedbackSection({
         ))}
       </ul>
       {isAdmin && linkedFeedback.length === 0 && (
-        <p className="mb-3 py-2 text-center text-muted-foreground text-xs">
+        <p className="text-muted-foreground mb-3 py-2 text-center text-xs">
           No feedback linked yet
         </p>
       )}
@@ -288,7 +289,7 @@ export function MilestoneExpandedPanel(props: MilestoneExpandedPanelProps) {
   return (
     <div className="flex items-start gap-6 p-4">
       {milestone.description && (
-        <p className="min-w-0 flex-1 text-pretty text-muted-foreground text-sm">
+        <p className="text-muted-foreground min-w-0 flex-1 text-sm text-pretty">
           {milestone.description}
         </p>
       )}

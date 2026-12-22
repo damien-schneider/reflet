@@ -2,7 +2,8 @@
 
 import { FlowHandle } from "@ctrl-ui/react/ui/flow";
 import { FlagCheckered } from "@phosphor-icons/react";
-import { type NodeProps, Position } from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
+import { Position } from "@xyflow/react";
 import { useFlowEditor } from "@/features/surveys/components/flow/flow-context";
 import type { EndingFlowNode } from "@/features/surveys/components/flow/flow-elements";
 import {
@@ -47,7 +48,7 @@ export function EndingNode({ data, selected }: NodeProps<EndingFlowNode>) {
         }
         title={title}
       >
-        <p className="line-clamp-2 text-pretty text-muted-foreground">
+        <p className="text-muted-foreground line-clamp-2 text-pretty">
           {ending.description?.trim() || "No message"}
         </p>
         {ending.buttonLabel ? (

@@ -58,7 +58,7 @@ function ClarificationDescription({
   }[effective.origin];
   return (
     <>
-      <p className="font-medium text-sm">
+      <p className="text-sm font-medium">
         {FEEDBACK_PROPERTIES.clarification.label}
       </p>
       <p className="text-muted-foreground text-xs">

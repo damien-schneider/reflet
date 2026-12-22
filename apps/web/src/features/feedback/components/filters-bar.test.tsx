@@ -46,7 +46,8 @@ vi.mock("./feedback-board/filter-dropdown", () => ({
   FilterDropdown: () => null,
 }));
 
-import { FiltersBar, type SortOption } from "./filters-bar";
+import type { SortOption } from "./filters-bar";
+import { FiltersBar } from "./filters-bar";
 
 const defaultProps = {
   hideCompleted: false,

@@ -1,11 +1,8 @@
 import type { z } from "zod";
 import type { httpAction } from "../../_generated/server";
 import { apiRoute, errorResponse } from "../helpers";
-import {
-  type ApiAuthContext,
-  authenticateApiRequest,
-  type PublicApiCtx,
-} from "./auth";
+import type { ApiAuthContext, PublicApiCtx } from "./auth";
+import { authenticateApiRequest } from "./auth";
 
 export interface PublicRouteArgs {
   auth: ApiAuthContext;

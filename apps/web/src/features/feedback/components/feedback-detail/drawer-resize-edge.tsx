@@ -44,7 +44,7 @@ export function DrawerResizeEdge({ onResize }: DrawerResizeEdgeProps) {
     <hr
       aria-label="Resize feedback panel"
       aria-orientation="vertical"
-      className="absolute inset-y-0 left-0 z-10 m-0 hidden h-full w-1.5 cursor-ew-resize touch-none border-0 transition-colors hover:bg-primary/20 focus-visible:bg-primary/30 focus-visible:outline-none md:block"
+      className="hover:bg-primary/20 focus-visible:bg-primary/30 absolute inset-y-0 left-0 z-10 m-0 hidden h-full w-1.5 cursor-ew-resize touch-none border-0 transition-colors focus-visible:outline-none md:block"
       onKeyDown={handleKeyDown}
       onPointerDown={(event) =>
         event.currentTarget.setPointerCapture(event.pointerId)

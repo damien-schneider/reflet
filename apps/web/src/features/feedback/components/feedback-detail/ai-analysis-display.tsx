@@ -5,10 +5,8 @@ import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
 import { AnalysisProperty } from "@/features/feedback/components/properties/analysis-property";
 import { ClarificationProperty } from "@/features/feedback/components/properties/clarification-property";
 import { DiscardAssessment } from "@/features/feedback/components/properties/discard-assessment";
-import {
-  type FeedbackPropertiesLayout,
-  PropertyRow,
-} from "@/features/feedback/components/properties/presentation/property-row";
+import type { FeedbackPropertiesLayout } from "@/features/feedback/components/properties/presentation/property-row";
+import { PropertyRow } from "@/features/feedback/components/properties/presentation/property-row";
 import { TriageAnalysis } from "@/features/feedback/components/properties/triage-analysis";
 
 export type AiAnalysisDisplayProps = Pick<
@@ -35,9 +33,9 @@ export function AiAnalysisDisplay(props: AiAnalysisDisplayProps) {
       )}
     >
       {props.layout === "panel" ? (
-        <h3 className="mb-2 font-medium text-body">Assessment</h3>
+        <h3 className="text-body mb-2 font-medium">Assessment</h3>
       ) : (
-        <span className="mr-1 text-muted-foreground text-xs">Assessment</span>
+        <span className="text-muted-foreground mr-1 text-xs">Assessment</span>
       )}
       <PropertyRow label="Priority" layout={props.layout}>
         <AnalysisProperty

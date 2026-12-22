@@ -7,8 +7,7 @@ import type { SessionTarget } from "./start/session-list";
 import { SessionsHome } from "./start/sessions-home";
 
 export type SessionPlace =
-  | { view: "home" }
-  | { target: SessionTarget; view: "brief" | "review" };
+  { view: "home" } | { target: SessionTarget; view: "brief" | "review" };
 
 export interface SessionNavigation {
   go: (place: SessionPlace) => void;

@@ -6,10 +6,8 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useId, useState } from "react";
-import {
-  type PushDevice,
-  PushDevicesSection,
-} from "@/features/account/push-devices-section";
+import type { PushDevice } from "@/features/account/push-devices-section";
+import { PushDevicesSection } from "@/features/account/push-devices-section";
 import {
   SettingsRow,
   SettingsSection,

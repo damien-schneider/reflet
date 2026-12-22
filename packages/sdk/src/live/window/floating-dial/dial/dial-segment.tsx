@@ -1,6 +1,8 @@
-import { Button, type ButtonProps } from "@ctrl-ui/react/ui/button";
+import type { ButtonProps } from "@ctrl-ui/react/ui/button";
+import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { DIAL_READOUT, type DialSlot, dialSegmentShape } from "./dial-geometry";
+import type { DialSlot } from "./dial-geometry";
+import { DIAL_READOUT, dialSegmentShape } from "./dial-geometry";
 import { DialLabel } from "./dial-label";
 
 type DialSegmentProps = Omit<

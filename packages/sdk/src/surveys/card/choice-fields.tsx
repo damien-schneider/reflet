@@ -1,8 +1,5 @@
-import {
-  type AnswerValue,
-  MAX_OTHER_CHOICE_CHARS,
-  type SurveyQuestion,
-} from "@reflet/survey-core";
+import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
+import { MAX_OTHER_CHOICE_CHARS } from "@reflet/survey-core";
 import { useEffect, useRef, useState } from "react";
 
 const OTHER_LABEL = "Other";

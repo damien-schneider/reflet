@@ -69,7 +69,7 @@ export function ProgressView({
           <div className="flex items-center gap-3">
             <Spinner className="[--cui-spinner-foreground:var(--primary)]" />
             <div aria-live="polite">
-              <h3 className="font-medium text-sm">Generating changelog…</h3>
+              <h3 className="text-sm font-medium">Generating changelog…</h3>
               <p className="text-muted-foreground text-xs">
                 {job.currentStep ?? "Processing…"}
               </p>
@@ -169,7 +169,7 @@ export function ProgressView({
                     key={group.id}
                   >
                     <span
-                      className="truncate text-foreground"
+                      className="text-foreground truncate"
                       title={group.title}
                     >
                       {group.title}

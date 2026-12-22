@@ -28,7 +28,7 @@ export function AssigneeSelect({
     >
       <SelectTrigger
         aria-label="Assignee"
-        className="w-auto min-w-36 max-w-52"
+        className="w-auto max-w-52 min-w-36"
         size="sm"
       >
         <SelectValue placeholder="Assignee">
@@ -40,7 +40,7 @@ export function AssigneeSelect({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="unassigned">
-          <span className="flex items-center gap-2 text-muted-foreground">
+          <span className="text-muted-foreground flex items-center gap-2">
             <User aria-hidden className="size-4" />
             Unassigned
           </span>
@@ -93,7 +93,7 @@ function AssigneeTriggerContent({
   const selected = members.find((m) => m.userId === selectedAssigneeId);
   if (!selected) {
     return (
-      <span className="flex items-center gap-2 text-muted-foreground">
+      <span className="text-muted-foreground flex items-center gap-2">
         <User aria-hidden className="size-4" />
         Assignee
       </span>

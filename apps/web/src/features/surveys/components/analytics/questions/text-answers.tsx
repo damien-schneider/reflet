@@ -23,7 +23,7 @@ export function TextAnswers({ answers, labelledBy }: TextAnswersProps) {
           className="flex flex-col gap-1 px-3 py-2.5"
           key={`${answer.answeredAt}-${answer.value}`}
         >
-          <p className="whitespace-pre-wrap break-words text-sm">
+          <p className="text-sm break-words whitespace-pre-wrap">
             {answer.value}
           </p>
           <time

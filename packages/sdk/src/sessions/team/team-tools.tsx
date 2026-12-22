@@ -1,10 +1,11 @@
-import { type ReactNode, useCallback, useState } from "react";
+import type { ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { AccountFooter } from "../../devtools/client/account/account-footer";
+import type { SheetTab } from "../../devtools/client/devtools-bar";
 import {
   DevtoolsBar,
   DevtoolsBarButtons,
   SessionsBarButton,
-  type SheetTab,
 } from "../../devtools/client/devtools-bar";
 import { DevtoolsSheet } from "../../devtools/client/devtools-sheet";
 import { usePageHighlight } from "../../devtools/client/find-on-page";
@@ -26,13 +27,13 @@ import { SelectionOutline } from "../../feedback/ui/selection-outline";
 import type { SessionTransport } from "../api/session-api";
 import { purgeAccount } from "../local/local-sessions";
 import { RecordingLayer } from "../ui/recording/recording-layer";
+import type { WorkspaceState } from "../ui/session-workspace";
 import {
   SessionWorkspaceProvider,
   useWorkspaceLoader,
-  type WorkspaceState,
 } from "../ui/session-workspace";
+import type { SessionNavigation } from "../ui/sessions-panel";
 import {
-  type SessionNavigation,
   SessionsPanel,
   sessionSheetPlace,
   useSessionNavigation,

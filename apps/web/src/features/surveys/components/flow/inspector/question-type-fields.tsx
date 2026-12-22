@@ -2,13 +2,8 @@
 
 import { Label } from "@ctrl-ui/react/ui/label";
 import { NativeSelect } from "@ctrl-ui/react/ui/native-select";
-import {
-  type QuestionConfig,
-  RATING_STYLES,
-  type RatingStyle,
-  ratingRange,
-  textMaxChars,
-} from "@reflet/survey-core";
+import type { QuestionConfig, RatingStyle } from "@reflet/survey-core";
+import { RATING_STYLES, ratingRange, textMaxChars } from "@reflet/survey-core";
 import { useId } from "react";
 import { AutosavedField } from "@/features/surveys/components/flow/inspector/autosaved-field";
 import { CharacterLimitField } from "@/features/surveys/components/flow/inspector/character-limit-field";

@@ -1,5 +1,6 @@
 import type { Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation } from "../_generated/server";
 import { deleteScreenshotRecord } from "./screenshots";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;

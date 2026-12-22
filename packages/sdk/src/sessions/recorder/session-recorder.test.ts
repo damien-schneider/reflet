@@ -2,16 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { captureViewport } from "../../feedback/core/capture";
 import { createIndexedSessionStore } from "../local/indexed-session-store";
-import {
-  type SessionLimits,
-  type SessionSurface,
-  sessionEventSchema,
-} from "../protocol";
-import { type FakeAudio, installFakeAudio } from "../testing/fake-audio";
-import {
-  createFakeSessionServer,
-  type FakeSessionServer,
-} from "../testing/fake-session-server";
+import type { SessionLimits, SessionSurface } from "../protocol";
+import { sessionEventSchema } from "../protocol";
+import type { FakeAudio } from "../testing/fake-audio";
+import { installFakeAudio } from "../testing/fake-audio";
+import type { FakeSessionServer } from "../testing/fake-session-server";
+import { createFakeSessionServer } from "../testing/fake-session-server";
 import { createSessionRecorder } from "./session-recorder";
 
 vi.mock("../local/indexed-session-store", async () => {

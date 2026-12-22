@@ -1,9 +1,9 @@
 import { LIVE_ROUTE_PREFIX } from "../../live/protocol";
+import type { DevtoolsStatus } from "../protocol";
 import {
   DEVTOOLS_ENDPOINTS,
   DEVTOOLS_ROUTE_BASE,
   DEVTOOLS_STATUS_MARKER,
-  type DevtoolsStatus,
 } from "../protocol";
 import { boardAccess } from "./connect/board-credential";
 import {
@@ -14,16 +14,17 @@ import {
 import { listConnectionsTo } from "./connect/connection-store";
 import { errorResponse, jsonResponse, outcomeResponse } from "./json-response";
 import { forwardToLiveHub } from "./live-forward";
-import {
-  type DevtoolsEnv,
-  type DevtoolsServerOptions,
-  type ResolvedDevtoolsOptions,
-  resolveDevtoolsOptions,
+import type {
+  DevtoolsEnv,
+  DevtoolsServerOptions,
+  ResolvedDevtoolsOptions,
 } from "./options";
+import { resolveDevtoolsOptions } from "./options";
 import { proxyWithBoardCredential } from "./reflet-proxy";
 import { rejectUntrustedCaller, rejectUntrustedHost } from "./request-guard";
 import { searchCode } from "./source/code-search";
-import { type ProjectRoots, resolveProjectRoots } from "./source/project-roots";
+import type { ProjectRoots } from "./source/project-roots";
+import { resolveProjectRoots } from "./source/project-roots";
 import { readSourceFile } from "./source/source-file";
 
 export type DevtoolsHandler = (request: Request) => Promise<Response>;

@@ -8,12 +8,8 @@ import {
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { FlowNode, FlowNodeBody, FlowNodeHeader } from "@ctrl-ui/react/ui/flow";
-import {
-  DotsThree,
-  type Icon,
-  Warning,
-  WarningCircle,
-} from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
+import { DotsThree, Warning, WarningCircle } from "@phosphor-icons/react";
 import type { FlowIssue } from "@reflet/survey-core";
 import type { ReactNode } from "react";
 import {
@@ -46,7 +42,7 @@ export function NodeCard({
       <FlowNodeHeader>
         <StepIcon
           aria-hidden
-          className="size-4 shrink-0 text-muted-foreground"
+          className="text-muted-foreground size-4 shrink-0"
         />
         <p className="min-w-0 flex-1 truncate" title={title}>
           {title}
@@ -64,7 +60,7 @@ export function NodeCard({
 export function NodeRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground shrink-0">{label}</span>
       <span className="min-w-0 truncate text-end tabular-nums">{value}</span>
     </div>
   );
@@ -78,7 +74,7 @@ export function NodeSection({
   title: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 border-border/70 border-t pt-1.5">
+    <div className="border-border/70 flex flex-col gap-1 border-t pt-1.5">
       <span className="text-muted-foreground">{title}</span>
       {children}
     </div>
@@ -95,7 +91,7 @@ export function IssueBadge({ issues }: { issues: readonly FlowIssue[] }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium text-xs tabular-nums",
+        "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums",
         hasError
           ? "bg-red-500/10 text-red-700 dark:text-red-300"
           : "bg-amber-500/10 text-amber-700 dark:text-amber-300"

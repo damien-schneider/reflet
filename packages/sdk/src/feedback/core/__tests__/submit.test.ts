@@ -4,13 +4,12 @@ import type {
   SaveScreenshotParams,
 } from "../../../types";
 import type { CapturedImage, ScreenshotDraft } from "../../types";
+import type { FeedbackTransport, WidgetSubmission } from "../submit";
 import {
   attachPreparedScreenshots,
   buildDescription,
   deriveTitle,
-  type FeedbackTransport,
   submitWidgetFeedback,
-  type WidgetSubmission,
 } from "../submit";
 
 function capture(overrides: Partial<CapturedImage> = {}): CapturedImage {

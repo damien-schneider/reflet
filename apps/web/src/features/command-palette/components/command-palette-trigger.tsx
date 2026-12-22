@@ -42,7 +42,7 @@ export function CommandPaletteTrigger() {
         <MagnifyingGlass aria-hidden="true" className="size-4" />
         {isCollapsed ? null : (
           <>
-            <span className="flex-1 text-start text-muted-foreground">
+            <span className="text-muted-foreground flex-1 text-start">
               Search…
             </span>
             {shortcut}

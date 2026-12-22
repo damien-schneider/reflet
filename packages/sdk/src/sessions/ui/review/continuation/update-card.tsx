@@ -5,7 +5,8 @@ import type {
   SessionContribution,
 } from "../../../intention-protocol";
 import type { ProposalContext } from "../proposals/proposal-details";
-import { type ChangeScope, IntentionChangeRow } from "./intention-change";
+import type { ChangeScope } from "./intention-change";
+import { IntentionChangeRow } from "./intention-change";
 import { AppliedChanges } from "./intention-history";
 import { useUpdateActions } from "./use-update-actions";
 import { QuestionBox, VerdictBox } from "./verdict";

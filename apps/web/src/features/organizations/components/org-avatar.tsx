@@ -27,7 +27,7 @@ export function OrgAvatar({ org, size, className }: OrgAvatarProps) {
       <Image
         alt=""
         className={cn(
-          "shrink-0 object-contain outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10",
+          "shrink-0 object-contain outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
           IMAGE_CLASS[size],
           className
         )}
@@ -42,7 +42,7 @@ export function OrgAvatar({ org, size, className }: OrgAvatarProps) {
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center bg-secondary text-brand-text",
+        "bg-secondary text-brand-text flex shrink-0 items-center justify-center",
         BOX_CLASS[size],
         className
       )}

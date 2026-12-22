@@ -29,9 +29,9 @@ export function FeedbackHeader({
   onCreateGithubIssue,
 }: FeedbackHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-3 text-muted-foreground text-sm">
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-3 text-sm">
       <Link
-        className="inline-flex items-center hover:text-foreground"
+        className="hover:text-foreground inline-flex items-center"
         href={`/dashboard/${orgSlug}`}
       >
         <ArrowLeft aria-hidden className="mr-2 size-4" />
@@ -39,7 +39,7 @@ export function FeedbackHeader({
       </Link>
       <h1 className="sr-only">{title}</h1>
       {isPinned && (
-        <span className="flex items-center gap-1 text-primary">
+        <span className="text-primary flex items-center gap-1">
           <PushPin aria-hidden className="size-4" weight="fill" />
           Pinned
         </span>
@@ -66,7 +66,7 @@ function GithubIssueLink({
   if (githubIssue) {
     return (
       <a
-        className="flex items-center gap-1 hover:text-foreground"
+        className="hover:text-foreground flex items-center gap-1"
         href={githubIssue.url}
         rel="noopener noreferrer"
         target="_blank"

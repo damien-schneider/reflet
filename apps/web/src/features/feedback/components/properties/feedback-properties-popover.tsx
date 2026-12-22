@@ -21,14 +21,14 @@ function LoadedProperties({ feedbackId }: { feedbackId: Id<"feedback"> }) {
   const feedback = useQuery(api.feedback.queries.get, { id: feedbackId });
   if (feedback === undefined) {
     return (
-      <p className="p-3 text-muted-foreground text-sm" role="status">
+      <p className="text-muted-foreground p-3 text-sm" role="status">
         Loading properties…
       </p>
     );
   }
   if (!feedback) {
     return (
-      <p className="p-3 text-muted-foreground text-sm">
+      <p className="text-muted-foreground p-3 text-sm">
         Feedback is unavailable.
       </p>
     );

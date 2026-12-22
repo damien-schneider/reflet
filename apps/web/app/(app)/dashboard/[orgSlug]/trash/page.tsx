@@ -129,10 +129,10 @@ function TrashRow({ feedback }: { feedback: DeletedFeedback }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border p-4">
       <div className="min-w-0 flex-1 basis-60">
-        <h2 className="truncate font-medium text-sm" title={feedback.title}>
+        <h2 className="truncate text-sm font-medium" title={feedback.title}>
           {feedback.title}
         </h2>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+        <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
           {feedback.deletedAt ? (
             <DeletedAt deletedAt={feedback.deletedAt} />
           ) : null}

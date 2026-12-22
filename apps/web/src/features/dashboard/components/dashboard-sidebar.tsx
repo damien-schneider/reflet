@@ -51,7 +51,7 @@ export function DashboardSidebar({
             pathname={pathname}
           />
         ) : (
-          <p className="px-4 py-4 text-muted-foreground text-sm group-data-[collapsible=icon]:hidden">
+          <p className="text-muted-foreground px-4 py-4 text-sm group-data-[collapsible=icon]:hidden">
             Select an organization to get started.
           </p>
         )}

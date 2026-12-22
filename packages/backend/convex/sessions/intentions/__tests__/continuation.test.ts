@@ -2,10 +2,10 @@
 import { describe, expect, test } from "vitest";
 import { errorBody } from "../../__tests__/session.fixtures";
 import { INTENTION_DELETED } from "../../constants";
+import type { IntentionWorld } from "./intention.fixtures";
 import {
   FIRST_RESPONSE,
   findContribution,
-  type IntentionWorld,
   loadDetail,
   precision,
   SAVED_NEED,

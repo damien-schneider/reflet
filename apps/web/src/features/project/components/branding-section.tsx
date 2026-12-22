@@ -233,7 +233,7 @@ function ProUpsell({
         ? `Public pages use the default color on Free. Your saved color, ${savedColor}, comes back when you upgrade.`
         : "Custom colors and hiding Reflet branding are part of Pro."}{" "}
       <Link
-        className="font-medium text-foreground underline underline-offset-4"
+        className="text-foreground font-medium underline underline-offset-4"
         href={`/dashboard/${orgSlug}/project/billing`}
       >
         Compare plans
@@ -288,7 +288,7 @@ function SaveStatusMessage({ status }: { status: SaveStatus }) {
   return (
     <p
       aria-live="polite"
-      className="ms-auto flex min-h-5 items-center justify-end gap-1.5 text-caption text-muted-foreground"
+      className="text-caption text-muted-foreground ms-auto flex min-h-5 items-center justify-end gap-1.5"
     >
       {status === "saving" ? (
         <>
@@ -298,12 +298,12 @@ function SaveStatusMessage({ status }: { status: SaveStatus }) {
       ) : null}
       {status === "saved" ? (
         <>
-          <Check aria-hidden className="size-3.5 text-success-text" />
+          <Check aria-hidden className="text-success-text size-3.5" />
           Saved
         </>
       ) : null}
       {status === "error" ? (
-        <span className="flex items-center gap-1.5 text-destructive-text">
+        <span className="text-destructive-text flex items-center gap-1.5">
           <WarningCircle aria-hidden className="size-3.5" />
           Couldn’t save branding. Try again.
         </span>

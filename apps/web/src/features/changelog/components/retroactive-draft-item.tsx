@@ -95,12 +95,12 @@ export function RetroactiveDraftItem({
         </div>
 
         {release.description && (
-          <p className="mt-1 line-clamp-2 text-pretty text-muted-foreground text-sm">
+          <p className="text-muted-foreground mt-1 line-clamp-2 text-sm text-pretty">
             {release.description}
           </p>
         )}
 
-        <div className="mt-2 flex items-center gap-3 text-muted-foreground text-xs">
+        <div className="text-muted-foreground mt-2 flex items-center gap-3 text-xs">
           <span className="tabular-nums">
             {release.commitCount} commit{release.commitCount === 1 ? "" : "s"}
           </span>

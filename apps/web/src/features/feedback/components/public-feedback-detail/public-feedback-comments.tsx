@@ -57,7 +57,7 @@ export function PublicFeedbackComments({
 
   return (
     <section aria-labelledby="feedback-discussion">
-      <h2 className="mb-4 font-medium text-sm" id="feedback-discussion">
+      <h2 className="mb-4 text-sm font-medium" id="feedback-discussion">
         Discussion
       </h2>
 
@@ -115,7 +115,7 @@ function CommentComposer({ feedbackId }: { feedbackId: Id<"feedback"> }) {
         value={body}
       />
       <div className="flex items-center justify-end gap-2">
-        <span className="mr-auto pointer-fine:inline hidden text-muted-foreground text-xs">
+        <span className="text-muted-foreground mr-auto hidden text-xs pointer-fine:inline">
           <kbd className="font-sans">⌘ Enter</kbd> to post
         </span>
         <Button
@@ -158,7 +158,7 @@ function CommentsBody({ comments }: { comments: Comment[] | undefined }) {
   const topLevelComments = comments.filter((c) => !c.parentId);
   if (topLevelComments.length === 0) {
     return (
-      <p className="py-8 text-center text-muted-foreground text-sm">
+      <p className="text-muted-foreground py-8 text-center text-sm">
         No comments yet.
       </p>
     );
@@ -200,7 +200,7 @@ function PublicCommentItem({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium text-sm">
+          <span className="truncate text-sm font-medium">
             {authorName || "Anonymous"}
           </span>
           {comment.isOfficial && <Badge size="sm">Official</Badge>}
@@ -208,12 +208,12 @@ function PublicCommentItem({
         </div>
 
         <MarkdownRenderer
-          className="mt-1 text-pretty text-sm leading-relaxed"
+          className="mt-1 text-sm leading-relaxed text-pretty"
           content={comment.body}
         />
 
         {replies.length > 0 && (
-          <div className="mt-4 space-y-3 border-border border-l-2 pl-4">
+          <div className="border-border mt-4 space-y-3 border-l-2 pl-4">
             {replies.map((reply) => (
               <PublicCommentItem
                 comment={reply}

@@ -58,7 +58,7 @@ export function CompletionSummary({ job, onDismiss }: CompletionSummaryProps) {
   return (
     <div
       className={cn(
-        "relative mb-6 rounded-xl border border-border p-5",
+        "border-border relative mb-6 rounded-xl border p-5",
         hasResults ? "bg-success-subtle" : "bg-warning-subtle"
       )}
       role="status"
@@ -85,7 +85,7 @@ export function CompletionSummary({ job, onDismiss }: CompletionSummaryProps) {
         <CompletionIcon hasResults={hasResults} />
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-medium text-sm">
+          <h3 className="text-sm font-medium">
             {hasResults
               ? `${createdCount} draft release${createdCount === 1 ? "" : "s"} generated`
               : "No draft releases generated"}
@@ -101,7 +101,7 @@ export function CompletionSummary({ job, onDismiss }: CompletionSummaryProps) {
           />
 
           {!hasResults && (
-            <div className="mt-3 rounded-md bg-background/50 px-3 py-2 text-muted-foreground text-xs">
+            <div className="bg-background/50 text-muted-foreground mt-3 rounded-md px-3 py-2 text-xs">
               <p>{getEmptyResultHint(job, totalGroups)}</p>
             </div>
           )}
@@ -114,14 +114,14 @@ export function CompletionSummary({ job, onDismiss }: CompletionSummaryProps) {
 export function CompletionIcon({ hasResults }: { hasResults: boolean }) {
   if (hasResults) {
     return (
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background">
-        <Check aria-hidden className="size-4 text-success-text" />
+      <div className="bg-background flex size-8 shrink-0 items-center justify-center rounded-full">
+        <Check aria-hidden className="text-success-text size-4" />
       </div>
     );
   }
   return (
-    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background">
-      <Warning aria-hidden className="size-4 text-warning-text" />
+    <div className="bg-background flex size-8 shrink-0 items-center justify-center rounded-full">
+      <Warning aria-hidden className="text-warning-text size-4" />
     </div>
   );
 }
@@ -145,7 +145,7 @@ export function CompletionStats({
     <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs">
       {totalTags !== undefined && (
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
+          <span className="text-foreground font-medium tabular-nums">
             {totalTags}
           </span>{" "}
           tags found
@@ -153,7 +153,7 @@ export function CompletionStats({
       )}
       {fetchedCommits !== undefined && (
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
+          <span className="text-foreground font-medium tabular-nums">
             {fetchedCommits}
           </span>{" "}
           commits analyzed
@@ -161,7 +161,7 @@ export function CompletionStats({
       )}
       {totalGroups > 0 && (
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
+          <span className="text-foreground font-medium tabular-nums">
             {totalGroups}
           </span>{" "}
           groups formed
@@ -169,7 +169,7 @@ export function CompletionStats({
       )}
       {createdCount > 0 && (
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
+          <span className="text-foreground font-medium tabular-nums">
             {createdCount}
           </span>{" "}
           releases created
@@ -177,7 +177,7 @@ export function CompletionStats({
       )}
       {skippedCount > 0 && (
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
+          <span className="text-foreground font-medium tabular-nums">
             {skippedCount}
           </span>{" "}
           skipped
@@ -200,8 +200,8 @@ export function StatBadge({
   value: number | string;
 }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2.5 py-1">
-      <span className="font-medium text-foreground text-xs tabular-nums">
+    <div className="bg-muted/50 flex items-center gap-1.5 rounded-md px-2.5 py-1">
+      <span className="text-foreground text-xs font-medium tabular-nums">
         {value}
       </span>
       <span className="text-muted-foreground text-xs">{label}</span>

@@ -122,7 +122,7 @@ export function TiptapTitleEditor({
   return (
     <div
       className={cn(
-        "w-full font-medium text-2xl leading-tight tracking-tight",
+        "w-full text-2xl leading-tight font-medium tracking-tight",
         disabled && "cursor-not-allowed opacity-50",
         className
       )}

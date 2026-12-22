@@ -2,7 +2,6 @@ import type { ChangelogWidgetConfig } from "./types";
 import { RefletChangelogWidget } from "./widget";
 
 export type { ChangelogEntry, ChangelogWidgetConfig } from "./types";
-// biome-ignore lint/performance/noBarrelFile: Widget needs clean export API
 export { RefletChangelogWidget } from "./widget";
 
 declare global {

@@ -1,12 +1,8 @@
 "use client";
 
 import { cn } from "@ctrl-ui/react/lib/cn";
-import {
-  Tabs,
-  TabsList,
-  type TabsListProps,
-  TabsTab,
-} from "@ctrl-ui/react/ui/tabs";
+import type { TabsListProps } from "@ctrl-ui/react/ui/tabs";
+import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import { Flag, GridFour, List } from "@phosphor-icons/react";
 
 export type BoardView = "roadmap" | "feed" | "milestones";

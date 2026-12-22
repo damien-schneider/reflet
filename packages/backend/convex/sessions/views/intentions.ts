@@ -1,16 +1,13 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import { canReadSession, type SessionActor } from "../access";
+import type { SessionActor } from "../access";
+import { canReadSession } from "../access";
 import { lastHandoffOf } from "../brief/intention_section";
 import { needsShareConsent } from "../intentions/contributions";
 import { authorNameOf } from "./summary";
 
 type ContributionState =
-  | "recording"
-  | "analyzing"
-  | "ready"
-  | "no_change"
-  | "failed";
+  "recording" | "analyzing" | "ready" | "no_change" | "failed";
 
 const hasNews = (contribution: Doc<"sessionContributions">): boolean =>
   contribution.changes.length > 0 ||

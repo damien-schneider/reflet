@@ -2,11 +2,11 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
+import type { MutationCtx } from "../../_generated/server";
 import {
   internalAction,
   internalMutation,
   internalQuery,
-  type MutationCtx,
 } from "../../_generated/server";
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import { apiError } from "../../shared/api_errors";

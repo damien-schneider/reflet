@@ -6,11 +6,10 @@ import { reportFailure } from "../notices";
 import type { BoardCall } from "../route/dev-route";
 import { notesToPrompt } from "./agent-prompt";
 import { NoteCard } from "./note-card";
+import type { DevNote, NotesSnapshot } from "./note-store";
 import {
-  type DevNote,
   isActiveNote,
   isNoteOnPage,
-  type NotesSnapshot,
   noteStore,
   pinNumbers,
 } from "./note-store";

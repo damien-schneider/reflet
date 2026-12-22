@@ -8,11 +8,7 @@ import {
 } from "date-fns";
 
 export type DeadlineStatus =
-  | "overdue"
-  | "due_today"
-  | "due_soon"
-  | "upcoming"
-  | "none";
+  "overdue" | "due_today" | "due_soon" | "upcoming" | "none";
 
 export interface DeadlineInfo {
   daysRemaining: number;

@@ -10,12 +10,10 @@ import {
 import { AuthHelperText, AuthSubmitButton } from "./auth-sign-in";
 import { AuthHeader } from "./auth-sign-up";
 import { AuthDivider, AuthSocialProviders } from "./auth-social-providers";
-import { type AuthMode, useAuthForm } from "./hooks/use-auth-form";
-import {
-  revealTransition,
-  type SignUpFormData,
-  safeRedirectPath,
-} from "./lib/auth-validation";
+import type { AuthMode } from "./hooks/use-auth-form";
+import { useAuthForm } from "./hooks/use-auth-form";
+import type { SignUpFormData } from "./lib/auth-validation";
+import { revealTransition, safeRedirectPath } from "./lib/auth-validation";
 
 interface UnifiedAuthFormProps {
   onSuccess?: () => void;
@@ -179,10 +177,10 @@ export default function UnifiedAuthForm({
           />
 
           {mode === "signUp" && (
-            <p className="pt-2 text-center text-muted-foreground text-xs">
+            <p className="text-muted-foreground pt-2 text-center text-xs">
               By creating an account, you agree to our{" "}
               <Link
-                className="underline hover:text-foreground"
+                className="hover:text-foreground underline"
                 href="/terms"
                 rel="noopener"
                 target="_blank"
@@ -191,7 +189,7 @@ export default function UnifiedAuthForm({
               </Link>{" "}
               and{" "}
               <Link
-                className="underline hover:text-foreground"
+                className="hover:text-foreground underline"
                 href="/privacy"
                 rel="noopener"
                 target="_blank"

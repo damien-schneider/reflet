@@ -2,7 +2,8 @@ import { discardLocalDraft, useLocalDrafts } from "../../local/local-sessions";
 import type { LocalDraft } from "../../local/session-store";
 import { formatDate } from "../session-format";
 import { useSessionAction, useSessionWorkspace } from "../session-workspace";
-import { SessionList, type SessionTarget } from "./session-list";
+import type { SessionTarget } from "./session-list";
+import { SessionList } from "./session-list";
 import { StartSession } from "./start-session";
 
 interface InterruptedDraftProps {

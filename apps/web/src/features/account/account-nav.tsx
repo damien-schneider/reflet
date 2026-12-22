@@ -1,10 +1,9 @@
 "use client";
 
 import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
-
+import type { AccountTab } from "@/features/account/lib/account-tabs";
 import {
   ACCOUNT_NAV_ITEMS,
-  type AccountTab,
   accountTabSchema,
 } from "@/features/account/lib/account-tabs";
 

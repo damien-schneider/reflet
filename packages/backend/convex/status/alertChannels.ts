@@ -1,4 +1,5 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -17,11 +18,11 @@ import {
   fetchPublicUrl,
 } from "../shared/outbound/public_fetch";
 import { validateInputLength } from "../shared/validators";
+import type { StatusAlert } from "./lib/alertChannels";
 import {
   ALERT_REQUEST_BODIES,
   alertChannelsOf,
   MAX_ALERT_CHANNELS_PER_ORG,
-  type StatusAlert,
   scheduleAlertDelivery,
   statusAlert,
 } from "./lib/alertChannels";

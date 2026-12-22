@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionApiError } from "../api/session-api";
 import { createFakeSessionServer } from "../testing/fake-session-server";
 import { createMemorySessionStore } from "../testing/memory-session-store";
-import { createLocalSessions, type LocalSessions } from "./local-sessions";
+import type { LocalSessions } from "./local-sessions";
+import { createLocalSessions } from "./local-sessions";
 import type { StoredDraft } from "./session-store";
 
 function draft(overrides: Partial<StoredDraft>): StoredDraft {

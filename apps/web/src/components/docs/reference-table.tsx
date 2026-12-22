@@ -44,7 +44,7 @@ function ReferenceCell({
   }
   if (kind === "code") {
     return (
-      <TableCell className="whitespace-normal align-top">
+      <TableCell className="align-top whitespace-normal">
         <Text
           as="code"
           className="[overflow-wrap:anywhere]"
@@ -58,7 +58,7 @@ function ReferenceCell({
     );
   }
   return (
-    <TableCell className="min-w-48 whitespace-normal align-top">
+    <TableCell className="min-w-48 align-top whitespace-normal">
       <Text tone="muted">{children}</Text>
     </TableCell>
   );
@@ -66,7 +66,7 @@ function ReferenceCell({
 
 function ReferenceTable({ columns, rows }: ReferenceTableProps) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <div className="border-border overflow-hidden rounded-lg border">
       <Table>
         <TableHeader>
           <TableRow>

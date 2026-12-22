@@ -20,12 +20,11 @@ import {
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import {
-  isTagColor,
-  type TagColor,
-} from "@reflet/backend/convex/feedback/tag_colors";
+import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";
+import { isTagColor } from "@reflet/backend/convex/feedback/tag_colors";
 import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { NotionColorPicker } from "@/components/ui/notion-color-picker";
 import type { TimeHorizon } from "@/lib/milestone-constants";

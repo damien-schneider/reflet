@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DeadlineStatus } from "./milestone-deadline";
 import {
-  type DeadlineStatus,
   getDeadlineBadgeStyles,
   getDeadlineButtonClass,
   getDeadlineInfo,

@@ -17,8 +17,8 @@ export function AnalyticsCardTitle({
   return (
     <div className="flex items-center justify-between gap-3">
       <h3 className="flex min-w-0 items-center gap-2.5 font-medium" id={id}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-          <TitleIcon aria-hidden className="size-4 text-muted-foreground" />
+        <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+          <TitleIcon aria-hidden className="text-muted-foreground size-4" />
         </span>
         <span className="truncate">{children}</span>
       </h3>

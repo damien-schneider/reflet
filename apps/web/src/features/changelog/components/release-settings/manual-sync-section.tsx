@@ -124,7 +124,7 @@ export const ManualSyncSection = ({
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <h3 className="font-medium text-sm">Release sync</h3>
+            <h3 className="text-sm font-medium">Release sync</h3>
             {totalCount > 0 && <Badge size="sm">{totalCount}</Badge>}
           </div>
           <SyncStatusIndicator
@@ -235,7 +235,7 @@ export const ManualSyncSection = ({
                     {r.githubPushStatus === "failed" &&
                       r.githubPushErrorType === "permission_denied" && (
                         <Link
-                          className="shrink-0 font-medium text-primary text-xs hover:underline"
+                          className="text-primary shrink-0 text-xs font-medium hover:underline"
                           href={
                             buildGitHubInstallUrl({
                               organizationId,
@@ -248,7 +248,7 @@ export const ManualSyncSection = ({
                         </Link>
                       )}
                     {r.githubPushStatus === "pending" && (
-                      <span className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
+                      <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
                         <Spinner size="xs" />
                         Pending
                       </span>

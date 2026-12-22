@@ -2,11 +2,12 @@
 
 import NumberFlow from "@number-flow/react";
 import { ArrowUp, Check, Link2, MessageCircle, Sparkles } from "lucide-react";
-import { type MotionValue, m, useTransform } from "motion/react";
+import type { MotionValue } from "motion/react";
+import { m, useTransform } from "motion/react";
+import type { JourneyStep } from "@/features/homepage/components/experience/journey/journey-data";
 import {
   JOURNEY_BOARD_GRID,
   JOURNEY_PROGRESS,
-  type JourneyStep,
   journeyBoardColumnLeft,
 } from "@/features/homepage/components/experience/journey/journey-data";
 import { useIsMobile } from "@/hooks/use-mobile";

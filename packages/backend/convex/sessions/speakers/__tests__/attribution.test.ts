@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { type SpeakerTurn, segmentSpeech } from "../attribution";
+import type { SpeakerTurn } from "../attribution";
+import { segmentSpeech } from "../attribution";
 
 const TEXT = "Bon, on fait le point. Moi je trouve que c'est long.";
 const SECOND_SENTENCE = TEXT.indexOf("Moi");

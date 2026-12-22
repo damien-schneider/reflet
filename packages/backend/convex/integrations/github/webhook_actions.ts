@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
-import { type ActionCtx, internalAction } from "../../_generated/server";
+import type { ActionCtx } from "../../_generated/server";
+import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 
 const HTTP_NOT_FOUND = 404;

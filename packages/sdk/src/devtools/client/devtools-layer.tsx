@@ -7,18 +7,10 @@ import { SESSIONS_STYLES } from "../../sessions/ui/sessions-styles";
 import { DevtoolsAccount } from "./account/devtools-account";
 import { BoardTab } from "./board/board-tab";
 import { CodeTab } from "./code/code-tab";
-import {
-  type CodeLookup,
-  type CodeTarget,
-  inspectedNode,
-  useCodeLookup,
-} from "./code/use-code-lookup";
-import {
-  DevtoolsBar,
-  DevtoolsBarButtons,
-  SHEET_TABS,
-  type SheetTab,
-} from "./devtools-bar";
+import type { CodeLookup, CodeTarget } from "./code/use-code-lookup";
+import { inspectedNode, useCodeLookup } from "./code/use-code-lookup";
+import type { SheetTab } from "./devtools-bar";
+import { DevtoolsBar, DevtoolsBarButtons, SHEET_TABS } from "./devtools-bar";
 import { DevtoolsSheet } from "./devtools-sheet";
 import { DEVTOOLS_STYLES } from "./devtools-styles";
 import { findOnPage, usePageHighlight } from "./find-on-page";
@@ -26,10 +18,10 @@ import { LiveControls, LivePicker } from "./live/live-controls";
 import { useLiveLink } from "./live/use-live-link";
 import { enrichNote, hasTriedToLocate } from "./notes/capture-note";
 import { NotePicker } from "./notes/note-picker";
+import type { NotesSnapshot } from "./notes/note-store";
 import {
   isActiveNote,
   isNoteOnPage,
-  type NotesSnapshot,
   unsentNoteCount,
   useNotes,
 } from "./notes/note-store";
@@ -38,9 +30,10 @@ import { Notices } from "./notices";
 import { NotePins } from "./pins/note-pins";
 import { callReflet } from "./route/dev-route";
 import { MISSING_SECRET_KEY_HINT } from "./route/route-hint";
-import { type DevRouteState, useDevRoute } from "./route/use-dev-route";
+import type { DevRouteState } from "./route/use-dev-route";
+import { useDevRoute } from "./route/use-dev-route";
+import type { DevtoolsSessions } from "./sessions/devtools-sessions";
 import {
-  type DevtoolsSessions,
   SessionsScope,
   SessionsTab,
   useDevtoolsSessions,

@@ -56,7 +56,7 @@ export function NewConversation({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium text-body">New message</h2>
+        <h2 className="text-body font-medium">New message</h2>
         {flow.onCancel && (
           <Button onClick={flow.onCancel} size="sm" variant="ghost">
             Cancel

@@ -1,5 +1,6 @@
 import { Badge } from "@ctrl-ui/react/ui/badge";
-import { type FeedbackStatus, STATUS_CONFIG } from "@/lib/constants";
+import type { FeedbackStatus } from "@/lib/constants";
+import { STATUS_CONFIG } from "@/lib/constants";
 
 const isFeedbackStatus = (status: string): status is FeedbackStatus =>
   Object.hasOwn(STATUS_CONFIG, status);

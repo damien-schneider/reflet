@@ -1,8 +1,9 @@
 import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
+import type { SessionActor } from "../access";
 import {
-  type SessionActor,
   sessionActorValidator,
   sessionConflict,
   sessionFailure,
@@ -12,12 +13,8 @@ import { requestAnalysis } from "../ai/analysis_request";
 import { REVISION_CONFLICT, SESSION_TEXT_LIMITS } from "../constants";
 import { truncateText } from "../formatters";
 import { loadIntentionUpdate } from "../views/intentions";
-import {
-  applyChanges,
-  type IntentionFieldName,
-  intentionPatchOf,
-  valuesOf,
-} from "./changes";
+import type { IntentionFieldName } from "./changes";
+import { applyChanges, intentionPatchOf, valuesOf } from "./changes";
 import {
   loadAttachedContribution,
   loadOwnContribution,

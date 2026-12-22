@@ -24,7 +24,8 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/features/project/components/settings-page";
-import { type FeedbackStatus, STATUS_OPTIONS } from "@/lib/constants";
+import type { FeedbackStatus } from "@/lib/constants";
+import { STATUS_OPTIONS } from "@/lib/constants";
 import { withPending } from "@/lib/with-pending";
 
 type StaleAction = "archive" | "close";

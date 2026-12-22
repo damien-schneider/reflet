@@ -8,7 +8,8 @@ import {
   CommandItemTitle,
   CommandList as CommandListbox,
 } from "@ctrl-ui/react/ui/command";
-import { type Ref, useImperativeHandle, useState } from "react";
+import type { Ref } from "react";
+import { useImperativeHandle, useState } from "react";
 import type { CommandListHandle, CommandListProps } from "./command-items";
 
 const revealOption = (node: HTMLElement | null) => {

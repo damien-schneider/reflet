@@ -49,11 +49,11 @@ export function InlineClarification({ feedbackId }: InlineClarificationProps) {
   const hasMore = clarification.includes("\n");
 
   return (
-    <div className="rounded-lg border border-border bg-brand-subtle px-4 py-3">
+    <div className="border-border bg-brand-subtle rounded-lg border px-4 py-3">
       <div className="flex items-start gap-2">
-        <Sparkle className="mt-0.5 h-4 w-4 shrink-0 text-brand-text" />
+        <Sparkle className="text-brand-text mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">
             {isExpanded ? clarification : firstLine}
           </p>
           <div className="mt-1.5 flex items-center gap-2">

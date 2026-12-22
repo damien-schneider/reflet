@@ -1,9 +1,5 @@
-import {
-  NPS_MAX,
-  NPS_MIN,
-  ratingRange,
-  type SurveyQuestion,
-} from "@reflet/survey-core";
+import type { SurveyQuestion } from "@reflet/survey-core";
+import { NPS_MAX, NPS_MIN, ratingRange } from "@reflet/survey-core";
 import { useState } from "react";
 
 const EMOJI_FACES = ["😞", "🙁", "😐", "🙂", "😄"] as const;

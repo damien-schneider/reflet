@@ -51,7 +51,7 @@ export function ScheduleCountdown({
     return (
       <span
         className={cn(
-          "flex items-center gap-1 text-warning-text text-xs",
+          "text-warning-text flex items-center gap-1 text-xs",
           className
         )}
         title={scheduledLabel}

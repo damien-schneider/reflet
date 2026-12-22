@@ -10,7 +10,8 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { SurveyDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_schema";
 import { useAction } from "convex/react";
-import { type FormEvent, useId, useState } from "react";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface DescribeSurveyStepProps {

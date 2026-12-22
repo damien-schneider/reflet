@@ -34,7 +34,7 @@ export function MaintenanceList<T extends Maintenance>({
 
   return (
     <section aria-labelledby="scheduled-maintenance" className="space-y-3">
-      <h2 className="font-semibold text-heading-4" id="scheduled-maintenance">
+      <h2 className="text-heading-4 font-semibold" id="scheduled-maintenance">
         Scheduled maintenance
       </h2>
       {maintenances.map((maintenance) => (
@@ -42,8 +42,8 @@ export function MaintenanceList<T extends Maintenance>({
           <CardContent className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="font-semibold text-sm">{maintenance.title}</h3>
-                <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+                <h3 className="text-sm font-semibold">{maintenance.title}</h3>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
                   <Badge
                     color={maintenance.isActive ? "blue" : "neutral"}
                     size="sm"
@@ -59,7 +59,7 @@ export function MaintenanceList<T extends Maintenance>({
               {renderAction?.(maintenance)}
             </div>
             {maintenance.message && (
-              <p className="text-pretty text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-sm text-pretty">
                 {maintenance.message}
               </p>
             )}

@@ -1,6 +1,5 @@
+import type { KeyboardEvent, PointerEvent } from "react";
 import {
-  type KeyboardEvent,
-  type PointerEvent,
   useCallback,
   useEffect,
   useLayoutEffect,

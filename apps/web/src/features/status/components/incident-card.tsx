@@ -9,16 +9,14 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { format, formatDistanceToNow } from "date-fns";
-import { type FormEvent, useId, useState } from "react";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
 import { StatusDot } from "@/features/status/components/status-dot";
 import { SEVERITY_BADGE_COLOR } from "@/features/status/lib/status-meta";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type IncidentStatus =
-  | "investigating"
-  | "identified"
-  | "monitoring"
-  | "resolved";
+  "investigating" | "identified" | "monitoring" | "resolved";
 type IncidentSeverity = "minor" | "major" | "critical";
 
 interface IncidentUpdate {
@@ -94,11 +92,11 @@ export function IncidentCard({ incident, onPostUpdate }: IncidentCardProps) {
                   incident.severity === "critical" ? "major_outage" : "degraded"
                 }
               />
-              <h3 className="min-w-0 break-words font-semibold text-sm">
+              <h3 className="min-w-0 text-sm font-semibold break-words">
                 {incident.title}
               </h3>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
               <Badge color={SEVERITY_BADGE_COLOR[incident.severity]} size="sm">
                 <span className="capitalize">{incident.severity}</span>
               </Badge>
@@ -145,7 +143,7 @@ export function IncidentCard({ incident, onPostUpdate }: IncidentCardProps) {
               key={`${update.createdAt}-${update.status}`}
             >
               <time
-                className="w-28 shrink-0 text-muted-foreground tabular-nums"
+                className="text-muted-foreground w-28 shrink-0 tabular-nums"
                 dateTime={new Date(update.createdAt).toISOString()}
                 title={format(update.createdAt, "PPpp")}
               >

@@ -8,12 +8,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
+import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowCounterClockwise,
   ChatCircleText,
   CopySimple,
   DotsThreeVertical,
-  type Icon,
   Lightning,
   LinkSimple,
   ListNumbers,
@@ -65,7 +65,7 @@ const TRANSITION_ICONS: Record<SurveyStatus, Icon> = {
 
 export function SurveyCard({ actions, orgSlug, survey }: SurveyCardProps) {
   return (
-    <div className="relative rounded-xl border bg-card p-4 hover:bg-accent/50">
+    <div className="bg-card hover:bg-accent/50 relative rounded-xl border p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
@@ -85,11 +85,11 @@ export function SurveyCard({ actions, orgSlug, survey }: SurveyCardProps) {
             ) : null}
           </div>
           {survey.description ? (
-            <p className="mt-1 line-clamp-2 text-pretty text-muted-foreground text-sm">
+            <p className="text-muted-foreground mt-1 line-clamp-2 text-sm text-pretty">
               {survey.description}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs tabular-nums">
+          <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
             <span className="flex items-center gap-1">
               <Lightning aria-hidden className="size-3" />
               {TRIGGER_LABELS[survey.triggerType]}

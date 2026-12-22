@@ -3,7 +3,8 @@ import {
   QUESTION_TYPES,
   RATING_STYLES,
 } from "@reflet/survey-core";
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { z } from "zod";
 import { questionDraftValidator } from "../tableFields";
 

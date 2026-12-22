@@ -1,7 +1,8 @@
 import { endingsOf, ruleIssue } from "@reflet/survey-core";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { type MutationCtx, mutation } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { assertButtonLinksSafe } from "./editing/button_links";
 import { deleteQuestionAnswers, deleteSurveyCascade } from "./editing/cleanup";

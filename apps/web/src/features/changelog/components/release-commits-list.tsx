@@ -64,15 +64,15 @@ export function ReleaseCommitsList({
           <CaretRight
             aria-hidden="true"
             className={cn(
-              "size-3.5 shrink-0 text-muted-foreground",
+              "text-muted-foreground size-3.5 shrink-0",
               isOpen && "rotate-90"
             )}
           />
           <GitCommit
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
+            className="text-muted-foreground size-4 shrink-0"
           />
-          <span className="font-medium text-muted-foreground tabular-nums">
+          <span className="text-muted-foreground font-medium tabular-nums">
             {describeCommitCount(commits.length, totalCommits)} used
           </span>
           {headRef && (
@@ -89,13 +89,13 @@ export function ReleaseCommitsList({
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <div className="max-h-80 space-y-4 overflow-y-auto border-t bg-muted/20 px-6 py-3">
+          <div className="bg-muted/20 max-h-80 space-y-4 overflow-y-auto border-t px-6 py-3">
             {maintainerNotes && (
               <section aria-label="Maintainer notes" className="space-y-1">
-                <h4 className="font-medium text-muted-foreground text-xs">
+                <h4 className="text-muted-foreground text-xs font-medium">
                   GitHub release notes
                 </h4>
-                <p className="whitespace-pre-wrap text-pretty text-sm">
+                <p className="text-sm text-pretty whitespace-pre-wrap">
                   {maintainerNotes}
                 </p>
               </section>
@@ -116,7 +116,7 @@ function FileStats({ files }: { files: ReleaseFile[] }) {
   const totalDeletions = files.reduce((sum, f) => sum + f.deletions, 0);
 
   return (
-    <span className="ml-auto flex items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+    <span className="text-muted-foreground ml-auto flex items-center gap-1.5 text-xs tabular-nums">
       <FileCode aria-hidden="true" className="size-3.5" />
       {files.length} file{files.length === 1 ? "" : "s"}
       {totalAdditions > 0 && (
@@ -149,7 +149,7 @@ function PullRequestList({
         >
           <GitPullRequest
             aria-hidden="true"
-            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+            className="text-muted-foreground mt-0.5 size-3.5 shrink-0"
           />
           <a
             className="min-w-0 flex-1 truncate underline-offset-4 hover:underline"
@@ -173,18 +173,18 @@ function CommitList({ commits }: { commits: ReleaseCommit[] }) {
     <ul aria-label="Commits" className="space-y-1">
       {commits.map((commit) => (
         <li className="flex items-start gap-2 py-1 text-sm" key={commit.sha}>
-          <code className="mt-0.5 shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs">
+          <code className="bg-muted text-muted-foreground mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-xs">
             {commit.sha.slice(0, SHORT_SHA_LENGTH)}
           </code>
           <span className="min-w-0 flex-1 truncate" title={commit.fullMessage}>
             {commit.message}
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
+          <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
             <User aria-hidden="true" className="size-3" />
             {commit.author}
           </span>
           <time
-            className="shrink-0 text-muted-foreground text-xs tabular-nums"
+            className="text-muted-foreground shrink-0 text-xs tabular-nums"
             dateTime={commit.date}
             title={format(new Date(commit.date), "PPpp")}
           >

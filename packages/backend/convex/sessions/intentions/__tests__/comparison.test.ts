@@ -4,9 +4,9 @@ import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
 import { proposalOutput } from "../../ai/__tests__/ostal_session.fixture";
+import type { IntentionWorld } from "./intention.fixtures";
 import {
   findContribution,
-  type IntentionWorld,
   loadDetail,
   SAVED_NEED,
   seedSpokenPassage,

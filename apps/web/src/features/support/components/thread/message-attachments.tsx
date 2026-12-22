@@ -36,7 +36,7 @@ export function MessageAttachments({
     >
       {attachments.map((attachment) => (
         <li
-          className="min-w-0 max-w-full"
+          className="max-w-full min-w-0"
           key={attachment.url ?? `${attachment.filename}:${attachment.skipped}`}
         >
           <AttachmentItem attachment={attachment} />
@@ -53,7 +53,7 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
       ? SKIPPED_LABELS[attachment.skipped]
       : "Attachment unavailable";
     return (
-      <span className="flex max-w-full items-center gap-1.5 break-all rounded-md border border-dashed px-2 py-1 text-caption text-muted-foreground">
+      <span className="text-caption text-muted-foreground flex max-w-full items-center gap-1.5 rounded-md border border-dashed px-2 py-1 break-all">
         <Paperclip aria-hidden className="size-3.5 shrink-0" />
         {label}: {filename}
       </span>
@@ -70,7 +70,7 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
       >
         <Image
           alt={filename}
-          className="object-cover outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+          className="object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
           fill
           sizes="96px"
           src={url}
@@ -80,7 +80,7 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
   }
   return (
     <a
-      className="flex max-w-full items-center gap-1.5 break-all rounded-md border px-2 py-1 text-caption hover:bg-muted"
+      className="text-caption hover:bg-muted flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 break-all"
       href={url}
       rel="noopener noreferrer"
       target="_blank"

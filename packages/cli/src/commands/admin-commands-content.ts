@@ -1,8 +1,8 @@
 import { FEEDBACK_STATUSES } from "./admin-commands-feedback";
+import type { CommandSpec } from "./admin-flags";
 import {
   arg,
   bool,
-  type CommandSpec,
   choice,
   json,
   optionalChoice,

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
 import { inspectFreshUpload } from "../../shared/fresh_upload";
 import { rateLimiter } from "../../shared/rate_limits";
 import {

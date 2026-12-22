@@ -32,8 +32,8 @@ export function DroppableColumn({
     <section
       aria-label={status.name}
       className={cn(
-        "group w-72 shrink-0 rounded-lg p-4 outline-2 outline-transparent -outline-offset-2 transition-[background-color,outline-color] duration-(--duration-fast) ease-(--ease-standard)",
-        isOver ? "bg-accent outline-dashed outline-ring/50" : "bg-muted/30"
+        "group w-72 shrink-0 rounded-lg p-4 outline-2 -outline-offset-2 outline-transparent transition-[background-color,outline-color] duration-(--duration-fast) ease-(--ease-standard)",
+        isOver ? "bg-accent outline-ring/50 outline-dashed" : "bg-muted/30"
       )}
       ref={setNodeRef}
     >
@@ -61,7 +61,7 @@ export function DroppableColumn({
         {items.length === 0 && (
           <p
             className={cn(
-              "flex min-h-24 items-center justify-center rounded-md border border-transparent border-dashed text-muted-foreground text-sm",
+              "text-muted-foreground flex min-h-24 items-center justify-center rounded-md border border-dashed border-transparent text-sm",
               isDragging && "border-border",
               isOver && "text-foreground"
             )}

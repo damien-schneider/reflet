@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalQuery, type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { internalQuery, query } from "../_generated/server";
 import { requireOrgMember } from "../shared/access";
 import { triageScopeValidator } from "./triage_scope";
 

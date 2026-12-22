@@ -1,11 +1,8 @@
 import { displayOf, endingsOf } from "@reflet/survey-core";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type QueryCtx,
-} from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { internalMutation, internalQuery } from "../_generated/server";
 import {
   changeSurveyStatus,
   insertSurveyWithQuestions,

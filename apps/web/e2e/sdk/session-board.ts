@@ -5,11 +5,13 @@ import {
   citeSessionSources,
   intentionResponders,
 } from "./intention-board";
+import type {
+  BoardRequest,
+  BoardSession,
+  BoardState,
+  Collection,
+} from "./session-views";
 import {
-  type BoardRequest,
-  type BoardSession,
-  type BoardState,
-  type Collection,
   continuedIntentionView,
   contributionView,
   evidenceView,

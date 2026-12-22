@@ -28,19 +28,19 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           >
             <span
               aria-hidden="true"
-              className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive-text"
+              className="bg-destructive/10 text-destructive-text flex size-12 items-center justify-center rounded-full"
             >
               <Warning className="size-6" weight="fill" />
             </span>
-            <h1 className="mt-6 text-balance font-semibold text-2xl text-foreground">
+            <h1 className="text-foreground mt-6 text-2xl font-semibold text-balance">
               Something went wrong
             </h1>
-            <p className="mt-2 max-w-md text-pretty text-muted-foreground">
+            <p className="text-muted-foreground mt-2 max-w-md text-pretty">
               Reflet couldn’t load. Try again, or go back to the home page.
             </p>
 
             {env.NODE_ENV === "development" && error.message ? (
-              <code className="mt-4 max-w-lg overflow-auto rounded-md bg-muted px-4 py-2 text-muted-foreground text-sm">
+              <code className="bg-muted text-muted-foreground mt-4 max-w-lg overflow-auto rounded-md px-4 py-2 text-sm">
                 {error.message}
               </code>
             ) : null}
@@ -65,9 +65,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             </div>
 
             {error.digest ? (
-              <p className="mt-4 text-caption text-muted-foreground">
+              <p className="text-caption text-muted-foreground mt-4">
                 Error reference:{" "}
-                <span className="select-all font-mono">{error.digest}</span>
+                <span className="font-mono select-all">{error.digest}</span>
               </p>
             ) : null}
           </main>

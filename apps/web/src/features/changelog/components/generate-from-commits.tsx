@@ -78,7 +78,7 @@ async function streamReleaseNotes(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let content = "";
-  for (;;) {
+  while (true) {
     const { done, value } = await reader.read();
     if (done) {
       return content;
@@ -202,7 +202,7 @@ export function GenerateFromCommits({
   if (!repositoryName) {
     return (
       <Link
-        className="flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
         href={`/dashboard/${orgSlug}/project/github`}
       >
         <Info aria-hidden className="size-3" />
@@ -216,7 +216,7 @@ export function GenerateFromCommits({
       <div className="flex items-center gap-1.5">
         <span
           aria-live="polite"
-          className="flex items-center gap-1.5 text-muted-foreground text-xs"
+          className="text-muted-foreground flex items-center gap-1.5 text-xs"
           role="status"
         >
           <Spinner size="xs" />

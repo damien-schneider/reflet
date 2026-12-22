@@ -1,13 +1,15 @@
 import { releaseCapture } from "../../../feedback/core/capture";
 import { buildElementSelection } from "../../../feedback/core/element-selector";
 import { collectPageContext } from "../../../feedback/core/page-context";
-import { type CapturedImage, SDK_VERSION } from "../../../feedback/types";
+import type { CapturedImage } from "../../../feedback/types";
+import { SDK_VERSION } from "../../../feedback/types";
 import { locateElementSource } from "../element-source";
 import { newLocalId } from "../local-id";
 import type { SourceRequest } from "../route/dev-route";
 import { describeSource } from "../source-location";
 import { captureElementSnapshot } from "./element-snapshot";
-import { type DevNote, noteStore } from "./note-store";
+import type { DevNote } from "./note-store";
+import { noteStore } from "./note-store";
 
 interface LocatedSource {
   source: SourceRequest;

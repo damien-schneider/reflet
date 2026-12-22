@@ -1,10 +1,8 @@
 "use client";
 
 import { sortFeedback } from "../lib/sort-feedback";
-import {
-  applyOptimisticVote,
-  type OptimisticVoteState,
-} from "./feedback-board/use-optimistic-votes";
+import type { OptimisticVoteState } from "./feedback-board/use-optimistic-votes";
+import { applyOptimisticVote } from "./feedback-board/use-optimistic-votes";
 
 type BoardFeedback = Parameters<typeof applyOptimisticVote>[0];
 

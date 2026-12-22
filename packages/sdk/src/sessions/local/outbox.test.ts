@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionApiError } from "../api/session-api";
 import { createFakeSessionServer } from "../testing/fake-session-server";
 import { createMemorySessionStore } from "../testing/memory-session-store";
-import { createOutbox, type OutboxIssue } from "./outbox";
+import type { OutboxIssue } from "./outbox";
+import { createOutbox } from "./outbox";
 import type { SessionLocalStore, StoredDraft } from "./session-store";
 
 const ACCOUNT = "org:user";

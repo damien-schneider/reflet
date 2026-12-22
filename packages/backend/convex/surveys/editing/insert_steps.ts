@@ -4,18 +4,10 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { loadSortedQuestions } from "../respondent/public_survey";
 import { assertButtonLinksSafe } from "./button_links";
-import {
-  type DraftScope,
-  insertDraftRows,
-  type QuestionDraft,
-  resolveDraftLinks,
-} from "./draft_questions";
-import {
-  assertTargetValid,
-  renumber,
-  type StoredRule,
-  type StoredTarget,
-} from "./flow_edit";
+import type { DraftScope, QuestionDraft } from "./draft_questions";
+import { insertDraftRows, resolveDraftLinks } from "./draft_questions";
+import type { StoredRule, StoredTarget } from "./flow_edit";
+import { assertTargetValid, renumber } from "./flow_edit";
 import { assertSettingsInRange } from "./settings_limits";
 
 type Question = Doc<"surveyQuestions">;

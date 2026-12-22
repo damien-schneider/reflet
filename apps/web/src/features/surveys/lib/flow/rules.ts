@@ -1,14 +1,16 @@
+import type {
+  FlowTarget,
+  LogicOperator,
+  LogicRule,
+  QuestionConfig,
+  QuestionType,
+  RuleValue,
+} from "@reflet/survey-core";
 import {
-  type FlowTarget,
-  type LogicOperator,
-  type LogicRule,
   NPS_MAX,
   NPS_MIN,
   OPERATORS_BY_TYPE,
   operatorTakesValue,
-  type QuestionConfig,
-  type QuestionType,
-  type RuleValue,
   ratingRange,
 } from "@reflet/survey-core";
 

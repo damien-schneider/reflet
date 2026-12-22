@@ -73,11 +73,11 @@ export function ComparisonTable({
           {features.map((feature) => (
             <TableRow key={feature.name}>
               <TableCell className="whitespace-normal">
-                <span className="block font-medium text-foreground">
+                <span className="text-foreground block font-medium">
                   {feature.name}
                 </span>
                 {feature.description ? (
-                  <span className="mt-1 block text-muted-foreground">
+                  <span className="text-muted-foreground mt-1 block">
                     {feature.description}
                   </span>
                 ) : null}
@@ -163,12 +163,12 @@ function PricingCard({
           : "bg-secondary"
       )}
     >
-      <p className="mb-4 text-foreground text-heading-3">{name}</p>
-      <dl className="space-y-2 text-body">
+      <p className="text-foreground text-heading-3 mb-4">{name}</p>
+      <dl className="text-body space-y-2">
         {rows.map((row) => (
           <div className="flex justify-between gap-4" key={row.label}>
             <dt className="text-muted-foreground">{row.label}</dt>
-            <dd className="text-end font-medium text-foreground tabular-nums">
+            <dd className="text-foreground text-end font-medium tabular-nums">
               {row.value}
             </dd>
           </div>
@@ -184,7 +184,7 @@ export function PricingComparison({
 }: PricingComparisonProps) {
   return (
     <section className="my-8">
-      <h3 className="mb-4 text-foreground text-heading-3">
+      <h3 className="text-foreground text-heading-3 mb-4">
         Pricing comparison
       </h3>
       <div className="grid gap-4 md:grid-cols-2">

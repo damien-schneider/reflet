@@ -41,8 +41,8 @@ export function ForwardingCard({
     <div className="flex flex-col gap-4">
       <FieldGroup variant="card">
         <SettingsRow label="Your Reflet support address">
-          <div className="flex min-w-0 max-w-full items-center gap-1">
-            <code className="truncate font-mono text-label">
+          <div className="flex max-w-full min-w-0 items-center gap-1">
+            <code className="text-label truncate font-mono">
               {settings.inboundAddress}
             </code>
             <CopyButton
@@ -245,7 +245,7 @@ function ForwardingStatus({
         </Button>
       </div>
       {error ? (
-        <p className="self-stretch text-caption text-destructive" role="alert">
+        <p className="text-caption text-destructive self-stretch" role="alert">
           {error}
         </p>
       ) : null}
@@ -261,15 +261,15 @@ function GmailConfirmation({
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-4">
       <span className="text-label">Gmail asks you to confirm forwarding</span>
-      <p className="text-pretty text-body text-muted-foreground">
+      <p className="text-body text-muted-foreground text-pretty">
         {confirmation.subject}
       </p>
-      <p className="line-clamp-3 text-pretty text-caption text-muted-foreground">
+      <p className="text-caption text-muted-foreground line-clamp-3 text-pretty">
         {confirmation.excerpt}
       </p>
       {confirmation.confirmationUrl ? (
         <a
-          className="inline-flex items-center gap-1 self-start text-label underline underline-offset-4"
+          className="text-label inline-flex items-center gap-1 self-start underline underline-offset-4"
           href={confirmation.confirmationUrl}
           rel="noopener noreferrer"
           target="_blank"

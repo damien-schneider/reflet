@@ -17,7 +17,8 @@ import { PencilSimple } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { ComposeBlocker } from "@reflet/backend/convex/support/email/compose";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import {
   convexErrorMessage,
   isRateLimitedError,

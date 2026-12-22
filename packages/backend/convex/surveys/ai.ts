@@ -7,10 +7,9 @@ import { generateStructured } from "../ai/structured_output";
 import { requireAuthUser } from "../shared/access";
 import { normalizeGeneratedDraft } from "./lib/ai_draft_normalize";
 import { SURVEY_DRAFT_SYSTEM_PROMPT } from "./lib/ai_draft_prompt";
+import type { GeneratedDraft, SurveyDraft } from "./lib/ai_draft_schema";
 import {
-  type GeneratedDraft,
   generatedDraftSchema,
-  type SurveyDraft,
   surveyDraftValidator,
 } from "./lib/ai_draft_schema";
 

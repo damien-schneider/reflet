@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { captureViewport, releaseCapture } from "../../core/capture";
 import { collectPageContext } from "../../core/page-context";
-import {
-  type Annotation,
-  type ScreenshotDraft,
-  SDK_VERSION,
-} from "../../types";
+import type { Annotation, ScreenshotDraft } from "../../types";
+import { SDK_VERSION } from "../../types";
 
 export interface CaptureRequest {
   id: string;

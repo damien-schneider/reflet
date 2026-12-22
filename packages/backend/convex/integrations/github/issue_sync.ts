@@ -1,10 +1,8 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  type MutationCtx,
-  mutation,
-} from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import { feedbackStatus } from "../../shared/validators";
 import { promoteTrigger } from "./tableFields";

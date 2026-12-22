@@ -1,4 +1,5 @@
-import { adjustBrightness, type WidgetColors } from "../color-utils";
+import type { WidgetColors } from "../color-utils";
+import { adjustBrightness } from "../color-utils";
 
 export function getSurveyInputStyles(colors: WidgetColors): string {
   return `

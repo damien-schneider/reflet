@@ -9,12 +9,8 @@ import type { GitTag } from "../source";
 import type { ReleaseCommit } from "../tableFields";
 import { clusterCommitsWithAI } from "./ai_clustering";
 import { getErrorMessage, MAX_GROUPS } from "./github";
-import {
-  buildGroupMap,
-  type GroupMap,
-  type GroupMapValue,
-  groupCommitsByTagBoundaries,
-} from "./grouping";
+import type { GroupMap, GroupMapValue } from "./grouping";
+import { buildGroupMap, groupCommitsByTagBoundaries } from "./grouping";
 import { loadActiveJob, saveGroupCommits } from "./job_state";
 
 interface CommitDoc {

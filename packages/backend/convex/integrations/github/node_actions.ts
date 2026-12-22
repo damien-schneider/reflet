@@ -5,7 +5,8 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
-import { type ActionCtx, internalAction } from "../../_generated/server";
+import type { ActionCtx } from "../../_generated/server";
+import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 
 const HTTP_NOT_FOUND = 404;

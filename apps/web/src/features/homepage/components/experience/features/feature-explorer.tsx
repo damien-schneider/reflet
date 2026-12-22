@@ -2,7 +2,8 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { Layers, MessageCircle, Send } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { FeedbackPreview } from "@/features/homepage/components/experience/features/feedback-preview";
 import {
   PlanPreview,

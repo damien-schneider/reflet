@@ -13,7 +13,8 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Check, Sparkle } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useId } from "react";
-import { type FeedbackStatus, STATUS_CONFIG } from "@/lib/constants";
+import type { FeedbackStatus } from "@/lib/constants";
+import { STATUS_CONFIG } from "@/lib/constants";
 
 export type FeedbackLinkStatus = "keep" | FeedbackStatus;
 
@@ -59,8 +60,8 @@ export function FeedbackSectionHeader({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 font-medium text-sm">
-          <Check aria-hidden="true" className="size-4 text-muted-foreground" />
+        <h3 className="flex items-center gap-1.5 text-sm font-medium">
+          <Check aria-hidden="true" className="text-muted-foreground size-4" />
           Linked feedback
           {linkedCount > 0 && <Badge size="sm">{linkedCount}</Badge>}
         </h3>

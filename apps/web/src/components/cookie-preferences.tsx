@@ -22,7 +22,7 @@ export function CookiePreferences() {
   );
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-(--radius-panel) border border-border p-4">
+    <div className="border-border flex items-center justify-between gap-4 rounded-(--radius-panel) border p-4">
       <Label htmlFor={SWITCH_ID}>Analytics cookies (PostHog)</Label>
       <Switch
         checked={analyticsAllowed === true}

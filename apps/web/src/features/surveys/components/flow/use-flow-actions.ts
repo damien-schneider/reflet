@@ -1,11 +1,8 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { QuestionDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_schema";
-import {
-  flowIssues,
-  type SurveyEnding,
-  takesAnswer,
-} from "@reflet/survey-core";
+import type { SurveyEnding } from "@reflet/survey-core";
+import { flowIssues, takesAnswer } from "@reflet/survey-core";
 import { useMutation } from "convex/react";
 import type { FlowModel } from "@/features/surveys/components/flow/flow-model";
 import { createRuleId, newRule } from "@/features/surveys/lib/flow/rules";

@@ -1,4 +1,5 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listenOnPageAndWidget, listenToKeydown } from "../widget-events";
 
 export function useDetailsPopover() {

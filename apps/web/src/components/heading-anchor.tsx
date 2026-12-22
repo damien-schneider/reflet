@@ -13,7 +13,7 @@ function HeadingAnchor({ children, id }: HeadingAnchorProps) {
       {children}
       <Hash
         aria-hidden
-        className="size-[0.8em] shrink-0 self-center text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+        className="text-muted-foreground size-[0.8em] shrink-0 self-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
       />
     </a>
   );

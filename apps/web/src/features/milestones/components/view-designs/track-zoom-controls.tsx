@@ -40,7 +40,7 @@ export function TrackZoomControls({
         label="Zoom out track"
         onClick={() => onChange(Math.max(min, value - ZOOM_STEP))}
       />
-      <span className="w-12 text-center text-caption text-muted-foreground tabular-nums">
+      <span className="text-caption text-muted-foreground w-12 text-center tabular-nums">
         {zoomPercent}%
       </span>
       <ZoomButton

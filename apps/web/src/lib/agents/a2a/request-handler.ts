@@ -1,4 +1,5 @@
-import { type Message, Role, type SendMessageRequest } from "@a2a-js/sdk";
+import type { Message, SendMessageRequest } from "@a2a-js/sdk";
+import { Role } from "@a2a-js/sdk";
 import {
   ContentTypeNotSupportedError,
   ExtendedAgentCardNotConfiguredError,

@@ -15,8 +15,8 @@ import { getDeadlineInfo } from "@/lib/milestone-deadline";
 import { getTagColorValues } from "@/lib/tag-colors";
 
 import { MilestoneEditDialog } from "./milestone-edit-dialog";
+import type { MilestoneAction } from "./milestone-segment-menu";
 import {
-  type MilestoneAction,
   MilestoneActionsMenu,
   MilestoneContextMenu,
 } from "./milestone-segment-menu";
@@ -119,9 +119,9 @@ export function MilestoneSegment({
         aria-label={`${milestone.name}: ${percentage}% complete (${completed} of ${total})${overdueSuffix}`}
         className={cn(
           "relative h-10 w-full overflow-hidden rounded-sm bg-(--segment-fill)",
-          "text-left font-medium text-band-foreground text-xs",
-          "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-          "cursor-pointer select-none transition-shadow duration-200",
+          "text-band-foreground text-left text-xs font-medium",
+          "focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+          "cursor-pointer transition-shadow duration-200 select-none",
           isActive && "shadow-[0_1px_8px_var(--segment-glow)]"
         )}
         onClick={onClick}
@@ -170,13 +170,13 @@ export function MilestoneSegment({
             )}
             <span className="truncate">{milestone.name}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1.5 opacity-0 pointer-coarse:opacity-100 transition-opacity duration-150 group-focus-within/seg:opacity-100 group-hover/seg:opacity-100">
+          <span className="flex shrink-0 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-focus-within/seg:opacity-100 group-hover/seg:opacity-100 pointer-coarse:opacity-100">
             {deadlineInfo && (
               <span className="text-band-foreground/80 text-caption tabular-nums">
                 {deadlineInfo.relativeLabel}
               </span>
             )}
-            <span className="rounded bg-band-foreground/20 px-1.5 py-0.5 font-mono text-caption tabular-nums">
+            <span className="bg-band-foreground/20 text-caption rounded px-1.5 py-0.5 font-mono tabular-nums">
               {percentage}%
             </span>
           </span>
@@ -184,7 +184,7 @@ export function MilestoneSegment({
 
         <m.div
           animate={{ scaleX: percentage / 100 }}
-          className="absolute bottom-0 left-0 h-[2px] w-full origin-left bg-band-foreground/30"
+          className="bg-band-foreground/30 absolute bottom-0 left-0 h-[2px] w-full origin-left"
           initial={false}
           transition={indicatorTransition}
         />
@@ -193,7 +193,7 @@ export function MilestoneSegment({
       {isOverdue && (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-destructive"
+          className="bg-destructive absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full"
         />
       )}
 

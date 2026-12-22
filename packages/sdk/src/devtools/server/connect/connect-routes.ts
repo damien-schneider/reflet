@@ -1,10 +1,6 @@
 import { z } from "zod";
-import {
-  type ConnectStartResponse,
-  DEVTOOLS_ENDPOINTS,
-  DEVTOOLS_ROUTE_BASE,
-  type DisconnectResponse,
-} from "../../protocol";
+import type { ConnectStartResponse, DisconnectResponse } from "../../protocol";
+import { DEVTOOLS_ENDPOINTS, DEVTOOLS_ROUTE_BASE } from "../../protocol";
 import { errorResponse, jsonResponse } from "../json-response";
 import type { ResolvedDevtoolsOptions } from "../options";
 import { isConnectableHost } from "./connectable-host";

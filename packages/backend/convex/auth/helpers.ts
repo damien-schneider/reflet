@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { z } from "zod";
 import { components } from "../_generated/api";
-import { type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
 
 const authUserRecord = z.object({ _id: z.string() }).nullable();
 

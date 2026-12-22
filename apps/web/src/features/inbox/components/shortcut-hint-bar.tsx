@@ -21,7 +21,7 @@ export function ShortcutHintBar({
   return (
     <div
       className={cn(
-        "flex pointer-coarse:hidden flex-wrap items-center gap-x-4 gap-y-1 border-t bg-muted/30 px-4 py-1.5 text-muted-foreground text-xs",
+        "bg-muted/30 text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-1.5 text-xs pointer-coarse:hidden",
         className
       )}
     >

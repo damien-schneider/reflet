@@ -6,21 +6,16 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useAction, useMutation } from "convex/react";
 import { useCallback, useState } from "react";
 import { buildGitHubInstallUrl } from "@/features/github/lib/github-install-url";
+import type { WebhookSetupError } from "@/features/github/lib/github-settings-errors";
 import {
   runOrToast,
   toWebhookSetupError,
-  type WebhookSetupError,
 } from "@/features/github/lib/github-settings-errors";
 import { capture } from "@/lib/analytics";
 import { useGitHubRepositories } from "./use-github-repositories";
 
 type IssueStatus =
-  | "open"
-  | "under_review"
-  | "planned"
-  | "in_progress"
-  | "completed"
-  | "closed";
+  "open" | "under_review" | "planned" | "in_progress" | "completed" | "closed";
 
 type PromoteTrigger = "manual" | "on_status" | "on_create";
 

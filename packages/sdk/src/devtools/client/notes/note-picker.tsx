@@ -1,15 +1,15 @@
 import { useCallback, useMemo } from "react";
-import {
-  DEFAULT_WIDGET_LABELS,
-  type FeedbackWidgetLabels,
-} from "../../../feedback/types";
-import { ElementPicker, type PickerInspect } from "../../../feedback/ui/picker";
+import type { FeedbackWidgetLabels } from "../../../feedback/types";
+import { DEFAULT_WIDGET_LABELS } from "../../../feedback/types";
+import type { PickerInspect } from "../../../feedback/ui/picker";
+import { ElementPicker } from "../../../feedback/ui/picker";
 import { copyToClipboard } from "../clipboard";
 import { titleFor } from "../code/use-code-lookup";
 import { announce, reportFailure } from "../notices";
 import { noteAsContext } from "./agent-prompt";
 import { draftLocatedNote, draftNote, enrichNote } from "./capture-note";
-import { type DevNote, noteStore } from "./note-store";
+import type { DevNote } from "./note-store";
+import { noteStore } from "./note-store";
 
 const PICKER_LABELS: FeedbackWidgetLabels = {
   ...DEFAULT_WIDGET_LABELS,

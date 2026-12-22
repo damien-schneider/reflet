@@ -1,17 +1,11 @@
-import {
-  type FormEvent,
-  type RefObject,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { FormEvent, RefObject } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Reflet } from "./client";
 import { RefletContext } from "./react-context";
+import type { FeedbackDialogProps } from "./react-feedback-dialog-types";
 import {
   AUTO_CLOSE_DELAY,
   DEFAULT_LABELS,
-  type FeedbackDialogProps,
 } from "./react-feedback-dialog-types";
 import { injectFeedbackStyles } from "./react-feedback-styles";
 

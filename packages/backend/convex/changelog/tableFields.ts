@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { feedbackStatus } from "../shared/validators";
 
 export const releaseCommitValidator = v.object({

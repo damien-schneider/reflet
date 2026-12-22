@@ -3,8 +3,10 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { CaretRight } from "@phosphor-icons/react";
 import type { QuestionDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_schema";
-import { type QuestionType, takesAnswer } from "@reflet/survey-core";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import type { QuestionType } from "@reflet/survey-core";
+import { takesAnswer } from "@reflet/survey-core";
+import type { KeyboardEvent } from "react";
+import { useId, useRef, useState } from "react";
 import { DescribeStepsForm } from "@/features/surveys/components/flow/add-step/describe-steps-form";
 import { StepGlyph } from "@/features/surveys/components/flow/add-step/step-glyph";
 import { useFlowEditor } from "@/features/surveys/components/flow/flow-context";
@@ -99,7 +101,7 @@ export function AddStepPicker({ anchor, onInserted }: AddStepPickerProps) {
   return (
     <div className="flex w-[22rem] flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-base" id={titleId}>
+        <h2 className="text-base font-semibold" id={titleId}>
           Add step
         </h2>
         {showsMore ? null : (

@@ -2,17 +2,16 @@
 
 import { Extension } from "@tiptap/core";
 import { ReactRenderer } from "@tiptap/react";
-import Suggestion, {
-  type SuggestionOptions,
-  type SuggestionProps,
-} from "@tiptap/suggestion";
-import tippy, { type Instance as TippyInstance } from "tippy.js";
-import {
-  type CommandItem,
-  type CommandListHandle,
-  type CommandListProps,
-  createSlashCommands,
+import type { SuggestionOptions, SuggestionProps } from "@tiptap/suggestion";
+import Suggestion from "@tiptap/suggestion";
+import type { Instance as TippyInstance } from "tippy.js";
+import tippy from "tippy.js";
+import type {
+  CommandItem,
+  CommandListHandle,
+  CommandListProps,
 } from "./command-items";
+import { createSlashCommands } from "./command-items";
 import { CommandList } from "./command-list";
 
 const SLASH_MENU_Z_INDEX = 100;

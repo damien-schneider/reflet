@@ -3,7 +3,8 @@ import { formatClock } from "../../session-format";
 import { pagePath } from "../moment/moment-labels";
 import type { ProposalContext } from "../proposals/proposal-details";
 import { ShotCaption } from "../transcript/evidence-thumb";
-import { type BoxSize, layoutCallouts } from "./callout-layout";
+import type { BoxSize } from "./callout-layout";
+import { layoutCallouts } from "./callout-layout";
 import { CalloutPill } from "./callout-pill";
 import type { Callout, CalloutReport, CalloutScreen } from "./callout-report";
 

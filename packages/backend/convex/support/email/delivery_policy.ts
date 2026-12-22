@@ -19,10 +19,7 @@ export interface DeliveryDomain {
 }
 
 export type DeliverySkipReason =
-  | "no_email"
-  | "suppressed"
-  | "paused"
-  | "unverified_contact";
+  "no_email" | "suppressed" | "paused" | "unverified_contact";
 
 export type CustomerDelivery =
   | { kind: "full"; from: string; to: string }

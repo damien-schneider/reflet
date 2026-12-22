@@ -144,10 +144,10 @@ export function ChangelogSettingsTab({
               <div className="flex items-center gap-3">
                 <MagicWand
                   aria-hidden
-                  className="size-5 text-muted-foreground"
+                  className="text-muted-foreground size-5"
                 />
                 <div>
-                  <h3 className="font-medium text-sm">GitHub sync wizard</h3>
+                  <h3 className="text-sm font-medium">GitHub sync wizard</h3>
                   <Text as="p" size="caption" tone="muted">
                     {isSyncConfigured
                       ? "Re-run the guided setup."
@@ -193,10 +193,10 @@ export function ChangelogSettingsTab({
             <div className="flex items-center gap-3">
               <GithubLogo
                 aria-hidden
-                className="size-5 text-muted-foreground"
+                className="text-muted-foreground size-5"
               />
               <div>
-                <h3 className="font-medium text-sm">GitHub sync</h3>
+                <h3 className="text-sm font-medium">GitHub sync</h3>
                 <Text as="p" size="caption" tone="muted">
                   Connect a GitHub repository to sync releases and generate
                   notes with AI.

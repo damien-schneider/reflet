@@ -99,7 +99,7 @@ export function ReleaseEditor({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border bg-background shadow-sm",
+        "bg-background overflow-hidden rounded-xl border shadow-sm",
         className
       )}
     >

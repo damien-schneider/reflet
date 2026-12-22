@@ -2,7 +2,8 @@
 import { expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 const AUTHOR = { _id: "user_author", email: "author@acme.test", name: "Ann" };
 const COMMENTER = { _id: "user_commenter", email: "c@else.test", name: "Cy" };

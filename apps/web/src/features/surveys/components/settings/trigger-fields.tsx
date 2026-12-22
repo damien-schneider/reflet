@@ -12,11 +12,11 @@ import { Check, X } from "@phosphor-icons/react";
 import { matchesPageUrl } from "@reflet/survey-core";
 import { useId, useState } from "react";
 import { CodeSnippet } from "@/features/surveys/components/settings/code-snippet";
-import {
-  type SettingsDraft,
-  type SettingsIssues,
-  takesPageUrl,
+import type {
+  SettingsDraft,
+  SettingsIssues,
 } from "@/features/surveys/lib/settings/settings-draft";
+import { takesPageUrl } from "@/features/surveys/lib/settings/settings-draft";
 import {
   scriptTriggerSnippet,
   sdkTriggerSnippet,
@@ -90,15 +90,15 @@ export function TriggerFields({
 
       {call ? (
         <div className="flex flex-col gap-2">
-          <p className="font-medium text-sm">Show it from your code</p>
-          <p className="text-pretty text-muted-foreground text-xs">
+          <p className="text-sm font-medium">Show it from your code</p>
+          <p className="text-muted-foreground text-xs text-pretty">
             With the script tag:
           </p>
           <CodeSnippet
             code={scriptTriggerSnippet(call)}
             copyLabel="Copy script tag call"
           />
-          <p className="text-pretty text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs text-pretty">
             With the React SDK, inside <code>RefletProvider</code>:
           </p>
           <CodeSnippet
@@ -175,8 +175,8 @@ function PageUrlTester({ patterns }: { patterns: string }) {
   const status = urlTestStatus(patterns, testUrl.trim());
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-3">
-      <label className="font-medium text-xs" htmlFor="settings-test-url">
+    <div className="bg-muted/40 flex flex-col gap-1.5 rounded-md p-3">
+      <label className="text-xs font-medium" htmlFor="settings-test-url">
         Test a URL
       </label>
       <Input

@@ -1,6 +1,8 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { type MutationCtx, mutation } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { MAX_WIDGET_Z_INDEX } from "../shared/constants";
 import { widgetPosition } from "../shared/validators";

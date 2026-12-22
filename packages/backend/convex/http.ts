@@ -2,7 +2,8 @@ import { registerRoutes as registerStripeRoutes } from "@convex-dev/stripe";
 import { httpRouter } from "convex/server";
 import type Stripe from "stripe";
 import { components, internal } from "./_generated/api";
-import { type ActionCtx, httpAction } from "./_generated/server";
+import type { ActionCtx } from "./_generated/server";
+import { httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth/auth";
 import { cancellationFromStripeSubscription } from "./billing/cancellations";
 import { registerChangelogRoutes } from "./changelog/http_routes";
@@ -61,8 +62,7 @@ const syncSubscribedOrg = async (
   }
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: @convex-dev/stripe compiled against older convex version
-registerStripeRoutes(http, components.stripe as any, {
+registerStripeRoutes(http, components.stripe, {
   events: {
     "customer.subscription.created": syncSubscribedOrg,
     "customer.subscription.deleted": syncSubscribedOrg,

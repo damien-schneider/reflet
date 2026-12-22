@@ -1,4 +1,5 @@
-import { Badge, type BadgeProps } from "@ctrl-ui/react/ui/badge";
+import type { BadgeProps } from "@ctrl-ui/react/ui/badge";
+import { Badge } from "@ctrl-ui/react/ui/badge";
 import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";
 import { getTagColorValues, resolveTagColor } from "@/lib/tag-colors";
 

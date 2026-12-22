@@ -1,7 +1,5 @@
-import {
-  isTagColor,
-  type TagColor,
-} from "@reflet/backend/convex/feedback/tag_colors";
+import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";
+import { isTagColor } from "@reflet/backend/convex/feedback/tag_colors";
 
 export const TAG_COLOR_LABELS: Record<TagColor, string> = {
   blue: "Blue",

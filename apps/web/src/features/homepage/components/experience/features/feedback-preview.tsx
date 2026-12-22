@@ -3,7 +3,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { ArrowUpRight, Check, MessageCircle } from "lucide-react";
-import { type Ref, useId, useRef, useState } from "react";
+import type { Ref } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 export function FeedbackPreview() {

@@ -8,13 +8,12 @@ import {
   FlowEdgeLabelChip,
 } from "@ctrl-ui/react/ui/flow";
 import { Plus } from "@phosphor-icons/react";
-import { type EdgeProps, getBezierPath } from "@xyflow/react";
+import type { EdgeProps } from "@xyflow/react";
+import { getBezierPath } from "@xyflow/react";
 import { AddStepPopover } from "@/features/surveys/components/flow/add-step/add-step-popover";
 import { useFlowEditor } from "@/features/surveys/components/flow/flow-context";
-import {
-  insertAnchorFor,
-  type StepFlowEdge,
-} from "@/features/surveys/components/flow/flow-elements";
+import type { StepFlowEdge } from "@/features/surveys/components/flow/flow-elements";
+import { insertAnchorFor } from "@/features/surveys/components/flow/flow-elements";
 import { endingNodeId } from "@/features/surveys/lib/flow/layout";
 import { describeRule } from "@/features/surveys/lib/flow/rules";
 

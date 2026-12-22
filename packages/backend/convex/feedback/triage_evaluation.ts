@@ -1,9 +1,8 @@
-import {
-  type Experimental_EvaluationModel as EvaluationModel,
-  experimental_evaluate as evaluate,
-} from "ai";
+import type { Experimental_EvaluationModel as EvaluationModel } from "ai";
+import { experimental_evaluate as evaluate } from "ai";
 import type { Id } from "../_generated/dataModel";
 import { jev } from "../ai/evaluation";
+import type { TriageTag } from "./triage_questions";
 import {
   buildQuestions,
   JUNK_QUESTION_ID,
@@ -11,7 +10,6 @@ import {
   MIN_TAG_PROBABILITY,
   NEEDS_REVIEW_QUESTION_ID,
   TAG_QUESTION_PREFIX,
-  type TriageTag,
   USEFULNESS_QUESTION_ID,
   WITHHOLD_JUNK_THRESHOLD,
 } from "./triage_questions";

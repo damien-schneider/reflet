@@ -21,10 +21,8 @@ import {
   Lightning,
   X,
 } from "@phosphor-icons/react";
-import {
-  GROUPING_OPTIONS,
-  type GroupingStrategy,
-} from "./retroactive-constants";
+import type { GroupingStrategy } from "./retroactive-constants";
+import { GROUPING_OPTIONS } from "./retroactive-constants";
 
 interface TriggerViewProps {
   error?: string;
@@ -50,7 +48,7 @@ export function TriggerView({
   setSkipExisting,
 }: TriggerViewProps) {
   return (
-    <div className="relative mb-6 rounded-xl border-2 border-border border-dashed p-8">
+    <div className="border-border relative mb-6 rounded-xl border-2 border-dashed p-8">
       <Tooltip>
         <TooltipTrigger
           aria-label="Dismiss"
@@ -70,18 +68,18 @@ export function TriggerView({
       </Tooltip>
 
       <div className="flex flex-col items-center gap-4 text-center">
-        <div className="flex size-12 items-center justify-center rounded-full bg-brand-subtle">
+        <div className="bg-brand-subtle flex size-12 items-center justify-center rounded-full">
           <ClockCounterClockwise
             aria-hidden
-            className="size-6 text-brand-text"
+            className="text-brand-text size-6"
           />
         </div>
 
         <div>
-          <h3 className="text-balance font-semibold text-lg">
+          <h3 className="text-lg font-semibold text-balance">
             Generate your changelog
           </h3>
-          <p className="mx-auto mt-1 max-w-md text-pretty text-muted-foreground text-sm">
+          <p className="text-muted-foreground mx-auto mt-1 max-w-md text-sm text-pretty">
             Import past releases from your git history. We’ll create drafts you
             can review before publishing.
           </p>
@@ -89,15 +87,15 @@ export function TriggerView({
 
         {error && (
           <div
-            className="w-full max-w-md rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2"
+            className="border-destructive/30 bg-destructive/5 w-full max-w-md rounded-md border px-3 py-2"
             role="alert"
           >
-            <p className="text-pretty text-destructive-text text-sm">{error}</p>
+            <p className="text-destructive-text text-sm text-pretty">{error}</p>
           </div>
         )}
 
         {repoName && (
-          <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-sm">
+          <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
             <GithubLogo aria-hidden className="size-4 shrink-0" />
             <span className="truncate" title={repoName}>
               {repoName}

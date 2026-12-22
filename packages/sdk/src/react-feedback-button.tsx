@@ -1,15 +1,7 @@
-import {
-  cloneElement,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useState,
-} from "react";
-import {
-  FeedbackDialog,
-  type FeedbackDialogLabels,
-} from "./react-feedback-dialog";
+import type { ReactElement, ReactNode } from "react";
+import { cloneElement, isValidElement, useCallback, useState } from "react";
+import type { FeedbackDialogLabels } from "./react-feedback-dialog";
+import { FeedbackDialog } from "./react-feedback-dialog";
 import { injectFeedbackStyles } from "./react-feedback-styles";
 import type { CreateFeedbackResponse, RefletUser } from "./types";
 

@@ -83,13 +83,13 @@ export function MarketingTopicGroup({
   topics: readonly MarketingTopic[];
 }) {
   return (
-    <section className="grid gap-8 border-(--marketing-hairline) border-t py-12 md:grid-cols-[1fr_1.6fr] md:gap-16 md:py-16">
+    <section className="grid gap-8 border-t border-(--marketing-hairline) py-12 md:grid-cols-[1fr_1.6fr] md:gap-16 md:py-16">
       <div>
-        <h2 className="text-balance text-heading-2 tracking-[-0.03em] md:text-heading-1">
+        <h2 className="text-heading-2 md:text-heading-1 tracking-[-0.03em] text-balance">
           {title}
         </h2>
         {children ? (
-          <p className="mt-4 max-w-xs text-pretty text-body-lg text-muted-foreground leading-relaxed">
+          <p className="text-body-lg text-muted-foreground mt-4 max-w-xs leading-relaxed text-pretty">
             {children}
           </p>
         ) : null}
@@ -97,13 +97,13 @@ export function MarketingTopicGroup({
       <dl className="divide-y divide-(--marketing-hairline)">
         {topics.map((topic) => (
           <div className="py-5 first:pt-0 last:pb-0" key={topic.id}>
-            <dt className="flex flex-wrap items-center gap-x-3 gap-y-1 text-heading-4">
+            <dt className="text-heading-4 flex flex-wrap items-center gap-x-3 gap-y-1">
               {topic.title}
               {topic.status ? (
                 <span className="marketing-status">{topic.status}</span>
               ) : null}
             </dt>
-            <dd className="mt-2 max-w-[60ch] text-pretty text-body-lg text-muted-foreground leading-relaxed">
+            <dd className="text-body-lg text-muted-foreground mt-2 max-w-[60ch] leading-relaxed text-pretty">
               {topic.description}
               {topic.link ? <TopicLink link={topic.link} /> : null}
             </dd>

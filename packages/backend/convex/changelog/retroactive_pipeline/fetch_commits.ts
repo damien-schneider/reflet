@@ -2,11 +2,11 @@ import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
 import type { GitTag } from "../source";
+import type { GitHubCommit } from "./github";
 import {
   fetchComparedCommits,
   fetchGitHub,
   GITHUB_API_URL,
-  type GitHubCommit,
   getErrorMessage,
   TAG_PAIRS_PER_BATCH,
 } from "./github";

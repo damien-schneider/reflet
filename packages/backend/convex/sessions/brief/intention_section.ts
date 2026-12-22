@@ -1,12 +1,11 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import { quotedPassage, singleLine, wrapUntrusted } from "../formatters";
-import {
-  type LinkableEvidence,
-  resolveStoredSegment,
-  type SessionEventValue,
-} from "../linking";
-import { type SpeakerTurn, segmentSpeech } from "../speakers/attribution";
-import { describeEvidence, type NamedEvidence } from "./evidence_names";
+import type { LinkableEvidence, SessionEventValue } from "../linking";
+import { resolveStoredSegment } from "../linking";
+import type { SpeakerTurn } from "../speakers/attribution";
+import { segmentSpeech } from "../speakers/attribution";
+import type { NamedEvidence } from "./evidence_names";
+import { describeEvidence } from "./evidence_names";
 
 export interface BriefSource {
   events: SessionEventValue[];

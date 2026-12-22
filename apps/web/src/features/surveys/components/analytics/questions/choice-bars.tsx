@@ -4,10 +4,10 @@ import {
   CollapsibleTrigger,
 } from "@ctrl-ui/react/ui/collapsible";
 import { CaretRight } from "@phosphor-icons/react";
+import type { QuestionStat } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   numberFormat,
   percentFormat,
-  type QuestionStat,
   shareOf,
 } from "@/features/surveys/components/analytics/analytics-summary";
 
@@ -33,8 +33,8 @@ export function ChoiceBars({
             <li className="flex flex-col gap-1.5" key={choice.label}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="min-w-0 break-words">{choice.label}</span>
-                <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-                  <span className="font-medium text-foreground">
+                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                  <span className="text-foreground font-medium">
                     {numberFormat.format(choice.count)}
                   </span>{" "}
                   {percentFormat.format(share)}
@@ -42,10 +42,10 @@ export function ChoiceBars({
               </div>
               <div
                 aria-hidden
-                className="h-2 overflow-hidden rounded-full bg-muted"
+                className="bg-muted h-2 overflow-hidden rounded-full"
               >
                 <div
-                  className="h-full rounded-full bg-chart-2"
+                  className="bg-chart-2 h-full rounded-full"
                   style={{ width: `${share * 100}%` }}
                 />
               </div>
@@ -63,7 +63,7 @@ export function ChoiceBars({
             <ul className="mt-2 flex flex-col divide-y rounded-lg border text-sm">
               {otherAnswers.map((answer, index) => (
                 <li
-                  className="break-words px-3 py-2"
+                  className="px-3 py-2 break-words"
                   // biome-ignore lint/suspicious/noArrayIndexKey: free-text answers repeat and have no id
                   key={`${index}-${answer}`}
                 >

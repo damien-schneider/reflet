@@ -8,11 +8,8 @@ import {
   seedProposal,
   seedSession,
 } from "../../__tests__/session.fixtures";
-import {
-  type IntentionWorld,
-  loadDetail,
-  setupIntentionWorld,
-} from "./intention.fixtures";
+import type { IntentionWorld } from "./intention.fixtures";
+import { loadDetail, setupIntentionWorld } from "./intention.fixtures";
 
 const LATER_OBSERVATION = "L'auteur cherchait un retour après Enregistrer.";
 

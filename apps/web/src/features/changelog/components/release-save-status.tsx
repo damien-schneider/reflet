@@ -24,7 +24,7 @@ function SaveStatusLabel({
 
   if (saveStatus === "saved") {
     return (
-      <span className="inline-flex items-center gap-1 text-success-text">
+      <span className="text-success-text inline-flex items-center gap-1">
         <Check aria-hidden="true" className="size-3.5" />
         Saved
       </span>
@@ -33,7 +33,7 @@ function SaveStatusLabel({
 
   if (saveStatus === "error") {
     return (
-      <span className="inline-flex items-center gap-1 text-destructive-text">
+      <span className="text-destructive-text inline-flex items-center gap-1">
         <WarningCircle aria-hidden="true" className="size-3.5" />
         Not saved
       </span>
@@ -55,7 +55,7 @@ export function SaveStatus(props: {
   return (
     <span
       aria-live="polite"
-      className="inline-flex min-w-20 items-center justify-end gap-1.5 text-muted-foreground text-sm"
+      className="text-muted-foreground inline-flex min-w-20 items-center justify-end gap-1.5 text-sm"
       role="status"
     >
       <SaveStatusLabel {...props} />

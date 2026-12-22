@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
-import {
-  type FrameValue,
-  type LinkableEvidence,
-  resolveSegmentContext,
-  type SessionEventValue,
+import type {
+  FrameValue,
+  LinkableEvidence,
+  SessionEventValue,
 } from "../linking";
+import { resolveSegmentContext } from "../linking";
 
 const frameAt = (scrollY: number, url = "https://app.test/settings") => ({
   devicePixelRatio: 2,

@@ -39,7 +39,7 @@ function ComponentPreview({
           )}
         </div>
         <TabsPanel value="preview">
-          <div className="flex min-h-52 items-center justify-center bg-background p-6 sm:p-8">
+          <div className="bg-background flex min-h-52 items-center justify-center p-6 sm:p-8">
             {children}
           </div>
         </TabsPanel>

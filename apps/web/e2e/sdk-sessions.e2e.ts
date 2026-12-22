@@ -1,17 +1,18 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   PRECISION,
   PROPOSAL_CALLOUT,
   PROPOSAL_NEED,
   SOLUTION,
 } from "./sdk/intention-board";
+import type { SessionBoard } from "./sdk/session-board";
 import {
   CONTINUATION_TEXT,
   copiedText,
   fakeMicrophone,
   microphoneCalls,
   mockSessionBoard,
-  type SessionBoard,
   SPOKEN_TEXT,
 } from "./sdk/session-board";
 

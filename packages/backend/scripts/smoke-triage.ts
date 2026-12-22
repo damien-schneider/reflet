@@ -1,7 +1,5 @@
-import {
-  evaluateFeedbackTriage,
-  type TriageTag,
-} from "../convex/feedback/triage_evaluation";
+import type { TriageTag } from "../convex/feedback/triage_evaluation";
+import { evaluateFeedbackTriage } from "../convex/feedback/triage_evaluation";
 
 const tags = [
   {

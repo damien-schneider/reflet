@@ -37,7 +37,7 @@ export function LinkedFeedbackList({
         >
           <Check
             aria-hidden="true"
-            className="size-3.5 shrink-0 text-success-text"
+            className="text-success-text size-3.5 shrink-0"
           />
           <span className="min-w-0 flex-1 truncate" title={item.title}>
             {item.title}

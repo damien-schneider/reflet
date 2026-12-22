@@ -1,10 +1,10 @@
 import { Card, CardContent } from "@ctrl-ui/react/ui/card";
 import { FlagCheckered } from "@phosphor-icons/react";
 import { AnalyticsCardTitle } from "@/features/surveys/components/analytics/analytics-card-title";
+import type { SurveyAnalytics } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   numberFormat,
   percentFormat,
-  type SurveyAnalytics,
   shareOf,
 } from "@/features/surveys/components/analytics/analytics-summary";
 
@@ -29,8 +29,8 @@ export function EndingsCard({ completedResponses, endings }: EndingsCardProps) {
                   <span className="truncate" title={ending.title}>
                     {ending.title}
                   </span>
-                  <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-                    <span className="font-medium text-foreground">
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    <span className="text-foreground font-medium">
                       {numberFormat.format(ending.count)}
                     </span>{" "}
                     {percentFormat.format(share)}
@@ -38,10 +38,10 @@ export function EndingsCard({ completedResponses, endings }: EndingsCardProps) {
                 </div>
                 <div
                   aria-hidden
-                  className="h-2 overflow-hidden rounded-full bg-muted"
+                  className="bg-muted h-2 overflow-hidden rounded-full"
                 >
                   <div
-                    className="h-full rounded-full bg-chart-1"
+                    className="bg-chart-1 h-full rounded-full"
                     style={{ width: `${share * 100}%` }}
                   />
                 </div>

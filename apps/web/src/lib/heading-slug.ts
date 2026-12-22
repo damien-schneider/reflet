@@ -1,4 +1,5 @@
-import { Children, isValidElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Children, isValidElement } from "react";
 
 const NON_SLUG_CHARS = /[^a-z0-9\s-]/g;
 const WHITESPACE = /\s+/g;

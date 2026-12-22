@@ -6,10 +6,10 @@ import { ArrowDown, ArrowUp, ChartLineUp } from "@phosphor-icons/react";
 import { format, parseISO } from "date-fns";
 import type { ReactNode } from "react";
 import { AnalyticsCardTitle } from "@/features/surveys/components/analytics/analytics-card-title";
+import type { SurveyAnalytics } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   formatDuration,
   numberFormat,
-  type SurveyAnalytics,
   weekOverWeekChange,
 } from "@/features/surveys/components/analytics/analytics-summary";
 
@@ -57,7 +57,7 @@ export function OverviewCard({ analytics }: { analytics: SurveyAnalytics }) {
           </Metric>
         </dl>
 
-        <figure className="flex flex-col gap-2 rounded-xl bg-muted/50 p-4">
+        <figure className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4">
           <figcaption className="sr-only">
             Last 30 days: {startedLast30Days} started, {completedLast30Days}{" "}
             completed
@@ -72,7 +72,7 @@ export function OverviewCard({ analytics }: { analytics: SurveyAnalytics }) {
           {firstDay && lastDay ? (
             <div
               aria-hidden
-              className="flex justify-between text-muted-foreground text-xs tabular-nums"
+              className="text-muted-foreground flex justify-between text-xs tabular-nums"
             >
               <span>{format(parseISO(firstDay.date), "MMM d")}</span>
               <span>{format(parseISO(lastDay.date), "MMM d")}</span>
@@ -109,7 +109,7 @@ function Metric({ label, children }: { children: ReactNode; label: string }) {
   return (
     <div className="flex flex-col-reverse gap-0.5">
       <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="flex items-baseline gap-2 font-semibold text-2xl tabular-nums">
+      <dd className="flex items-baseline gap-2 text-2xl font-semibold tabular-nums">
         {children}
       </dd>
     </div>
@@ -127,7 +127,7 @@ function ResponseTrend({
   }
   if (percentChange === 0) {
     return (
-      <span className="font-normal text-muted-foreground text-xs">
+      <span className="text-muted-foreground text-xs font-normal">
         Same as previous 7 days
       </span>
     );
@@ -137,7 +137,7 @@ function ResponseTrend({
   return (
     <span
       className={cn(
-        "flex items-center gap-0.5 font-medium text-xs",
+        "flex items-center gap-0.5 text-xs font-medium",
         isUp ? "text-success-text" : "text-destructive-text"
       )}
     >
@@ -159,7 +159,7 @@ function LegendValue({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="flex items-center gap-1.5 text-muted-foreground text-xs">
+      <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <span
           aria-hidden
           className={cn("size-2 rounded-full", colorClassName)}

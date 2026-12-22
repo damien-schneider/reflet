@@ -28,7 +28,7 @@ export function GitHubPermissionErrorAlert({
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>
         <p className="text-pretty">{message}</p>
-        <p className="mt-2 text-pretty text-muted-foreground">
+        <p className="text-muted-foreground mt-2 text-pretty">
           Reconnect GitHub and approve the new permissions, then try again.
         </p>
         <Button className="mt-3" onClick={onResync} size="xs" variant="surface">

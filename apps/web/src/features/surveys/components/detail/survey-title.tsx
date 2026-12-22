@@ -8,7 +8,8 @@ import { PencilSimple } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 const TITLE_SIZE =

@@ -3,11 +3,8 @@ import type { CodeFrame } from "../element-source";
 import { MissingRouteHint } from "../route/route-hint";
 import type { DevRouteState } from "../route/use-dev-route";
 import { CodePanel } from "./code-panel";
-import {
-  type CodeLookup,
-  type LocatedCode,
-  locationKey,
-} from "./use-code-lookup";
+import type { CodeLookup, LocatedCode } from "./use-code-lookup";
+import { locationKey } from "./use-code-lookup";
 
 const PATH_SEPARATOR = /[\\/]/;
 

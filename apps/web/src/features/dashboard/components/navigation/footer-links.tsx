@@ -4,13 +4,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@ctrl-ui/react/ui/sidebar";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Crown,
-  Globe,
-  type Icon,
-} from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
+import { ArrowUpRight, BookOpen, Crown, Globe } from "@phosphor-icons/react";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import Link from "next/link";
 import { MakePublicItem } from "@/features/dashboard/components/make-public-item";

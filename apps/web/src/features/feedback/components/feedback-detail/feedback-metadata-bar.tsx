@@ -7,10 +7,8 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { VOTE_FAILED_MESSAGE } from "@/features/feedback/components/feedback-board/use-optimistic-votes";
-import {
-  type FeedbackPropertiesLayout,
-  PropertyRow,
-} from "@/features/feedback/components/properties/presentation/property-row";
+import type { FeedbackPropertiesLayout } from "@/features/feedback/components/properties/presentation/property-row";
+import { PropertyRow } from "@/features/feedback/components/properties/presentation/property-row";
 import type { FeedbackDetail } from "@/features/feedback/components/properties/property-types";
 import { PublicationProperty } from "@/features/feedback/components/properties/publication-property";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
@@ -239,11 +237,11 @@ export function FeedbackMetadataBar({
       className={cn(
         layout === "panel"
           ? "space-y-4 p-4"
-          : "flex flex-wrap items-center gap-3 border-b bg-muted/30 px-6 py-3"
+          : "bg-muted/30 flex flex-wrap items-center gap-3 border-b px-6 py-3"
       )}
     >
       {layout === "panel" && (
-        <h2 className="font-medium text-body">Properties</h2>
+        <h2 className="text-body font-medium">Properties</h2>
       )}
       <FeedbackProperties
         feedback={feedback}

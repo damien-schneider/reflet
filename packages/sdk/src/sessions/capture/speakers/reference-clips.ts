@@ -1,5 +1,6 @@
 import type { SpeakerTurn } from "../../protocol";
-import { SPEECH_SAMPLE_RATE, type SpeechChunk } from "../audio/speech-chunker";
+import type { SpeechChunk } from "../audio/speech-chunker";
+import { SPEECH_SAMPLE_RATE } from "../audio/speech-chunker";
 import { encodeWav } from "../audio/wav";
 import { bytesToBase64 } from "./stream/base64";
 

@@ -11,10 +11,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { InvitationList } from "@/features/members/components/invitation-list";
 import { InviteMemberDialog } from "@/features/members/components/invite-member-dialog";
-import {
-  MemberList,
-  type MemberRemoval,
-} from "@/features/members/components/member-list";
+import type { MemberRemoval } from "@/features/members/components/member-list";
+import { MemberList } from "@/features/members/components/member-list";
 import { RemoveMemberDialog } from "@/features/members/components/remove-member-dialog";
 import { SettingsPage, SettingsSection } from "./settings-page";
 
@@ -55,7 +53,7 @@ function PendingInvitations({
           <Skeleton aria-busy="true" className="h-12 w-full" />
         ) : null}
         {invitations?.length === 0 ? (
-          <p className="py-2 text-body text-muted-foreground">
+          <p className="text-body text-muted-foreground py-2">
             No pending invitations.
           </p>
         ) : null}

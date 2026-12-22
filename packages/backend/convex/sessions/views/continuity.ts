@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import { canReadSession, type SessionActor } from "../access";
+import type { SessionActor } from "../access";
+import { canReadSession } from "../access";
 import { contextDescriptions, labelledText } from "../formatters";
 import {
   contributionsToIntention,
@@ -9,10 +10,10 @@ import {
 import { resolveStoredSegment, toLinkableEvidence } from "../linking";
 import { segmentSpeech } from "../speakers/attribution";
 import { loadSpeakerTurns } from "../speakers/turns";
+import type { SessionCapture } from "./detail";
 import {
   loadSessionEvents,
   loadSessionEvidence,
-  type SessionCapture,
   shapeEvidence,
   shapeProposal,
 } from "./detail";

@@ -105,7 +105,7 @@ function ConversationRow({
               {displayName}
             </span>
             <time
-              className="shrink-0 font-normal text-caption text-muted-foreground tabular-nums"
+              className="text-caption text-muted-foreground shrink-0 font-normal tabular-nums"
               dateTime={new Date(conversation.lastMessageAt).toISOString()}
             >
               {formatDistanceToNowStrict(conversation.lastMessageAt)}

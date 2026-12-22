@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DropzoneDropDetails } from "@ctrl-ui/react/ui/dropzone";
 import {
   Dropzone,
   DropzoneArea,
-  type DropzoneDropDetails,
   DropzoneErrorCode,
   DropzoneInput,
   DropzoneTrigger,
@@ -134,17 +134,17 @@ export function AttachmentUpload({
         <ul aria-label="Attachments" className="flex flex-wrap gap-2">
           {attachments.map((url, index) => (
             <li
-              className="group relative size-16 rounded-md bg-muted"
+              className="group bg-muted relative size-16 rounded-md"
               key={url}
             >
               <NextImage
                 alt={`Attachment ${index + 1}`}
-                className="rounded-md object-cover outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+                className="rounded-md object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                 fill
                 sizes="64px"
                 src={url}
               />
-              <div className="pointer-events-none pointer-coarse:pointer-events-auto absolute top-0.5 right-0.5 opacity-0 pointer-coarse:opacity-100 transition-opacity duration-(--duration-fast) group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+              <div className="pointer-events-none absolute top-0.5 right-0.5 opacity-0 transition-opacity duration-(--duration-fast) group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100">
                 <Tooltip>
                   <TooltipTrigger
                     aria-label={`Remove attachment ${index + 1}`}

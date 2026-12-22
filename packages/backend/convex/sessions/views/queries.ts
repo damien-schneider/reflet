@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
-import { internalQuery, type QueryCtx } from "../../_generated/server";
+import type { QueryCtx } from "../../_generated/server";
+import { internalQuery } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import { loadSession, sessionActorValidator } from "../access";
 import {

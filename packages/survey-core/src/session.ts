@@ -41,11 +41,7 @@ export interface SurveySessionCallbacks {
 }
 
 export type SurveySessionPhase =
-  | "starting"
-  | "start_failed"
-  | "question"
-  | "ending"
-  | "dismissed";
+  "starting" | "start_failed" | "question" | "ending" | "dismissed";
 
 export interface SurveySessionSnapshot {
   answers: Answers;

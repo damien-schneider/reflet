@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ElementSelection } from "../../types";
 import { captureViewport, releaseCapture } from "../core/capture";
-import {
-  type ConsoleRecorder,
-  startConsoleRecorder,
-} from "../core/console-recorder";
+import type { ConsoleRecorder } from "../core/console-recorder";
+import { startConsoleRecorder } from "../core/console-recorder";
 import { highlightFor } from "../core/element-capture";
 import {
   buildElementSelection,
   MAX_SELECTION_COMMENT_LENGTH,
 } from "../core/element-selector";
 import { collectPageContext } from "../core/page-context";
-import {
-  DEFAULT_WIDGET_LABELS,
-  type RefletFeedbackProps,
-  SDK_VERSION,
-  type WidgetStep,
-} from "../types";
+import type { RefletFeedbackProps, WidgetStep } from "../types";
+import { DEFAULT_WIDGET_LABELS, SDK_VERSION } from "../types";
 import { useFeedbackSubmission } from "./state/use-feedback-submission";
 import { useScreenshotDrafts } from "./state/use-screenshot-drafts";
 import { useWidgetConfig } from "./state/use-widget-config";

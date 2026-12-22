@@ -19,9 +19,9 @@ import { scheduleCustomerDelivery } from "./customer_delivery";
 import { requestContactConfirmationOnce } from "./email/contacts";
 import { describeMessageEmail } from "./email/message_email";
 import { resolveMessageSenders } from "./people";
+import type { SupportMessageSender } from "./validators";
 import {
   buildMessagePreview,
-  type SupportMessageSender,
   supportMessageReactions,
   supportMessageWithSender,
 } from "./validators";

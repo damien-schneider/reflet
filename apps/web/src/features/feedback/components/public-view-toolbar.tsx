@@ -30,7 +30,7 @@ export function PublicViewToolbar({ orgSlug }: PublicViewToolbarProps) {
       >
         <ArrowLeft data-icon="inline-start" />
         <span>Dashboard</span>
-        <span className="hidden text-muted-foreground sm:inline">
+        <span className="text-muted-foreground hidden sm:inline">
           Public view
         </span>
       </ButtonLink>

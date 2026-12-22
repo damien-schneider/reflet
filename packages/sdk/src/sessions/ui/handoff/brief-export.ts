@@ -1,5 +1,6 @@
 import type { HandoffFile } from "../../protocol";
-import { createZipArchive, type ZipEntry } from "./zip-archive";
+import type { ZipEntry } from "./zip-archive";
+import { createZipArchive } from "./zip-archive";
 
 const BRIEF_FILE_NAME = "brief.md";
 const UNSAFE_FILE_CHARACTERS = /[^a-z0-9]+/g;

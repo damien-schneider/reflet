@@ -13,7 +13,8 @@ import {
 import type { CodeTarget } from "../code/use-code-lookup";
 import { NoteCard } from "../notes/note-card";
 import type { NotesSnapshot } from "../notes/note-store";
-import { type PinAnchor, usePinAnchors } from "./use-pin-anchors";
+import type { PinAnchor } from "./use-pin-anchors";
+import { usePinAnchors } from "./use-pin-anchors";
 
 const PIN_SIZE = 24;
 const EDGE_GAP = 12;

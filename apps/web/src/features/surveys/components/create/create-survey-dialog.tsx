@@ -13,10 +13,8 @@ import {
 import { Plus } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
-import {
-  ConfigureSurveyStep,
-  type SurveyBlueprint,
-} from "@/features/surveys/components/create/configure-survey-step";
+import type { SurveyBlueprint } from "@/features/surveys/components/create/configure-survey-step";
+import { ConfigureSurveyStep } from "@/features/surveys/components/create/configure-survey-step";
 import { DescribeSurveyStep } from "@/features/surveys/components/create/describe-survey-step";
 import { TemplateGallery } from "@/features/surveys/components/create/template-gallery";
 

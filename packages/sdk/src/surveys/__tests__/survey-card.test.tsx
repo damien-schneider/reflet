@@ -1,8 +1,6 @@
 import type { PublicSurvey } from "@reflet/survey-core";
-import {
-  SurveyRejectedError,
-  type SurveyTransport,
-} from "@reflet/survey-core/client";
+import type { SurveyTransport } from "@reflet/survey-core/client";
+import { SurveyRejectedError } from "@reflet/survey-core/client";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { SurveyCard } from "../card/survey-card";

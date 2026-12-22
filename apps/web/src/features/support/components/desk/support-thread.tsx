@@ -119,7 +119,7 @@ function ThreadTitle({
   return (
     <>
       <div className="min-w-0 flex-1">
-        <h2 className="truncate font-medium text-body" title={title}>
+        <h2 className="text-body truncate font-medium" title={title}>
           {title}
         </h2>
         <p className="text-caption text-muted-foreground">

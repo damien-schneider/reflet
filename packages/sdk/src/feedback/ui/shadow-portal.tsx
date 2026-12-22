@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { WIDGET_MARKER } from "../core/capture";
 import { WIDGET_STYLES } from "./styles";

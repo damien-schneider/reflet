@@ -14,8 +14,8 @@ function CodeSurface({ code, maxHeightClassName, wrap }: CodeSurfaceProps) {
   return (
     <pre
       className={cn(
-        "overflow-auto p-4 font-mono text-foreground text-label leading-relaxed",
-        wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre",
+        "text-foreground text-label overflow-auto p-4 font-mono leading-relaxed",
+        wrap ? "break-words whitespace-pre-wrap" : "whitespace-pre",
         maxHeightClassName
       )}
     >
@@ -62,8 +62,8 @@ function CodeBlock({
 
   return (
     <figure className={cn(CODE_FRAME, className)}>
-      <figcaption className="flex items-center justify-between gap-2 border-border border-b py-1 pr-1.5 pl-4">
-        <span className="truncate font-medium text-caption text-muted-foreground">
+      <figcaption className="border-border flex items-center justify-between gap-2 border-b py-1 pr-1.5 pl-4">
+        <span className="text-caption text-muted-foreground truncate font-medium">
           {title}
         </span>
         <CopyButton label={`Copy ${copySubject}`} value={code} />

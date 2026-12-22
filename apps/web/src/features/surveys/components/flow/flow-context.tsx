@@ -8,11 +8,8 @@ import {
   endingNodeId,
   START_NODE_ID,
 } from "@/features/surveys/lib/flow/layout";
-import {
-  type FlowStepRef,
-  flowRevealRequestAtom,
-  selectedFlowStepAtom,
-} from "@/store/surveys";
+import type { FlowStepRef } from "@/store/surveys";
+import { flowRevealRequestAtom, selectedFlowStepAtom } from "@/store/surveys";
 
 export interface FlowEditorValue {
   actions: FlowActions;

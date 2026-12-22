@@ -124,14 +124,14 @@ export function SchedulePicker({
         />
       </div>
 
-      <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+      <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <Globe aria-hidden="true" className="size-3.5" />
         <span>Your time zone: {userTimezone}</span>
       </div>
 
       {combinedDate && !isInPast && (
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
-          <p className="mb-1.5 text-muted-foreground text-xs">
+        <div className="bg-muted/30 rounded-md border px-3 py-2">
+          <p className="text-muted-foreground mb-1.5 text-xs">
             Same moment elsewhere
           </p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">

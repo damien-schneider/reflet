@@ -39,7 +39,7 @@ export function CategoryAudienceField({ form }: { form: TagFormState }) {
   const audienceId = useId();
   return (
     <div className="space-y-2">
-      <span className="font-medium text-label" id={audienceId}>
+      <span className="text-label font-medium" id={audienceId}>
         Audience
       </span>
       <RadioGroup<string>

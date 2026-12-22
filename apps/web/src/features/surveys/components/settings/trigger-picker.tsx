@@ -17,7 +17,8 @@ import {
   SignOut,
   Timer,
 } from "@phosphor-icons/react";
-import { TRIGGER_TYPES, type TriggerType } from "@reflet/survey-core";
+import type { TriggerType } from "@reflet/survey-core";
+import { TRIGGER_TYPES } from "@reflet/survey-core";
 import {
   TRIGGER_DESCRIPTIONS,
   TRIGGER_LABELS,

@@ -3,7 +3,8 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import Link from "next/link";
 import { useId } from "react";
-import { DOCS_NAVIGATION, type NavLink } from "./navigation";
+import type { NavLink } from "./navigation";
+import { DOCS_NAVIGATION } from "./navigation";
 
 interface SidebarLinkListProps {
   className?: string;
@@ -29,7 +30,7 @@ function SidebarLinkList({
             <Link
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "block rounded-md px-3 py-1.5 text-body",
+                "text-body block rounded-md px-3 py-1.5",
                 isActive
                   ? "bg-accent text-accent-foreground"
                   : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
@@ -62,7 +63,7 @@ function DocsSidebar({ pathname, onNavigate }: DocsSidebarProps) {
       {DOCS_NAVIGATION.map((section) => (
         <div className="flex flex-col gap-1" key={section.title}>
           <p
-            className="px-3 font-medium text-caption text-foreground"
+            className="text-caption text-foreground px-3 font-medium"
             id={toId(section.title)}
           >
             {section.title}
@@ -76,13 +77,13 @@ function DocsSidebar({ pathname, onNavigate }: DocsSidebarProps) {
           {section.groups?.map((group) => (
             <div className="mt-2 flex flex-col gap-1" key={group.label}>
               <p
-                className="px-3 text-caption text-muted-foreground"
+                className="text-caption text-muted-foreground px-3"
                 id={toId(group.label)}
               >
                 {group.label}
               </p>
               <SidebarLinkList
-                className="ml-3 border-border border-l pl-2"
+                className="border-border ml-3 border-l pl-2"
                 labelledBy={toId(group.label)}
                 links={group.links}
                 onNavigate={onNavigate}

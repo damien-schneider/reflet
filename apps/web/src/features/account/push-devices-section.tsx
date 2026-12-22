@@ -25,7 +25,7 @@ function ThisBrowserRow({ push }: { push: PushState }) {
 
   if (!push.isSupported) {
     return (
-      <div className="flex items-start gap-3 rounded-(--radius-panel) bg-warning-subtle p-3 text-body text-warning-text">
+      <div className="bg-warning-subtle text-body text-warning-text flex items-start gap-3 rounded-(--radius-panel) p-3">
         <Warning aria-hidden className="mt-0.5 size-5 shrink-0" />
         <p>
           This browser doesn’t support push notifications. Install Reflet as an
@@ -37,7 +37,7 @@ function ThisBrowserRow({ push }: { push: PushState }) {
 
   if (push.permissionState === "denied") {
     return (
-      <div className="flex items-start gap-3 rounded-(--radius-panel) bg-destructive-subtle p-3 text-body text-destructive-text">
+      <div className="bg-destructive-subtle text-body text-destructive-text flex items-start gap-3 rounded-(--radius-panel) p-3">
         <BellSlash aria-hidden className="mt-0.5 size-5 shrink-0" />
         <p>
           Notifications are blocked in this browser. To get them here, allow
@@ -122,7 +122,7 @@ export function PushDevicesSection({ devices, push }: PushDevicesSectionProps) {
                   key={device._id}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-label">{deviceName}</p>
+                    <p className="text-label truncate">{deviceName}</p>
                     <p className="text-caption text-muted-foreground">
                       Added{" "}
                       {formatDistanceToNow(device.createdAt, {

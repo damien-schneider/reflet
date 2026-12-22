@@ -1,4 +1,5 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 
 const SEMVER_TAG_REGEX =
   /^(?:.*@)?[a-z_/-]*(\d+)\.(\d+)(?:\.(\d+))?(?:[-+][0-9a-z.+-]*)?$/i;

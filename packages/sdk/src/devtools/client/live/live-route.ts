@@ -1,10 +1,9 @@
-import {
-  type LiveCommand,
-  type LivePresence,
-  type LiveStatus,
-  liveAppApiRoute,
-  liveStatusSchema,
+import type {
+  LiveCommand,
+  LivePresence,
+  LiveStatus,
 } from "../../../live/protocol";
+import { liveAppApiRoute, liveStatusSchema } from "../../../live/protocol";
 import { DEVTOOLS_ENDPOINTS } from "../../protocol";
 import { callDevRoute } from "../route/dev-route";
 

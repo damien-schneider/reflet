@@ -3,9 +3,11 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { type UIEvent, useLayoutEffect, useRef, useState } from "react";
+import type { UIEvent } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDownIcon } from "../../../feedback/ui/icons";
-import { describePlace, type LiveHubEntry } from "../../protocol";
+import type { LiveHubEntry } from "../../protocol";
+import { describePlace } from "../../protocol";
 import { RevealedWords } from "./revealed-words";
 
 const STUCK_WITHIN_PX = 4;
@@ -66,7 +68,7 @@ function Passage({
         <RevealedWords isNew={isNew} text={said} />
       </Text>
       {isExpanded && details.length > 0 && (
-        <ul className="flex flex-col gap-0.5 border-border border-s ps-2">
+        <ul className="border-border flex flex-col gap-0.5 border-s ps-2">
           {details.map((line) => (
             <Text
               as="li"
@@ -142,7 +144,7 @@ export function LiveTranscript({
     <ScrollArea
       aria-label="Transcript"
       className={cn(
-        "min-h-0 w-full text-start text-caption",
+        "text-caption min-h-0 w-full text-start",
         isExpanded && "flex-1"
       )}
       maxHeight={isExpanded ? undefined : COMPACT_HEIGHT}

@@ -75,13 +75,13 @@ export function PublicFeedbackDetailContent({
           <>
             <section aria-labelledby="feedback-description">
               <h2
-                className="mb-2 font-medium text-sm"
+                className="mb-2 text-sm font-medium"
                 id="feedback-description"
               >
                 Description
               </h2>
               <MarkdownRenderer
-                className="max-w-prose text-pretty text-muted-foreground"
+                className="text-muted-foreground max-w-prose text-pretty"
                 content={feedback.description}
               />
             </section>

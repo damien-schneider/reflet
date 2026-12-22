@@ -1,11 +1,5 @@
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import type { ReactNode, RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFloatingPosition } from "../../feedback/ui/floating/use-floating-position";
 import { CloseIcon, CodeIcon } from "../../feedback/ui/icons";
 import { listenToKeydown } from "../../feedback/ui/widget-events";

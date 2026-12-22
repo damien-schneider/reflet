@@ -55,7 +55,7 @@ export function WebhookDeliveries({
     webhooks.map((webhook) => [webhook._id, webhook.url])
   );
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="border-border overflow-x-auto rounded-lg border">
       <Table>
         <TableHeader>
           <TableRow>

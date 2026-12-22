@@ -13,18 +13,22 @@ import { NativeSelect } from "@ctrl-ui/react/ui/native-select";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { Heading } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { SURVEY_POSITIONS, type SurveyPosition } from "@reflet/survey-core";
+import type { SurveyPosition } from "@reflet/survey-core";
+import { SURVEY_POSITIONS } from "@reflet/survey-core";
 import { useMutation } from "convex/react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useState } from "react";
 import { AudienceFields } from "@/features/surveys/components/settings/audience-fields";
 import { TriggerFields } from "@/features/surveys/components/settings/trigger-fields";
 import { TriggerPicker } from "@/features/surveys/components/settings/trigger-picker";
+import type {
+  SettingsDraft,
+  SettingsIssues,
+  SettingsSurvey,
+  SurveyDetail,
+} from "@/features/surveys/lib/settings/settings-draft";
 import {
   closesOnSave,
-  type SettingsDraft,
-  type SettingsIssues,
-  type SettingsSurvey,
-  type SurveyDetail,
   settingsIssues,
   settingsToUpdate,
   toSettingsDraft,
@@ -61,7 +65,7 @@ function SettingsSection({
         <Heading id={id} level={3} size="heading-2">
           {title}
         </Heading>
-        <p className="text-pretty text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm text-pretty">
           {description}
         </p>
       </div>
@@ -157,8 +161,8 @@ function SaveBar({
   onReset: () => void;
 }) {
   return (
-    <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3 pl-4 shadow-sm">
-      <p className="text-pretty text-sm" role="status">
+    <div className="bg-background sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 pl-4 shadow-sm">
+      <p className="text-sm text-pretty" role="status">
         {notice?.text ?? "You have unsaved changes."}
       </p>
       <div className="flex items-center gap-2">
@@ -247,7 +251,7 @@ export function SurveySettings({ survey }: { survey: SurveySettingsSurvey }) {
       onSubmit={handleSave}
     >
       {survey.canEdit ? null : (
-        <p className="text-pretty text-muted-foreground text-sm" role="note">
+        <p className="text-muted-foreground text-sm text-pretty" role="note">
           Only organization admins can change these settings.
         </p>
       )}

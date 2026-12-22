@@ -45,7 +45,7 @@ export function WebsiteReferenceCard({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <a
-              className="inline-flex min-w-0 items-center gap-1 font-medium text-label underline-offset-4 hover:underline"
+              className="text-label inline-flex min-w-0 items-center gap-1 font-medium underline-offset-4 hover:underline"
               href={reference.url}
               rel="noopener noreferrer"
               target="_blank"
@@ -57,7 +57,7 @@ export function WebsiteReferenceCard({
             <StatusBadge status={reference.status} />
           </div>
 
-          <p className="truncate text-caption text-muted-foreground">
+          <p className="text-caption text-muted-foreground truncate">
             {reference.url}
           </p>
 
@@ -68,7 +68,7 @@ export function WebsiteReferenceCard({
           ) : null}
 
           {reference.description ? (
-            <p className="line-clamp-2 text-pretty text-body text-muted-foreground">
+            <p className="text-body text-muted-foreground line-clamp-2 text-pretty">
               {reference.description}
             </p>
           ) : null}

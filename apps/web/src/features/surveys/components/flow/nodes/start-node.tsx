@@ -3,7 +3,8 @@
 import { FlowHandle } from "@ctrl-ui/react/ui/flow";
 import { Lightning } from "@phosphor-icons/react";
 import type { TriggerConfig, TriggerType } from "@reflet/survey-core";
-import { type NodeProps, Position } from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
+import { Position } from "@xyflow/react";
 import { useFlowEditor } from "@/features/surveys/components/flow/flow-context";
 import type { StartFlowNode } from "@/features/surveys/components/flow/flow-elements";
 import {
@@ -42,7 +43,7 @@ export function StartNode({ selected }: NodeProps<StartFlowNode>) {
 
   return (
     <div className="relative">
-      <span className="absolute -top-7 left-0 rounded-md bg-foreground px-2 py-0.5 font-medium text-background text-xs">
+      <span className="bg-foreground text-background absolute -top-7 left-0 rounded-md px-2 py-0.5 text-xs font-medium">
         Start
       </span>
       <NodeCard

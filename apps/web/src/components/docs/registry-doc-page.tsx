@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { CodeBlock } from "./code-block";
 import { ComponentPreview, InstallTabs } from "./component-preview";
 import { DocsList, DocsPage, DocsSection, DocsText } from "./docs-page";
-import { type PropDefinition, PropsTable } from "./props-table";
+import type { PropDefinition } from "./props-table";
+import { PropsTable } from "./props-table";
 
 const SECTIONS = [
   { id: "preview", label: "Preview" },
@@ -52,7 +53,7 @@ function SubcomponentReference({
           id={component.name}
           key={component.name}
         >
-          <h3 className="font-mono font-semibold text-body text-foreground">
+          <h3 className="text-body text-foreground font-mono font-semibold">
             <a className="hover:underline" href={`#${component.name}`}>
               {component.name}
             </a>

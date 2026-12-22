@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 export const AUTH_INITIAL_HEADING = "Sign in or create an account";
 export const AUTH_SIGNUP_HEADING = "Create your account";

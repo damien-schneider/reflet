@@ -13,7 +13,8 @@ import {
 } from "@ctrl-ui/react/ui/select";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { ArrowSquareOut } from "@phosphor-icons/react";
-import { RELEASE_PLEASE_TAG_PREFIX, type WizardConfig } from "../wizard-config";
+import type { WizardConfig } from "../wizard-config";
+import { RELEASE_PLEASE_TAG_PREFIX } from "../wizard-config";
 
 interface ConfigureStepProps {
   config: WizardConfig;
@@ -110,9 +111,9 @@ function VersioningSection({ config, onChange }: ConfigureStepProps) {
 function AiPoweredConfig({ config, onChange }: ConfigureStepProps) {
   return (
     <div className="space-y-4">
-      <p className="text-pretty text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-xs text-pretty">
         Reflet compares commits since your last tag on{" "}
-        <code className="rounded-sm bg-muted px-1 font-mono">
+        <code className="bg-muted rounded-sm px-1 font-mono">
           {config.targetBranch}
         </code>{" "}
         and generates notes with AI.
@@ -149,17 +150,17 @@ function AutomatedConfig({ config, onChange }: ConfigureStepProps) {
   return (
     <div className="space-y-4">
       <div className="space-y-2 rounded-lg border p-3">
-        <h3 className="font-medium text-sm">Conventional Commits</h3>
+        <h3 className="text-sm font-medium">Conventional Commits</h3>
         <div className="space-y-1">
           {CONVENTIONAL_COMMIT_EXAMPLES.map((example) => (
             <div
               className="flex items-center justify-between gap-2"
               key={example.prefix}
             >
-              <code className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-caption">
+              <code className="bg-muted text-caption rounded-sm px-1.5 py-0.5 font-mono">
                 {example.prefix}
               </code>
-              <span className="flex-1 text-muted-foreground text-xs">
+              <span className="text-muted-foreground flex-1 text-xs">
                 {example.description}
               </span>
               <Badge size="sm" variant="outline">
@@ -169,7 +170,7 @@ function AutomatedConfig({ config, onChange }: ConfigureStepProps) {
           ))}
         </div>
         <a
-          className="inline-flex items-center gap-1 text-primary text-xs hover:underline"
+          className="text-primary inline-flex items-center gap-1 text-xs hover:underline"
           href="https://www.conventionalcommits.org"
           rel="noopener noreferrer"
           target="_blank"
@@ -180,9 +181,9 @@ function AutomatedConfig({ config, onChange }: ConfigureStepProps) {
         </a>
       </div>
 
-      <p className="text-pretty text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-xs text-pretty">
         release-please tags releases as{" "}
-        <code className="rounded-sm bg-muted px-1 font-mono">
+        <code className="bg-muted rounded-sm px-1 font-mono">
           {RELEASE_PLEASE_TAG_PREFIX}1.2.3
         </code>
         , so Reflet versions use the same tag. Already publishing GitHub

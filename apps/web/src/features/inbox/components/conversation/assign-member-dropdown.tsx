@@ -59,7 +59,7 @@ export function AssignMemberDropdown({
         disabled={disabled}
         render={
           <Button
-            className={cn("min-w-0 max-w-56", className)}
+            className={cn("max-w-56 min-w-0", className)}
             variant="surface"
           />
         }
@@ -70,7 +70,7 @@ export function AssignMemberDropdown({
           <UserCircle aria-hidden />
         )}
         <span className="min-w-0 truncate">{displayName ?? "Unassigned"}</span>
-        <CaretDown aria-hidden className="shrink-0 text-muted-foreground" />
+        <CaretDown aria-hidden className="text-muted-foreground shrink-0" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="start" className="w-64">
@@ -97,7 +97,7 @@ export function AssignMemberDropdown({
                     {member.name || member.email}
                   </span>
                   {member.name && (
-                    <span className="truncate text-caption text-muted-foreground">
+                    <span className="text-caption text-muted-foreground truncate">
                       {member.email}
                     </span>
                   )}
@@ -108,7 +108,7 @@ export function AssignMemberDropdown({
         </DropdownMenuGroup>
 
         {members.length === 0 && (
-          <p className="px-2 py-3 text-center text-muted-foreground text-sm">
+          <p className="text-muted-foreground px-2 py-3 text-center text-sm">
             No team members
           </p>
         )}

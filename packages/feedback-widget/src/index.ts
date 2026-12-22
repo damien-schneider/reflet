@@ -3,7 +3,6 @@ import { RefletFeedbackWidget } from "./widget";
 
 export type { WidgetConfig } from "./types";
 // Re-export for consumers
-// biome-ignore lint/performance/noBarrelFile: Widget needs clean export API
 export { RefletFeedbackWidget } from "./widget";
 
 declare global {

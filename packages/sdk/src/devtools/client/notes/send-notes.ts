@@ -6,7 +6,8 @@ import type {
 } from "../../../types";
 import { reportFailure } from "../notices";
 import type { BoardCall } from "../route/dev-route";
-import { type DevNote, noteStore, type StoredImage } from "./note-store";
+import type { DevNote, StoredImage } from "./note-store";
+import { noteStore } from "./note-store";
 
 const DEVTOOLS_SOURCE = "reflet-devtools";
 

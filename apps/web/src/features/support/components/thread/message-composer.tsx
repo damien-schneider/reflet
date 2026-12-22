@@ -9,7 +9,8 @@ import {
 } from "@ctrl-ui/react/chat-composer";
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { PaperPlaneRight } from "@phosphor-icons/react";
-import { type RefObject, useId, useState } from "react";
+import type { RefObject } from "react";
+import { useId, useState } from "react";
 import { sendFailureMessage } from "@/features/support/lib/send-failure-message";
 
 interface MessageComposerProps {
@@ -39,7 +40,7 @@ export function MessageComposer({ field, onSend, ref }: MessageComposerProps) {
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-4">
+    <div className="mx-auto w-full max-w-3xl min-w-0 px-4 pb-4">
       <ChatComposer
         density="compact"
         disabled={field.disabledReason !== undefined}
@@ -59,7 +60,7 @@ export function MessageComposer({ field, onSend, ref }: MessageComposerProps) {
           <ChatComposerToolbar>
             <span
               className={cn(
-                "pointer-coarse:invisible ps-1 text-caption text-muted-foreground",
+                "text-caption text-muted-foreground ps-1 pointer-coarse:invisible",
                 field.disabledReason !== undefined && "invisible"
               )}
             >
@@ -72,7 +73,7 @@ export function MessageComposer({ field, onSend, ref }: MessageComposerProps) {
         </ChatComposerShell>
         {sendError && (
           <p
-            className="mt-2 text-destructive-text text-label"
+            className="text-destructive-text text-label mt-2"
             id={errorId}
             role="alert"
           >

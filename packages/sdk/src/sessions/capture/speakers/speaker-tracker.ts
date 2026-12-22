@@ -1,12 +1,13 @@
 import type { SpeakerToken, SpeakerTurn } from "../../protocol";
 import { SPEECH_SAMPLE_RATE } from "../audio/speech-chunker";
-import { createSpeakerIdMap, type SpeakerLabels } from "./speaker-labels";
+import type { SpeakerLabels } from "./speaker-labels";
+import { createSpeakerIdMap } from "./speaker-labels";
 import { SpeakerTurns, speakerEventMs } from "./speaker-turns";
-import {
-  openRealtimeConnection,
-  type RealtimeConnection,
-  type RealtimeFailure,
+import type {
+  RealtimeConnection,
+  RealtimeFailure,
 } from "./stream/realtime-connection";
+import { openRealtimeConnection } from "./stream/realtime-connection";
 import { SampleQueue } from "./stream/sample-queue";
 
 const SAMPLES_PER_MS = SPEECH_SAMPLE_RATE / 1000;

@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
-import { type FunctionReference, getFunctionName } from "convex/server";
+import type { FunctionReference } from "convex/server";
+import { getFunctionName } from "convex/server";
 import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
 import SurveyDetailPage from "@/features/surveys/components/detail/survey-detail-page";

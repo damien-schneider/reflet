@@ -11,13 +11,13 @@ import {
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
 import { useState } from "react";
-import {
-  type GitHubLabel,
-  type NewLabelMapping,
-  type OrgStatus,
-  type RefletTag,
-  statusChoices,
+import type {
+  GitHubLabel,
+  NewLabelMapping,
+  OrgStatus,
+  RefletTag,
 } from "@/features/github/components/label-mapping-types";
+import { statusChoices } from "@/features/github/components/label-mapping-types";
 import { SettingSwitchRow } from "@/features/github/components/setting-switch-row";
 import { SwatchSelectField } from "@/features/github/components/swatch-select-field";
 import { getTagColorValues } from "@/lib/tag-colors";

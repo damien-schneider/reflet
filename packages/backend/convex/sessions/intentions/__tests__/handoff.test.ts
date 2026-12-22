@@ -4,9 +4,9 @@ import { z } from "zod";
 import { sessionHandoffSchema } from "../../../../../sdk/src/sessions/protocol";
 import type { Id } from "../../../_generated/dataModel";
 import { MEMBER_A, seedSession } from "../../__tests__/session.fixtures";
+import type { IntentionWorld } from "./intention.fixtures";
 import {
   findContribution,
-  type IntentionWorld,
   loadDetail,
   precision,
   seedPendingChanges,

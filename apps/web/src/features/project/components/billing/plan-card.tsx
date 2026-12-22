@@ -27,7 +27,7 @@ function FeatureItem({
   highlight?: boolean;
 }) {
   return (
-    <li className="flex items-center gap-2 text-body">
+    <li className="text-body flex items-center gap-2">
       {included ? (
         <Check
           aria-hidden
@@ -38,7 +38,7 @@ function FeatureItem({
           weight="bold"
         />
       ) : (
-        <Minus aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <Minus aria-hidden className="text-muted-foreground size-4 shrink-0" />
       )}
       <span className={included ? undefined : "text-muted-foreground"}>
         {label}
@@ -58,7 +58,7 @@ function PriceDisplay({
   if (price.amount === 0) {
     return (
       <div className="flex flex-col gap-1">
-        <span className="font-semibold text-heading-1">Free</span>
+        <span className="text-heading-1 font-semibold">Free</span>
         <span className="text-caption text-muted-foreground">Free forever</span>
       </div>
     );
@@ -75,7 +75,7 @@ function PriceDisplay({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline gap-1">
-        <span className="font-semibold text-heading-1 tabular-nums">
+        <span className="text-heading-1 font-semibold tabular-nums">
           {price.currency}
           <NumberFlow transformTiming={PRICE_TIMING} value={displayAmount} />
         </span>
@@ -142,7 +142,7 @@ function PlanActions({
     if (isUpgrade) {
       return (
         <div className="mt-auto">
-          <p className="text-center text-body text-muted-foreground">
+          <p className="text-body text-muted-foreground text-center">
             Only the organization owner can upgrade
           </p>
         </div>
@@ -220,20 +220,20 @@ export function PlanCard({
           {plan.id === "pro" ? (
             <Crown
               aria-hidden
-              className="size-5 text-warning-text"
+              className="text-warning-text size-5"
               weight="fill"
             />
           ) : (
-            <Sparkle aria-hidden className="size-5 text-muted-foreground" />
+            <Sparkle aria-hidden className="text-muted-foreground size-5" />
           )}
-          <h3 className="text-balance text-heading-4">{plan.name}</h3>
+          <h3 className="text-heading-4 text-balance">{plan.name}</h3>
           {isCurrentPlan && (
             <Badge className="ml-auto" color="green" size="sm">
               Current plan
             </Badge>
           )}
         </div>
-        <p className="text-pretty text-body text-muted-foreground">
+        <p className="text-body text-muted-foreground text-pretty">
           {plan.description}
         </p>
       </CardHeader>
@@ -256,9 +256,9 @@ export function PlanCard({
         </ul>
 
         {isCurrentPlan && plan.id === "pro" && subscription && (
-          <div className="rounded-(--radius-field) border bg-muted/30 p-3 text-body">
+          <div className="bg-muted/30 text-body rounded-(--radius-field) border p-3">
             {subscription.cancelAtPeriodEnd ? (
-              <div className="flex items-center gap-2 text-warning-text">
+              <div className="text-warning-text flex items-center gap-2">
                 <Warning aria-hidden className="size-4" weight="fill" />
                 <p>
                   Cancels on{" "}

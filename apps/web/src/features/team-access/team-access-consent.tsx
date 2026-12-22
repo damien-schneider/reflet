@@ -3,19 +3,17 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
+import type { Icon } from "@phosphor-icons/react";
 import {
   CheckCircle,
-  type Icon,
   UsersThree,
   WarningCircle,
   XCircle,
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { BASE64URL_SHA256 } from "@reflet/backend/convex/devtools/constants";
-import {
-  TEAM_ORIGIN_PROBLEM_MESSAGES,
-  type TeamOriginProblem,
-} from "@reflet/backend/convex/team_access/origin";
+import type { TeamOriginProblem } from "@reflet/backend/convex/team_access/origin";
+import { TEAM_ORIGIN_PROBLEM_MESSAGES } from "@reflet/backend/convex/team_access/origin";
 import { useAction, useConvexAuth, useQuery } from "convex/react";
 import { useState, useSyncExternalStore } from "react";
 import { z } from "zod";
@@ -24,11 +22,11 @@ import {
   AuthStatus,
 } from "@/features/auth/components/auth-page-shell";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
+import type { TeamAccessOutcome } from "./team-access-delivery";
 import {
   deliverTeamAccess,
   isSameOriginUrl,
   readOpener,
-  type TeamAccessOutcome,
 } from "./team-access-delivery";
 
 const RETURN_URL_MAX_LENGTH = 2000;
@@ -154,11 +152,7 @@ function TeamAccessTarget({ request }: { request: TeamAccessRequest }) {
 }
 
 type ConsentPhase =
-  | "idle"
-  | "approving"
-  | "signedIn"
-  | "cancelled"
-  | "noOpener";
+  "idle" | "approving" | "signedIn" | "cancelled" | "noOpener";
 
 interface ConsentTarget {
   organizationName: string;
@@ -291,7 +285,7 @@ function ConsentPrompt({
         app’s users.
       </Text>
       <p
-        className="mb-4 min-h-[1lh] text-destructive-text text-sm"
+        className="text-destructive-text mb-4 min-h-[1lh] text-sm"
         role="alert"
       >
         {decision.error}

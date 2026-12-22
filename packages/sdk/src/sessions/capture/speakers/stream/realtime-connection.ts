@@ -45,11 +45,7 @@ export interface RealtimeConnectionOptions {
 }
 
 type ConnectionPhase =
-  | "connecting"
-  | "configuring"
-  | "streaming"
-  | "ending"
-  | "closed";
+  "connecting" | "configuring" | "streaming" | "ending" | "closed";
 
 function readServerMessage(data: unknown): ServerMessage | null {
   if (typeof data !== "string") {

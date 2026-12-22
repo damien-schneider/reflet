@@ -1,8 +1,5 @@
-import {
-  describePlace,
-  type LiveApp,
-  type LiveHubEntry,
-} from "reflet-sdk/live-hub";
+import type { LiveApp, LiveHubEntry } from "reflet-sdk/live-hub";
+import { describePlace } from "reflet-sdk/live-hub";
 import { SYMBOL, style, terminalSafe } from "../render";
 import type { FollowedSession, WatchResult } from "./watch";
 

@@ -53,9 +53,7 @@ export const openOutageIncident = async (
 };
 
 type OutageResolution =
-  | "monitor_recovered"
-  | "monitoring_paused"
-  | "monitor_deleted";
+  "monitor_recovered" | "monitoring_paused" | "monitor_deleted";
 
 const RESOLUTION_MESSAGES: Record<
   OutageResolution,

@@ -1,10 +1,8 @@
-import { ConvexError, type ObjectType, v } from "convex/values";
+import type { ObjectType } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
-import {
-  internalMutation,
-  internalQuery,
-  type QueryCtx,
-} from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { internalMutation, internalQuery } from "../_generated/server";
 import {
   inAppEligibilityIssue,
   listEligibleSurveys,

@@ -1,6 +1,7 @@
 import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
 import type { SurveySessionSnapshot } from "@reflet/survey-core/client";
-import { isChoiceSelected, type OtherChoice } from "./inputs";
+import type { OtherChoice } from "./inputs";
+import { isChoiceSelected } from "./inputs";
 
 const isOptionChecked = (
   question: SurveyQuestion,

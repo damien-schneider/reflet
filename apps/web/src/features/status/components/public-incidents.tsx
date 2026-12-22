@@ -45,7 +45,7 @@ function IncidentTimeline({ updates }: { updates: IncidentUpdate[] }) {
           key={`${update.createdAt}-${update.status}`}
         >
           <time
-            className="w-24 shrink-0 text-muted-foreground tabular-nums"
+            className="text-muted-foreground w-24 shrink-0 tabular-nums"
             dateTime={new Date(update.createdAt).toISOString()}
           >
             {formatTimestamp(update.createdAt)}
@@ -88,15 +88,15 @@ export function ActiveIncidents({
 
   return (
     <section aria-labelledby="active-incidents" className="space-y-3">
-      <h2 className="font-semibold text-heading-4" id="active-incidents">
+      <h2 className="text-heading-4 font-semibold" id="active-incidents">
         Active incidents
       </h2>
       {incidents.map((incident) => (
         <Card key={incident._id}>
           <CardContent className="space-y-3">
             <div className="space-y-1">
-              <h3 className="font-semibold text-sm">{incident.title}</h3>
-              <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+              <h3 className="text-sm font-semibold">{incident.title}</h3>
+              <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
                 <Badge
                   color={SEVERITY_BADGE_COLOR[incident.severity]}
                   size="sm"
@@ -135,7 +135,7 @@ export function PastIncidents({ incidents }: { incidents: PastIncident[] }) {
 
   return (
     <section aria-labelledby="past-incidents" className="space-y-3">
-      <h2 className="font-semibold text-heading-4" id="past-incidents">
+      <h2 className="text-heading-4 font-semibold" id="past-incidents">
         Past incidents
       </h2>
       <div className="space-y-2">
@@ -147,9 +147,9 @@ export function PastIncidents({ incidents }: { incidents: PastIncident[] }) {
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-panel) p-3 text-sm [&::-webkit-details-marker]:hidden">
               <CaretRight
                 aria-hidden
-                className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard) group-open:rotate-90 motion-reduce:transition-none"
+                className="text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-(--ease-standard) group-open:rotate-90 motion-reduce:transition-none"
               />
-              <span className="min-w-0 flex-1 break-words font-medium">
+              <span className="min-w-0 flex-1 font-medium break-words">
                 {incident.title}
               </span>
               <Badge color={SEVERITY_BADGE_COLOR[incident.severity]} size="sm">

@@ -31,10 +31,8 @@ import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { use, useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-import {
-  type DraftRelease,
-  RetroactiveDraftItem,
-} from "@/features/changelog/components/retroactive-draft-item";
+import type { DraftRelease } from "@/features/changelog/components/retroactive-draft-item";
+import { RetroactiveDraftItem } from "@/features/changelog/components/retroactive-draft-item";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 
 const SORT_ORDERS = ["newest", "oldest"] as const;
@@ -237,7 +235,7 @@ export default function ReviewDraftsPage({
     <PageLayout width="content">
       <PageHeader className="flex flex-col items-start">
         <Link
-          className="inline-flex min-h-10 items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1 text-sm"
           href={`/dashboard/${orgSlug}/changelog`}
         >
           <ArrowLeft aria-hidden className="size-4" />
@@ -257,7 +255,7 @@ export default function ReviewDraftsPage({
       </PageHeader>
       <PageBody>
         {drafts.length > 0 && (
-          <div className="sticky top-(--sticky-header-height) z-20 mb-6 flex flex-wrap items-center gap-2 rounded-lg border bg-background p-3">
+          <div className="bg-background sticky top-(--sticky-header-height) z-20 mb-6 flex flex-wrap items-center gap-2 rounded-lg border p-3">
             <Button onClick={handleToggleSelectAll} size="xs" variant="surface">
               {allSelected ? "Deselect all" : "Select all"}
             </Button>

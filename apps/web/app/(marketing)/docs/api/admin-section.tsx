@@ -1,8 +1,8 @@
 import { CodeBlock } from "@/components/docs/code-block";
+import type { DocsSections } from "@/components/docs/docs-page";
 import {
   DocsLink,
   DocsSection,
-  type DocsSections,
   DocsSubsection,
   DocsText,
 } from "@/components/docs/docs-page";

@@ -10,11 +10,13 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import { MagnifyingGlass } from "@phosphor-icons/react";
-import { type ComponentProps, type ReactNode, useRef } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { useRef } from "react";
 import { InboxConversationList } from "@/features/inbox/components/list/inbox-conversation-list";
 import { ConversationRowsSkeleton } from "@/features/inbox/components/list/inbox-panel-skeleton";
 import type { InboxConversation } from "@/features/inbox/hooks/use-inbox";
-import { INBOX_VIEWS, type InboxView } from "@/features/inbox/lib/inbox-views";
+import type { InboxView } from "@/features/inbox/lib/inbox-views";
+import { INBOX_VIEWS } from "@/features/inbox/lib/inbox-views";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 
 type ListProps = ComponentProps<typeof InboxConversationList>;
@@ -60,7 +62,7 @@ export function InboxListPane({
           <InputGroupAddon>
             <MagnifyingGlass
               aria-hidden
-              className="size-4 text-muted-foreground"
+              className="text-muted-foreground size-4"
             />
           </InputGroupAddon>
           <Input

@@ -137,7 +137,7 @@ function InvitationItem({
   return (
     <li className="flex items-center justify-between gap-4 py-3">
       <div className="flex min-w-0 flex-col">
-        <p className="truncate font-medium text-label">{invitation.email}</p>
+        <p className="text-label truncate font-medium">{invitation.email}</p>
         <p className="text-caption text-muted-foreground">
           Invited as {invitation.role} ·{" "}
           <time

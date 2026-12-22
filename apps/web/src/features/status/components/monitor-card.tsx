@@ -26,18 +26,16 @@ import {
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-import {
-  EditMonitorDialog,
-  type MonitorEdits,
-} from "@/features/status/components/edit-monitor-dialog";
+import type { MonitorEdits } from "@/features/status/components/edit-monitor-dialog";
+import { EditMonitorDialog } from "@/features/status/components/edit-monitor-dialog";
 import { ResponseTimeChart } from "@/features/status/components/response-time-chart";
 import { StatusDot } from "@/features/status/components/status-dot";
 import { UptimeBar } from "@/features/status/components/uptime-bar";
+import type { MonitorStatus } from "@/features/status/lib/status-meta";
 import {
   formatLatency,
   MONITOR_STATUS_LABEL,
   MONITOR_STATUS_TEXT_CLASS,
-  type MonitorStatus,
 } from "@/features/status/lib/status-meta";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
@@ -116,12 +114,12 @@ export function MonitorCard({ manage, monitor, uptimeData }: MonitorCardProps) {
           <StatusDot status={monitor.status} />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-2">
-              <h3 className="truncate font-medium text-sm" title={monitor.name}>
+              <h3 className="truncate text-sm font-medium" title={monitor.name}>
                 {monitor.name}
               </h3>
               <span
                 className={cn(
-                  "shrink-0 font-medium text-xs",
+                  "shrink-0 text-xs font-medium",
                   MONITOR_STATUS_TEXT_CLASS[monitor.status]
                 )}
               >
@@ -129,7 +127,7 @@ export function MonitorCard({ manage, monitor, uptimeData }: MonitorCardProps) {
               </span>
             </div>
             <p
-              className="truncate text-muted-foreground text-xs"
+              className="text-muted-foreground truncate text-xs"
               title={monitor.url}
             >
               {monitor.url}

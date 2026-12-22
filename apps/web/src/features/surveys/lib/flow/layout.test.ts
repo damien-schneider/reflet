@@ -1,9 +1,9 @@
 import type { FlowQuestion, SurveyEnding } from "@reflet/survey-core";
 import { describe, expect, it } from "vitest";
+import type { FlowLayoutNode } from "./layout";
 import {
   FLOW_NODE_MAX_HEIGHT,
   FLOW_NODE_WIDTH,
-  type FlowLayoutNode,
   flowConnections,
   layoutSurveyFlow,
 } from "./layout";

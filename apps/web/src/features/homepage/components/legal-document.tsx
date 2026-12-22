@@ -39,12 +39,12 @@ export function LegalDocument({
     <MarketingSubpage>
       <div className="marketing-section pt-16 md:pt-24">
         <article className="mx-auto max-w-prose">
-          <header className="mb-14 border-(--marketing-hairline) border-b pb-10">
+          <header className="mb-14 border-b border-(--marketing-hairline) pb-10">
             <span className="marketing-kicker">Legal</span>
-            <h1 className="text-balance text-display md:text-[2.75rem]">
+            <h1 className="text-display text-balance md:text-[2.75rem]">
               {title}
             </h1>
-            <p className="mt-5 text-body text-muted-foreground">
+            <p className="text-body text-muted-foreground mt-5">
               Effective <time>{effectiveDate}</time> · Damien Schneider EI,
               France
             </p>
@@ -52,7 +52,7 @@ export function LegalDocument({
           <div className={LEGAL_PROSE}>{children}</div>
           <nav
             aria-label="Legal documents"
-            className="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-(--marketing-hairline) border-t pt-8 text-body"
+            className="text-body mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-(--marketing-hairline) pt-8"
           >
             {LEGAL_DOCUMENTS.map((document) =>
               document.href === path ? (

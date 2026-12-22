@@ -1,8 +1,6 @@
 import { useState } from "react";
-import {
-  DEFAULT_WIDGET_LABELS,
-  type FeedbackWidgetLabels,
-} from "../../../feedback/types";
+import type { FeedbackWidgetLabels } from "../../../feedback/types";
+import { DEFAULT_WIDGET_LABELS } from "../../../feedback/types";
 import { SquareIcon, TargetIcon } from "../../../feedback/ui/icons";
 import { ElementPicker } from "../../../feedback/ui/picker";
 import type { LiveCommand } from "../../../live/protocol";

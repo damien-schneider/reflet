@@ -4,11 +4,11 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Item } from "@ctrl-ui/react/ui/item";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowDown,
   ArrowUp,
   FlagCheckered,
-  type Icon,
   Lightning,
   Plus,
 } from "@phosphor-icons/react";
@@ -23,7 +23,8 @@ import {
 } from "@/features/surveys/components/flow/flow-context";
 import { reachableInsertAnchor } from "@/features/surveys/components/flow/flow-elements";
 import { QUESTION_TYPE_ICONS } from "@/features/surveys/lib/question-type-icons";
-import { type FlowStepRef, selectedFlowStepAtom } from "@/store/surveys";
+import type { FlowStepRef } from "@/store/surveys";
+import { selectedFlowStepAtom } from "@/store/surveys";
 
 export function StepsOutline({ className }: { className: string }) {
   const { actions, model } = useFlowEditor();
@@ -41,7 +42,7 @@ export function StepsOutline({ className }: { className: string }) {
 
   return (
     <nav aria-label="Steps" className={cn("flex min-h-0 flex-col", className)}>
-      <h2 className="px-4 pt-3 pb-2 font-medium text-muted-foreground text-xs">
+      <h2 className="text-muted-foreground px-4 pt-3 pb-2 text-xs font-medium">
         Steps
       </h2>
       <ol className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
@@ -150,13 +151,13 @@ function OutlineItem({
         render={<button type="button" />}
       >
         {number === undefined ? null : (
-          <span className="w-4 shrink-0 text-end text-muted-foreground text-xs tabular-nums">
+          <span className="text-muted-foreground w-4 shrink-0 text-end text-xs tabular-nums">
             {number}
           </span>
         )}
         <StepIcon
           aria-hidden
-          className="size-4 shrink-0 text-muted-foreground"
+          className="text-muted-foreground size-4 shrink-0"
         />
         <Text as="span" className="min-w-0 flex-1 truncate" size="body">
           {label}
@@ -178,7 +179,7 @@ function OutlineItem({
       {actions ? (
         <span
           className={cn(
-            "flex shrink-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none",
+            "flex shrink-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
             isSelected ? "opacity-100" : "opacity-0"
           )}
         >

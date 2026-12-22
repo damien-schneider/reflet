@@ -1,8 +1,8 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
+import type { QuestionStat } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   numberFormat,
   percentFormat,
-  type QuestionStat,
   shareOf,
 } from "@/features/surveys/components/analytics/analytics-summary";
 
@@ -38,7 +38,7 @@ export function YesNoSplit({ answered, distribution }: YesNoSplitProps) {
       <dl className="flex gap-8 text-sm">
         {distribution.map((answer) => (
           <div className="flex flex-col gap-0.5" key={answer.label}>
-            <dt className="flex items-center gap-1.5 text-muted-foreground text-xs">
+            <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <span
                 aria-hidden
                 className={cn(
@@ -50,7 +50,7 @@ export function YesNoSplit({ answered, distribution }: YesNoSplitProps) {
             </dt>
             <dd className="font-medium tabular-nums">
               {numberFormat.format(answer.count)}{" "}
-              <span className="font-normal text-muted-foreground">
+              <span className="text-muted-foreground font-normal">
                 {percentFormat.format(shareOf(answer.count, answered))}
               </span>
             </dd>

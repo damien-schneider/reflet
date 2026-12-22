@@ -1,10 +1,9 @@
+import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
 import {
-  type AnswerValue,
   MAX_OTHER_CHOICE_CHARS,
   NPS_MAX,
   NPS_MIN,
   ratingRange,
-  type SurveyQuestion,
   textMaxChars,
 } from "@reflet/survey-core";
 import { escapeHtml } from "../widget-utils";

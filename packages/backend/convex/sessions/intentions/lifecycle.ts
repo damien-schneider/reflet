@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
-import { type SessionActor, sessionConflict } from "../access";
+import type { SessionActor } from "../access";
+import { sessionConflict } from "../access";
 import { INTENTION_UNAVAILABLE } from "../constants";
 import { intentionPatchOf, revertApplied, valuesOf } from "./changes";
 import {

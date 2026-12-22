@@ -4,11 +4,12 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { ListChecks, Plus } from "@phosphor-icons/react";
-import { type FocusEvent, type FormEvent, useState } from "react";
+import type { FocusEvent, FormEvent } from "react";
+import { useState } from "react";
 import { ResponseChecksFields } from "@/features/status/components/response-checks";
+import type { ResponseChecks } from "@/features/status/lib/response-checks";
 import {
   EMPTY_RESPONSE_CHECKS_DRAFT,
-  type ResponseChecks,
   responseChecksFromDraft,
 } from "@/features/status/lib/response-checks";
 import { convexErrorMessage } from "@/lib/convex-error-message";

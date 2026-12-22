@@ -1,11 +1,13 @@
 import { DEFAULT_TIME_DELAY_MS } from "@reflet/survey-core";
+import type {
+  InstallTarget,
+  TriggerCall,
+} from "@/features/surveys/lib/survey-install-snippets";
 import {
-  type InstallTarget,
   reactSdkSnippet,
   scriptTagSnippet,
   scriptTriggerSnippet,
   sdkTriggerSnippet,
-  type TriggerCall,
   triggerCallOf,
   WIDGET_INSTANCE_GLOBAL,
 } from "@/features/surveys/lib/survey-install-snippets";

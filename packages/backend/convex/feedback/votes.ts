@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { type MutationCtx, mutation } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../_generated/server";
 import { requireAuthUser } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
 import { feedbackNotificationUrl } from "./notification_url";

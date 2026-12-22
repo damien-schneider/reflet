@@ -100,7 +100,7 @@ export default function ShippedCardClient({
         </CardHeader>
         <CardContent className="space-y-6">
           {meta.description && (
-            <p className="mx-auto max-w-prose text-pretty text-center text-muted-foreground text-sm">
+            <p className="text-muted-foreground mx-auto max-w-prose text-center text-sm text-pretty">
               {meta.description.length > 200
                 ? `${meta.description.slice(0, 200).trimEnd()}…`
                 : meta.description}

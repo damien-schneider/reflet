@@ -1,25 +1,15 @@
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { LiveCommand, LiveStatus } from "../../../live/protocol";
 import {
   LIVE_FRAME_PATH_MAX,
   LIVE_FRAME_TITLE_MAX,
   LIVE_STATUS_OFF,
-  type LiveCommand,
-  type LiveStatus,
 } from "../../../live/protocol";
 import { startNavigationWatch } from "../../../sessions/capture/page/navigation-watch";
 import { newLocalId } from "../local-id";
-import {
-  type LiveCaptureKind,
-  type LiveLink,
-  type LiveLinkSession,
-  startLiveLink,
-} from "./live-link";
+import type { LiveCaptureKind, LiveLink, LiveLinkSession } from "./live-link";
+import { startLiveLink } from "./live-link";
 import { postPresence, sendLiveCommand } from "./live-route";
 
 const PRESENCE_INTERVAL_MS = 5000;

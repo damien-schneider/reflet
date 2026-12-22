@@ -2,11 +2,8 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { NextResponse } from "next/server";
 import { fetchAuthAction } from "@/lib/auth-server";
 import { toOrgId } from "@/lib/convex-helpers";
-import {
-  clearConnectContext,
-  type GithubConnectContext,
-  readConnectContext,
-} from "../connect-context";
+import type { GithubConnectContext } from "../connect-context";
+import { clearConnectContext, readConnectContext } from "../connect-context";
 import {
   exchangeCodeForUserToken,
   redirectToAppInstallation,

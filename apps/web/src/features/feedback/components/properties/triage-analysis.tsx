@@ -22,7 +22,7 @@ function RunInput({ run }: { run: TriageRun }) {
   return (
     <details>
       <summary className="cursor-pointer text-sm">Actual input sent</summary>
-      <div className="mt-2 space-y-1 rounded-md bg-muted p-3 text-xs">
+      <div className="bg-muted mt-2 space-y-1 rounded-md p-3 text-xs">
         <p className="font-medium">{run.input.title}</p>
         <p className="whitespace-pre-wrap">{run.input.description}</p>
         <p className="text-muted-foreground">
@@ -47,7 +47,7 @@ function RunQuestions({ run }: { run: TriageRun }) {
           );
           return (
             <div
-              className="space-y-1 rounded-md bg-muted p-3 text-xs"
+              className="bg-muted space-y-1 rounded-md p-3 text-xs"
               key={question.id}
             >
               <p className="font-medium">{question.instructions}</p>
@@ -92,7 +92,7 @@ function RunAnalysis({ run }: { run: TriageRun }) {
   return (
     <section className="space-y-3 border-b pb-3">
       <div>
-        <p className="font-medium text-sm">
+        <p className="text-sm font-medium">
           {run.model} · {run.status}
         </p>
         <p className="text-muted-foreground text-xs">
@@ -160,7 +160,7 @@ export function TriageAnalysis({
         className="max-h-[70vh] w-96 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto"
       >
         <div className="flex items-center justify-between">
-          <p className="font-medium text-sm">AI analysis</p>
+          <p className="text-sm font-medium">AI analysis</p>
           {editable && (
             <Button
               disabled={starting}

@@ -135,14 +135,14 @@ function MemberRow({
       <div className="flex min-w-0 items-center gap-3">
         <UserAvatar user={member.user} />
         <div className="flex min-w-0 flex-col">
-          <p className="truncate font-medium text-label">
+          <p className="text-label truncate font-medium">
             {name}
             {permissions.isSelf ? (
-              <span className="font-normal text-muted-foreground"> (you)</span>
+              <span className="text-muted-foreground font-normal"> (you)</span>
             ) : null}
           </p>
           {member.user?.email ? (
-            <p className="truncate text-caption text-muted-foreground">
+            <p className="text-caption text-muted-foreground truncate">
               {member.user.email}
             </p>
           ) : null}

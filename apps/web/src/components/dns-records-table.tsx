@@ -21,7 +21,7 @@ export interface DnsRecord {
 function CopyableValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-1">
-      <code className="break-all font-mono">{value}</code>
+      <code className="font-mono break-all">{value}</code>
       <CopyButton label={`Copy ${label} ${value}`} size="xs" value={value} />
     </div>
   );

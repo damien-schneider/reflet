@@ -1,9 +1,11 @@
+import type {
+  QuestionConfig,
+  SurveyDisplay,
+  TriggerConfig,
+} from "@reflet/survey-core";
 import {
   displayIssue,
-  type QuestionConfig,
   questionConfigIssue,
-  type SurveyDisplay,
-  type TriggerConfig,
   triggerConfigIssue,
 } from "@reflet/survey-core";
 import { ConvexError } from "convex/values";

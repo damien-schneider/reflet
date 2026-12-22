@@ -5,7 +5,8 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { Bell, Envelope } from "@phosphor-icons/react";
-import { type FormEvent, useId, useState } from "react";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
 
 interface EmailSubscribeFormProps {
   className?: string;
@@ -73,7 +74,7 @@ export function EmailSubscribeForm({
       <div className="flex gap-2">
         <InputGroup className="min-w-0 flex-1">
           <InputGroupAddon>
-            <Envelope aria-hidden className="size-4 text-muted-foreground" />
+            <Envelope aria-hidden className="text-muted-foreground size-4" />
           </InputGroupAddon>
           <Input
             aria-describedby={error ? errorId : undefined}
@@ -117,9 +118,9 @@ export function EmailSubscribeForm({
 
   return (
     <div className={cn(cardClassName, className)}>
-      {title ? <p className="mb-1 font-medium text-body">{title}</p> : null}
+      {title ? <p className="text-body mb-1 font-medium">{title}</p> : null}
       {description ? (
-        <p className="mb-3 text-label text-muted-foreground">{description}</p>
+        <p className="text-label text-muted-foreground mb-3">{description}</p>
       ) : null}
       {form}
     </div>

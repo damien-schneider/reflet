@@ -1,12 +1,10 @@
 import type { FunctionArgs } from "convex/server";
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
-import {
-  internalAction,
-  internalQuery,
-  type QueryCtx,
-} from "../../_generated/server";
+import type { QueryCtx } from "../../_generated/server";
+import { internalAction, internalQuery } from "../../_generated/server";
 import { segmentSpeech } from "../speakers/attribution";
 import { loadSessionCapture } from "../views/detail";
 import {
@@ -21,8 +19,8 @@ import {
   resolveProposal,
   resolveProposals,
 } from "./analysis_model";
+import type { AnalysisSource } from "./analysis_prompt";
 import {
-  type AnalysisSource,
   prepareAnalysisPrompt,
   prepareRefinementPrompt,
 } from "./analysis_prompt";

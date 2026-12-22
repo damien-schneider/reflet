@@ -25,10 +25,8 @@ import { MessageComposer } from "@/features/support/components/thread/message-co
 import { NOT_EMAILED_REASONS } from "@/features/support/components/thread/message-email";
 import { MessageThread } from "@/features/support/components/thread/message-thread";
 import type { SupportMessageData } from "@/features/support/components/thread/support-message";
-import {
-  acceptsReplies,
-  type ConversationStatus,
-} from "@/features/support/lib/conversation-status";
+import type { ConversationStatus } from "@/features/support/lib/conversation-status";
+import { acceptsReplies } from "@/features/support/lib/conversation-status";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 
 type ConversationDetail = NonNullable<
@@ -114,12 +112,12 @@ function ConversationHeader({
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-5 py-3">
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className="truncate font-semibold text-body" title={title}>
+          <h2 className="text-body truncate font-semibold" title={title}>
             {title}
           </h2>
           <ConversationStatusBadge status={conversation.status} viewer="team" />
         </div>
-        <p className="flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
+        <p className="text-caption text-muted-foreground flex min-w-0 items-center gap-1.5">
           <span className="truncate">
             {name ? `${name} · ${email ?? ""}` : (email ?? "Unknown visitor")}
           </span>
@@ -130,7 +128,7 @@ function ConversationHeader({
           )}
         </p>
         {conversation.emailChannel && (
-          <p className="truncate text-caption text-muted-foreground">
+          <p className="text-caption text-muted-foreground truncate">
             {repliesLabel(conversation.emailChannel)}
           </p>
         )}

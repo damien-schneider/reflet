@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderQuestionInput } from "../survey/inputs";
-import {
-  EMPTY_CREATE_FORM,
-  type FeedbackItem,
-  type WidgetConfig,
-  type WidgetState,
-} from "../types";
+import type { FeedbackItem, WidgetConfig, WidgetState } from "../types";
+import { EMPTY_CREATE_FORM } from "../types";
 import { renderWidgetHTML } from "../widget-html";
 
 const BREAKOUT = `x" onmouseover="alert(1)" data-x='y`;

@@ -31,7 +31,7 @@ interface ItemIconProps {
 function ItemIcon({ copied, icon }: ItemIconProps) {
   return (
     <span className="mr-2 flex h-4 w-4 items-center justify-center">
-      {copied ? <Check className="h-4 w-4 text-success-text" /> : icon}
+      {copied ? <Check className="text-success-text h-4 w-4" /> : icon}
     </span>
   );
 }

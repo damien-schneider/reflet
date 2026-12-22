@@ -9,12 +9,11 @@ import { useState } from "react";
 import { SecretOnceBanner } from "@/components/secret-once-banner";
 import { SettingsSection } from "@/features/project/components/settings-page";
 import { ApiKeyCard } from "./components/api-key-card";
-import {
-  type ApiKeyAction,
-  ApiKeyConfirmDialog,
-} from "./components/api-key-dialogs";
+import type { ApiKeyAction } from "./components/api-key-dialogs";
+import { ApiKeyConfirmDialog } from "./components/api-key-dialogs";
 import { CreateApiKeyForm } from "./components/create-api-key-form";
-import { type ApiKeyListItem, useApiKeys } from "./hooks/use-api-keys";
+import type { ApiKeyListItem } from "./hooks/use-api-keys";
+import { useApiKeys } from "./hooks/use-api-keys";
 
 interface ApiKeysSettingsProps {
   organizationId: Id<"organizations">;

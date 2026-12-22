@@ -1,10 +1,9 @@
 import { describe, expect, test } from "vitest";
+import type { SyncDirection, WizardConfig } from "./wizard-config";
 import {
   applyWorkflowDefaults,
   DEFAULT_CONFIG,
   resolveSyncSettings,
-  type SyncDirection,
-  type WizardConfig,
 } from "./wizard-config";
 
 const manualConfig = (manualSyncDirection: SyncDirection): WizardConfig => ({

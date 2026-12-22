@@ -17,15 +17,15 @@ export default async function BlogIndexPage() {
       </MarketingPageIntro>
 
       {posts.length === 0 ? (
-        <p className="border-(--marketing-hairline) border-t py-16 text-body-lg text-muted-foreground">
+        <p className="text-body-lg text-muted-foreground border-t border-(--marketing-hairline) py-16">
           No posts yet.
         </p>
       ) : (
-        <ol className="divide-y divide-(--marketing-hairline) border-(--marketing-hairline) border-t">
+        <ol className="divide-y divide-(--marketing-hairline) border-t border-(--marketing-hairline)">
           {posts.map((post) => (
             <li key={post.slug}>
               <article className="group relative grid gap-3 py-8 md:grid-cols-[12rem_1fr] md:gap-12">
-                <p className="flex flex-wrap gap-x-2 text-body text-muted-foreground md:flex-col md:gap-1">
+                <p className="text-body text-muted-foreground flex flex-wrap gap-x-2 md:flex-col md:gap-1">
                   <time className="tabular-nums" dateTime={post.meta.date}>
                     {formatDate(post.meta.date)}
                   </time>
@@ -38,15 +38,15 @@ export default async function BlogIndexPage() {
                   </span>
                 </p>
                 <div className="max-w-[65ch]">
-                  <h2 className="text-balance text-heading-2 tracking-[-0.02em]">
+                  <h2 className="text-heading-2 tracking-[-0.02em] text-balance">
                     <Link
-                      className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-from-font group-hover:underline-offset-4"
+                      className="group-hover:underline group-hover:decoration-from-font group-hover:underline-offset-4 after:absolute after:inset-0"
                       href={`/blog/${post.slug}`}
                     >
                       {post.meta.title}
                     </Link>
                   </h2>
-                  <p className="mt-2 line-clamp-2 text-pretty text-body-lg text-muted-foreground leading-relaxed">
+                  <p className="text-body-lg text-muted-foreground mt-2 line-clamp-2 leading-relaxed text-pretty">
                     {post.meta.description}
                   </p>
                 </div>

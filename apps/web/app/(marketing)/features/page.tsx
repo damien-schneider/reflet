@@ -1,10 +1,8 @@
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import {
-  FeatureMockup,
-  type FeatureMockupId,
-} from "@/features/homepage/components/feature-mockups";
+import type { FeatureMockupId } from "@/features/homepage/components/feature-mockups";
+import { FeatureMockup } from "@/features/homepage/components/feature-mockups";
 import {
   MarketingPageIntro,
   MarketingSubpage,
@@ -112,18 +110,18 @@ const FEATURES: readonly Feature[] = [
 function FeatureRow({ feature, index }: { feature: Feature; index: number }) {
   return (
     <article
-      className="grid grid-cols-1 items-center gap-10 border-(--marketing-hairline) border-t py-16 lg:grid-cols-2 lg:gap-20 lg:py-24"
+      className="grid grid-cols-1 items-center gap-10 border-t border-(--marketing-hairline) py-16 lg:grid-cols-2 lg:gap-20 lg:py-24"
       id={feature.id}
     >
       <div className={index % 2 === 1 ? "lg:order-2" : undefined}>
         <span className="marketing-kicker">{feature.kicker}</span>
-        <h2 className="text-balance text-heading-2 tracking-[-0.03em] md:text-heading-1">
+        <h2 className="text-heading-2 md:text-heading-1 tracking-[-0.03em] text-balance">
           {feature.title}
         </h2>
-        <p className="mt-4 max-w-md text-pretty text-body-lg text-muted-foreground leading-relaxed">
+        <p className="text-body-lg text-muted-foreground mt-4 max-w-md leading-relaxed text-pretty">
           {feature.description}
         </p>
-        <ul className="mt-8 max-w-md list-disc space-y-2.5 ps-5 text-body-lg leading-relaxed marker:text-muted-foreground">
+        <ul className="text-body-lg marker:text-muted-foreground mt-8 max-w-md list-disc space-y-2.5 ps-5 leading-relaxed">
           {feature.details.map((detail) => (
             <li key={detail}>{detail}</li>
           ))}

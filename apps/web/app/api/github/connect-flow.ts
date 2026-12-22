@@ -2,10 +2,8 @@ import { randomUUID } from "node:crypto";
 import { env } from "@reflet/env/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  type GithubConnectContext,
-  writeConnectContext,
-} from "./connect-context";
+import type { GithubConnectContext } from "./connect-context";
+import { writeConnectContext } from "./connect-context";
 
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_ACCESS_TOKEN_URL = "https://github.com/login/oauth/access_token";

@@ -2,18 +2,12 @@ import { lazy, Suspense, useContext, useSyncExternalStore } from "react";
 import { DEFAULT_API_URL } from "../client";
 import { RefletContext } from "../react-context";
 import { hasTeamActivation } from "../sessions/team/team-activation";
-import {
-  DEFAULT_WIDGET_LABELS,
-  DEFAULT_WIDGET_OFFSET,
-  type FeedbackWidgetLabels,
-  type RefletFeedbackProps,
-} from "./types";
+import type { FeedbackWidgetLabels, RefletFeedbackProps } from "./types";
+import { DEFAULT_WIDGET_LABELS, DEFAULT_WIDGET_OFFSET } from "./types";
 import { Annotator } from "./ui/annotator";
 import { FloatingWidget } from "./ui/floating/floating-widget";
-import {
-  useWidgetLauncher,
-  type WidgetLauncher,
-} from "./ui/floating/use-widget-launcher";
+import type { WidgetLauncher } from "./ui/floating/use-widget-launcher";
+import { useWidgetLauncher } from "./ui/floating/use-widget-launcher";
 import {
   useHasDevtoolsOnPage,
   useOwnsDevtools,
@@ -21,7 +15,8 @@ import {
 } from "./ui/page-ownership";
 import { ElementPicker } from "./ui/picker";
 import { ShadowPortal } from "./ui/shadow-portal";
-import { useWidgetState, type WidgetState } from "./ui/use-widget-state";
+import type { WidgetState } from "./ui/use-widget-state";
+import { useWidgetState } from "./ui/use-widget-state";
 
 // Bundlers replace NODE_ENV to exclude devtools from production.
 const DevtoolsLayer =

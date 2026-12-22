@@ -1,11 +1,13 @@
 import { clip } from "../../feedback/core/page-context";
 import { describeStorageFailure } from "../../storage/indexed-db";
 import { createSessionClock } from "../capture/session-clock";
-import { type AccountSessions, localSessions } from "../local/local-sessions";
+import type { AccountSessions } from "../local/local-sessions";
+import { localSessions } from "../local/local-sessions";
 import type { OutboxIssue } from "../local/outbox";
 import type { StoredDraft } from "../local/session-store";
 import type { SessionGap, SessionLimitKind } from "../protocol";
-import { openVoice, type VoiceCapture } from "./live/collection-run";
+import type { VoiceCapture } from "./live/collection-run";
+import { openVoice } from "./live/collection-run";
 import { LiveSession } from "./live/live-session";
 import {
   interruptedGap,

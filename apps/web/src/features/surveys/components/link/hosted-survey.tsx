@@ -16,17 +16,19 @@ import {
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import type { SurveyTransport } from "@reflet/survey-core/client";
 import {
   getRespondentId,
   SurveyRejectedError,
-  type SurveyTransport,
 } from "@reflet/survey-core/client";
-import { type ReactMutation, useMutation, useQuery } from "convex/react";
+import type { ReactMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { SurveyCard, useSurveySession } from "reflet-sdk/surveys";
 
 type LinkPage = NonNullable<FunctionReturnType<typeof api.surveys.link.get>>;
@@ -56,7 +58,7 @@ function HostedSurveyFrame({
           />
         ) : null}
         {organization && !logo ? (
-          <span className="font-medium text-heading-4">
+          <span className="text-heading-4 font-medium">
             {organization.name}
           </span>
         ) : null}

@@ -43,7 +43,7 @@ export function ScheduleDateField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-medium text-sm" id={labelId}>
+      <span className="text-sm font-medium" id={labelId}>
         {label}
       </span>
       <div className="flex items-center gap-1">

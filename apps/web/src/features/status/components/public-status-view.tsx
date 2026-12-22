@@ -124,7 +124,7 @@ export function PublicStatusView({ orgSlug }: { orgSlug: string }) {
           {overallStatus !== "no_monitors" && (
             <output
               className={cn(
-                "flex items-center justify-center gap-3 rounded-(--radius-panel) p-5 text-center font-medium text-body-lg",
+                "text-body-lg flex items-center justify-center gap-3 rounded-(--radius-panel) p-5 text-center font-medium",
                 OVERALL_STATUS_BANNER_CLASS[overallStatus]
               )}
             >
@@ -147,7 +147,7 @@ export function PublicStatusView({ orgSlug }: { orgSlug: string }) {
             )}
             {statusData.monitorGroups.map((group) => (
               <div className="space-y-4" key={group.name}>
-                <h2 className="font-semibold text-heading-4">{group.name}</h2>
+                <h2 className="text-heading-4 font-semibold">{group.name}</h2>
                 {group.monitors.map((monitor) => {
                   const uptimeData = uptimeBars?.[monitor._id];
 
@@ -156,19 +156,19 @@ export function PublicStatusView({ orgSlug }: { orgSlug: string }) {
                       <div className="flex items-center gap-3 px-1">
                         <StatusDot status={monitor.status} />
                         <h3
-                          className="min-w-0 flex-1 truncate font-medium text-sm"
+                          className="min-w-0 flex-1 truncate text-sm font-medium"
                           title={monitor.name}
                         >
                           {monitor.name}
                         </h3>
                         {monitor.lastResponseTimeMs !== undefined && (
-                          <span className="hidden text-muted-foreground text-xs tabular-nums sm:inline">
+                          <span className="text-muted-foreground hidden text-xs tabular-nums sm:inline">
                             {formatLatency(monitor.lastResponseTimeMs)}
                           </span>
                         )}
                         <span
                           className={cn(
-                            "font-medium text-sm",
+                            "text-sm font-medium",
                             MONITOR_STATUS_TEXT_CLASS[monitor.status]
                           )}
                         >

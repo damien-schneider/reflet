@@ -3,10 +3,7 @@ import { BaseLayout } from "./base-layout";
 import { baseStyles } from "./styles";
 
 type IncidentStatus =
-  | "investigating"
-  | "identified"
-  | "monitoring"
-  | "resolved";
+  "investigating" | "identified" | "monitoring" | "resolved";
 type IncidentSeverity = "minor" | "major" | "critical";
 
 interface StatusIncidentEmailProps {

@@ -101,7 +101,7 @@ function DrawerNavigation({
         label="Previous"
         onClick={onPrevious}
       />
-      <span className="min-w-12 text-center text-muted-foreground text-xs tabular-nums">
+      <span className="text-muted-foreground min-w-12 text-center text-xs tabular-nums">
         {currentIndex >= 0 ? currentIndex + 1 : "–"} / {total}
       </span>
       <DrawerNavigationButton
@@ -132,7 +132,7 @@ function DrawerAuthorInfo({
             isReply
             name={author.name ?? "?"}
           />
-          <span className="truncate text-muted-foreground text-xs">
+          <span className="text-muted-foreground truncate text-xs">
             <span className="sr-only">Posted by </span>
             {author.name ?? "Anonymous"}
           </span>

@@ -1,10 +1,5 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEVTOOLS_STYLES } from "../../devtools/client/devtools-styles";
 import { Notices, reportFailure } from "../../devtools/client/notices";
 import type { BoardCall } from "../../devtools/client/route/dev-route";
@@ -24,12 +19,10 @@ import {
   prepareTeamSignIn,
   readTeamAccess,
 } from "./team-auth";
-import { type TeamConnection, TeamSignInCard } from "./team-sign-in-card";
-import {
-  REFUSED_SIGN_IN_COPY,
-  type TeamPlacement,
-  TeamTools,
-} from "./team-tools";
+import type { TeamConnection } from "./team-sign-in-card";
+import { TeamSignInCard } from "./team-sign-in-card";
+import type { TeamPlacement } from "./team-tools";
+import { REFUSED_SIGN_IN_COPY, TeamTools } from "./team-tools";
 import type { TeamToolsAccount, TeamToolsBridge } from "./team-tools-bridge";
 
 function SignedOutAnchor({
@@ -130,8 +123,7 @@ function signsOutWhenRefused(
 }
 
 type BridgeAccountState =
-  | { kind: "loading" }
-  | { account: TeamToolsAccount | null; kind: "loaded" };
+  { kind: "loading" } | { account: TeamToolsAccount | null; kind: "loaded" };
 
 /** A desktop app signs in through the system browser; its privileged process keeps the credential. */
 function BridgeTeamAccount({

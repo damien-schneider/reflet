@@ -1,12 +1,8 @@
 import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../../_generated/dataModel";
 import { CONTEXT_VERBS } from "../../formatters";
-import {
-  type ElementRefValue,
-  resolveStoredSegment,
-  type SegmentContextValue,
-  toLinkableEvidence,
-} from "../../linking";
+import type { ElementRefValue, SegmentContextValue } from "../../linking";
+import { resolveStoredSegment, toLinkableEvidence } from "../../linking";
 import type { evidenceTriggerValidator } from "../../validators";
 import type { SessionCapture } from "../../views/detail";
 

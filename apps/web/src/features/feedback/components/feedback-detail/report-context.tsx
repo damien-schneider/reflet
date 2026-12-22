@@ -22,8 +22,8 @@ function Row({
 }) {
   return (
     <div className="flex items-start gap-2 text-sm">
-      <span className="mt-0.5 text-muted-foreground">{icon}</span>
-      <span className="w-24 shrink-0 text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground mt-0.5">{icon}</span>
+      <span className="text-muted-foreground w-24 shrink-0">{label}</span>
       <span className="min-w-0 break-words">{value}</span>
     </div>
   );
@@ -44,9 +44,9 @@ export function ReportContext({ feedbackId }: { feedbackId: Id<"feedback"> }) {
 
   return (
     <section className="space-y-3">
-      <h3 className="font-medium text-sm">Report context</h3>
+      <h3 className="text-sm font-medium">Report context</h3>
 
-      <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+      <div className="bg-muted/40 space-y-2 rounded-lg border p-3">
         {context.url && (
           <Row
             icon={<Browser className="h-4 w-4" />}
@@ -98,7 +98,7 @@ export function ReportContext({ feedbackId }: { feedbackId: Id<"feedback"> }) {
                     {selection.region}
                   </span>
                 )}
-                <code className="w-fit max-w-full truncate rounded bg-background px-1 py-0.5 text-xs">
+                <code className="bg-background w-fit max-w-full truncate rounded px-1 py-0.5 text-xs">
                   {selection.sourceLocation ?? selection.selector}
                 </code>
               </div>
@@ -112,11 +112,11 @@ export function ReportContext({ feedbackId }: { feedbackId: Id<"feedback"> }) {
             label="Console"
             value={
               <details>
-                <summary className="cursor-pointer text-muted-foreground">
+                <summary className="text-muted-foreground cursor-pointer">
                   {consoleEvents.length} message
                   {consoleEvents.length > 1 ? "s" : ""}
                 </summary>
-                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-xs">
+                <pre className="bg-background mt-2 max-h-48 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">
                   {consoleEvents
                     .map((event) => `[${event.level}] ${event.message}`)
                     .join("\n")}

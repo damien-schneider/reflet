@@ -4,16 +4,12 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { NativeSelect } from "@ctrl-ui/react/ui/native-select";
 import { Plus } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import {
-  type FlowIssue,
-  resolveNextStep,
-  type SurveyEnding,
-  takesAnswer,
-} from "@reflet/survey-core";
+import type { FlowIssue, SurveyEnding } from "@reflet/survey-core";
+import { resolveNextStep, takesAnswer } from "@reflet/survey-core";
 import { useId } from "react";
+import type { TargetOption } from "@/features/surveys/components/flow/inspector/rule-row";
 import {
   RuleRow,
-  type TargetOption,
   TargetOptionGroups,
   targetKey,
 } from "@/features/surveys/components/flow/inspector/rule-row";
@@ -99,10 +95,10 @@ export function LogicSection({
       className="flex flex-col gap-3"
     >
       <div className="flex flex-col gap-0.5">
-        <h3 className="font-medium text-sm" id={`${otherwiseId}-heading`}>
+        <h3 className="text-sm font-medium" id={`${otherwiseId}-heading`}>
           Logic
         </h3>
-        <p className="text-pretty text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs text-pretty">
           {acceptsRules
             ? "Send people to a later step or an ending based on their answer. The first matching jump wins."
             : "Statements don’t collect answers, so they always continue to the same place."}
@@ -145,7 +141,7 @@ export function LogicSection({
         </Button>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <label className="font-medium text-sm" htmlFor={otherwiseId}>
+        <label className="text-sm font-medium" htmlFor={otherwiseId}>
           {acceptsRules ? "Otherwise go to" : "Then go to"}
         </label>
         <NativeSelect

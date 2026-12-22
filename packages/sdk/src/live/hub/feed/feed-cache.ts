@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { refletApiHeaders } from "../../../devtools/server/reflet-proxy";
 import type { LiveHubEntry, LiveHubFeed } from "../../protocol";
-import { type FocusTransition, placeOf } from "./attribution";
+import type { FocusTransition } from "./attribution";
+import { placeOf } from "./attribution";
 
 const POLL_INTERVAL_MS = 2000;
 const SETTLED_AFTER_MS = 60_000;

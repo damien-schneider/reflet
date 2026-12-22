@@ -1,4 +1,5 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { z } from "zod";
 import { components } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
@@ -6,9 +7,9 @@ import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { latestCancellationOf } from "../billing/cancellations";
+import type { OrgSubscription } from "../billing/org_subscription";
 import {
   getOrgSubscription,
-  type OrgSubscription,
   pendingCancellationAt,
   planTierFor,
 } from "../billing/org_subscription";

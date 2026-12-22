@@ -4,6 +4,7 @@ import {
   FieldDescription,
   FieldLabel,
 } from "@ctrl-ui/react/ui/field";
+import type { PageWidth } from "@ctrl-ui/react/ui/page-layout";
 import {
   PageActions,
   PageBody,
@@ -11,7 +12,6 @@ import {
   PageHeader,
   PageLayout,
   PageTitle,
-  type PageWidth,
 } from "@ctrl-ui/react/ui/page-layout";
 import { useId } from "react";
 
@@ -60,11 +60,11 @@ export function SettingsSection({
     <section aria-labelledby={headingId} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-balance text-heading-3" id={headingId}>
+          <h2 className="text-heading-3 text-balance" id={headingId}>
             {title}
           </h2>
           {description ? (
-            <p className="max-w-prose text-pretty text-body text-muted-foreground">
+            <p className="text-body text-muted-foreground max-w-prose text-pretty">
               {description}
             </p>
           ) : null}
@@ -103,7 +103,7 @@ export function SettingsRow({
           <FieldDescription id={descriptionId}>{description}</FieldDescription>
         ) : null}
       </FieldContent>
-      <div className="flex @md/field-group:w-1/2 w-full flex-col @md/field-group:items-end gap-1.5">
+      <div className="flex w-full flex-col gap-1.5 @md/field-group:w-1/2 @md/field-group:items-end">
         {children}
       </div>
     </Field>

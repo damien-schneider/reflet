@@ -27,7 +27,8 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useRememberOrganization } from "@/features/organizations/hooks/use-active-organization";
 import { OrgAvatar } from "./org-avatar";
 
@@ -123,7 +124,7 @@ export function OrganizationSwitcher({
             }
           >
             <OrgAvatar
-              className="group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:bg-brand group-data-[collapsible=icon]:text-brand-foreground group-data-[collapsible=icon]:text-heading-4"
+              className="group-data-[collapsible=icon]:bg-brand group-data-[collapsible=icon]:text-brand-foreground group-data-[collapsible=icon]:text-heading-4 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-lg"
               org={currentOrg}
               size="sm"
             />

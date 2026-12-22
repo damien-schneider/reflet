@@ -7,9 +7,9 @@ export function TiptapTestEditor() {
   const [content, setContent] = useState("");
 
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl space-y-4 bg-background p-8">
+    <main className="bg-background mx-auto min-h-dvh max-w-2xl space-y-4 p-8">
       <h1
-        className="text-balance font-semibold text-2xl"
+        className="text-2xl font-semibold text-balance"
         data-testid="page-title"
       >
         Tiptap editor test page
@@ -23,10 +23,10 @@ export function TiptapTestEditor() {
         />
       </div>
 
-      <section className="rounded-lg border bg-muted/30 p-4">
-        <h2 className="mb-2 font-medium text-sm">Markdown output</h2>
+      <section className="bg-muted/30 rounded-lg border p-4">
+        <h2 className="mb-2 text-sm font-medium">Markdown output</h2>
         <pre
-          className="whitespace-pre-wrap font-mono text-xs"
+          className="font-mono text-xs whitespace-pre-wrap"
           data-testid="markdown-output"
         >
           {content || "(empty)"}

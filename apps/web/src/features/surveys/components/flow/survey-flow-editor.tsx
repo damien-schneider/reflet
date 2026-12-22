@@ -8,26 +8,23 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { FlowCanvas } from "@/features/surveys/components/flow/flow-canvas";
+import type { FlowEditorValue } from "@/features/surveys/components/flow/flow-context";
 import {
   FlowEditorContext,
-  type FlowEditorValue,
   useClearFlowSelectionOnUnmount,
   useSelectFlowStep,
 } from "@/features/surveys/components/flow/flow-context";
-import {
-  buildFlowModel,
-  type FlowModel,
-  type FlowSurvey,
+import type {
+  FlowModel,
+  FlowSurvey,
 } from "@/features/surveys/components/flow/flow-model";
+import { buildFlowModel } from "@/features/surveys/components/flow/flow-model";
 import { PreviewPanel } from "@/features/surveys/components/flow/panels/preview-panel";
 import { StepInspector } from "@/features/surveys/components/flow/panels/step-inspector";
 import { StepsOutline } from "@/features/surveys/components/flow/panels/steps-outline";
 import { useFlowActions } from "@/features/surveys/components/flow/use-flow-actions";
-import {
-  type FlowStepRef,
-  flowOutlineOpenAtom,
-  flowPreviewOpenAtom,
-} from "@/store/surveys";
+import type { FlowStepRef } from "@/store/surveys";
+import { flowOutlineOpenAtom, flowPreviewOpenAtom } from "@/store/surveys";
 
 type DeletableStep = Exclude<FlowStepRef, { kind: "start" }>;
 
@@ -81,7 +78,7 @@ function placeStepsOutline(container: HTMLElement | null) {
   return container ? (
     createPortal(<StepsOutline className="flex-1 border-t" />, container)
   ) : (
-    <StepsOutline className="w-64 shrink-0 border-e bg-background" />
+    <StepsOutline className="bg-background w-64 shrink-0 border-e" />
   );
 }
 

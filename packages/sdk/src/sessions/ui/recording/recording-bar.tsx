@@ -1,10 +1,5 @@
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon, TargetIcon } from "../../../feedback/ui/icons";
 import { matchesHotkey } from "../../../feedback/ui/keyboard";
 import { listenToKeydown } from "../../../feedback/ui/widget-events";

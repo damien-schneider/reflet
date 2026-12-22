@@ -14,7 +14,7 @@ const SKELETON_ROWS = ["a", "b", "c", "d"] as const;
 
 function FeedCardSkeleton() {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border/50 bg-card">
+    <div className="border-border/50 bg-card relative overflow-hidden rounded-xl border">
       <div className="space-y-3 px-4 pt-4 pr-20">
         <Skeleton className="h-4 w-3/4" />
         <div className="flex gap-1">
@@ -22,7 +22,7 @@ function FeedCardSkeleton() {
           <Skeleton className="h-4 w-10" />
         </div>
       </div>
-      <div className="mt-3 border-border/30 border-t px-4 py-2">
+      <div className="border-border/30 mt-3 border-t px-4 py-2">
         <Skeleton className="h-3 w-24" />
       </div>
       <Skeleton className="absolute top-0 right-0 h-8 w-20" />

@@ -283,6 +283,13 @@
   margin-bottom: 0.5rem;
 }
 
+.tiptap-markdown-editor li p,
+.tiptap-renderer li p,
+.tiptap-minimal-editor li p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 .tiptap-markdown-editor p:first-child,
 .tiptap-renderer p:first-child,
 .tiptap-minimal-editor p:first-child {
@@ -331,13 +338,6 @@
 .tiptap-minimal-editor li {
   margin-top: 0.25rem;
   margin-bottom: 0.25rem;
-}
-
-.tiptap-markdown-editor li p,
-.tiptap-renderer li p,
-.tiptap-minimal-editor li p {
-  margin-top: 0;
-  margin-bottom: 0;
 }
 
 .tiptap-markdown-editor ul ul,

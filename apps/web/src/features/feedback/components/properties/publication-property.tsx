@@ -9,10 +9,10 @@ import {
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
+import type { PublicationState } from "@reflet/backend/convex/feedback/property_values";
 import {
   FEEDBACK_PROPERTIES,
   PUBLICATION_LABELS,
-  type PublicationState,
   publicationState,
 } from "@reflet/backend/convex/feedback/property_values";
 import { useMutation } from "convex/react";
@@ -120,7 +120,7 @@ export function PublicationProperty({
         {PUBLICATION_LABELS[state]}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 space-y-2">
-        <p className="font-medium text-sm">
+        <p className="text-sm font-medium">
           {FEEDBACK_PROPERTIES.publication.label}
         </p>
         <p className="text-muted-foreground text-xs">

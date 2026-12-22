@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
 import { requireOrgMember } from "../shared/access";
 import { publicationState } from "./property_values";
 

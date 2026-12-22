@@ -11,11 +11,8 @@ import {
 } from "../session-workspace";
 import { buildBriefZip, saveBlob, zipFileName } from "./brief-export";
 import { ChangedSinceBriefs, EarlierBriefs } from "./handoff-changes";
-import {
-  HandoffChoices,
-  type HandoffSelection,
-  initialSelection,
-} from "./handoff-selection";
+import type { HandoffSelection } from "./handoff-selection";
+import { HandoffChoices, initialSelection } from "./handoff-selection";
 
 interface BriefRequest {
   clientKey: string;

@@ -5,7 +5,8 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { type FunctionReference, getFunctionName } from "convex/server";
+import type { FunctionReference } from "convex/server";
+import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PUBLISH_BUTTON_REGEX = /publish/i;

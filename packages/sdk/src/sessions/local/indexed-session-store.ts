@@ -4,11 +4,8 @@ import type {
   StoredDraft,
   StoredOperation,
 } from "./session-store";
-import {
-  packOperation,
-  type StoredRow,
-  unpackOperation,
-} from "./stored-payload";
+import type { StoredRow } from "./stored-payload";
+import { packOperation, unpackOperation } from "./stored-payload";
 
 const DATABASE_NAME = "reflet-sessions";
 const DATABASE_VERSION = 1;

@@ -47,13 +47,13 @@
 
 @keyframes marketing-heading-unveil {
   from {
-    clip-path: inset(0 0 100% 0);
     opacity: 0;
+    clip-path: inset(0 0 100% 0);
     translate: 0 20px;
   }
   to {
-    clip-path: inset(0 0 -0.12em 0);
     opacity: 1;
+    clip-path: inset(0 0 -0.12em 0);
     translate: 0 0;
   }
 }

@@ -1,4 +1,5 @@
-import { ratingRange, type SurveyQuestion } from "@reflet/survey-core";
+import type { SurveyQuestion } from "@reflet/survey-core";
+import { ratingRange } from "@reflet/survey-core";
 
 export type CardKeyAction =
   | { kind: "close" }

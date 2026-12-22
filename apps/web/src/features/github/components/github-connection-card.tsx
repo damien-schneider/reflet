@@ -49,7 +49,7 @@ export function GitHubConnectionSection({
     return (
       <div className="flex flex-col items-start gap-3">
         <div className="flex items-center gap-2">
-          <Warning aria-hidden="true" className="size-5 text-warning-text" />
+          <Warning aria-hidden="true" className="text-warning-text size-5" />
           <Text as="p" size="body-lg" weight="medium">
             GitHub connection lost
           </Text>
@@ -83,7 +83,7 @@ export function GitHubConnectionSection({
           {accountAvatarUrl ? (
             <Image
               alt=""
-              className="size-8 shrink-0 rounded-full outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+              className="size-8 shrink-0 rounded-full outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
               height={32}
               src={accountAvatarUrl}
               width={32}
@@ -91,7 +91,7 @@ export function GitHubConnectionSection({
           ) : (
             <GithubLogo
               aria-hidden="true"
-              className="size-8 shrink-0 text-muted-foreground"
+              className="text-muted-foreground size-8 shrink-0"
             />
           )}
           <Text

@@ -1,7 +1,7 @@
 import type { FeedbackTag } from "./feedback-metadata-types";
+import type { ReportContextValue } from "./report-context-format";
 import {
   formatReportContext,
-  type ReportContextValue,
   reportContextSelections,
 } from "./report-context-format";
 

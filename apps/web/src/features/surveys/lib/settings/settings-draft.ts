@@ -1,11 +1,13 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
+import type {
+  DisplayFrequency,
+  SurveyPosition,
+  TriggerConfig,
+  TriggerType,
+} from "@reflet/survey-core";
 import {
   DEFAULT_RECONTACT_DAYS,
   DEFAULT_TIME_DELAY_MS,
-  type DisplayFrequency,
-  type SurveyPosition,
-  type TriggerConfig,
-  type TriggerType,
 } from "@reflet/survey-core";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 

@@ -11,14 +11,10 @@ import {
   captureFrame,
   describeElementRef,
 } from "../../../sessions/capture/element-ref";
-import {
-  type CapturedEvidence,
-  createEvidenceScheduler,
-} from "../../../sessions/capture/page/evidence-scheduler";
-import {
-  type InteractionRecorder,
-  startInteractionRecorder,
-} from "../../../sessions/capture/page/interaction-recorder";
+import type { CapturedEvidence } from "../../../sessions/capture/page/evidence-scheduler";
+import { createEvidenceScheduler } from "../../../sessions/capture/page/evidence-scheduler";
+import type { InteractionRecorder } from "../../../sessions/capture/page/interaction-recorder";
+import { startInteractionRecorder } from "../../../sessions/capture/page/interaction-recorder";
 import { evidenceBody } from "../../../sessions/local/outbox-operations";
 import type { SessionEvent } from "../../../sessions/protocol";
 import {

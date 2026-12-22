@@ -1,7 +1,7 @@
+import type { QuestionStat } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   numberFormat,
   percentFormat,
-  type QuestionStat,
   shareOf,
 } from "@/features/surveys/components/analytics/analytics-summary";
 
@@ -33,10 +33,10 @@ export function ScaleColumns({
           </span>
           <div
             aria-hidden
-            className="flex h-24 w-full items-end rounded-md bg-muted"
+            className="bg-muted flex h-24 w-full items-end rounded-md"
           >
             <div
-              className="w-full rounded-md bg-chart-2"
+              className="bg-chart-2 w-full rounded-md"
               style={{ height: `${shareOf(point.count, maxCount) * 100}%` }}
             />
           </div>

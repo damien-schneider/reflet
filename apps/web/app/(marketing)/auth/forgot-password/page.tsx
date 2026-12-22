@@ -75,7 +75,7 @@ function ForgotPasswordContent() {
         tone="brand"
       >
         If an account exists for{" "}
-        <span className="break-all font-medium text-foreground">
+        <span className="text-foreground font-medium break-all">
           {submittedEmail}
         </span>
         , you’ll get an email with a link to reset your password. Can’t find it?
@@ -124,7 +124,7 @@ function ForgotPasswordContent() {
 
         <div className="pt-4 text-center">
           <Link
-            className="font-medium text-brand-text text-sm hover:underline"
+            className="text-brand-text text-sm font-medium hover:underline"
             href="/dashboard"
           >
             Back to sign in

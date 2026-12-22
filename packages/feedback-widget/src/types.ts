@@ -68,9 +68,7 @@ export interface WidgetState {
 }
 
 export type Remote<T> =
-  | { status: "loading" }
-  | { status: "failed" }
-  | { status: "ready"; data: T };
+  { status: "loading" } | { status: "failed" } | { status: "ready"; data: T };
 
 export interface CreateFormState {
   description: string;

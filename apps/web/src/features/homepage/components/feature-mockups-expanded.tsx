@@ -21,24 +21,24 @@ export function ExpandedAiMockup() {
 
   return (
     <div className={MOCKUP_PANEL}>
-      <div className="flex items-center justify-between border-border border-b px-5 py-3">
+      <div className="border-border flex items-center justify-between border-b px-5 py-3">
         <div className="flex items-center gap-2">
           <Sparkle className="text-chart-4-text" size={15} weight="fill" />
-          <span className="font-semibold text-foreground text-label">
+          <span className="text-foreground text-label font-semibold">
             AI Analysis
           </span>
         </div>
         <TagBadge color="green">94% confidence</TagBadge>
       </div>
       <div className="border-border border-b px-5 py-3">
-        <span className="mb-1 block text-caption text-muted-foreground uppercase tracking-wider">
+        <span className="text-caption text-muted-foreground mb-1 block tracking-wider uppercase">
           Analyzing
         </span>
-        <span className="font-medium text-foreground text-label">
+        <span className="text-foreground text-label font-medium">
           Add keyboard shortcuts for power users
         </span>
       </div>
-      <div className="divide-y divide-border">
+      <div className="divide-border divide-y">
         <div className="flex items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2">
             <Tag className="text-muted-foreground" size={13} />
@@ -65,7 +65,7 @@ export function ExpandedAiMockup() {
             <Code className="text-muted-foreground" size={13} />
             <span className="text-label text-muted-foreground">Complexity</span>
           </div>
-          <span className="font-medium text-foreground text-label">
+          <span className="text-foreground text-label font-medium">
             Simple · ~2h
           </span>
         </div>
@@ -76,14 +76,14 @@ export function ExpandedAiMockup() {
               Duplicate detected
             </span>
           </div>
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-2">
+          <div className="border-border bg-muted flex items-center justify-between rounded-lg border px-3 py-2">
             <div className="flex items-center gap-2">
               <TagBadge color="yellow">87% match</TagBadge>
               <span className="text-foreground text-label">
                 Vim keybindings support
               </span>
             </div>
-            <span className="rounded-md bg-(--marketing-action-background) px-2 py-1 font-medium text-(--marketing-action-foreground) text-caption">
+            <span className="text-caption rounded-md bg-(--marketing-action-background) px-2 py-1 font-medium text-(--marketing-action-foreground)">
               Merge
             </span>
           </div>
@@ -114,18 +114,18 @@ export function ExpandedWidgetMockup() {
   return (
     <div className="space-y-4">
       <div className={MOCKUP_PANEL}>
-        <div className="flex items-center gap-3 border-border border-b bg-muted px-4 py-2.5">
+        <div className="border-border bg-muted flex items-center gap-3 border-b px-4 py-2.5">
           <div className="flex gap-1.5">
-            <div className="size-2.5 rounded-full bg-destructive/60" />
-            <div className="size-2.5 rounded-full bg-warning/60" />
-            <div className="size-2.5 rounded-full bg-success/60" />
+            <div className="bg-destructive/60 size-2.5 rounded-full" />
+            <div className="bg-warning/60 size-2.5 rounded-full" />
+            <div className="bg-success/60 size-2.5 rounded-full" />
           </div>
-          <span className="font-mono text-caption text-muted-foreground">
+          <span className="text-caption text-muted-foreground font-mono">
             app.tsx
           </span>
         </div>
         <div className="p-4">
-          <pre className="font-mono text-label leading-6">
+          <pre className="text-label font-mono leading-6">
             {CODE_LINES.map((line) => (
               <div
                 className={
@@ -133,7 +133,7 @@ export function ExpandedWidgetMockup() {
                 }
                 key={line.number}
               >
-                <span className="me-4 inline-block w-4 select-none text-end text-caption text-muted-foreground/60 tabular-nums">
+                <span className="text-caption text-muted-foreground/60 me-4 inline-block w-4 text-end tabular-nums select-none">
                   {line.number}
                 </span>
                 <span
@@ -156,7 +156,7 @@ export function ExpandedWidgetMockup() {
             size={16}
             weight="fill"
           />
-          <span className="font-medium text-(--marketing-action-foreground) text-label">
+          <span className="text-label font-medium text-(--marketing-action-foreground)">
             Feedback
           </span>
         </div>
@@ -169,19 +169,19 @@ export function ExpandedGithubMockup() {
   return (
     <div className="space-y-3">
       <div className={MOCKUP_PANEL}>
-        <div className="flex items-center gap-2 border-border border-b px-4 py-3">
+        <div className="border-border flex items-center gap-2 border-b px-4 py-3">
           <GithubLogo className="text-foreground" size={15} weight="fill" />
-          <span className="font-semibold text-foreground text-label">
+          <span className="text-foreground text-label font-semibold">
             GitHub Activity
           </span>
         </div>
-        <div className="divide-y divide-border">
+        <div className="divide-border divide-y">
           <div className="flex items-center gap-3 px-4 py-3">
-            <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-chart-4/15">
+            <div className="bg-chart-4/15 flex size-6 shrink-0 items-center justify-center rounded-full">
               <Code className="text-chart-4-text" size={12} />
             </div>
             <div>
-              <span className="block font-medium text-foreground text-label">
+              <span className="text-foreground text-label block font-medium">
                 Issue #87 created
               </span>
               <span className="text-caption text-muted-foreground">
@@ -190,11 +190,11 @@ export function ExpandedGithubMockup() {
             </div>
           </div>
           <div className="flex items-center gap-3 px-4 py-3">
-            <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-warning-subtle">
+            <div className="bg-warning-subtle flex size-6 shrink-0 items-center justify-center rounded-full">
               <GitMerge className="text-warning-text" size={12} />
             </div>
             <div>
-              <span className="block font-medium text-foreground text-label">
+              <span className="text-foreground text-label block font-medium">
                 PR #142 merged
               </span>
               <span className="text-caption text-muted-foreground">
@@ -202,12 +202,12 @@ export function ExpandedGithubMockup() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 bg-success-subtle px-4 py-3">
-            <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success-subtle">
-              <span className="font-bold text-micro text-success-text">✓</span>
+          <div className="bg-success-subtle flex items-center gap-3 px-4 py-3">
+            <div className="bg-success-subtle flex size-6 shrink-0 items-center justify-center rounded-full">
+              <span className="text-micro text-success-text font-bold">✓</span>
             </div>
             <div>
-              <span className="block font-medium text-label text-success-text">
+              <span className="text-label text-success-text block font-medium">
                 Status → Shipped
               </span>
               <span className="text-caption text-success-text/70">
@@ -224,52 +224,52 @@ export function ExpandedGithubMockup() {
 export function ExpandedRealtimeMockup() {
   return (
     <div className={MOCKUP_PANEL}>
-      <div className="flex items-center justify-between border-border border-b px-4 py-3">
+      <div className="border-border flex items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="relative size-2">
-            <div className="absolute inset-0 rounded-full bg-success/60 motion-safe:animate-ping" />
-            <div className="relative size-2 rounded-full bg-success" />
+            <div className="bg-success/60 absolute inset-0 rounded-full motion-safe:animate-ping" />
+            <div className="bg-success relative size-2 rounded-full" />
           </div>
-          <span className="font-semibold text-label text-success-text">
+          <span className="text-label text-success-text font-semibold">
             Live Activity
           </span>
         </div>
         <div className="flex -space-x-1.5">
-          <div className="size-6 rounded-full border-2 border-card bg-chart-4" />
-          <div className="size-6 rounded-full border-2 border-card bg-chart-2" />
-          <div className="size-6 rounded-full border-2 border-card bg-chart-5" />
-          <div className="flex size-6 items-center justify-center rounded-full border-2 border-card bg-border">
-            <span className="font-medium text-micro text-muted-foreground">
+          <div className="border-card bg-chart-4 size-6 rounded-full border-2" />
+          <div className="border-card bg-chart-2 size-6 rounded-full border-2" />
+          <div className="border-card bg-chart-5 size-6 rounded-full border-2" />
+          <div className="border-card bg-border flex size-6 items-center justify-center rounded-full border-2">
+            <span className="text-micro text-muted-foreground font-medium">
               +4
             </span>
           </div>
         </div>
       </div>
-      <div className="divide-y divide-border">
+      <div className="divide-border divide-y">
         <div className="flex items-center gap-3 px-4 py-2.5">
-          <div className="size-5 rounded-full bg-chart-4" />
-          <span className="flex-1 text-foreground text-label">
+          <div className="bg-chart-4 size-5 rounded-full" />
+          <span className="text-foreground text-label flex-1">
             Sarah voted on &quot;Dark mode&quot;
           </span>
           <span className="text-caption text-muted-foreground">just now</span>
         </div>
         <div className="flex items-center gap-3 px-4 py-2.5">
-          <div className="size-5 rounded-full bg-chart-2" />
-          <span className="flex-1 text-foreground text-label">
+          <div className="bg-chart-2 size-5 rounded-full" />
+          <span className="text-foreground text-label flex-1">
             Mike commented on &quot;API rate limits&quot;
           </span>
           <span className="text-caption text-muted-foreground">2s ago</span>
         </div>
         <div className="flex items-center gap-3 px-4 py-2.5">
-          <div className="size-5 rounded-full bg-chart-5" />
-          <span className="flex-1 text-foreground text-label">
+          <div className="bg-chart-5 size-5 rounded-full" />
+          <span className="text-foreground text-label flex-1">
             Priya moved &quot;SSO&quot; to In Progress
           </span>
           <span className="text-caption text-muted-foreground">5s ago</span>
         </div>
         <div className="flex items-center gap-3 px-4 py-2.5 opacity-60">
-          <div className="size-5 rounded-full bg-warning" />
-          <span className="flex-1 text-foreground text-label">
+          <div className="bg-warning size-5 rounded-full" />
+          <span className="text-foreground text-label flex-1">
             Alex submitted new feedback
           </span>
           <span className="text-caption text-muted-foreground">12s ago</span>
@@ -309,24 +309,24 @@ const WEBHOOK_EVENTS = [
 export function ExpandedApiMockup() {
   return (
     <div className={MOCKUP_PANEL}>
-      <div className="grid grid-cols-[auto_1fr_auto] gap-x-4 p-6 font-mono text-label leading-8">
-        <span className="col-span-3 text-muted-foreground">
+      <div className="text-label grid grid-cols-[auto_1fr_auto] gap-x-4 p-6 font-mono leading-8">
+        <span className="text-muted-foreground col-span-3">
           # Feedback endpoints
         </span>
         {API_ENDPOINTS.map((endpoint) => (
           <div className="contents" key={endpoint.method}>
             <span className={endpoint.tone}>{endpoint.method}</span>
-            <span className="truncate text-foreground">{endpoint.path}</span>
+            <span className="text-foreground truncate">{endpoint.path}</span>
             <span className="text-muted-foreground"># {endpoint.note}</span>
           </div>
         ))}
-        <span className="col-span-3 mt-3 border-(--marketing-hairline) border-t pt-3 text-muted-foreground">
+        <span className="text-muted-foreground col-span-3 mt-3 border-t border-(--marketing-hairline) pt-3">
           # Webhooks
         </span>
         {WEBHOOK_EVENTS.map((event) => (
           <div className="contents" key={event}>
             <span className="text-chart-4-text">HOOK</span>
-            <span className="col-span-2 text-foreground">{event}</span>
+            <span className="text-foreground col-span-2">{event}</span>
           </div>
         ))}
       </div>

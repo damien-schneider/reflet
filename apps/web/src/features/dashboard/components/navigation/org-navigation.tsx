@@ -3,9 +3,9 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { NavGroup } from "@/features/dashboard/components/navigation/nav-group";
+import type { NavSection } from "@/features/dashboard/components/navigation/org-sections";
 import {
   isSectionActive,
-  type NavSection,
   orgSections,
 } from "@/features/dashboard/components/navigation/org-sections";
 

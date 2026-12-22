@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { SWEEP_CORNER_CODE } from "@/components/docs/feedback-card-codes";
 import { SweepCornerPreview } from "@/components/docs/feedback-card-previews";
-import {
-  RegistryDocPage,
-  type Subcomponent,
-} from "@/components/docs/registry-doc-page";
+import type { Subcomponent } from "@/components/docs/registry-doc-page";
+import { RegistryDocPage } from "@/components/docs/registry-doc-page";
 import { voteRootProps } from "@/components/docs/vote-root-props";
 import { generatePageMetadata } from "@/lib/seo-config";
 

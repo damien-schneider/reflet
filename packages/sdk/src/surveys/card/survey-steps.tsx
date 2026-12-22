@@ -1,4 +1,5 @@
-import { type SurveyEnding, safeLinkUrl } from "@reflet/survey-core";
+import type { SurveyEnding } from "@reflet/survey-core";
+import { safeLinkUrl } from "@reflet/survey-core";
 import type { ReactNode, RefObject } from "react";
 
 export const DEFAULT_BUTTON_LABEL = "Continue";

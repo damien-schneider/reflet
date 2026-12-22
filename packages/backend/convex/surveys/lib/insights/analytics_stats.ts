@@ -5,12 +5,8 @@ import type { Doc, Id } from "../../../_generated/dataModel";
 import type { QueryCtx } from "../../../_generated/server";
 import { questionTypeValidator } from "../../tableFields";
 import { completedSoFar } from "../completed_count";
-import {
-  emptyTallies,
-  type QuestionStats,
-  questionStatsOf,
-  tallyResponse,
-} from "./question_stats";
+import type { QuestionStats } from "./question_stats";
+import { emptyTallies, questionStatsOf, tallyResponse } from "./question_stats";
 import { ANALYTICS_READ_LIMITS, loadRecentResponses } from "./recent_responses";
 
 const TREND_DAYS = 30;

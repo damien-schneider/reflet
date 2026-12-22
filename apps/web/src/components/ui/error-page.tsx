@@ -58,7 +58,7 @@ export function ErrorPage({
         </EmptyHeader>
 
         {showError && error?.message ? (
-          <code className="max-w-lg overflow-auto rounded-md bg-muted px-4 py-2 text-muted-foreground text-sm">
+          <code className="bg-muted text-muted-foreground max-w-lg overflow-auto rounded-md px-4 py-2 text-sm">
             {error.message}
           </code>
         ) : null}
@@ -90,7 +90,7 @@ export function ErrorPage({
           {error?.digest ? (
             <p className="text-caption text-muted-foreground">
               Error reference:{" "}
-              <span className="select-all font-mono tabular-nums">
+              <span className="font-mono tabular-nums select-all">
                 {error.digest}
               </span>
             </p>

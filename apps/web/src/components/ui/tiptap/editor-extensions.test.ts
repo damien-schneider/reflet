@@ -1,10 +1,8 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEditorProps, createExtensions } from "./editor-extensions";
-import {
-  createImageNodeView,
-  type ImageNodeViewOptions,
-} from "./image-node-view";
+import type { ImageNodeViewOptions } from "./image-node-view";
+import { createImageNodeView } from "./image-node-view";
 
 const createMockNode = (
   attrs: Partial<ImageNodeViewOptions["node"]["attrs"]> = {}

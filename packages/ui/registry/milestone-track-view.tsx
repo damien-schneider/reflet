@@ -60,7 +60,7 @@ export function MilestoneTrackView({
 
   return (
     <div className={cn("w-full", className)}>
-      <div className="rounded-xl bg-secondary p-3">
+      <div className="bg-secondary rounded-xl p-3">
         <div className="flex items-stretch gap-0.5">
           {zones.map((zone, i) => (
             <div
@@ -72,10 +72,10 @@ export function MilestoneTrackView({
                 <button
                   aria-expanded={activeId === m.id}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+                    "focus-visible:outline-ring flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs focus-visible:outline-2 focus-visible:outline-offset-2",
                     activeId === m.id
-                      ? "ring-1 ring-ring"
-                      : "hover:ring-1 hover:ring-border"
+                      ? "ring-ring ring-1"
+                      : "hover:ring-border hover:ring-1"
                   )}
                   key={m.id}
                   onClick={() => toggleMilestone(m.id)}
@@ -94,15 +94,15 @@ export function MilestoneTrackView({
         <div className="mt-2 flex">
           {zones.map((zone) => (
             <div className="flex-1 text-center" key={zone.label}>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-muted-foreground text-[10px]">
                 {zone.label}
               </span>
             </div>
           ))}
         </div>
         <div className="mt-1 flex items-center gap-1">
-          <div aria-hidden className="h-2 w-[2px] rounded-full bg-primary" />
-          <span className="text-[10px] text-primary">Today</span>
+          <div aria-hidden className="bg-primary h-2 w-[2px] rounded-full" />
+          <span className="text-primary text-[10px]">Today</span>
         </div>
       </div>
       <div
@@ -117,7 +117,7 @@ export function MilestoneTrackView({
       >
         <div className="min-h-0 overflow-hidden">
           {shownMilestone && (
-            <div className="mt-2 rounded-lg border bg-card p-3 text-muted-foreground text-xs">
+            <div className="bg-card text-muted-foreground mt-2 rounded-lg border p-3 text-xs">
               {shownMilestone.name} — {shownMilestone.progress.completed} /{" "}
               {shownMilestone.progress.total} complete
             </div>

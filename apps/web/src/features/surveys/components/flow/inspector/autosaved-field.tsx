@@ -92,7 +92,7 @@ export function AutosavedField({
       <Label htmlFor={id}>
         {label}
         {optional ? (
-          <span className="font-normal text-muted-foreground"> (optional)</span>
+          <span className="text-muted-foreground font-normal"> (optional)</span>
         ) : null}
       </Label>
       {multiline ? (

@@ -2,7 +2,8 @@
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import type { IncomingHttpHeaders, Server } from "node:http";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -17,11 +18,8 @@ import {
 } from "vitest";
 import { writeLiveHubFile } from "../../../live/hub/hub-file";
 import { startLiveHub } from "../../../live/hub/hub-server";
-import {
-  decodeLiveAppHeader,
-  LIVE_APP_HEADER,
-  type LiveStatus,
-} from "../../../live/protocol";
+import type { LiveStatus } from "../../../live/protocol";
+import { decodeLiveAppHeader, LIVE_APP_HEADER } from "../../../live/protocol";
 import { liveTransport } from "../../client/live/live-route";
 import { DEVTOOLS_REQUEST_HEADER, DEVTOOLS_ROUTE_BASE } from "../../protocol";
 import { createDevtoolsHandler } from "../handler";

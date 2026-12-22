@@ -24,7 +24,7 @@ function CenteredScreen({ children }: { children: React.ReactNode }) {
 
 function OrgPickerHeading() {
   return (
-    <h1 className="mb-6 text-balance text-center font-display text-2xl tracking-tight">
+    <h1 className="font-display mb-6 text-center text-2xl tracking-tight text-balance">
       Select an organization
     </h1>
   );
@@ -58,16 +58,16 @@ export function OrgPicker({
             org ? (
               <li key={org._id}>
                 <Link
-                  className="group flex items-center gap-3 rounded-xl bg-card p-3 ring-1 ring-foreground/10 hover:ring-ring"
+                  className="group bg-card ring-foreground/10 hover:ring-ring flex items-center gap-3 rounded-xl p-3 ring-1"
                   href={`/dashboard/${org.slug}`}
                 >
                   <OrgAvatar org={org} size="lg" />
-                  <span className="min-w-0 flex-1 truncate font-medium text-sm">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
                     {org.name}
                   </span>
                   <CaretRight
                     aria-hidden="true"
-                    className="size-4 text-muted-foreground"
+                    className="text-muted-foreground size-4"
                   />
                 </Link>
               </li>
@@ -82,10 +82,10 @@ export function OrgPicker({
 export function WelcomeState() {
   return (
     <CenteredScreen>
-      <h1 className="text-balance text-center font-display text-2xl tracking-tight">
+      <h1 className="font-display text-center text-2xl tracking-tight text-balance">
         Welcome to Reflet
       </h1>
-      <p className="mt-2 mb-6 text-pretty text-center text-muted-foreground text-sm">
+      <p className="text-muted-foreground mt-2 mb-6 text-center text-sm text-pretty">
         Create an organization to start collecting feedback.
       </p>
       <OrganizationSwitcher currentOrgSlug={undefined} />

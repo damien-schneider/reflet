@@ -1,10 +1,8 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import {
-  internalMutation,
-  type MutationCtx,
-  query,
-} from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation, query } from "../_generated/server";
 import { EVALUATION_MODEL } from "../ai/models";
 import { settleNewFeedbackAlert } from "../notifications/new_feedback";
 import { requireOrgMember } from "../shared/access";

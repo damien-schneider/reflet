@@ -7,15 +7,15 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { SecretOnceBanner } from "@/components/secret-once-banner";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import { SettingsSection } from "@/features/project/components/settings-page";
-import {
-  ALL_EVENTS,
-  type WebhookEvent,
-} from "@/features/webhooks/lib/webhook-events";
-import { type CreateWebhookInput, useWebhooks } from "../hooks/use-webhooks";
+import type { WebhookEvent } from "@/features/webhooks/lib/webhook-events";
+import { ALL_EVENTS } from "@/features/webhooks/lib/webhook-events";
+import type { CreateWebhookInput } from "../hooks/use-webhooks";
+import { useWebhooks } from "../hooks/use-webhooks";
 import { WebhookDeliveries } from "./webhook-deliveries";
 import { WebhookEventsFieldset } from "./webhook-events-fieldset";
 import { WebhookList } from "./webhook-list";

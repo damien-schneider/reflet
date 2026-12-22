@@ -1,8 +1,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
+import type { BoardAccess } from "../../protocol";
 import {
-  type BoardAccess,
   DEVTOOLS_ACCOUNT_HEADER,
   DEVTOOLS_STATUS_MARKER,
 } from "../../protocol";

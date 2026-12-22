@@ -1,11 +1,13 @@
+import type {
+  BoardChange,
+  BoardContribution,
+  BoardHandoff,
+  BoardIntention,
+  BoardRequest,
+  BoardSession,
+  BoardState,
+} from "./session-views";
 import {
-  type BoardChange,
-  type BoardContribution,
-  type BoardHandoff,
-  type BoardIntention,
-  type BoardRequest,
-  type BoardSession,
-  type BoardState,
   continuedIntentionView,
   contributionView,
   findSession,

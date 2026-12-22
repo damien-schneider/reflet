@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { upsertEnvVar } from "../env-file";
-import {
-  detectPackageManager,
-  detectProject,
-  type FileSystemPort,
-} from "../project";
+import type { FileSystemPort } from "../project";
+import { detectPackageManager, detectProject } from "../project";
 
 function memoryFiles(paths: Record<string, string>): FileSystemPort {
   const store = new Map(Object.entries(paths));

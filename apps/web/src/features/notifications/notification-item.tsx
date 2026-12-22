@@ -93,24 +93,24 @@ function NotificationContent({
       <span
         aria-hidden="true"
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted",
+          "bg-muted flex size-8 shrink-0 items-center justify-center rounded-full",
           notificationColors[notification.type]
         )}
       >
         <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-pretty font-medium text-sm leading-tight">
+        <span className="block text-sm leading-tight font-medium text-pretty">
           {notification.isRead ? null : (
             <span className="sr-only">Unread: </span>
           )}
           {notification.title}
         </span>
-        <span className="mt-0.5 line-clamp-2 text-pretty text-muted-foreground text-xs">
+        <span className="text-muted-foreground mt-0.5 line-clamp-2 text-xs text-pretty">
           {notification.message}
         </span>
         <time
-          className="mt-1 block text-caption text-muted-foreground"
+          className="text-caption text-muted-foreground mt-1 block"
           dateTime={new Date(notification.createdAt).toISOString()}
           title={format(notification.createdAt, "PPp")}
         >
@@ -120,7 +120,7 @@ function NotificationContent({
       {notification.isRead ? null : (
         <span
           aria-hidden="true"
-          className="mt-1.5 size-2 shrink-0 rounded-full bg-brand"
+          className="bg-brand mt-1.5 size-2 shrink-0 rounded-full"
         />
       )}
     </>

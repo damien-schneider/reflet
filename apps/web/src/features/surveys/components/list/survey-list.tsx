@@ -9,11 +9,11 @@ import {
 } from "@ctrl-ui/react/ui/empty";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { ClipboardText } from "@phosphor-icons/react";
-import {
-  SurveyCard,
-  type SurveyCardActions,
-  type SurveyListItem,
+import type {
+  SurveyCardActions,
+  SurveyListItem,
 } from "@/features/surveys/components/list/survey-card";
+import { SurveyCard } from "@/features/surveys/components/list/survey-card";
 import { STATUS_LABELS } from "@/features/surveys/lib/constants";
 import type { SurveyStatusFilter } from "@/store/surveys";
 

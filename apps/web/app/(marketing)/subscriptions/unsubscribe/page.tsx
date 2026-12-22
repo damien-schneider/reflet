@@ -111,13 +111,13 @@ function UnsubscribeResult({
             {isSuccess ? (
               <CheckCircle
                 aria-hidden="true"
-                className="size-10 text-success-text"
+                className="text-success-text size-10"
                 weight="duotone"
               />
             ) : (
               <WarningCircle
                 aria-hidden="true"
-                className="size-10 text-destructive-text"
+                className="text-destructive-text size-10"
                 weight="duotone"
               />
             )}

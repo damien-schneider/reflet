@@ -1,13 +1,13 @@
 import { sessionApiErrorSchema } from "../../sessions/protocol";
+import type { LiveHubFeed, LiveHubHealth } from "../protocol";
 import {
   LIVE_HUB_ENDPOINTS,
-  type LiveHubFeed,
-  type LiveHubHealth,
   liveHubAddress,
   liveHubFeedSchema,
   liveHubHealthSchema,
 } from "../protocol";
-import { type LiveHubFile, readLiveHubFile } from "./hub-file";
+import type { LiveHubFile } from "./hub-file";
+import { readLiveHubFile } from "./hub-file";
 
 const HEALTH_TIMEOUT_MS = 2000;
 const FEED_TIMEOUT_MS = 10_000;

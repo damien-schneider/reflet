@@ -224,7 +224,7 @@ export function MilestoneProgressRing({
         <m.span
           className={cn(
             "pointer-events-none absolute inset-0 flex items-center justify-center",
-            "font-semibold tabular-nums leading-none",
+            "leading-none font-semibold tabular-nums",
             isComplete ? "text-success-text" : "text-foreground",
             size <= 36 ? "text-micro" : "text-caption"
           )}

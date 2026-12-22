@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { type MutationCtx, mutation, query } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireOrgAdmin } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
@@ -19,7 +20,7 @@ function generateWidgetId(): string {
 }
 
 const generateUnusedWidgetId = async (ctx: MutationCtx): Promise<string> => {
-  for (;;) {
+  while (true) {
     const widgetId = generateWidgetId();
     const existing = await ctx.db
       .query("widgets")

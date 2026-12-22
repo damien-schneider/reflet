@@ -6,11 +6,8 @@ import {
   wrapUntrusted,
 } from "../../formatters";
 import type { SpokenRun } from "../../speakers/attribution";
-import {
-  type AnalysisSource,
-  type PreparedPrompt,
-  prepareMaterial,
-} from "../analysis_prompt";
+import type { AnalysisSource, PreparedPrompt } from "../analysis_prompt";
+import { prepareMaterial } from "../analysis_prompt";
 
 const MAX_EARLIER_QUOTES = 12;
 

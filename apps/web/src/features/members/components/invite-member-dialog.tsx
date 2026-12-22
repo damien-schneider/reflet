@@ -192,7 +192,7 @@ function RoleField({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="font-medium text-label" id="invite-role-label">
+      <span className="text-label font-medium" id="invite-role-label">
         Role
       </span>
       <RadioGroup<InviteRole>
@@ -203,13 +203,13 @@ function RoleField({
       >
         {ROLE_OPTIONS.map((option) => (
           <label
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3"
+            className="border-border flex cursor-pointer items-start gap-3 rounded-lg border p-3"
             htmlFor={`invite-role-${option.value}`}
             key={option.value}
           >
             <Radio id={`invite-role-${option.value}`} value={option.value} />
             <span className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-1.5 font-medium text-label">
+              <span className="text-label flex items-center gap-1.5 font-medium">
                 <option.icon aria-hidden className="size-4" />
                 {option.label}
               </span>

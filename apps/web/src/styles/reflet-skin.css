@@ -173,10 +173,7 @@
     --cui-sidebar-wrapper-background: var(--sidebar);
     --cui-sidebar-inset-background: var(--background);
     --cui-sidebar-inset-shadow: none;
-  }
 
-  :root[data-theme="reflet"]
-    :where([data-control-family="sidebar"][data-slot="wrapper"]) {
     @variant sidebar {
       --cui-sidebar-inset-background: transparent;
     }

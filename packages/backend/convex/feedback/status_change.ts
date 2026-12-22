@@ -8,13 +8,7 @@ import { resolveStatusTarget } from "./status_target";
 import { isFinishedStatus } from "./status_utils";
 
 export type StatusChangeSource =
-  | "user"
-  | "api"
-  | "ai"
-  | "github"
-  | "release"
-  | "stale"
-  | "agent";
+  "user" | "api" | "ai" | "github" | "release" | "stale" | "agent";
 
 export interface StatusChange {
   actorId: string;

@@ -1,13 +1,11 @@
-import { createApi, type FeedbackApi } from "./api";
+import type { FeedbackApi } from "./api";
+import { createApi } from "./api";
 import { DEFAULT_PRIMARY_COLOR } from "./color-utils";
 import { ModalFocusManager } from "./modal-focus";
 import { getWidgetStyles } from "./styles";
 import { SurveyController } from "./survey/controller";
-import {
-  EMPTY_CREATE_FORM,
-  type WidgetConfig,
-  type WidgetState,
-} from "./types";
+import type { WidgetConfig, WidgetState } from "./types";
+import { EMPTY_CREATE_FORM } from "./types";
 import { attachWidgetEventListeners } from "./widget-events";
 import { renderWidgetHTML } from "./widget-html";
 import { generateSimpleToken } from "./widget-utils";

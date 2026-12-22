@@ -78,7 +78,7 @@ export function ReleaseItem({
       <div
         className={cn(
           "sticky top-0 z-20 -mx-4 px-4 py-3 backdrop-blur-sm",
-          "border-transparent border-b bg-background/80",
+          "bg-background/80 border-b border-transparent",
           "md:-mx-0 md:px-0"
         )}
       >
@@ -98,7 +98,7 @@ export function ReleaseItem({
       </div>
 
       <div className={cn("pt-6 pb-12", !isPublished && "opacity-70")}>
-        <h2 className="mb-4 text-balance font-semibold text-2xl md:text-3xl">
+        <h2 className="mb-4 text-2xl font-semibold text-balance md:text-3xl">
           {release.title}
         </h2>
 
@@ -147,7 +147,7 @@ function ReleaseMeta({ release }: { release: ReleaseData }) {
         </Badge>
       )}
       {publishedAt ? (
-        <span className="flex items-center gap-1.5 text-muted-foreground text-sm">
+        <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
           <Calendar aria-hidden="true" className="size-4" />
           <time dateTime={new Date(publishedAt).toISOString()}>
             {format(publishedAt, "MMMM d, yyyy")}
@@ -236,7 +236,7 @@ function ShippedFeatures({ feedback }: { feedback: ReleaseData["feedback"] }) {
 
   return (
     <div className="mt-8 max-w-prose">
-      <h3 className="mb-3 font-medium text-muted-foreground text-sm">
+      <h3 className="text-muted-foreground mb-3 text-sm font-medium">
         Shipped features
       </h3>
       <ul className="space-y-2">
@@ -244,7 +244,7 @@ function ShippedFeatures({ feedback }: { feedback: ReleaseData["feedback"] }) {
           <li className="flex items-center gap-2 text-sm" key={item._id}>
             <Check
               aria-hidden="true"
-              className="size-4 shrink-0 text-success-text"
+              className="text-success-text size-4 shrink-0"
             />
             <span className="min-w-0 flex-1 text-pretty">{item.title}</span>
             {item.status && <FeedbackStatusBadge status={item.status} />}
@@ -257,7 +257,7 @@ function ShippedFeatures({ feedback }: { feedback: ReleaseData["feedback"] }) {
 
 function CommitCountNote({ commitCount }: { commitCount: number }) {
   return (
-    <div className="mt-4 flex items-center gap-1.5 text-muted-foreground text-xs">
+    <div className="text-muted-foreground mt-4 flex items-center gap-1.5 text-xs">
       <GitCommit aria-hidden="true" className="size-3.5" />
       <span>
         <span className="tabular-nums">{commitCount}</span> commit
@@ -272,7 +272,7 @@ function GitHubStatusIndicator({ release }: { release: ReleaseData }) {
     return (
       <a
         aria-label="View release on GitHub"
-        className="flex items-center gap-1 text-success-text text-xs"
+        className="text-success-text flex items-center gap-1 text-xs"
         href={release.githubHtmlUrl}
         rel="noopener noreferrer"
         target="_blank"
@@ -287,7 +287,7 @@ function GitHubStatusIndicator({ release }: { release: ReleaseData }) {
   if (release.githubPushStatus === "pending") {
     return (
       <span
-        className="flex items-center gap-1 text-muted-foreground text-xs"
+        className="text-muted-foreground flex items-center gap-1 text-xs"
         title="Pushing to GitHub"
       >
         <GithubLogo aria-hidden="true" className="size-3.5" />
@@ -300,7 +300,7 @@ function GitHubStatusIndicator({ release }: { release: ReleaseData }) {
   if (release.githubPushStatus === "failed") {
     return (
       <span
-        className="flex items-center gap-1 text-destructive-text text-xs"
+        className="text-destructive-text flex items-center gap-1 text-xs"
         title="Push to GitHub failed"
       >
         <GithubLogo aria-hidden="true" className="size-3.5" />

@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DropzoneDropDetails } from "@ctrl-ui/react/ui/dropzone";
 import {
   Dropzone,
   DropzoneArea,
-  type DropzoneDropDetails,
   DropzoneInput,
   DropzoneTrigger,
   useDropzoneContext,
@@ -67,7 +67,7 @@ function DropzoneBody({
       <div className="flex flex-col items-center gap-3">
         <Image
           alt="Organization logo"
-          className="h-16 w-32 object-contain outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+          className="h-16 w-32 object-contain outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
           height={64}
           src={currentLogo}
           width={128}
@@ -81,11 +81,11 @@ function DropzoneBody({
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="rounded-full bg-muted p-3">
+      <div className="bg-muted rounded-full p-3">
         {isDragActive ? (
-          <Upload aria-hidden className="size-6 text-brand-text" />
+          <Upload aria-hidden className="text-brand-text size-6" />
         ) : (
-          <ImageIcon aria-hidden className="size-6 text-muted-foreground" />
+          <ImageIcon aria-hidden className="text-muted-foreground size-6" />
         )}
       </div>
       <div className="text-center">

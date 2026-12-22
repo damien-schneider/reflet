@@ -69,7 +69,7 @@ function CheckEmailContent() {
           )}
           <p
             aria-live="polite"
-            className="min-h-[1lh] text-muted-foreground text-sm"
+            className="text-muted-foreground min-h-[1lh] text-sm"
           >
             {resendState === "failed"
               ? failureMessage
@@ -87,7 +87,7 @@ function CheckEmailContent() {
       {email ? (
         <>
           We sent a verification link to{" "}
-          <span className="break-all font-medium text-foreground">{email}</span>
+          <span className="text-foreground font-medium break-all">{email}</span>
           . Open it to activate your account. Can’t find it? Check your spam
           folder.
         </>

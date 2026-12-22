@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronUpDownIcon } from "../devtools-icons";
-import { Menu, type MenuItem } from "../menu";
+import type { MenuItem } from "../menu";
+import { Menu } from "../menu";
 
 export interface AccountPerson {
   email: string | null;

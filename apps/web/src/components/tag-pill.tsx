@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@ctrl-ui/react/lib/cn";
-import { Button, type ButtonProps } from "@ctrl-ui/react/ui/button";
+import type { ButtonProps } from "@ctrl-ui/react/ui/button";
+import { Button } from "@ctrl-ui/react/ui/button";
 import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";
 import { getTagSwatchClass } from "@/lib/tag-colors";
 

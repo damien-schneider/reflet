@@ -12,7 +12,8 @@ import { PageLayout } from "@ctrl-ui/react/ui/page-layout";
 import { SidebarFooter } from "@ctrl-ui/react/ui/sidebar";
 import { ArrowLeft } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { type ComponentProps, use, useState } from "react";
+import type { ComponentProps } from "react";
+import { use, useState } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 import { SectionPanel } from "@/features/dashboard/components/section-panel";
 import {
@@ -28,11 +29,8 @@ import { useInbox } from "@/features/inbox/hooks/use-inbox";
 import { acceptsReplies } from "@/features/support/lib/conversation-status";
 import { SendingPausedAlert } from "@/features/support-email/components/sending-paused-alert";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
-import {
-  type InboxState,
-  useInboxActions,
-  useSupportToggle,
-} from "./use-inbox-actions";
+import type { InboxState } from "./use-inbox-actions";
+import { useInboxActions, useSupportToggle } from "./use-inbox-actions";
 
 type ConversationViewProps = ComponentProps<typeof AdminConversationView>;
 

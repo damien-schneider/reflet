@@ -183,7 +183,7 @@ function WorkflowChoices({
 
   return (
     <>
-      <p className="text-pretty text-muted-foreground text-sm" id={labelId}>
+      <p className="text-muted-foreground text-sm text-pretty" id={labelId}>
         How do you want to manage your releases?
       </p>
       <Field>
@@ -239,10 +239,10 @@ function HowItWorks({ steps }: { steps: readonly string[] }) {
         <ol className="space-y-1.5 px-3 pb-3">
           {steps.map((step, i) => (
             <li
-              className="flex items-start gap-2 text-muted-foreground text-xs"
+              className="text-muted-foreground flex items-start gap-2 text-xs"
               key={step}
             >
-              <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-micro tabular-nums">
+              <span className="bg-muted text-micro mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full font-medium tabular-nums">
                 {i + 1}
               </span>
               {step}
@@ -270,10 +270,10 @@ function ConnectedBranchSelector({
   targetBranch: string;
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-success-subtle p-3">
+    <div className="border-border bg-success-subtle space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-2">
-        <CheckCircle aria-hidden className="size-4 text-success-text" />
-        <p className="min-w-0 truncate font-medium text-success-text text-xs">
+        <CheckCircle aria-hidden className="text-success-text size-4" />
+        <p className="text-success-text min-w-0 truncate text-xs font-medium">
           Connected to {repoFullName}
         </p>
       </div>
@@ -281,7 +281,7 @@ function ConnectedBranchSelector({
       <div className="flex items-center gap-3">
         <GitBranch
           aria-hidden
-          className="size-4 shrink-0 text-muted-foreground"
+          className="text-muted-foreground size-4 shrink-0"
         />
         <div className="flex flex-1 items-center gap-2">
           <Label className="whitespace-nowrap" htmlFor="target-branch">
@@ -317,7 +317,7 @@ function BranchInput({
     return (
       <div
         aria-live="polite"
-        className="flex h-7 flex-1 items-center gap-1.5 text-muted-foreground text-xs"
+        className="text-muted-foreground flex h-7 flex-1 items-center gap-1.5 text-xs"
       >
         <Spinner size="xs" />
         Loading branches…
@@ -345,7 +345,7 @@ function BranchInput({
               {branch.isProtected && (
                 <LockSimple
                   aria-label="Protected"
-                  className="size-3.5 text-muted-foreground"
+                  className="text-muted-foreground size-3.5"
                 />
               )}
             </SelectItem>

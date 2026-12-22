@@ -88,7 +88,7 @@ function WebhookItem({
           />
         </div>
         {draftEvents ? (
-          <div className="flex flex-col gap-4 border-border border-t pt-4">
+          <div className="border-border flex flex-col gap-4 border-t pt-4">
             <WebhookEventsFieldset
               events={draftEvents}
               idPrefix={`webhook-${webhook._id}`}
@@ -172,7 +172,7 @@ function WebhookSummary({ webhook }: { webhook: WebhookListItem }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <p className="truncate font-mono text-label" title={webhook.url}>
+        <p className="text-label truncate font-mono" title={webhook.url}>
           {webhook.url}
         </p>
         {webhook.isActive ? null : (
@@ -183,7 +183,7 @@ function WebhookSummary({ webhook }: { webhook: WebhookListItem }) {
         )}
       </div>
       {webhook.description ? (
-        <p className="break-words text-body text-muted-foreground">
+        <p className="text-body text-muted-foreground break-words">
           {webhook.description}
         </p>
       ) : null}
@@ -195,7 +195,7 @@ function WebhookSummary({ webhook }: { webhook: WebhookListItem }) {
         ))}
       </div>
       {failures > 0 ? (
-        <p className="flex items-center gap-1.5 text-caption text-warning-text">
+        <p className="text-caption text-warning-text flex items-center gap-1.5">
           <Warning aria-hidden className="size-4 shrink-0" />
           <span className="tabular-nums">
             {failures} consecutive {failures === 1 ? "failure" : "failures"}

@@ -66,8 +66,8 @@ function AnchorHeading({ as: Heading, children, id }: AnchorHeadingProps) {
     <Heading
       className={
         Heading === "h2"
-          ? "font-semibold text-foreground text-heading-2"
-          : "font-semibold text-foreground text-heading-4"
+          ? "text-foreground text-heading-2 font-semibold"
+          : "text-foreground text-heading-4 font-semibold"
       }
     >
       <HeadingAnchor id={id}>{children}</HeadingAnchor>
@@ -110,7 +110,7 @@ function DocsSubsection({ children, id, title }: DocsSubsectionProps) {
           {title}
         </AnchorHeading>
       ) : (
-        <h3 className="font-semibold text-foreground text-heading-4">
+        <h3 className="text-foreground text-heading-4 font-semibold">
           {title}
         </h3>
       )}
@@ -129,7 +129,7 @@ function DocsText({ children }: { children: ReactNode }) {
 
 function DocsList({ children }: { children: ReactNode }) {
   return (
-    <ul className="flex list-disc flex-col gap-2 pl-5 text-body text-muted-foreground leading-relaxed marker:text-muted-foreground">
+    <ul className="text-body text-muted-foreground marker:text-muted-foreground flex list-disc flex-col gap-2 pl-5 leading-relaxed">
       {children}
     </ul>
   );

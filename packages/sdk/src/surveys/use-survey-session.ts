@@ -1,11 +1,10 @@
 import type { AnswerValue, PublicSurvey } from "@reflet/survey-core";
-import {
-  previewTransport,
-  SurveySession,
-  type SurveySessionCallbacks,
-  type SurveySessionSnapshot,
-  type SurveyTransport,
+import type {
+  SurveySessionCallbacks,
+  SurveySessionSnapshot,
+  SurveyTransport,
 } from "@reflet/survey-core/client";
+import { previewTransport, SurveySession } from "@reflet/survey-core/client";
 import {
   useContext,
   useEffect,

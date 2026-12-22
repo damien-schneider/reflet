@@ -1,8 +1,5 @@
-import {
-  ConvexReactClient,
-  type Watch,
-  type WatchQueryOptions,
-} from "convex/react";
+import type { Watch, WatchQueryOptions } from "convex/react";
+import { ConvexReactClient } from "convex/react";
 import type {
   ArgsAndOptions,
   FunctionReference,

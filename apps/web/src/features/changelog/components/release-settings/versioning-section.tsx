@@ -38,8 +38,8 @@ export const VersioningSection = ({
 }: VersioningSectionProps) => (
   <div className="space-y-4 rounded-lg border p-4">
     <div className="flex items-center gap-3">
-      <Tag aria-hidden className="size-5 text-muted-foreground" />
-      <h3 className="font-medium text-sm">Versioning</h3>
+      <Tag aria-hidden className="text-muted-foreground size-5" />
+      <h3 className="text-sm font-medium">Versioning</h3>
     </div>
 
     <div className="space-y-4">

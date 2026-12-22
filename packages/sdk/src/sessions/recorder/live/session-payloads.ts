@@ -1,8 +1,6 @@
 import type { ContinuedIntentionRef } from "../../api/session-api";
-import {
-  SPEECH_SAMPLE_RATE,
-  type SpeechChunk,
-} from "../../capture/audio/speech-chunker";
+import type { SpeechChunk } from "../../capture/audio/speech-chunker";
+import { SPEECH_SAMPLE_RATE } from "../../capture/audio/speech-chunker";
 import { encodeWav } from "../../capture/audio/wav";
 import { captureFrame } from "../../capture/element-ref";
 import type { CapturedEvidence } from "../../capture/page/evidence-scheduler";

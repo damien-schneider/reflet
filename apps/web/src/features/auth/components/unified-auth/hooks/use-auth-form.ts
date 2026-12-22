@@ -7,13 +7,14 @@ import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { type UseFormReturn, useForm, useWatch } from "react-hook-form";
+import type { UseFormReturn } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { capture } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
+import type { SignUpFormData } from "../lib/auth-validation";
 import {
   formatAuthError,
-  type SignUpFormData,
   signInSchema,
   signUpSchema,
 } from "../lib/auth-validation";

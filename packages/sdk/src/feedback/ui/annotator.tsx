@@ -1,9 +1,5 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isDegenerate } from "../core/annotations";
 import { MAX_SELECTION_COMMENT_LENGTH } from "../core/element-selector";
 import type {
@@ -19,7 +15,8 @@ import {
 } from "./annotation/color-value";
 import { TextAnnotationEditor } from "./annotation/text/text-editor";
 import { useTextAnnotation } from "./annotation/text/use-text-annotation";
-import { type AnnotationEditor, AnnotationToolbar } from "./annotation/toolbar";
+import type { AnnotationEditor } from "./annotation/toolbar";
+import { AnnotationToolbar } from "./annotation/toolbar";
 import { useAnnotationCanvas } from "./annotation/use-annotation-canvas";
 import { useImageMorph } from "./annotation/use-image-morph";
 import { TargetIcon } from "./icons";

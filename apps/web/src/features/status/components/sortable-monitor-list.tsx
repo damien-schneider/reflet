@@ -2,10 +2,10 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DragEndEvent } from "@dnd-kit/core";
 import {
   closestCenter,
   DndContext,
-  type DragEndEvent,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -137,7 +137,7 @@ function SortableMonitorItem({
       className={cn(
         "flex items-start gap-1 rounded-(--radius-panel)",
         isDragging && "opacity-60",
-        isOver && !isDragging && "outline-2 outline-brand outline-offset-2"
+        isOver && !isDragging && "outline-brand outline-2 outline-offset-2"
       )}
       ref={setNodeRef}
     >

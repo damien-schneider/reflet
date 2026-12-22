@@ -1,3 +1,4 @@
+import type { Icon } from "@phosphor-icons/react";
 import {
   ChartBar,
   Chat,
@@ -12,7 +13,6 @@ import {
   GithubLogo,
   Globe,
   Heartbeat,
-  type Icon,
   Key,
   NotePencil,
   PauseCircle,

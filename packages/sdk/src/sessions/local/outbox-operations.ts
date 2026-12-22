@@ -1,9 +1,6 @@
 import { z } from "zod";
-import {
-  type AddEvidenceBody,
-  type SessionApi,
-  SessionApiError,
-} from "../api/session-api";
+import type { AddEvidenceBody, SessionApi } from "../api/session-api";
+import { SessionApiError } from "../api/session-api";
 import { uploadSessionBlob } from "../api/session-transports";
 import type { SessionLimitKind } from "../protocol";
 import type {

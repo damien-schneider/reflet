@@ -1,12 +1,8 @@
 import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
 import { mintSpeakerToken } from "../../sessions/speakers/token";
-import {
-  registerSessionEndpoint,
-  type SessionEndpoint,
-  sessionGet,
-  sessionPost,
-} from "./route";
+import type { SessionEndpoint } from "./route";
+import { registerSessionEndpoint, sessionGet, sessionPost } from "./route";
 import {
   collectionBody,
   correctSegmentBody,

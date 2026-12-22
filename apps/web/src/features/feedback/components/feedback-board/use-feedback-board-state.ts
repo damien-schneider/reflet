@@ -1,13 +1,14 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { capture } from "@/lib/analytics";
-import {
-  type BoardFiltersActions,
-  type BoardFiltersState,
-  useBoardFilters,
+import type {
+  BoardFiltersActions,
+  BoardFiltersState,
 } from "../../hooks/use-board-filters";
+import { useBoardFilters } from "../../hooks/use-board-filters";
 import { useFeedbackDrawer } from "../../hooks/use-feedback-drawer";
 import type { FeedbackItem, FeedFeedbackView } from "../feed-feedback-view";
 import type { FeedbackBoardProps } from "../feedback-board";

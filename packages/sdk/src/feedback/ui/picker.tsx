@@ -14,11 +14,8 @@ import {
 } from "./floating/element-walk";
 import { ArrowIcon, CodeIcon, CopyIcon, TargetIcon } from "./icons";
 import { isApplePlatform, isSubmitEnter, matchesHotkey } from "./keyboard";
-import {
-  onViewportChange,
-  type VisibleViewport,
-  visibleViewport,
-} from "./visible-viewport";
+import type { VisibleViewport } from "./visible-viewport";
+import { onViewportChange, visibleViewport } from "./visible-viewport";
 import { listenToKeydown, startsInWidget } from "./widget-events";
 
 const LABEL_HEIGHT = 24;

@@ -11,7 +11,8 @@ import {
 } from "@ctrl-ui/react/ui/card";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { FilePlus, Sparkle } from "@phosphor-icons/react";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { useId } from "react";
 import { FlowGlyph } from "@/features/surveys/components/create/flow-glyph";
 import { SURVEY_TEMPLATES } from "@/features/surveys/lib/templates/survey-templates";
 import type { SurveyTemplate } from "@/features/surveys/lib/templates/template-draft";
@@ -46,7 +47,7 @@ export function TemplateGallery({
       </div>
       <section aria-labelledby={headingId} className="flex flex-col gap-2">
         <h3
-          className="font-medium text-muted-foreground text-xs"
+          className="text-muted-foreground text-xs font-medium"
           id={headingId}
         >
           Templates
@@ -97,7 +98,7 @@ function StartCard({
 }: Omit<GalleryCardProps, "footer">) {
   return (
     <Button
-      className="w-full items-start justify-start whitespace-normal text-left [--cui-button-foreground:var(--foreground)] [--cui-button-icon:calc(var(--spacing)*5)] [--cui-button-padding-block:calc(var(--spacing)*4)] [--cui-button-padding-inline:calc(var(--spacing)*4)]"
+      className="w-full items-start justify-start text-left whitespace-normal [--cui-button-foreground:var(--foreground)] [--cui-button-icon:calc(var(--spacing)*5)] [--cui-button-padding-block:calc(var(--spacing)*4)] [--cui-button-padding-inline:calc(var(--spacing)*4)]"
       layout="tile"
       onClick={onClick}
       variant="dashed"

@@ -1,6 +1,6 @@
 import type { LiveHubEntry, LiveHubFeed } from "reflet-sdk/live-hub";
+import type { BinaryWriter } from "../commands/screenshot-download";
 import {
-  type BinaryWriter,
   imageExtensionOf,
   nodeBinaryWriter,
   safeFileStem,

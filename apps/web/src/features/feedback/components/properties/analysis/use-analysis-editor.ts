@@ -6,9 +6,11 @@ import { FEEDBACK_PROPERTIES } from "@reflet/backend/convex/feedback/property_va
 import { useMutation } from "convex/react";
 import type { FunctionArgs } from "convex/server";
 import { useState } from "react";
+import type {
+  AnalysisEditor,
+  AnalysisPropertyProps,
+} from "@/features/feedback/components/properties/analysis/property-definition";
 import {
-  type AnalysisEditor,
-  type AnalysisPropertyProps,
   analysisValueUpdate,
   CLEAR_PROPERTY,
   RESET_PROPERTY,

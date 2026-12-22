@@ -4,10 +4,8 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { FieldLegend, FieldSet } from "@ctrl-ui/react/ui/field";
 import { Check } from "@phosphor-icons/react";
-import {
-  TAG_COLORS,
-  type TagColor,
-} from "@reflet/backend/convex/feedback/tag_colors";
+import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";
+import { TAG_COLORS } from "@reflet/backend/convex/feedback/tag_colors";
 import { getTagSwatchClass, TAG_COLOR_LABELS } from "@/lib/tag-colors";
 
 interface NotionColorPickerProps {

@@ -3,12 +3,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import type { LiveHub, LiveHubEvent, LiveHubFile } from "reflet-sdk/live-hub";
 import {
   fetchHubHealth,
   LIVE_HUB_DEFAULT_PORT,
-  type LiveHub,
-  type LiveHubEvent,
-  type LiveHubFile,
   liveWindowUrl,
   openLiveWindow,
   readLiveHubFile,

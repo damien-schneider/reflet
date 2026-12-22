@@ -27,7 +27,7 @@ export function AuthEmailField({
         <FieldLabel htmlFor="email">Email</FieldLabel>
         <span
           aria-live="polite"
-          className="inline-flex items-center gap-1 text-muted-foreground text-xs"
+          className="text-muted-foreground inline-flex items-center gap-1 text-xs"
         >
           {isCheckingEmail && (
             <>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SESSION_SUMMARY, SPEAKER_TOKEN } from "../testing/fake-session-server";
-import { createSessionApi, type SessionRequest } from "./session-api";
+import type { SessionRequest } from "./session-api";
+import { createSessionApi } from "./session-api";
 
 function fakeTransport(response: unknown) {
   const requests: SessionRequest<unknown>[] = [];

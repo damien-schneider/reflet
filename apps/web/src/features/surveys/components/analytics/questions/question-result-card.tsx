@@ -1,8 +1,8 @@
 import { Card, CardContent } from "@ctrl-ui/react/ui/card";
+import type { QuestionStat } from "@/features/surveys/components/analytics/analytics-summary";
 import {
   averageFormat,
   numberFormat,
-  type QuestionStat,
 } from "@/features/surveys/components/analytics/analytics-summary";
 import { ChoiceBars } from "@/features/surveys/components/analytics/questions/choice-bars";
 import { ScaleColumns } from "@/features/surveys/components/analytics/questions/scale-columns";
@@ -21,7 +21,7 @@ export function QuestionResultCard({ stat }: { stat: QuestionStat }) {
             <span className="text-muted-foreground text-xs">
               {QUESTION_TYPE_LABELS[stat.type]}
             </span>
-            <h4 className="text-pretty font-medium" id={headingId}>
+            <h4 className="font-medium text-pretty" id={headingId}>
               {stat.title}
             </h4>
           </div>
@@ -29,7 +29,7 @@ export function QuestionResultCard({ stat }: { stat: QuestionStat }) {
             {stat.averageValue === undefined ? null : (
               <div className="flex flex-col-reverse">
                 <dt className="text-muted-foreground text-xs">Average</dt>
-                <dd className="font-semibold text-lg tabular-nums">
+                <dd className="text-lg font-semibold tabular-nums">
                   {averageFormat.format(stat.averageValue)}
                 </dd>
               </div>
@@ -38,7 +38,7 @@ export function QuestionResultCard({ stat }: { stat: QuestionStat }) {
               <dt className="text-muted-foreground text-xs">
                 {stat.answered === 1 ? "Answer" : "Answers"}
               </dt>
-              <dd className="font-semibold text-lg tabular-nums">
+              <dd className="text-lg font-semibold tabular-nums">
                 {numberFormat.format(stat.answered)}
               </dd>
             </div>

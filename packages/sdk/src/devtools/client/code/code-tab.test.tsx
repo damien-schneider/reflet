@@ -7,14 +7,11 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DEVTOOLS_STATUS_MARKER, type SourceFile } from "../../protocol";
+import type { SourceFile } from "../../protocol";
+import { DEVTOOLS_STATUS_MARKER } from "../../protocol";
 import type { DevRouteState } from "../route/use-dev-route";
-import {
-  type FakeServerComponent,
-  fakeFiber,
-  serverStack,
-  site,
-} from "../testing/fake-fibers";
+import type { FakeServerComponent } from "../testing/fake-fibers";
+import { fakeFiber, serverStack, site } from "../testing/fake-fibers";
 import { CodeTab } from "./code-tab";
 import { useCodeLookup } from "./use-code-lookup";
 

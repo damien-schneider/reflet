@@ -13,7 +13,8 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowsClockwise } from "@phosphor-icons/react";
 import { SettingSwitchRow } from "./setting-switch-row";
-import { type SyncStatus, SyncStatusLine } from "./sync-status-line";
+import type { SyncStatus } from "./sync-status-line";
+import { SyncStatusLine } from "./sync-status-line";
 
 const PROMOTE_TRIGGERS = [
   { label: "Manually", value: "manual" },
@@ -106,7 +107,7 @@ export function IssuesSyncSection({
             onCheckedChange={(checked) => onToggleSync(isEnabled, checked)}
           />
 
-          <dl className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/50 p-4 text-center">
+          <dl className="bg-muted/50 grid grid-cols-2 gap-4 rounded-lg border p-4 text-center">
             <IssueSyncStat label="Issues synced" value={syncedIssuesCount} />
             <IssueSyncStat label="Imported to boards" value={importedCount} />
           </dl>
@@ -221,7 +222,7 @@ function IssueSyncStat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col-reverse">
       <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="font-semibold text-2xl tabular-nums">{value}</dd>
+      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

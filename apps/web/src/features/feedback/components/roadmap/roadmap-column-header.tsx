@@ -122,7 +122,7 @@ export function RoadmapColumnHeader({
         )}
 
         <TiptapTitleEditor
-          className="min-w-0 flex-1 font-semibold text-xs tracking-wide"
+          className="min-w-0 flex-1 text-xs font-semibold tracking-wide"
           disabled={!isAdmin}
           onChange={setDraftName}
           placeholder="Status name"
@@ -147,7 +147,7 @@ export function RoadmapColumnHeader({
               {count}
             </Badge>
             {isAdmin && (
-              <span className="pointer-fine:opacity-0 focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
+              <span className="group-focus-within:opacity-100 group-hover:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0">
                 <Tooltip>
                   <TooltipTrigger
                     aria-label={`Delete ${name} column`}

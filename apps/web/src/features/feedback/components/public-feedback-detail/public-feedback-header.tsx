@@ -14,10 +14,10 @@ export function PublicFeedbackHeader({
 }: PublicFeedbackHeaderProps) {
   return (
     <header className="min-w-0 border-b p-6">
-      <h1 className="text-balance break-words font-semibold text-xl">
+      <h1 className="text-xl font-semibold text-balance break-words">
         {title}
       </h1>
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-muted-foreground text-sm">
+      <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
         <span className="flex items-center gap-1">
           <Calendar aria-hidden className="size-3.5" />
           <CommentTimestamp createdAt={createdAt} />

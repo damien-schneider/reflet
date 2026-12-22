@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import type { Id } from "../../_generated/dataModel";
+import type { OrgSubscription } from "../org_subscription";
 import {
   getOrgSubscription,
   getOrgTier,
-  type OrgSubscription,
   pendingCancellationAt,
 } from "../org_subscription";
 

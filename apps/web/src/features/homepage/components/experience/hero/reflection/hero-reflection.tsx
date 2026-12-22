@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  type ProductMoment,
-  ProductPreview,
-} from "@/features/homepage/components/experience/hero/preview/product-preview";
+import type { ProductMoment } from "@/features/homepage/components/experience/hero/preview/product-preview";
+import { ProductPreview } from "@/features/homepage/components/experience/hero/preview/product-preview";
 import { observeReflection } from "@/features/homepage/components/experience/hero/reflection/observe-reflection";
 import "@/features/homepage/components/experience/hero/reflection/reflection.css";
 

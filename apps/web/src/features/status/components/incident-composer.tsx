@@ -18,11 +18,10 @@ import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { type FormEvent, useId, useState } from "react";
-import {
-  AffectedMonitorsField,
-  type MonitorOption,
-} from "@/features/status/components/affected-monitors-field";
+import type { FormEvent } from "react";
+import { useId, useState } from "react";
+import type { MonitorOption } from "@/features/status/components/affected-monitors-field";
+import { AffectedMonitorsField } from "@/features/status/components/affected-monitors-field";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 type IncidentSeverity = "minor" | "major" | "critical";

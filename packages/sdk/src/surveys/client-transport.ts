@@ -1,7 +1,5 @@
-import {
-  SurveyRejectedError,
-  type SurveyTransport,
-} from "@reflet/survey-core/client";
+import type { SurveyTransport } from "@reflet/survey-core/client";
+import { SurveyRejectedError } from "@reflet/survey-core/client";
 import type { Reflet } from "../client";
 import { RefletNotFoundError, RefletValidationError } from "../types";
 

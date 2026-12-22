@@ -1,9 +1,9 @@
 import { Badge } from "@ctrl-ui/react/ui/badge";
 import { Sparkle } from "@phosphor-icons/react";
+import type { PublicationState } from "@reflet/backend/convex/feedback/property_values";
 import {
   clarificationValue,
   PUBLICATION_LABELS,
-  type PublicationState,
   publicationState,
 } from "@reflet/backend/convex/feedback/property_values";
 import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";

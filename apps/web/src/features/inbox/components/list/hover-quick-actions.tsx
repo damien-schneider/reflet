@@ -7,17 +7,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
+import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowCounterClockwise,
   CheckCircle,
-  type Icon,
   UserCirclePlus,
   XCircle,
 } from "@phosphor-icons/react";
-import {
-  acceptsReplies,
-  type ConversationStatus,
-} from "@/features/support/lib/conversation-status";
+import type { ConversationStatus } from "@/features/support/lib/conversation-status";
+import { acceptsReplies } from "@/features/support/lib/conversation-status";
 
 interface RowActions {
   /** Missing when the conversation is already assigned to the viewer. */
@@ -87,7 +85,7 @@ export function HoverQuickActions({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5 rounded-lg bg-accent opacity-0",
+        "bg-accent flex items-center gap-0.5 rounded-lg opacity-0",
         "pointer-events-none group-focus-within/conversation:pointer-events-auto group-hover/conversation:pointer-events-auto",
         "group-focus-within/conversation:opacity-100 group-hover/conversation:opacity-100",
         "pointer-coarse:pointer-events-auto pointer-coarse:opacity-100",

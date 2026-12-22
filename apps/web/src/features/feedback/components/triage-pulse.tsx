@@ -38,9 +38,9 @@ function PulsingDot({ pulse }: { pulse: boolean }) {
   return (
     <span aria-hidden className="relative flex size-2 shrink-0">
       {pulse && (
-        <span className="absolute inline-flex size-full rounded-full bg-warning opacity-40 motion-safe:animate-ping" />
+        <span className="bg-warning absolute inline-flex size-full rounded-full opacity-40 motion-safe:animate-ping" />
       )}
-      <span className="relative inline-flex size-2 rounded-full bg-warning" />
+      <span className="bg-warning relative inline-flex size-2 rounded-full" />
     </span>
   );
 }
@@ -235,8 +235,8 @@ export function TriagePulse({ organizationId }: TriagePulseProps) {
   if (untriagedCount === 0) {
     return (
       <div className="flex shrink-0 items-center gap-1">
-        <p className="flex items-center gap-1.5 px-2 text-muted-foreground text-xs">
-          <CheckCircle aria-hidden className="size-3.5 text-success-text" />
+        <p className="text-muted-foreground flex items-center gap-1.5 px-2 text-xs">
+          <CheckCircle aria-hidden className="text-success-text size-3.5" />
           All caught up
         </p>
         {recomputeMenu}

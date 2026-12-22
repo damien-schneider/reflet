@@ -4,11 +4,11 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { PageScrollContext } from "@ctrl-ui/react/ui/page-layout";
 import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import type { Icon } from "@phosphor-icons/react";
 import {
   ChatCircle,
   FileText,
   Heartbeat,
-  type Icon,
   Chat as MessageSquare,
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
@@ -59,7 +59,7 @@ function MobileNavLink({
     <Link
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 font-medium text-caption",
+        "text-caption flex min-h-14 flex-1 flex-col items-center justify-center gap-1 font-medium",
         isActive ? "text-brand-text" : "text-muted-foreground"
       )}
       href={item.href}
@@ -151,7 +151,7 @@ export function PublicOrgShell({
       className="min-h-screen [--mobile-nav-offset:calc(3.5rem+1px+env(safe-area-inset-bottom))] md:[--mobile-nav-offset:0px]"
       style={colorCssVars}
     >
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 bg-background/85 px-4 py-4 backdrop-blur-md">
+      <header className="bg-background/85 fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 px-4 py-4 backdrop-blur-md">
         <Link
           aria-label={`${org.name} home`}
           className="flex min-w-0 items-center rounded-sm"
@@ -160,13 +160,13 @@ export function PublicOrgShell({
           {org.logo ? (
             <Image
               alt={org.name}
-              className="h-8 w-auto max-w-30 rounded-sm object-contain outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+              className="h-8 w-auto max-w-30 rounded-sm object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
               height={32}
               src={org.logo}
               width={120}
             />
           ) : (
-            <span className="truncate font-medium text-heading-4">
+            <span className="text-heading-4 truncate font-medium">
               {org.name}
             </span>
           )}
@@ -203,7 +203,7 @@ export function PublicOrgShell({
 
       <nav
         aria-label={`${org.name} sections`}
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="bg-background fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="flex items-stretch justify-around">
           {navItems.map((item) => (
@@ -218,11 +218,11 @@ export function PublicOrgShell({
 
       {publicPlanFeatures?.hideBranding === false && (
         <footer className="py-8">
-          <div className="container mx-auto flex items-center justify-center px-4 text-muted-foreground">
+          <div className="text-muted-foreground container mx-auto flex items-center justify-center px-4">
             <Text as="p">
               Powered by{" "}
               <Link
-                className="font-display font-medium text-brand-text text-lg underline underline-offset-4 hover:text-brand-text/80"
+                className="font-display text-brand-text hover:text-brand-text/80 text-lg font-medium underline underline-offset-4"
                 href={env.NEXT_PUBLIC_SITE_URL ?? "https://www.reflet.app"}
                 rel="noopener"
                 target="_blank"

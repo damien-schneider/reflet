@@ -1,4 +1,5 @@
-import { type Fiber, isFiber } from "bippy";
+import type { Fiber } from "bippy";
+import { isFiber } from "bippy";
 import { getRawSource, getSource, isSourceFile } from "bippy/source";
 import { getFiberFromNode, ownerName } from "../../feedback/core/react-source";
 import { SERVER_FRAME_ORIGIN } from "../protocol";

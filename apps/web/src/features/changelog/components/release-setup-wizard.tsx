@@ -25,12 +25,11 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useRef, useState } from "react";
+import type { WizardConfig, Workflow } from "./wizard-config";
 import {
   applyWorkflowDefaults,
   DEFAULT_CONFIG,
   resolveSyncSettings,
-  type WizardConfig,
-  type Workflow,
 } from "./wizard-config";
 import { ConfigureStep } from "./wizard-steps/configure-step";
 import { SetupMethodStep } from "./wizard-steps/setup-method-step";

@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpeakerToken } from "../../protocol";
 import { SPEAKER_TOKEN } from "../../testing/fake-session-server";
-import {
-  type FakeWebSocket,
-  installFakeWebSocket,
-} from "../../testing/fake-websocket";
+import type { FakeWebSocket } from "../../testing/fake-websocket";
+import { installFakeWebSocket } from "../../testing/fake-websocket";
 import { SpeakerDetection } from "./speaker-detection";
 
 const SAMPLES_PER_MS = 16;

@@ -5,12 +5,11 @@ import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import { describeFetchFailure } from "../shared/outbound/public_fetch";
 import { fetchPublicUrlPinned } from "../shared/outbound/public_fetch_node";
+import type { DueMonitor, ProbeResult } from "./lib/probe";
 import {
   CHECK_TIMEOUT_MS,
-  type DueMonitor,
   dueMonitor,
   judgeStatusCode,
-  type ProbeResult,
   probeConfirmingFailure,
 } from "./lib/probe";
 

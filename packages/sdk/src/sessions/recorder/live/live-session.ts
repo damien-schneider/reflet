@@ -1,16 +1,14 @@
 import type { SpeechChunk } from "../../capture/audio/speech-chunker";
 import { maxWavDurationMs } from "../../capture/audio/wav";
 import { captureFrame, describeElementRef } from "../../capture/element-ref";
-import {
-  createEvidenceScheduler,
-  type EvidenceRequest,
-  type EvidenceScheduler,
+import type {
+  EvidenceRequest,
+  EvidenceScheduler,
 } from "../../capture/page/evidence-scheduler";
+import { createEvidenceScheduler } from "../../capture/page/evidence-scheduler";
 import type { SessionClock } from "../../capture/session-clock";
-import {
-  SpeakerDetection,
-  type SpeakerDetectionState,
-} from "../../capture/speakers/speaker-detection";
+import type { SpeakerDetectionState } from "../../capture/speakers/speaker-detection";
+import { SpeakerDetection } from "../../capture/speakers/speaker-detection";
 import type { AccountSessions } from "../../local/local-sessions";
 import type { OutboxPayload, StoredDraft } from "../../local/session-store";
 import type {
@@ -22,16 +20,10 @@ import type {
   SpeakerTurn,
 } from "../../protocol";
 import type { SurfaceCapture } from "../surface-capture";
-import {
-  type CollectionRun,
-  startCollectionRun,
-  type VoiceCapture,
-} from "./collection-run";
-import {
-  createEventBatcher,
-  type EventBatcher,
-  eventBatchSize,
-} from "./event-batcher";
+import type { CollectionRun, VoiceCapture } from "./collection-run";
+import { startCollectionRun } from "./collection-run";
+import type { EventBatcher } from "./event-batcher";
+import { createEventBatcher, eventBatchSize } from "./event-batcher";
 import {
   evidencePayload,
   speakerPayloads,

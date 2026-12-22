@@ -63,7 +63,7 @@ export function ReleaseDraftReview({
   return (
     <section
       aria-labelledby="release-draft-review-heading"
-      className="mx-6 mt-4 space-y-3 rounded-lg border bg-muted/30 p-4"
+      className="bg-muted/30 mx-6 mt-4 space-y-3 rounded-lg border p-4"
     >
       <div className="flex items-start gap-2">
         {isFromGithub ? (
@@ -72,12 +72,12 @@ export function ReleaseDraftReview({
           <Lightning aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         )}
         <div className="space-y-0.5">
-          <h3 className="font-medium text-sm" id="release-draft-review-heading">
+          <h3 className="text-sm font-medium" id="release-draft-review-heading">
             {isFromGithub
               ? "GitHub release notes changed"
               : "New AI draft ready"}
           </h3>
-          <p className="text-pretty text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs text-pretty">
             Your text is unchanged. Apply to replace it with the proposed
             version, or dismiss to keep yours.
           </p>
@@ -154,8 +154,8 @@ function TextDiff({
 
   return (
     <div className="space-y-1">
-      <p className="font-medium text-muted-foreground text-xs">{label}</p>
-      <p className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded border bg-background p-3 text-sm">
+      <p className="text-muted-foreground text-xs font-medium">{label}</p>
+      <p className="bg-background max-h-64 overflow-y-auto rounded border p-3 text-sm whitespace-pre-wrap">
         {parts}
       </p>
     </div>

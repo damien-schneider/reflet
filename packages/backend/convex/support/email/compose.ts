@@ -1,4 +1,5 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "../../_generated/server";
 import {
   isSupportRecipientSuppressed,
@@ -15,11 +16,8 @@ import { isOrgAdminViewer } from "../access";
 import { customerSenderId, requireMessageBody } from "../conversation_writes";
 import { scheduleCustomerDelivery } from "../customer_delivery";
 import { buildMessagePreview } from "../validators";
-import {
-  chooseCustomerDelivery,
-  loadOrgSendingState,
-  type OrgSendingState,
-} from "./delivery_policy";
+import type { OrgSendingState } from "./delivery_policy";
+import { chooseCustomerDelivery, loadOrgSendingState } from "./delivery_policy";
 import { sendingPauseReason } from "./tableFields";
 
 const composeBlocker = v.union(

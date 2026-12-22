@@ -1,6 +1,6 @@
+import type { SurveyTemplate } from "@/features/surveys/lib/templates/template-draft";
 import {
   optionalText,
-  type SurveyTemplate,
   toEnding,
   toQuestion,
 } from "@/features/surveys/lib/templates/template-draft";

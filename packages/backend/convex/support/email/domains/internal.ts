@@ -2,7 +2,8 @@ import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Doc } from "../../../_generated/dataModel";
 import { internalMutation, internalQuery } from "../../../_generated/server";
-import { sendingDomainRecord, type sendingDomainStatus } from "../tableFields";
+import type { sendingDomainStatus } from "../tableFields";
+import { sendingDomainRecord } from "../tableFields";
 
 type SendingDomainStatus = Infer<typeof sendingDomainStatus>;
 

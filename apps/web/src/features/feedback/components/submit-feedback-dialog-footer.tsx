@@ -69,7 +69,7 @@ export function SubmitFeedbackFooter({
   ...metaProps
 }: SubmitFeedbackFooterProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-t bg-muted/30 px-6 py-4">
+    <div className="bg-muted/30 flex flex-wrap items-center justify-between gap-4 border-t px-6 py-4">
       <FeedbackMetaFields {...metaProps} />
       <SubmitActions
         isSubmitting={isSubmitting}
@@ -77,7 +77,7 @@ export function SubmitFeedbackFooter({
         validation={validation}
       />
       {error && (
-        <p className="w-full text-destructive-text text-xs" role="alert">
+        <p className="text-destructive-text w-full text-xs" role="alert">
           {error}
         </p>
       )}
@@ -219,7 +219,7 @@ function TagSelect({
     >
       <SelectTrigger
         aria-label="Tag"
-        className="w-auto min-w-32 max-w-48"
+        className="w-auto max-w-48 min-w-32"
         size="sm"
       >
         <SelectValue placeholder="Tag" />

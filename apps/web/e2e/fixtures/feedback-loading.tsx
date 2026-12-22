@@ -17,10 +17,8 @@ import {
 import { Chat, MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  type BoardView,
-  BoardViewToggle,
-} from "@/features/feedback/components/board-view-toggle";
+import type { BoardView } from "@/features/feedback/components/board-view-toggle";
+import { BoardViewToggle } from "@/features/feedback/components/board-view-toggle";
 import {
   LoadingState,
   PrivateOrgMessage,
@@ -61,7 +59,7 @@ function FeedbackStates() {
           }
           view={view}
         >
-          <article className="rounded-xl border bg-card p-4">
+          <article className="bg-card rounded-xl border p-4">
             Loaded feedback
           </article>
         </FeedbackPage>
@@ -107,7 +105,7 @@ function Fixture() {
   );
 }
 
-const root = document.getElementById("root");
+const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Missing fixture root");
 }

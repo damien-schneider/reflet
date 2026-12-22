@@ -1,10 +1,6 @@
 import { randomBytes } from "node:crypto";
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from "node:http";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import { createServer } from "node:http";
 import {
   errorResponse,
   JSON_RESPONSE_HEADERS,
@@ -15,14 +11,16 @@ import {
   toWebRequest,
 } from "../../devtools/server/node-http";
 import { isLoopbackAddress } from "../../devtools/server/request-guard";
-import { type LiveWindowMessage, liveWindowUrl } from "../protocol";
+import type { LiveWindowMessage } from "../protocol";
+import { liveWindowUrl } from "../protocol";
+import type { HubResponse } from "./hub-routes";
 import {
   createHubRoutes,
   HUB_PAGE_HEADERS,
-  type HubResponse,
   OPEN_WINDOW_STREAM,
 } from "./hub-routes";
-import { type LiveHubEvent, LiveHubState } from "./hub-state";
+import type { LiveHubEvent } from "./hub-state";
+import { LiveHubState } from "./hub-state";
 
 const LOOPBACK_HOST = "127.0.0.1";
 const PING_INTERVAL_MS = 15_000;

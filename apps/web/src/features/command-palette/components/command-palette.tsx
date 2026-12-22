@@ -67,7 +67,7 @@ export function CommandPalette({ orgSlug, isAdmin }: CommandPaletteProps) {
                 <item.icon aria-hidden="true" className="size-4" />
                 <span className="flex-1 truncate">{item.label}</span>
                 {item.description ? (
-                  <span className="hidden truncate text-muted-foreground text-xs sm:inline">
+                  <span className="text-muted-foreground hidden truncate text-xs sm:inline">
                     {item.description}
                   </span>
                 ) : null}

@@ -5,20 +5,16 @@ import type { QueryCtx } from "../_generated/server";
 import { action, internalQuery } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { findMaintainerNotes } from "./release_commits";
+import type { CommitWindow, GitHubCommit } from "./retroactive_pipeline/github";
 import {
-  type CommitWindow,
   fetchAllTags,
   fetchComparedCommits,
   fetchGitHub,
   formatNonMergeCommitsNewestFirst,
   GITHUB_API_URL,
-  type GitHubCommit,
 } from "./retroactive_pipeline/github";
-import {
-  MAX_SOURCE_COMMITS,
-  type ReleaseSource,
-  selectReleaseRange,
-} from "./source";
+import type { ReleaseSource } from "./source";
+import { MAX_SOURCE_COMMITS, selectReleaseRange } from "./source";
 import { fetchPullRequestsBestEffort } from "./source_pull_requests";
 import { releaseSourceValidator } from "./tableFields";
 

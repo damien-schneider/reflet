@@ -17,14 +17,16 @@ import {
   rejectUntrustedCaller,
   rejectUntrustedHost,
 } from "../../devtools/server/request-guard";
+import type {
+  LiveAppApiPath,
+  LiveConnections,
+  LiveHubHealth,
+} from "../protocol";
 import {
   decodeLiveAppHeader,
   LIVE_APP_API_PATHS,
   LIVE_APP_HEADER,
   LIVE_HUB_ENDPOINTS,
-  type LiveAppApiPath,
-  type LiveConnections,
-  type LiveHubHealth,
   liveAppApiRoute,
   liveCommandRequestSchema,
   liveConnectionChoiceSchema,

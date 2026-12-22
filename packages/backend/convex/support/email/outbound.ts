@@ -1,11 +1,8 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type MutationCtx,
-  type QueryCtx,
-} from "../../_generated/server";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { internalMutation, internalQuery } from "../../_generated/server";
 import { isSupportRecipientSuppressed } from "../../email/suppression";
 import { rateLimiter } from "../../shared/rate_limits";
 import { resolveAssignedUser } from "../people";

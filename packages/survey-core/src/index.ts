@@ -1,4 +1,3 @@
-// biome-ignore lint/performance/noBarrelFile: package entry shared by backend, dashboard, widget and SDK
 export { answerIssue } from "./answers";
 export {
   DEFAULT_DISPLAY,

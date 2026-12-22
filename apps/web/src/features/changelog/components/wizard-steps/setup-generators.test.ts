@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG, type WizardConfig } from "../wizard-config";
+import type { WizardConfig } from "../wizard-config";
+import { DEFAULT_CONFIG } from "../wizard-config";
 import {
   generateAiPrompt,
   generateAutoReleaseWorkflowYaml,

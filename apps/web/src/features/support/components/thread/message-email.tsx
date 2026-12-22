@@ -60,7 +60,7 @@ export function MessageEmailMeta({
   return (
     <div
       className={cn(
-        "mt-1 flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground",
+        "text-caption text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5",
         isOwn && "justify-end"
       )}
     >
@@ -177,7 +177,7 @@ function OriginalEmail({ messageId }: { messageId: Id<"supportMessages"> }) {
         </DialogDescription>
       </DialogHeader>
       <DialogBody>
-        <pre className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-caption">
+        <pre className="bg-muted text-caption max-h-[60vh] overflow-y-auto rounded-md p-3 font-mono break-words whitespace-pre-wrap">
           {original.fullText}
         </pre>
       </DialogBody>

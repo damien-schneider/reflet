@@ -1,18 +1,15 @@
 "use client";
 
-import {
-  Button,
-  type ButtonSize,
-  type ButtonVariant,
-} from "@ctrl-ui/react/ui/button";
+import type { ButtonSize, ButtonVariant } from "@ctrl-ui/react/ui/button";
+import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
 import { Check, Copy, WarningCircle } from "@phosphor-icons/react";
-
-import { type CopyState, useCopyFeedback } from "@/hooks/use-copy-feedback";
+import type { CopyState } from "@/hooks/use-copy-feedback";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 
 interface CopyButtonProps {
   /** Action label for the idle state, e.g. "Copy invitation link". */

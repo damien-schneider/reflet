@@ -1,13 +1,16 @@
 import type { PublicSurvey } from "@reflet/survey-core";
+import type {
+  SurveyTransport,
+  SurveyTriggers,
+} from "@reflet/survey-core/client";
 import {
   createSurveyTriggers,
   getRespondentId,
   SurveyRejectedError,
   SurveySession,
-  type SurveyTransport,
-  type SurveyTriggers,
 } from "@reflet/survey-core/client";
-import { ApiError, type FeedbackApi } from "../api";
+import type { FeedbackApi } from "../api";
+import { ApiError } from "../api";
 import type { SurveyCallbacks } from "../types";
 import { SurveyView } from "./view";
 

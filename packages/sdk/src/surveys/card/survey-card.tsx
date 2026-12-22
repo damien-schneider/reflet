@@ -1,11 +1,6 @@
 import type { AnswerValue } from "@reflet/survey-core";
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useRef,
-} from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { SurveySessionHandle } from "../use-survey-session";
 import { cardKeyAction } from "./card-keyboard";
 import { SURVEY_CARD_STYLES } from "./card-styles";

@@ -1,20 +1,18 @@
 import type { ReactNode } from "react";
+import type { WorkspaceState } from "../../../sessions/ui/session-workspace";
 import {
   SessionWorkspaceProvider,
   useWorkspaceLoader,
-  type WorkspaceState,
 } from "../../../sessions/ui/session-workspace";
+import type { SessionNavigation } from "../../../sessions/ui/sessions-panel";
 import {
-  type SessionNavigation,
   SessionsPanel,
   useSessionNavigation,
 } from "../../../sessions/ui/sessions-panel";
 import { MissingRouteHint } from "../route/route-hint";
 import type { DevRouteState } from "../route/use-dev-route";
-import {
-  type SessionsAccount,
-  useSessionsAccount,
-} from "./use-sessions-account";
+import type { SessionsAccount } from "./use-sessions-account";
+import { useSessionsAccount } from "./use-sessions-account";
 
 export interface DevtoolsSessions {
   account: SessionsAccount;

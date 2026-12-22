@@ -1,7 +1,8 @@
 import { Slider } from "@base-ui/react/slider";
 import { useId, useRef } from "react";
 import { useDetailsPopover } from "../floating/use-details-popover";
-import { type AnnotationColor, annotationColorHex } from "./color-value";
+import type { AnnotationColor } from "./color-value";
+import { annotationColorHex } from "./color-value";
 
 interface ColorPickerProps {
   onChange: (color: AnnotationColor) => void;

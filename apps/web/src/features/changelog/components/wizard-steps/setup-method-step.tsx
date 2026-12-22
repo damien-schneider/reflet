@@ -75,13 +75,13 @@ export function SetupMethodStep({
 
   return (
     <div className="space-y-3">
-      <p className="text-pretty text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-sm text-pretty">
         {setupDescription}
       </p>
 
       {config.workflow === "ai_powered" && (
-        <div className="rounded-lg border border-border bg-muted p-3">
-          <p className="text-pretty text-muted-foreground text-xs">
+        <div className="border-border bg-muted rounded-lg border p-3">
+          <p className="text-muted-foreground text-xs text-pretty">
             No setup needed — Reflet generates release notes when you click “New
             release”, and the Reflet GitHub App already keeps releases in sync.
           </p>
@@ -110,10 +110,10 @@ export function SetupMethodStep({
 
         {isWebhookSetup && (
           <TabsPanel className="mt-3" value="done">
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-success-subtle p-4">
-              <Check aria-hidden className="size-8 text-success-text" />
-              <p className="font-medium text-sm">Webhook already set up</p>
-              <p className="text-center text-muted-foreground text-xs">
+            <div className="border-border bg-success-subtle flex flex-col items-center gap-2 rounded-lg border p-4">
+              <Check aria-hidden className="text-success-text size-8" />
+              <p className="text-sm font-medium">Webhook already set up</p>
+              <p className="text-muted-foreground text-center text-xs">
                 Real-time sync is active. GitHub events will automatically flow
                 to Reflet.
               </p>
@@ -124,7 +124,7 @@ export function SetupMethodStep({
         <TabsPanel className="mt-3" value="ai-prompt">
           <div className="space-y-2">
             <div className="flex items-start gap-2">
-              <p className="flex-1 text-pretty text-muted-foreground text-xs">
+              <p className="text-muted-foreground flex-1 text-xs text-pretty">
                 Paste this prompt into your AI coding agent (Copilot, Claude,
                 Cursor) to set everything up:
               </p>
@@ -132,9 +132,9 @@ export function SetupMethodStep({
                 Recommended
               </Badge>
             </div>
-            <div className="relative min-w-0 rounded-lg border bg-muted/50">
+            <div className="bg-muted/50 relative min-w-0 rounded-lg border">
               <ScrollArea className="min-w-0" viewportClassName="max-h-[200px]">
-                <pre className="overflow-x-auto whitespace-pre p-3 pr-12 font-mono text-caption leading-relaxed">
+                <pre className="text-caption overflow-x-auto p-3 pr-12 font-mono leading-relaxed whitespace-pre">
                   {aiPrompt}
                 </pre>
               </ScrollArea>
@@ -155,17 +155,17 @@ export function SetupMethodStep({
             <div className="space-y-2">
               <p className="text-muted-foreground text-xs">
                 Create{" "}
-                <code className="rounded-sm bg-muted px-1 font-mono text-caption">
+                <code className="bg-muted text-caption rounded-sm px-1 font-mono">
                   .github/workflows/release-please.yml
                 </code>{" "}
                 in your repository with this content:
               </p>
-              <div className="relative min-w-0 rounded-lg border bg-muted/50">
+              <div className="bg-muted/50 relative min-w-0 rounded-lg border">
                 <ScrollArea
                   className="min-w-0"
                   viewportClassName="max-h-[200px]"
                 >
-                  <pre className="overflow-x-auto whitespace-pre p-3 pr-12 font-mono text-caption leading-relaxed">
+                  <pre className="text-caption overflow-x-auto p-3 pr-12 font-mono leading-relaxed whitespace-pre">
                     {displayYaml}
                   </pre>
                 </ScrollArea>

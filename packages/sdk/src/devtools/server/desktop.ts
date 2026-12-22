@@ -1,4 +1,5 @@
-import { createServer, type Server, type ServerResponse } from "node:http";
+import type { Server, ServerResponse } from "node:http";
+import { createServer } from "node:http";
 import type {
   TeamToolsAccount,
   TeamToolsBridge,
@@ -13,10 +14,8 @@ import {
 import { readConnection } from "./connect/connection-store";
 import { htmlPage } from "./connect/html-page";
 import { PENDING_CONNECT_TTL_MS } from "./connect/pending-connects";
-import {
-  type ResolvedDevtoolsOptions,
-  resolveDevtoolsOptions,
-} from "./options";
+import type { ResolvedDevtoolsOptions } from "./options";
+import { resolveDevtoolsOptions } from "./options";
 import { proxyWithBoardCredential } from "./reflet-proxy";
 
 export type {

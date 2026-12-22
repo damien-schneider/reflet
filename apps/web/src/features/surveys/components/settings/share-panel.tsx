@@ -11,13 +11,12 @@ import { ArrowSquareOut, Check, Robot } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import Link from "next/link";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { CodeSnippet } from "@/features/surveys/components/settings/code-snippet";
-import {
-  type OrgPublicKey,
-  useOrgPublicKey,
-} from "@/features/surveys/components/settings/use-org-public-key";
+import type { OrgPublicKey } from "@/features/surveys/components/settings/use-org-public-key";
+import { useOrgPublicKey } from "@/features/surveys/components/settings/use-org-public-key";
 import { generateSurveySetupPrompt } from "@/features/surveys/lib/generate-survey-setup-prompt";
 import type { SurveyDetail } from "@/features/surveys/lib/settings/settings-draft";
 import {
@@ -64,7 +63,7 @@ function ShareBlock({
         <Heading id={id} level={3}>
           {title}
         </Heading>
-        <p className="text-pretty text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm text-pretty">
           {description}
         </p>
       </div>
@@ -133,7 +132,7 @@ function HostedLink({ survey }: { survey: ShareSurvey }) {
             </ButtonLink>
           </div>
           {survey.status === "active" ? null : (
-            <p className="text-pretty text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-xs text-pretty">
               Until the survey is active, the link says it isn’t taking answers.
             </p>
           )}
@@ -149,14 +148,14 @@ function MissingKeyNote({ publicKey }: { publicKey: OrgPublicKey }) {
   }
   if (!(publicKey.canManageKeys && publicKey.orgSlug)) {
     return (
-      <p className="text-pretty text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-xs text-pretty">
         Replace <code>{PUBLIC_KEY_PLACEHOLDER}</code> with your public key. Ask
         an organization admin for it.
       </p>
     );
   }
   return (
-    <p className="text-pretty text-muted-foreground text-xs">
+    <p className="text-muted-foreground text-xs text-pretty">
       We couldn’t create a public key automatically.{" "}
       <Link
         className="text-primary-text underline-offset-4 hover:underline"
@@ -262,10 +261,10 @@ function SetupPromptButton({
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex items-start gap-3">
-        <Robot aria-hidden className="mt-0.5 size-5 text-muted-foreground" />
+        <Robot aria-hidden className="text-muted-foreground mt-0.5 size-5" />
         <div className="flex flex-1 flex-col gap-1">
-          <p className="font-medium text-sm">Let your AI agent set it up</p>
-          <p className="text-pretty text-muted-foreground text-xs">
+          <p className="text-sm font-medium">Let your AI agent set it up</p>
+          <p className="text-muted-foreground text-xs text-pretty">
             Paste the prompt into Claude Code, Cursor or similar. It installs
             Reflet and wires this survey’s trigger.
           </p>

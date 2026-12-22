@@ -3,7 +3,8 @@
 import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { characterLimitIssue, MAX_TEXT_CHARS_LIMIT } from "@reflet/survey-core";
-import { type KeyboardEvent, useId, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { useId, useState } from "react";
 
 const limitIssue = (text: string): string | null =>
   text.trim() === ""

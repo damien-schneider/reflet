@@ -11,10 +11,8 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { IncidentCard } from "@/features/status/components/incident-card";
-import {
-  MonitorCard,
-  type MonitorManagement,
-} from "@/features/status/components/monitor-card";
+import type { MonitorManagement } from "@/features/status/components/monitor-card";
+import { MonitorCard } from "@/features/status/components/monitor-card";
 import { SortableMonitorList } from "@/features/status/components/sortable-monitor-list";
 import { StatusDot } from "@/features/status/components/status-dot";
 import {
@@ -40,13 +38,13 @@ export function OverallStatusBanner({ monitors, overallStatus }: MonitorList) {
   return (
     <output
       className={cn(
-        "flex flex-wrap items-center gap-3 rounded-(--radius-panel) p-4 font-medium text-sm",
+        "flex flex-wrap items-center gap-3 rounded-(--radius-panel) p-4 text-sm font-medium",
         OVERALL_STATUS_BANNER_CLASS[overallStatus]
       )}
     >
       <StatusDot pulse size="lg" status={overallStatus} />
       {message}
-      <span className="ml-auto font-normal text-xs tabular-nums opacity-80">
+      <span className="ml-auto text-xs font-normal tabular-nums opacity-80">
         {checkedCount} {checkedCount === 1 ? "monitor" : "monitors"} checked
         {pausedCount > 0 && ` · ${pausedCount} paused`}
       </span>
@@ -74,7 +72,7 @@ export function ActiveIncidents({
 
   return (
     <section aria-labelledby="active-incidents" className="space-y-3">
-      <h2 className="font-semibold text-heading-4" id="active-incidents">
+      <h2 className="text-heading-4 font-semibold" id="active-incidents">
         Active incidents
       </h2>
       {activeIncidents.map((incident) => (
@@ -274,7 +272,7 @@ function MonitorGroupSection({
     >
       {showHeading && (
         <div className="flex items-center gap-2">
-          <h2 className="min-w-0 flex-1 break-words font-semibold text-heading-4">
+          <h2 className="text-heading-4 min-w-0 flex-1 font-semibold break-words">
             {label}
           </h2>
           {reorder && group.groupName !== null && (

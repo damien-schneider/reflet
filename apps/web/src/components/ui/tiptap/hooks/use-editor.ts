@@ -2,10 +2,12 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import { type Editor, useEditor as useTiptapEditor } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
+import { useEditor as useTiptapEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
 import { createEditorProps, createExtensions } from "../editor-extensions";
-import { type MediaUploadResult, useMediaUpload } from "../use-media-upload";
+import type { MediaUploadResult } from "../use-media-upload";
+import { useMediaUpload } from "../use-media-upload";
 
 const getMarkdown = (storage: unknown): string => {
   const storageWithMarkdown = storage as {

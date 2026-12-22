@@ -7,7 +7,8 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import Link from "next/link";
 import { FeedbackPage } from "@/features/feedback/components/feedback-board/feedback-page";
 import { MilestonesView } from "@/features/milestones/components/milestones-view";
-import { type BoardView, BoardViewToggle } from "./board-view-toggle";
+import type { BoardView } from "./board-view-toggle";
+import { BoardViewToggle } from "./board-view-toggle";
 import { FeedFeedbackView } from "./feed-feedback-view";
 import type { FeedbackBoardProps } from "./feedback-board";
 import { LoadingState, PrivateOrgMessage } from "./feedback-board/board-states";
@@ -98,7 +99,7 @@ export function FeedbackBoardContent(props: FeedbackBoardProps) {
               <InputGroupAddon>
                 <MagnifyingGlass
                   aria-hidden
-                  className="size-4 text-muted-foreground"
+                  className="text-muted-foreground size-4"
                 />
               </InputGroupAddon>
               <Input
@@ -134,7 +135,7 @@ export function FeedbackBoardContent(props: FeedbackBoardProps) {
           </>
         )}
         {filters.view === "milestones" && (
-          <p className="mb-4 text-muted-foreground text-sm">
+          <p className="text-muted-foreground mb-4 text-sm">
             Milestones group planned work. Feedback filters apply to List and
             Board.
           </p>

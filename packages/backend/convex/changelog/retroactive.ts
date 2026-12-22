@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { type MutationCtx, mutation, query } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
 import { authComponent } from "../auth/auth";
 import { requireOrgAdmin } from "../shared/access";

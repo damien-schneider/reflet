@@ -15,7 +15,8 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { TagColor } from "@reflet/backend/convex/feedback/tag_colors";
 import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { NotionColorPicker } from "@/components/ui/notion-color-picker";
 import { getTagSwatchClass } from "@/lib/tag-colors";
 import { StatusMeaningSelect } from "./status-meaning-select";
@@ -76,7 +77,7 @@ export function AddColumnInline({ organizationId }: AddColumnInlineProps) {
 
   return (
     <form
-      className="grid w-72 shrink-0 content-start gap-3 rounded-lg border bg-muted/30 p-4"
+      className="bg-muted/30 grid w-72 shrink-0 content-start gap-3 rounded-lg border p-4"
       onSubmit={handleSubmit}
     >
       <div className="flex items-center gap-2">

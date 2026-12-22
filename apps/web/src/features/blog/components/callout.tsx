@@ -55,8 +55,8 @@ export function Callout({ type = "info", title, children }: CalloutProps) {
         aria-hidden="true"
         className={cn("mt-1 size-4 shrink-0", style.iconClassName)}
       />
-      <div className="min-w-0 text-body-lg text-muted-foreground leading-relaxed [&_p:last-child]:mb-0 [&_ul:last-child]:mb-0">
-        <p className="mb-1 font-semibold text-body-lg text-foreground">
+      <div className="text-body-lg text-muted-foreground min-w-0 leading-relaxed [&_p:last-child]:mb-0 [&_ul:last-child]:mb-0">
+        <p className="text-body-lg text-foreground mb-1 font-semibold">
           {title ?? style.title}
         </p>
         {children}

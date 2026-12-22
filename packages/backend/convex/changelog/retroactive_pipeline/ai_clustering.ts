@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { ReleaseCommit } from "../tableFields";
 import { generateWithAssistant } from "./assistant";
 import { getErrorMessage } from "./github";
-import { buildGroupMapFromFlat, type GroupMap } from "./grouping";
+import type { GroupMap } from "./grouping";
+import { buildGroupMapFromFlat } from "./grouping";
 
 const clusterResponseSchema = z.array(
   z.object({ commits: z.array(z.number()), title: z.string() })

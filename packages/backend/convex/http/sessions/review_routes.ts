@@ -1,10 +1,7 @@
 import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
-import {
-  registerSessionEndpoint,
-  type SessionEndpoint,
-  sessionPost,
-} from "./route";
+import type { SessionEndpoint } from "./route";
+import { registerSessionEndpoint, sessionPost } from "./route";
 import {
   briefSelectionBody,
   clarifyProposalBody,

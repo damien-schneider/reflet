@@ -1,4 +1,5 @@
-import { type Ref, useId } from "react";
+import type { Ref } from "react";
+import { useId } from "react";
 
 export type ProductMoment = keyof typeof CARD_POSITIONS;
 

@@ -17,19 +17,19 @@ export function SecretOnceBanner({
   title,
 }: SecretOnceBannerProps) {
   return (
-    <div className="rounded-lg border border-border bg-warning-subtle p-4">
+    <div className="border-border bg-warning-subtle rounded-lg border p-4">
       <div className="flex items-start gap-3">
         <Warning
           aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-warning-text"
+          className="text-warning-text mt-0.5 size-5 shrink-0"
         />
         <div className="min-w-0 flex-1">
-          <h2 className="font-medium text-warning-text">{title}</h2>
-          <p className="mt-1 text-pretty text-muted-foreground text-sm">
+          <h2 className="text-warning-text font-medium">{title}</h2>
+          <p className="text-muted-foreground mt-1 text-sm text-pretty">
             Copy it now. You won’t be able to see it again.
           </p>
           <div className="mt-3 flex items-center gap-2">
-            <code className="min-w-0 flex-1 select-all overflow-x-auto rounded bg-background px-3 py-2 font-mono text-sm">
+            <code className="bg-background min-w-0 flex-1 overflow-x-auto rounded px-3 py-2 font-mono text-sm select-all">
               {secret}
             </code>
             <CopyButton

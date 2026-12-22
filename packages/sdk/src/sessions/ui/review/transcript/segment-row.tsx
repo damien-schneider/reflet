@@ -1,4 +1,5 @@
-import { type MouseEvent, useRef, useState } from "react";
+import type { MouseEvent } from "react";
+import { useRef, useState } from "react";
 import { PencilIcon } from "../../../../feedback/ui/icons";
 import type { SessionSegment, SpokenRun } from "../../../protocol";
 import { formatClock, speakerLabel } from "../../session-format";
@@ -6,7 +7,8 @@ import { useSessionAction, useSessionWorkspace } from "../../session-workspace";
 import { submitOnModEnter } from "../../submit-shortcut";
 import { SaveProblemMessage, useGuardedSave } from "../guarded-save";
 import { FormActions } from "../proposals/proposal-editor";
-import { type ReviewHandle, withSegment } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withSegment } from "../use-session-detail";
 
 function SegmentEditor({
   onDone,

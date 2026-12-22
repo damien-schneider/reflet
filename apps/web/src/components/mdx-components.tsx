@@ -45,13 +45,13 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
         <MarkdownInlineCode>{children}</MarkdownInlineCode>
       ),
     h1: ({ children }) => (
-      <h1 className="mt-12 mb-6 text-balance text-display">{children}</h1>
+      <h1 className="text-display mt-12 mb-6 text-balance">{children}</h1>
     ),
     h2: ({ children }) => {
       const id = headingSlug(children);
       return (
         <h2
-          className="mt-14 mb-4 scroll-mt-24 text-balance text-heading-1 tracking-[-0.025em]"
+          className="text-heading-1 mt-14 mb-4 scroll-mt-24 tracking-[-0.025em] text-balance"
           id={id}
         >
           <HeadingAnchor id={id}>{children}</HeadingAnchor>
@@ -62,7 +62,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       const id = headingSlug(children);
       return (
         <h3
-          className="mt-10 mb-3 scroll-mt-24 text-balance text-heading-3"
+          className="text-heading-3 mt-10 mb-3 scroll-mt-24 text-balance"
           id={id}
         >
           <HeadingAnchor id={id}>{children}</HeadingAnchor>
@@ -73,7 +73,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     img: ({ src, alt }) => (
       <Image
         alt={alt ?? ""}
-        className="my-8 rounded-lg outline outline-1 outline-black/10 -outline-offset-1 dark:outline-white/10"
+        className="my-8 rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
         height={400}
         src={src ?? ""}
         width={800}
@@ -81,22 +81,22 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     li: ({ children }) => <li className="ps-1">{children}</li>,
     ol: ({ children }) => (
-      <ol className="my-5 list-decimal space-y-2 ps-6 text-body-lg text-muted-foreground leading-relaxed marker:tabular-nums">
+      <ol className="text-body-lg text-muted-foreground my-5 list-decimal space-y-2 ps-6 leading-relaxed marker:tabular-nums">
         {children}
       </ol>
     ),
     p: ({ children }) => (
-      <p className="mb-5 text-body-lg text-muted-foreground leading-relaxed">
+      <p className="text-body-lg text-muted-foreground mb-5 leading-relaxed">
         {children}
       </p>
     ),
     pre: ({ children }) => (
-      <pre className="my-6 overflow-x-auto rounded-lg bg-muted p-4 font-mono text-body">
+      <pre className="bg-muted text-body my-6 overflow-x-auto rounded-lg p-4 font-mono">
         {children}
       </pre>
     ),
     strong: ({ children }) => (
-      <strong className="font-semibold text-foreground">{children}</strong>
+      <strong className="text-foreground font-semibold">{children}</strong>
     ),
     table: ({ children }) => (
       <div className="my-8 overflow-x-auto tabular-nums">
@@ -108,7 +108,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     th: ({ children }) => <TableHead>{children}</TableHead>,
     ul: ({ children }) => (
-      <ul className="my-5 list-disc space-y-2 ps-6 text-body-lg text-muted-foreground leading-relaxed marker:text-muted-foreground">
+      <ul className="text-body-lg text-muted-foreground marker:text-muted-foreground my-5 list-disc space-y-2 ps-6 leading-relaxed">
         {children}
       </ul>
     ),

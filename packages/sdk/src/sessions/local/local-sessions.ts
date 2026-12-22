@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import type { SessionApi } from "../api/session-api";
 import { createIndexedSessionStore } from "./indexed-session-store";
-import { createOutbox, type Outbox, type OutboxLimits } from "./outbox";
+import type { Outbox, OutboxLimits } from "./outbox";
+import { createOutbox } from "./outbox";
 import type {
   LocalDraft,
   SessionLocalStore,

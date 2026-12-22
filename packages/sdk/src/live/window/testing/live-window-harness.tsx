@@ -1,11 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
-import {
-  LIVE_HUB_ENDPOINTS,
-  LIVE_STATUS_OFF,
-  type LiveConnections,
-  type LiveWindowMessage,
-} from "../../protocol";
+import type { LiveConnections, LiveWindowMessage } from "../../protocol";
+import { LIVE_HUB_ENDPOINTS, LIVE_STATUS_OFF } from "../../protocol";
 import { LiveWindow } from "../live-window";
 
 export const ACME = {

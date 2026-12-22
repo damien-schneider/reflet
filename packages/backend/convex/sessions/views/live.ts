@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import { internalQuery, type QueryCtx } from "../../_generated/server";
+import type { QueryCtx } from "../../_generated/server";
+import { internalQuery } from "../../_generated/server";
 import {
   loadSession,
   sessionActorValidator,
@@ -9,12 +10,14 @@ import {
 } from "../access";
 import { LIVE_CONTEXT_LOOKBACK_MS } from "../constants";
 import { quotedPassage } from "../formatters";
+import type {
+  LinkableEvidence,
+  ResolvedContext,
+  SessionEventValue,
+} from "../linking";
 import {
   describeEvent,
-  type LinkableEvidence,
-  type ResolvedContext,
   resolveStoredSegment,
-  type SessionEventValue,
   toLinkableEvent,
   toLinkableEvidence,
 } from "../linking";

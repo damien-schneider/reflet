@@ -16,12 +16,12 @@ import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { TiptapMarkdownEditor } from "@/components/ui/tiptap/markdown-editor";
 import { TiptapTitleEditor } from "@/components/ui/tiptap/title-editor";
 import { AttachmentUpload } from "./attachment-upload";
-import {
-  type FeedbackDraft,
-  SubmitFeedbackFooter,
-  type SubmitFeedbackFooterProps,
-  type TitleValidationState,
+import type {
+  FeedbackDraft,
+  SubmitFeedbackFooterProps,
+  TitleValidationState,
 } from "./submit-feedback-dialog-footer";
+import { SubmitFeedbackFooter } from "./submit-feedback-dialog-footer";
 
 const TITLE_COUNTER_THRESHOLD = 90;
 
@@ -87,7 +87,7 @@ export function SubmitFeedbackDialog({
               onSubmit={handleSubmit}
               validation={validation}
             />
-            <div className="mx-6 border-border/50 border-b" />
+            <div className="border-border/50 mx-6 border-b" />
             <DescriptionSection
               feedback={feedback}
               isSubmitting={isSubmitting}

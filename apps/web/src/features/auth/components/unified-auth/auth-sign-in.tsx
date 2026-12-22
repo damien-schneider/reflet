@@ -34,7 +34,7 @@ export function AuthSubmitButton({
   return (
     <div className="pt-2">
       <p
-        className="min-h-[1lh] text-caption text-destructive-text"
+        className="text-caption text-destructive-text min-h-[1lh]"
         data-testid="auth-api-error"
         role="alert"
       >

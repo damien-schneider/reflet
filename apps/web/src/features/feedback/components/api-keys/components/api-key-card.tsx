@@ -20,7 +20,8 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { ArrowsClockwise, Plus, Trash, X } from "@phosphor-icons/react";
 import { format } from "date-fns";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import type { ApiKeyId, ApiKeyListItem } from "../hooks/use-api-keys";
 
@@ -190,7 +191,7 @@ function AllowedDomains({
           <ul className="flex flex-wrap gap-2">
             {domains.map((domain) => (
               <li
-                className="flex items-center gap-1 rounded-md border border-border py-0.5 ps-2 pe-0.5 font-mono text-caption"
+                className="border-border text-caption flex items-center gap-1 rounded-md border py-0.5 ps-2 pe-0.5 font-mono"
                 key={domain}
               >
                 {domain}

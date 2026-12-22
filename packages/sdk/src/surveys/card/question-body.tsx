@@ -1,8 +1,5 @@
-import {
-  type AnswerValue,
-  type SurveyQuestion,
-  textMaxChars,
-} from "@reflet/survey-core";
+import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
+import { textMaxChars } from "@reflet/survey-core";
 import {
   BooleanField,
   MultipleChoiceField,

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Reflet } from "../../../client";
+import type { SubmitResult, WidgetSubmission } from "../../core/submit";
 import {
   attachPreparedScreenshots,
   createFeedbackTransport,
-  type SubmitResult,
   submitWidgetFeedback,
-  type WidgetSubmission,
 } from "../../core/submit";
 
 export function useFeedbackSubmission(options: {

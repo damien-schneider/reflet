@@ -8,16 +8,14 @@ import {
 } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { NativeSelect } from "@ctrl-ui/react/ui/native-select";
-import {
-  DISPLAY_FREQUENCIES,
-  type DisplayFrequency,
-} from "@reflet/survey-core";
+import type { DisplayFrequency } from "@reflet/survey-core";
+import { DISPLAY_FREQUENCIES } from "@reflet/survey-core";
 import { ScheduleDateField } from "@/features/surveys/components/settings/schedule-date-field";
-import {
-  type SettingsDraft,
-  type SettingsIssues,
-  takesRecontactDays,
+import type {
+  SettingsDraft,
+  SettingsIssues,
 } from "@/features/surveys/lib/settings/settings-draft";
+import { takesRecontactDays } from "@/features/surveys/lib/settings/settings-draft";
 
 const PERCENT = 100;
 
@@ -180,7 +178,7 @@ export function AudienceFields({
             value={draft.endsAt}
           />
         </div>
-        <p className="text-pretty text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs text-pretty">
           Outside these dates the survey stays active but nobody sees it. Ends
           at the close of the chosen day.
         </p>

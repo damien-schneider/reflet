@@ -38,7 +38,7 @@ export function ThreadEmailToggle({ token }: { token: string }) {
       <div className="min-w-0">
         <Label htmlFor={id}>Email notifications</Label>
         <p
-          className="break-words text-caption text-muted-foreground"
+          className="text-caption text-muted-foreground break-words"
           id={descriptionId}
         >
           {notifications.enabled

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { LiveApp, LiveFrame } from "../../../protocol";
-import { type FocusTransition, placeOf } from "../attribution";
+import type { FocusTransition } from "../attribution";
+import { placeOf } from "../attribution";
 import { PresenceTimeline } from "../presence-timeline";
 
 const app = (label: string): LiveApp => ({

@@ -9,12 +9,12 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@ctrl-ui/react/ui/empty";
+import type { PageLayoutProps } from "@ctrl-ui/react/ui/page-layout";
 import {
   PageActions,
   PageBody,
   PageHeader,
   PageLayout,
-  type PageLayoutProps,
 } from "@ctrl-ui/react/ui/page-layout";
 import { Separator } from "@ctrl-ui/react/ui/separator";
 import { useSidebar } from "@ctrl-ui/react/ui/sidebar";
@@ -22,18 +22,18 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { type FlowIssue, flowIssues } from "@reflet/survey-core";
+import type { FlowIssue } from "@reflet/survey-core";
+import { flowIssues } from "@reflet/survey-core";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { type ReactNode, use, useState } from "react";
+import type { ReactNode } from "react";
+import { use, useState } from "react";
 import { AnalyticsDashboard } from "@/features/surveys/components/analytics/analytics-dashboard";
 import { ShareDialog } from "@/features/surveys/components/detail/share-dialog";
+import type { LocatedIssue } from "@/features/surveys/components/detail/status-actions";
+import { StatusActions } from "@/features/surveys/components/detail/status-actions";
+import type { DetailTab } from "@/features/surveys/components/detail/survey-section-panel";
 import {
-  type LocatedIssue,
-  StatusActions,
-} from "@/features/surveys/components/detail/status-actions";
-import {
-  type DetailTab,
   detailTabs,
   SurveySectionPanel,
   SurveySectionPanelSkeleton,
@@ -62,7 +62,7 @@ function BackLink({
   return (
     <Link
       className={cn(
-        "inline-flex min-h-8 items-center gap-1 text-muted-foreground text-sm hover:text-foreground",
+        "text-muted-foreground hover:text-foreground inline-flex min-h-8 items-center gap-1 text-sm",
         className
       )}
       href={surveyListHref(orgSlug)}

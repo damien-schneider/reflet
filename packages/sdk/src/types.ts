@@ -72,12 +72,7 @@ export interface OrganizationStatus {
 }
 
 export type FeedbackStatus =
-  | "open"
-  | "under_review"
-  | "planned"
-  | "in_progress"
-  | "completed"
-  | "closed";
+  "open" | "under_review" | "planned" | "in_progress" | "completed" | "closed";
 
 // ============================================
 // Feedback

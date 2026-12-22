@@ -1,6 +1,7 @@
 import { displayOf } from "@reflet/survey-core";
 import { ConvexError, v } from "convex/values";
-import { type MutationCtx, mutation, query } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
 import { rateLimiter } from "../shared/rate_limits";
 import {

@@ -1,4 +1,5 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { attachmentFile } from "../tableFields";
 
 export const MAX_ATTACHMENTS_PER_EMAIL = 10;

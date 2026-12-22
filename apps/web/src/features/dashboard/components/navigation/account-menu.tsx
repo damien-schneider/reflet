@@ -47,7 +47,7 @@ function AccountTrigger(props: React.ComponentProps<typeof SidebarMenuButton>) {
         </span>
         {currentUser?.email ? (
           <span
-            className="truncate text-muted-foreground text-xs"
+            className="text-muted-foreground truncate text-xs"
             title={currentUser.email}
           >
             {currentUser.email}

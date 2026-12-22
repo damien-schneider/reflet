@@ -186,7 +186,7 @@ export function UptimeBar({
             height={40}
           />
         </Chart>
-        <div className="mt-2 flex items-center justify-between text-caption text-muted-foreground">
+        <div className="text-caption text-muted-foreground mt-2 flex items-center justify-between">
           <span>
             <span className="tabular-nums">{totalDays}</span> days ago
           </span>

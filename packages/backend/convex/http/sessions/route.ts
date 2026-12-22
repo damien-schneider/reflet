@@ -12,7 +12,8 @@ import {
   jsonResponse,
 } from "../helpers";
 import { readJsonBody } from "../public_api/route";
-import { authenticateSessionMember, type SessionMember } from "./member_auth";
+import type { SessionMember } from "./member_auth";
+import { authenticateSessionMember } from "./member_auth";
 
 type ActionCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 

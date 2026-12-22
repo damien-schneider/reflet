@@ -9,11 +9,11 @@ import {
   sessionSummarySchema,
 } from "../../../../sdk/src/sessions/protocol";
 import type { TestContext } from "../../test.helpers";
+import type { SessionClient } from "./session.fixtures";
 import {
   addProposal,
   errorBody,
   MEMBER_A,
-  type SessionClient,
   seedSession,
   sessionClient,
   setupSessionWorld,

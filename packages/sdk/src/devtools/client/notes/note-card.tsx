@@ -4,7 +4,8 @@ import { isSubmitEnter } from "../../../feedback/ui/keyboard";
 import type { CodeTarget } from "../code/use-code-lookup";
 import { reportFailure } from "../notices";
 import { SourcePath } from "../source-path";
-import { type DevNote, noteStore } from "./note-store";
+import type { DevNote } from "./note-store";
+import { noteStore } from "./note-store";
 
 interface CloseUpPreview {
   height: number;

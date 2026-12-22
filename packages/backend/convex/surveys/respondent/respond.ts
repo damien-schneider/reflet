@@ -1,11 +1,12 @@
+import type { AnswerValue } from "@reflet/survey-core";
 import {
-  type AnswerValue,
   answerIssue,
   DEFAULT_ENDING,
   missingRequiredAnswers,
   walkPath,
 } from "@reflet/survey-core";
-import { ConvexError, type Infer } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { emitWebhookEvent } from "../../webhooks/mutations";

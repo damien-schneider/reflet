@@ -22,7 +22,7 @@ function PropName({ prop }: { prop: PropDefinition }) {
     <span className="flex flex-col gap-0.5">
       <span>{prop.name}</span>
       {prop.required && (
-        <span className="font-sans text-caption text-muted-foreground">
+        <span className="text-caption text-muted-foreground font-sans">
           Required
         </span>
       )}

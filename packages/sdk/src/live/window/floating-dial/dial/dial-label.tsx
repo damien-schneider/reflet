@@ -1,9 +1,5 @@
-import {
-  DIAL_SIZE,
-  type DialSegmentShape,
-  type DialSlot,
-  dialLabelArc,
-} from "./dial-geometry";
+import type { DialSegmentShape, DialSlot } from "./dial-geometry";
+import { DIAL_SIZE, dialLabelArc } from "./dial-geometry";
 import { useSvgId } from "./dial-tracks";
 
 const AVERAGE_CHARACTER_WIDTH = 6.4;

@@ -30,8 +30,7 @@ export interface ApiAuthContext {
 }
 
 export type AccessCheck =
-  | { allowed: true; isPublic: boolean }
-  | { allowed: false; response: Response };
+  { allowed: true; isPublic: boolean } | { allowed: false; response: Response };
 
 export function parseEnumParam<T extends string>(
   value: string | null,

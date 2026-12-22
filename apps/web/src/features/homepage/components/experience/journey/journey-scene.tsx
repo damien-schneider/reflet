@@ -1,12 +1,13 @@
 "use client";
 
-import { type MotionValue, m, useTransform } from "motion/react";
+import type { MotionValue } from "motion/react";
+import { m, useTransform } from "motion/react";
+import type { JourneyStep } from "@/features/homepage/components/experience/journey/journey-data";
 import {
   JOURNEY_BOARD_GRID,
   JOURNEY_CHAPTER_OFFSETS,
   JOURNEY_CHAPTERS,
   JOURNEY_PROGRESS,
-  type JourneyStep,
 } from "@/features/homepage/components/experience/journey/journey-data";
 import { JourneyRequest } from "@/features/homepage/components/experience/journey/journey-request";
 import {

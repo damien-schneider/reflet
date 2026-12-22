@@ -1,6 +1,7 @@
 import type { LiveApp, LiveHubEntry, LiveHubFeed } from "reflet-sdk/live-hub";
 import { describe, expect, it } from "vitest";
-import { type WatchState, watchLiveSession } from "../live/watch";
+import type { WatchState } from "../live/watch";
+import { watchLiveSession } from "../live/watch";
 import { jsonReport, textReport } from "../live/watch-report";
 
 type Session = NonNullable<LiveHubFeed["session"]>;

@@ -6,10 +6,8 @@ import type {
   SaveScreenshotParams,
 } from "../../types";
 import type { CapturedImage, ScreenshotDraft } from "../types";
-import {
-  type PreparedScreenshot,
-  uploadScreenshots,
-} from "./submission/upload-screenshots";
+import type { PreparedScreenshot } from "./submission/upload-screenshots";
+import { uploadScreenshots } from "./submission/upload-screenshots";
 
 const MAX_TITLE_LENGTH = 100;
 const NEWLINE = /\r?\n/;

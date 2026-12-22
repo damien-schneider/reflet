@@ -1,4 +1,5 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { SUPPORT_PREVIEW_LENGTH } from "../shared/constants";
 import {
   supportConversationStatus,

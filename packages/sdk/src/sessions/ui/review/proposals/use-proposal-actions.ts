@@ -9,7 +9,8 @@ import type {
 import { countLabel } from "../../session-format";
 import { useSessionAction, useSessionWorkspace } from "../../session-workspace";
 import { useOptimisticChange } from "../optimistic-change";
-import { type ReviewHandle, withProposal } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withProposal } from "../use-session-detail";
 
 const NOTICE_NEED_LENGTH = 60;
 

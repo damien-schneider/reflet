@@ -1,7 +1,8 @@
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type CommandItem, createSlashCommands } from "./command-items";
+import type { CommandItem } from "./command-items";
+import { createSlashCommands } from "./command-items";
 
 const editors: Editor[] = [];
 

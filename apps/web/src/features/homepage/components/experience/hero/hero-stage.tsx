@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import type { ProductMoment } from "@/features/homepage/components/experience/hero/preview/product-preview";
 import { HeroReflection } from "@/features/homepage/components/experience/hero/reflection/hero-reflection";
 import { journeyAnchorId } from "@/features/homepage/components/experience/journey/journey-data";

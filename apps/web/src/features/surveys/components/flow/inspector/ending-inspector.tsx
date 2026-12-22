@@ -21,7 +21,7 @@ export function EndingInspector({ ending }: { ending: SurveyEnding }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-pretty text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-sm text-pretty">
         People see this when their path through the survey ends here.
       </p>
       <AutosavedField

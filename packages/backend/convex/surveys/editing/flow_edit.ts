@@ -1,5 +1,6 @@
 import { OPERATORS_BY_TYPE, takesAnswer } from "@reflet/survey-core";
-import { ConvexError, type Infer } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import type {

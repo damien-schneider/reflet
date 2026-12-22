@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import type { FeedbackWidgetLabels } from "../types";
 import { Attachments } from "./composer/attachments";
 import { EmailPrompt } from "./composer/email-prompt";

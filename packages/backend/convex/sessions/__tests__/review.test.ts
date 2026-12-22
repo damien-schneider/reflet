@@ -12,10 +12,10 @@ import {
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { seedSegment } from "../ai/__tests__/session.fixture";
+import type { SessionClient } from "./session.fixtures";
 import {
   addProposal,
   pngBlob,
-  type SessionClient,
   setupSessionWorld,
   startSession,
   storeUpload,

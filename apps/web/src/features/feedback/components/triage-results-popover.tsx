@@ -58,27 +58,27 @@ export function ResultsPopover({
         {hasFailed ? (
           <Warning
             aria-hidden
-            className="size-3.5 text-warning-text"
+            className="text-warning-text size-3.5"
             weight="bold"
           />
         ) : (
           <Check
             aria-hidden
-            className="size-3.5 text-success-text"
+            className="text-success-text size-3.5"
             weight="bold"
           />
         )}
         <span className="tabular-nums">
           {successful} triaged{hasFailed ? `, ${failed} failed` : ""}
         </span>
-        <CaretRight aria-hidden className="size-3 text-muted-foreground" />
+        <CaretRight aria-hidden className="text-muted-foreground size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80" padding="none">
         <PopoverHeader className="flex items-center justify-between">
           <PopoverTitle className="flex items-center gap-1.5">
             <Sparkle
               aria-hidden
-              className="size-3.5 text-primary"
+              className="text-primary size-3.5"
               weight="fill"
             />
             Triage results
@@ -97,7 +97,7 @@ export function ResultsPopover({
               return (
                 <li className="px-4 py-2.5" key={item._id}>
                   <p
-                    className="truncate font-medium text-sm"
+                    className="truncate text-sm font-medium"
                     title={item.title}
                   >
                     {item.title}
@@ -119,7 +119,7 @@ export function ResultsPopover({
             })}
           </ul>
           {recentItems?.length === 0 && (
-            <p className="p-4 text-center text-muted-foreground text-sm">
+            <p className="text-muted-foreground p-4 text-center text-sm">
               No items were tagged in this run.
             </p>
           )}

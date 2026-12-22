@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-
+import type { MarketingTopic } from "@/features/homepage/components/marketing-subpage";
 import {
   MarketingPageIntro,
   MarketingSubpage,
-  type MarketingTopic,
   MarketingTopicGroup,
 } from "@/features/homepage/components/marketing-subpage";
 import { generatePageMetadata } from "@/lib/seo-config";

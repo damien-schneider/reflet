@@ -68,7 +68,7 @@ export function PublicPageControl({
         </div>
         {setting.enabled && (
           <Link
-            className="inline-flex items-center gap-1 pt-2 text-label text-primary-text underline-offset-4 hover:underline"
+            className="text-label text-primary-text inline-flex items-center gap-1 pt-2 underline-offset-4 hover:underline"
             href={publicHref}
             rel="noopener"
             target="_blank"

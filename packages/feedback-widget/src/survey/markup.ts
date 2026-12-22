@@ -1,14 +1,12 @@
-import {
-  type SurveyEnding,
-  type SurveyQuestion,
-  safeLinkUrl,
-} from "@reflet/survey-core";
+import type { SurveyEnding, SurveyQuestion } from "@reflet/survey-core";
+import { safeLinkUrl } from "@reflet/survey-core";
 import type {
   SurveySession,
   SurveySessionSnapshot,
 } from "@reflet/survey-core/client";
 import { escapeHtml } from "../widget-utils";
-import { type OtherChoice, renderQuestionInput } from "./inputs";
+import type { OtherChoice } from "./inputs";
+import { renderQuestionInput } from "./inputs";
 
 const CHECK_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>';

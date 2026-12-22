@@ -21,13 +21,14 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { toast } from "@ctrl-ui/react/ui/toast";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { ResponseChecksFields } from "@/features/status/components/response-checks";
-import {
-  type ResponseChecks,
-  type ResponseChecksDraft,
-  responseChecksFromDraft,
+import type {
+  ResponseChecks,
+  ResponseChecksDraft,
 } from "@/features/status/lib/response-checks";
+import { responseChecksFromDraft } from "@/features/status/lib/response-checks";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { withPending } from "@/lib/with-pending";
 

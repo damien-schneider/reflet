@@ -1,10 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-  compareSemver,
-  nextVersions,
-  parseSemver,
-  type SemverParts,
-} from "../semver";
+import type { SemverParts } from "../semver";
+import { compareSemver, nextVersions, parseSemver } from "../semver";
 
 describe("parseSemver", () => {
   test("parses a standard version", () => {

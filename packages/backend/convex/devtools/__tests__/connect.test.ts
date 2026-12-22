@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
-import { type TestConvex as ConvexTestInstance, convexTest } from "convex-test";
+import type { TestConvex as ConvexTestInstance } from "convex-test";
+import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 
 import { internal } from "../../_generated/api";

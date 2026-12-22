@@ -15,10 +15,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import { createContext, use, useState } from "react";
 import { createPortal } from "react-dom";
 import { FooterLinks } from "@/features/dashboard/components/navigation/footer-links";
-import {
-  type NavItem,
-  NavLink,
-} from "@/features/dashboard/components/navigation/nav-group";
+import type { NavItem } from "@/features/dashboard/components/navigation/nav-group";
+import { NavLink } from "@/features/dashboard/components/navigation/nav-group";
 import { activeNavItem } from "@/features/dashboard/components/navigation/org-sections";
 import { useMemberOrganization } from "@/features/organizations/hooks/use-member-organization";
 
@@ -66,10 +64,10 @@ export function SectionPanel({
       label={title}
     >
       <SidebarHeader className="h-14 shrink-0 justify-center">
-        <h2 className="mx-2 text-heading-2 tracking-tight">
+        <h2 className="text-heading-2 mx-2 tracking-tight">
           {backHref ? (
             <Link
-              className="-ms-1 inline-flex items-center gap-1.5 rounded-md px-1 hover:text-muted-foreground"
+              className="hover:text-muted-foreground -ms-1 inline-flex items-center gap-1.5 rounded-md px-1"
               href={backHref}
             >
               <ArrowLeft aria-hidden className="size-5" />

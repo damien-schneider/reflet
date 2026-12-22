@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["!.agents", "!**/.agents"]
+    "includes": ["!.agents", "!**/.agents", "!**/*.md"]
   },
   "extends": ["ultracite/biome/core", "ultracite/biome/react"],
   "linter": {
@@ -14,15 +14,22 @@
         "noJsxPropsBind": "off"
       },
       "style": {
+        "noExcessiveClassesPerFile": "off",
         "noIncrementDecrement": "off",
         "useDestructuring": "off",
-        "useErrorCause": "off"
+        "useDomQuerySelector": "off",
+        "useErrorCause": "off",
+        "useNamedCaptureGroup": "off",
+        "useThisInClassMethods": "off",
+        "useUnicodeRegex": "off",
+        "useVarsOnTop": "off"
       },
       "suspicious": {
         "noEmptySource": "off",
         "noLeakedRender": "off",
         "noShadow": "off",
-        "noUnnecessaryConditions": "off"
+        "noUnnecessaryConditions": "off",
+        "useBaseline": "off"
       }
     }
   },
@@ -80,12 +87,14 @@
             "noNonNullAssertedOptionalChain": "off"
           },
           "correctness": {
+            "noComponentHookFactories": "off",
             "noUnusedFunctionParameters": "off",
             "useImageSize": "off",
             "noUnusedVariables": "warn"
           },
           "style": {
-            "noNonNullAssertion": "off"
+            "noNonNullAssertion": "off",
+            "useImportsFirst": "off"
           }
         }
       }
