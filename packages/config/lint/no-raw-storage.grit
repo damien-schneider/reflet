@@ -1,0 +1,12 @@
+language js(typescript, jsx)
+
+// A browser can block its storage, and then touching it throws. One module
+// knows that: src/lib/safe-storage.ts.
+or {
+  `localStorage.$method($args)`,
+  `sessionStorage.$method($args)`,
+  `window.localStorage`,
+  `window.sessionStorage`
+} as $storage where {
+  register_diagnostic(span=$storage, message="Browsers can block storage: use browserStorage or tabStorage from @/lib/safe-storage, or an atom from @/store/tab-atom.", severity="error")
+}

@@ -113,7 +113,7 @@
     font-family: var(--font-sans);
     font-synthesis: none;
     letter-spacing: var(--text-body--letter-spacing);
-    @apply bg-background text-body text-foreground antialiased;
+    @apply bg-background text-body text-foreground wrap-break-word antialiased;
   }
 
   ::selection {

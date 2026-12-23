@@ -30,7 +30,12 @@ function DocsHome() {
       href="/docs"
     >
       <RefletLockup />
-      <Text size="body-lg" tone="muted" weight="medium">
+      <Text
+        className="max-[15rem]:hidden"
+        size="body-lg"
+        tone="muted"
+        weight="medium"
+      >
         Docs
       </Text>
     </Link>

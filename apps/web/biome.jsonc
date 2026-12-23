@@ -35,6 +35,16 @@
       "path": "../../packages/config/lint/no-own-plural.grit",
       "includes": ["src/**", "app/**", "!src/lib/count-words.ts"]
     },
+    {
+      "path": "../../packages/config/lint/no-raw-storage.grit",
+      "includes": [
+        "src/**",
+        "app/**",
+        "!src/lib/safe-storage.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
     "../../packages/config/lint/no-auto-focus.grit",
     "../../packages/config/lint/no-lost-focus.grit",
     "../../packages/config/lint/no-dead-end-message.grit",

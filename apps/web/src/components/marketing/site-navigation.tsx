@@ -53,6 +53,7 @@ export function SiteNavigation() {
             Sign in
           </ButtonLink>
           <ButtonLink
+            className="max-[19rem]:hidden"
             render={<Link href={START_HREF} />}
             size="sm"
             tone="primary"

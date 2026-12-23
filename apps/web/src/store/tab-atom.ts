@@ -1,43 +1,10 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import type { z } from "zod";
+import type { SafeStorage } from "@/lib/safe-storage";
+import { browserStorage, tabStorage } from "@/lib/safe-storage";
 
 type Subscriber = (key: string, onChange: () => void) => () => void;
-
-/** Reading and writing never fail, also where the browser blocks storage. */
-const safeStorage = (storageOf: () => Storage) => ({
-  getItem: (key: string) => {
-    try {
-      return storageOf().getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  keys: () => {
-    try {
-      return Object.keys(storageOf());
-    } catch {
-      return [];
-    }
-  },
-  removeItem: (key: string) => {
-    try {
-      storageOf().removeItem(key);
-    } catch {
-      // Storage is blocked, so there was nothing to remove.
-    }
-  },
-  setItem: (key: string, value: string) => {
-    try {
-      storageOf().setItem(key, value);
-    } catch {
-      // Storage is blocked or full. The value still lives in memory.
-    }
-  },
-});
-
-const tabStorage = safeStorage(() => window.sessionStorage);
-const browserStorage = safeStorage(() => window.localStorage);
 
 /** The browser says so only in the other tabs. */
 const onOtherTabs: Subscriber = (key, onChange) => {
@@ -65,7 +32,7 @@ const onForgotten: Subscriber = (_key, onChange) => {
 
 /** The schema decides whether what was stored still fits. If not, it goes. */
 const storedAtom =
-  <Key extends string>(storage: typeof tabStorage, subscribe: Subscriber) =>
+  <Key extends string>(storage: SafeStorage, subscribe: Subscriber) =>
   <Value>(key: Key, schema: z.ZodType<Value>, initial: Value) => {
     const json = createJSONStorage<unknown>(() => storage);
     const read = (): Value => {

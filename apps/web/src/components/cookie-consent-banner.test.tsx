@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { CookiePreferences } from "@/components/cookie-preferences";
 import { CONSENT_KEY, hasAnalyticsConsent } from "@/lib/cookie-consent";
+import { browserStorage } from "@/lib/safe-storage";
 import { visit } from "@/testing/fake-navigation";
 
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
@@ -67,6 +68,22 @@ describe("CookieConsentBanner", () => {
     render(<CookieConsentBanner />);
     expect(banner()).toBeNull();
   });
+
+  it.each(["Decline", "Allow"])(
+    "takes %s for an answer in a browser that blocks storage",
+    async (answer) => {
+      const blocked = vi
+        .spyOn(window, "localStorage", "get")
+        .mockImplementation(() => {
+          throw new DOMException("Access is denied.", "SecurityError");
+        });
+      render(<CookieConsentBanner />);
+      await userEvent.click(screen.getByRole("button", { name: answer }));
+      expect(banner()).toBeNull();
+      blocked.mockRestore();
+      browserStorage.removeItem(CONSENT_KEY);
+    }
+  );
 
   it("waits on a phone until half a screen was read", () => {
     setScreen(390);

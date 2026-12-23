@@ -12,7 +12,12 @@ export function AuthPage({ children }: { children: ReactNode }) {
         <Link className="rounded-sm" href="/">
           <RefletLockup />
         </Link>
-        <ButtonLink render={<Link href="/" />} size="md" variant="ghost">
+        <ButtonLink
+          className="max-[19rem]:hidden"
+          render={<Link href="/" />}
+          size="md"
+          variant="ghost"
+        >
           <ArrowLeft aria-hidden="true" data-icon="inline-start" />
           Back to reflet.app
         </ButtonLink>

@@ -11,8 +11,8 @@ interface PreviewFrameProps {
 
 /**
  * A page of this site inside another one, the real thing and not a drawing.
- * The page paints over the skeleton once it is there. It keeps our origin: the
- * draft, the session and the fonts are out of reach without it.
+ * The page paints over the skeleton once it is there. It keeps our origin:
+ * without the session, a workspace that is still private is not found.
  */
 export function PreviewFrame({ className, src, title }: PreviewFrameProps) {
   return (

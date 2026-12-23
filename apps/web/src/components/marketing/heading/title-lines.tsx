@@ -16,7 +16,9 @@ export function TitleLines({ className, lines }: TitleLinesProps) {
     <span className={cn("block text-balance", className)} key={line}>
       {Array.from(line.matchAll(/\S+/g), ({ 0: word, index }) => (
         <Fragment key={index}>
-          <span className="whitespace-nowrap">{word}</span>{" "}
+          <span className="whitespace-nowrap max-[17rem]:whitespace-normal">
+            {word}
+          </span>{" "}
         </Fragment>
       ))}
     </span>

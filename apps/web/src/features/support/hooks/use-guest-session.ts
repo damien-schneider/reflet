@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { browserStorage } from "@/lib/safe-storage";
 
 const guestSessionSchema = z.object({
   guestEmail: z.string(),
@@ -42,7 +43,7 @@ function readSession(key: string): StoredGuestSession | null {
     return null;
   }
   if (!snapshotCache.has(key)) {
-    snapshotCache.set(key, parseSession(localStorage.getItem(key)));
+    snapshotCache.set(key, parseSession(browserStorage.getItem(key)));
   }
   return snapshotCache.get(key) ?? null;
 }
@@ -59,9 +60,9 @@ function subscribe(key: string, onStoreChange: () => void) {
 
 function writeSession(key: string, session: StoredGuestSession | null) {
   if (session) {
-    localStorage.setItem(key, JSON.stringify(session));
+    browserStorage.setItem(key, JSON.stringify(session));
   } else {
-    localStorage.removeItem(key);
+    browserStorage.removeItem(key);
   }
   snapshotCache.set(key, session);
 
