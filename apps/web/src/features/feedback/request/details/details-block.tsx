@@ -7,12 +7,12 @@ import {
   PRIORITY_LABELS,
   publicationState,
 } from "@reflet/backend/convex/feedback/property_values";
-import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import {
   AUDIENCE_CHOICES,
   AUDIENCE_LABELS,
   useChangeAudience,
 } from "@/features/feedback/actions/use-change-audience";
+import { WithRepliesGoingPublic } from "@/features/feedback/properties/with-replies-going-public";
 import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
 import { DetailRow } from "@/features/feedback/request/details/detail-row";
 import { ChoiceRow } from "@/features/feedback/request/details/rows/choice-row";

@@ -12,8 +12,8 @@ import { publicationState } from "@reflet/backend/convex/feedback/property_value
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
-import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import { usePinRequest } from "@/features/feedback/actions/use-pin-request";
+import { WithRepliesGoingPublic } from "@/features/feedback/properties/with-replies-going-public";
 import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import {
   compareHref,

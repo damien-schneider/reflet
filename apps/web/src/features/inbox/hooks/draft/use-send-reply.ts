@@ -15,7 +15,7 @@ export function useSendReply(
   const sendMessage = useMutation(api.support.messages.send);
   const addNote = useMutation(api.support.notes.mutations.add);
   const stopAwaiting = useSetAtom(stopAwaitingAtom);
-  const lastReplyRef = useRef<Promise<unknown>>(Promise.resolve());
+  const lastReplyRef = useRef<Promise<unknown>>(null);
 
   const reply = async (body: string) => {
     await sendMessage({
@@ -41,6 +41,8 @@ export function useSendReply(
   return {
     send,
     /** Resolves once no reply is on its way, whether it arrived or not. */
-    whenSettled: () => lastReplyRef.current,
+    whenSettled: async () => {
+      await lastReplyRef.current;
+    },
   };
 }

@@ -20,10 +20,10 @@ import {
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import { StageMenu } from "@/components/request/stage/stage-menu";
-import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import { useChangeTags } from "@/features/feedback/actions/use-change-tags";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
 import { TagMenu } from "@/features/feedback/properties/tag-menu";
+import { WithRepliesGoingPublic } from "@/features/feedback/properties/with-replies-going-public";
 import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import { compareHref } from "@/features/feedback/workspace/request-links";
 import type { RequestRow } from "@/features/feedback/workspace/types";

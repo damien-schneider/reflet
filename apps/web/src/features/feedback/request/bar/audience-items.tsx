@@ -9,12 +9,12 @@ import {
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { EyeIcon } from "@phosphor-icons/react";
 import { publicationState } from "@reflet/backend/convex/feedback/property_values";
-import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import {
   AUDIENCE_CHOICES,
   AUDIENCE_LABELS,
   useChangeAudience,
 } from "@/features/feedback/actions/use-change-audience";
+import { WithRepliesGoingPublic } from "@/features/feedback/properties/with-replies-going-public";
 import type {
   RequestDetail,
   RequestWorkspace,
