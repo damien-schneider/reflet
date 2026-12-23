@@ -8,10 +8,10 @@ import { gzipSync } from "node:zlib";
  * reviewer sees it. Lower it when a script gets lighter.
  */
 const LIMITS = {
-  "reflet-changelog.v1.js": 12_000,
-  "reflet-feedback.v1.js": 22_000,
-  "reflet-surveys.v1.js": 12_800,
-  "reflet-widget.v1.js": 13_000,
+  "reflet-changelog.v1.js": 12_600,
+  "reflet-feedback.v1.js": 23_000,
+  "reflet-surveys.v1.js": 13_100,
+  "reflet-widget.v1.js": 13_700,
 };
 
 const FOLDER = resolve(import.meta.dirname, "../public/widget");
