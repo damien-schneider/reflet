@@ -42,7 +42,6 @@ function DocsSearchPanel({ onClose }: { onClose: () => void }) {
       shouldFilter={false}
     >
       <CommandInput
-        aria-label="Search the docs"
         onValueChange={setQuery}
         placeholder="Search the docs"
         value={query}

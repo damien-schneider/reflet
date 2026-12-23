@@ -55,14 +55,10 @@ export function SearchHead({
   person,
   query,
 }: SearchHeadProps) {
-  const label = person
-    ? `Search what ${personName(person)} sent`
-    : "Search requests, people, pages and actions";
   return (
     <div className="flex items-center gap-2 pe-5">
       <div className="min-w-0 flex-1 [--control-h-lg:3.75rem] [--cui-popup-separator-color:transparent] [--padding-x:1rem] [--text-body:var(--text-body-lg)]">
         <CommandInput
-          aria-label={label}
           onValueChange={onQueryChange}
           placeholder={person ? "Filter" : "Search or jump to"}
           value={query}

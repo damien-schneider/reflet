@@ -37,7 +37,7 @@ interface GroupMoveProps {
 
 function GroupMoveButtons({ groups, index, label, onMove }: GroupMoveProps) {
   return (
-    <span className="flex opacity-0 transition-opacity duration-150 group-focus-within/head:opacity-100 group-hover/head:opacity-100 pointer-coarse:opacity-100">
+    <span className="flex opacity-0 transition-opacity duration-150 group-focus-within/head:opacity-100 group-hover/head:opacity-100 pointer-coarse:gap-4 pointer-coarse:opacity-100">
       <Button
         aria-label={`Move ${label} up`}
         disabled={!canMoveGroup(groups, index, -1)}

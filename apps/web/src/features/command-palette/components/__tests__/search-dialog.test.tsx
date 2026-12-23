@@ -86,7 +86,11 @@ describe("the search dialog", () => {
   it("opens and closes with the same keys, from anywhere", async () => {
     const user = await openSearch();
     expect(screen.getByRole("dialog", { name: "Search" })).toBeVisible();
-    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(
+      screen.getByRole("combobox", {
+        name: "Search requests, people, pages and actions",
+      })
+    ).toHaveFocus();
     await user.keyboard("{Meta>}k{/Meta}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -115,6 +119,9 @@ describe("the search dialog", () => {
     );
     expect(
       await screen.findByRole("option", { name: /Weekly report/ })
+    ).toBeVisible();
+    expect(
+      screen.getByRole("combobox", { name: "Search what Sofia Klein sent" })
     ).toBeVisible();
     await user.keyboard("{Backspace}");
     expect(screen.getByRole("combobox")).toHaveValue("sofia");

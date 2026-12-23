@@ -88,7 +88,11 @@ function SearchPanel({
       chrome="embedded"
       className={cn("flex max-h-[inherit] min-h-0 flex-col", ROW_KNOBS)}
       data-slot="dialog-root"
-      label="Search"
+      label={
+        person
+          ? `Search what ${personName(person)} sent`
+          : "Search requests, people, pages and actions"
+      }
       loop
       onKeyDown={handleKeys}
       onValueChange={search.highlight}
