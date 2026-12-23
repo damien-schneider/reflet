@@ -5,13 +5,14 @@ import { gzipSync } from "node:zlib";
 /**
  * The scripts customers put on their own pages, with the most each may weigh
  * in bytes, gzipped. A change that needs more raises the number here, where a
- * reviewer sees it. Lower it when a script gets lighter.
+ * reviewer sees it. Lower it when a script gets lighter, but leave a hundred
+ * bytes: the addresses of the backend are in the script, and differ per deploy.
  */
 const LIMITS = {
-  "reflet-changelog.v1.js": 12_600,
-  "reflet-feedback.v1.js": 23_000,
+  "reflet-changelog.v1.js": 12_700,
+  "reflet-feedback.v1.js": 23_100,
   "reflet-surveys.v1.js": 13_100,
-  "reflet-widget.v1.js": 13_700,
+  "reflet-widget.v1.js": 13_750,
 };
 
 const FOLDER = resolve(import.meta.dirname, "../public/widget");
