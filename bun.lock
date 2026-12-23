@@ -306,6 +306,7 @@
         "@reflet/config": "workspace:*",
         "jsdom": "catalog:",
         "typescript": "catalog:",
+        "vite": "catalog:",
         "vitest": "catalog:",
       },
     },

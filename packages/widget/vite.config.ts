@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import { scriptBundle } from "../widget-core/build/script-bundle";
+import { scriptBundle } from "../widget-core/bundling/script-bundle";
 
 export default defineConfig(({ mode }) =>
   scriptBundle({
