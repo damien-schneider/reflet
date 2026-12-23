@@ -141,19 +141,20 @@ export function MultipleChoiceField({
 }: Omit<ChoiceFieldProps, "onPick">) {
   const choices = question.config?.choices ?? [];
   const picked = Array.isArray(value) ? value : [];
-  const listed = picked.filter((choice) => choices.includes(choice));
-  const typedOther = picked.find((choice) => !choices.includes(choice)) ?? "";
+  const known = new Set(choices);
+  const listed = new Set(picked.filter((choice) => known.has(choice)));
+  const typedOther = picked.find((choice) => !known.has(choice)) ?? "";
   const [otherOpen, setOtherOpen] = useState(typedOther !== "");
 
-  const commit = (nextListed: string[], other: string) => {
-    const next = other ? [...nextListed, other] : nextListed;
+  const commit = (nextListed: Iterable<string>, other: string) => {
+    const next = other ? [...nextListed, other] : [...nextListed];
     onChange(next.length > 0 ? next : undefined);
   };
 
   return (
     <fieldset aria-labelledby={labelledBy} className="rfs-choices">
       {choices.map((choice) => {
-        const checked = listed.includes(choice);
+        const checked = listed.has(choice);
         return (
           <ChoiceOption
             checked={checked}
@@ -162,11 +163,9 @@ export function MultipleChoiceField({
             multiple={true}
             onSelect={() =>
               commit(
-                checked
-                  ? listed.filter((item) => item !== choice)
-                  : choices.filter(
-                      (item) => item === choice || listed.includes(item)
-                    ),
+                choices.filter((item) =>
+                  item === choice ? !checked : listed.has(item)
+                ),
                 typedOther
               )
             }

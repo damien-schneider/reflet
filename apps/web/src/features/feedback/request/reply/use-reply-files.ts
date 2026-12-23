@@ -9,12 +9,11 @@ import type {
   ReplyDraftState,
   ReplyMode,
 } from "@/features/feedback/request/reply/use-reply-draft";
-import { previewFile } from "@/lib/file-preview";
 
 const MAX_FILES = 10;
 
 interface PendingFile extends Attachment {
-  id: string;
+  local: NonNullable<Attachment["local"]>;
   mode: ReplyMode;
 }
 
@@ -29,21 +28,19 @@ export function useReplyFiles({ drafts, keepMode, write }: ReplyDraftState) {
 
   const upload = async (file: File) => {
     const id = crypto.randomUUID();
-    const preview = previewFile(file);
     setPending((files) => [
       ...files,
       {
         contentType: file.type,
         filename: file.name,
-        id,
         isUploading: true,
+        local: { file, id },
         mode,
-        url: preview.url,
+        url: null,
       },
     ]);
     const uploaded = await uploadFile(file);
-    setPending((files) => files.filter((other) => other.id !== id));
-    preview.free();
+    setPending((files) => files.filter(({ local }) => local.id !== id));
     if (uploaded) {
       write(mode, ({ files }) => ({ files: [...files, uploaded.url] }));
     }

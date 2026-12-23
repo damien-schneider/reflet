@@ -30,10 +30,6 @@ import { visit } from "@/testing/fake-navigation";
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
-/** Vitest cannot read the files of jsdom. */
-vi.mock("@/lib/file-preview", () => ({
-  previewFile: ({ name }: File) => ({ free: vi.fn(), url: `blob:${name}` }),
-}));
 
 const CREATE_REPLY = api.feedback.comments.create;
 const TEAM_ONLY = { isInternal: true, publication: "internal" } as const;
@@ -51,6 +47,9 @@ const suggestionArrives = (aiDraftReply: string) => {
 
 beforeAll(pretendLayout);
 beforeEach(() => {
+  // Vitest cannot read the files of jsdom.
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:shot");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
   resetConvex();
   window.sessionStorage.clear();
   visit("/dashboard/acme/feedback/dark");
@@ -58,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => toast.dismiss());
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("a suggested reply that arrives late", () => {

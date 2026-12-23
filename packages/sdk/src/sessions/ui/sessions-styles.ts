@@ -51,6 +51,7 @@ const RECORDING_STYLES = `
 .dt-rec-status { color: var(--rf-muted); font-size: 12px; overflow-wrap: anywhere; }
 .dt-rec-status:empty { display: none; }
 .dt-rec-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 100%; contain: inline-size; font-size: 12px; color: var(--rf-muted); }
+dialog.dt-rec-note { position: static; max-width: none; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
 .dt-rec-note .dt-field { flex: 1; min-width: 0; padding: 4px 8px; }
 `;
 

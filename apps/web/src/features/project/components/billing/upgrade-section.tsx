@@ -9,10 +9,8 @@ import {
 } from "@/features/homepage/components/pricing/pricing-plans";
 import { YearlySwitch } from "@/features/homepage/components/pricing/yearly-switch";
 import { StripeButton } from "@/features/project/components/billing/stripe-button";
-import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsSection } from "@/features/project/components/settings-page";
-import { useCheckoutOnArrival } from "@/features/project/hooks/use-checkout-on-arrival";
-import { useStripeLinks } from "@/features/project/hooks/use-stripe-links";
+import { useUpgrade } from "@/features/project/hooks/use-upgrade";
 import { readBillingAddress } from "@/features/project/lib/billing-address";
 
 function Price({ isYearly }: { isYearly: boolean }) {
@@ -31,16 +29,10 @@ function Price({ isYearly }: { isYearly: boolean }) {
 }
 
 function Upgrade({ isYearly }: { isYearly: boolean }) {
-  const { orgSlug } = useProjectContext();
-  const { isOpening, upgrade } = useStripeLinks();
-  useCheckoutOnArrival(orgSlug, upgrade);
+  const { isOpening, pay } = useUpgrade(isYearly);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <StripeButton
-        isOpening={isOpening}
-        onClick={() => upgrade(isYearly)}
-        variant="solid"
-      >
+      <StripeButton isOpening={isOpening} onClick={pay} variant="solid">
         Upgrade to Pro
       </StripeButton>
       <Text size="label" tone="muted">

@@ -27,7 +27,8 @@ export type OutboxIssue =
 export interface Outbox {
   cancelSession: (sessionKey: string) => Promise<void>;
   drain: () => void;
-  enqueue: (sessionKey: string, payload: OutboxPayload) => Promise<void>;
+  /** Together they are one write: all of them wait here, or none does. */
+  enqueue: (sessionKey: string, ...payloads: OutboxPayload[]) => Promise<void>;
   getSnapshot: () => SyncSnapshot;
   stop: () => void;
   subscribe: (listener: () => void) => () => void;
@@ -131,8 +132,21 @@ class SessionOutbox implements Outbox {
     this.drain();
   }
 
-  async enqueue(sessionKey: string, payload: OutboxPayload): Promise<void> {
-    const bytes = operationBytes(payload);
+  async enqueue(
+    sessionKey: string,
+    ...payloads: OutboxPayload[]
+  ): Promise<void> {
+    if (payloads.length === 0) {
+      return;
+    }
+    const { accountKey } = this.options;
+    const operations = payloads.map((payload) => ({
+      accountKey,
+      bytes: operationBytes(payload),
+      payload,
+      sessionKey,
+    }));
+    const bytes = operations.reduce((sum, item) => sum + item.bytes, 0);
     if (
       this.snapshot.pendingBytes + bytes >
       this.options.limits.maxLocalBufferBytes
@@ -140,19 +154,14 @@ class SessionOutbox implements Outbox {
       this.failStorage(BUFFER_FULL);
     }
     try {
-      await this.options.store.addOperation({
-        accountKey: this.options.accountKey,
-        bytes,
-        payload,
-        sessionKey,
-      });
+      await this.options.store.addOperations(operations);
     } catch (error) {
       this.failStorage(describeStorageFailure(error));
     }
     this.publish({
       blockedBy: this.snapshot.blockedBy === "auth" ? "auth" : null,
       pendingBytes: this.snapshot.pendingBytes + bytes,
-      pendingOperations: this.snapshot.pendingOperations + 1,
+      pendingOperations: this.snapshot.pendingOperations + operations.length,
     });
     this.drain();
   }
@@ -210,12 +219,18 @@ class SessionOutbox implements Outbox {
       outcomes: new Map(),
       sessionIds: sessionIdsOf(drafts),
     };
-    for (const operation of await this.dropAbandonedUploads(drafts)) {
-      if (this.isHalted()) {
-        return;
+    const operations = await this.dropAbandonedUploads(drafts);
+    if (this.isHalted()) {
+      return;
+    }
+    // One at a time: the server needs the records of a session in their order.
+    for (const operation of operations) {
+      if (pass.outcomes.get(operation.sessionKey)?.kind === "retry") {
+        continue;
       }
-      if (pass.outcomes.get(operation.sessionKey)?.kind !== "retry") {
-        await this.runOperation(operation, pass);
+      const canGoOn = await this.runOperation(operation, pass);
+      if (!canGoOn) {
+        return;
       }
     }
     const remaining = await store.readOperations(accountKey);
@@ -271,10 +286,11 @@ class SessionOutbox implements Outbox {
     this.retryTimer = window.setTimeout(this.drain, delay);
   }
 
+  /** Says whether the pass can go on after it. */
   private async runOperation(
     operation: StoredOperation,
     pass: DrainPass
-  ): Promise<void> {
+  ): Promise<boolean> {
     const outcome = await sendOperation({
       api: this.options.api,
       operation,
@@ -286,6 +302,7 @@ class SessionOutbox implements Outbox {
     if (settled) {
       await this.options.store.deleteOperations([operation.id]);
     }
+    return !this.isHalted();
   }
 
   private async settle(

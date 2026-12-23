@@ -19,8 +19,9 @@ export const isBlank = ({ files, text }: ReplyWords): boolean =>
 const restOf = (words: ReplyWords, sent: ReplyWords): ReplyWords => {
   const isNextOne = words.text !== sent.text;
   const isSameAnswer = words.replyTo?.id === sent.replyTo?.id;
+  const sentFiles = new Set(sent.files);
   return {
-    files: words.files.filter((file) => !sent.files.includes(file)),
+    files: words.files.filter((file) => !sentFiles.has(file)),
     replyTo: isSameAnswer && !isNextOne ? null : words.replyTo,
     text: isNextOne ? words.text : "",
   };

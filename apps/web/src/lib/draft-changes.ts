@@ -2,10 +2,16 @@
 const isPicks = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
+const isSamePicks = (first: readonly string[], second: readonly string[]) => {
+  const others = new Set(second);
+  return (
+    first.length === second.length && first.every((pick) => others.has(pick))
+  );
+};
+
 const isSameValue = (first: unknown, second: unknown): boolean =>
   isPicks(first) && isPicks(second)
-    ? first.length === second.length &&
-      first.every((pick) => second.includes(pick))
+    ? isSamePicks(first, second)
     : Object.is(first, second) ||
       JSON.stringify(first) === JSON.stringify(second);
 
@@ -78,10 +84,17 @@ const mergedPicks = (
   before: readonly string[],
   after: readonly string[],
   now: readonly string[]
-): string[] => [
-  ...now.filter((pick) => after.includes(pick) || !before.includes(pick)),
-  ...after.filter((pick) => !(before.includes(pick) || now.includes(pick))),
-];
+): string[] => {
+  const [old, picked, current] = [
+    new Set(before),
+    new Set(after),
+    new Set(now),
+  ];
+  return [
+    ...now.filter((pick) => picked.has(pick) || !old.has(pick)),
+    ...after.filter((pick) => !(old.has(pick) || current.has(pick))),
+  ];
+};
 
 interface Reading<Value> {
   /** Compare with this to know what somebody changed. */

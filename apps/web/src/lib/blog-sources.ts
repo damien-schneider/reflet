@@ -27,7 +27,7 @@ export type BlogPostMeta = z.infer<typeof blogPostMetaSchema>;
 
 const BLOG_DIR = path.join(process.cwd(), "app/(marketing)/blog/(posts)");
 const META = /^export const meta = \{\n([\s\S]*?)^\};$/m;
-const TEXT_FIELD = /^ {2}(\w+):\s+"((?:[^"\\]|\\.)*)",$/gm;
+const FIELD = /^ {2}(\w+): (.+),$/gm;
 
 export function getBlogSlugs(): string[] {
   if (!fs.existsSync(BLOG_DIR)) {
@@ -43,17 +43,15 @@ export function getBlogSlugs(): string[] {
 export const readBlogSource = (slug: string) =>
   fs.readFileSync(path.join(BLOG_DIR, slug, "page.mdx"), "utf8");
 
-/** What a post says about itself in one line of text each, read without running it. */
-export function readBlogMeta(source: string) {
+/** What a post says about itself, a line each, read without running it. */
+export function readBlogMeta(source: string): BlogPostMeta {
   const fields = META.exec(source)?.[1] ?? "";
-  return blogPostMetaSchema
-    .partial({ tags: true })
-    .parse(
-      Object.fromEntries(
-        Array.from(fields.matchAll(TEXT_FIELD), ([, name = "", value]) => [
-          name,
-          value,
-        ])
-      )
-    );
+  return blogPostMetaSchema.parse(
+    Object.fromEntries(
+      Array.from(fields.matchAll(FIELD), ([, name = "", value = ""]) => [
+        name,
+        JSON.parse(value),
+      ])
+    )
+  );
 }

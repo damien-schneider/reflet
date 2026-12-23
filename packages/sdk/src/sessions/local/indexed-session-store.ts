@@ -1,5 +1,6 @@
 import { committed, openDatabase, settle } from "../../storage/indexed-db";
 import type {
+  NewOperation,
   SessionLocalStore,
   StoredDraft,
   StoredOperation,
@@ -15,7 +16,6 @@ const BY_ACCOUNT = "by_account";
 
 interface SessionDatabase {
   readAccount: <T>(storeName: string, accountKey: string) => Promise<T[]>;
-  transaction: (storeNames: string[]) => Promise<IDBTransaction>;
   write: (
     storeNames: string[],
     run: (transaction: IDBTransaction) => void
@@ -44,8 +44,6 @@ function connectSessionDatabase(): SessionDatabase {
     });
     return database;
   };
-  const transaction = async (storeNames: string[]) =>
-    (await connect()).transaction(storeNames, "readwrite");
 
   return {
     readAccount: async (storeName, accountKey) =>
@@ -56,11 +54,13 @@ function connectSessionDatabase(): SessionDatabase {
           .index(BY_ACCOUNT)
           .getAll(accountKey)
       ),
-    transaction,
     write: async (storeNames, run) => {
-      const opened = await transaction(storeNames);
-      run(opened);
-      await committed(opened);
+      const transaction = (await connect()).transaction(
+        storeNames,
+        "readwrite"
+      );
+      run(transaction);
+      await committed(transaction);
     },
   };
 }
@@ -112,15 +112,13 @@ function draftMethods(database: SessionDatabase) {
 
 function operationMethods(database: SessionDatabase) {
   return {
-    addOperation: async (operation: Omit<StoredOperation, "id">) => {
-      const row = await packOperation(operation);
-      const transaction = await database.transaction([OPERATIONS]);
-      const request = transaction.objectStore(OPERATIONS).add(row);
-      await committed(transaction);
-      if (typeof request.result !== "number") {
-        throw new Error("IndexedDB returned no operation id.");
-      }
-      return { ...operation, id: request.result };
+    addOperations: async (operations: readonly NewOperation[]) => {
+      const rows = await Promise.all(operations.map(packOperation));
+      await database.write([OPERATIONS], (transaction) => {
+        for (const row of rows) {
+          transaction.objectStore(OPERATIONS).add(row);
+        }
+      });
     },
     cancelDraft: async (deletion: Omit<StoredOperation, "id">) => {
       const row = await packOperation(deletion);

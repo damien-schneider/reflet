@@ -271,6 +271,22 @@ describe("createSessionRecorder", () => {
     expect(await store.readDrafts(accountKey)).toEqual([]);
   });
 
+  it("analyzes the last words too when somebody finishes right after them", async () => {
+    const { recorder, server } = setup();
+    await recorder.start({});
+    audio.emitFrame(speech(1500));
+    await recorder.finish();
+    await vi.waitFor(() =>
+      expect(server.callsTo("/api/v1/sessions/analyze")).toHaveLength(1)
+    );
+    const paths = server.calls.map(({ path }) => path);
+    expect(paths.indexOf("/api/v1/sessions/segments")).toBeGreaterThan(-1);
+    expect(paths.indexOf("/api/v1/sessions/segments")).toBeLessThan(
+      paths.indexOf("/api/v1/sessions/analyze")
+    );
+    recorder.dispose();
+  });
+
   it("deletes a cancelled session on Reflet without ending or analyzing it", async () => {
     const { accountKey, recorder, server } = setup();
     await recorder.start({});

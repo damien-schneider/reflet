@@ -25,19 +25,17 @@ const STATIC_PAGES: readonly (readonly [string, Frequency, number])[] = [
 const postPriority = (category: string): number =>
   category === "comparison" ? 0.85 : 0.8;
 
-async function blogPages(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getAllBlogPosts();
-  return posts.map(({ meta, slug }) => ({
+const blogPages = (): MetadataRoute.Sitemap =>
+  getAllBlogPosts().map(({ meta, slug }) => ({
     changeFrequency: "monthly",
     lastModified: new Date(meta.updated ?? meta.date),
     priority: postPriority(meta.category),
     url: `${BASE_URL}/blog/${slug}`,
   }));
-}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
-  const [posts, portals] = await Promise.all([blogPages(), portalSitemap()]);
+  const portals = await portalSitemap();
 
   return [
     ...STATIC_PAGES.map(([path, changeFrequency, priority]) => ({
@@ -52,7 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
       url: `${BASE_URL}${href}`,
     })),
-    ...posts,
+    ...blogPages(),
     ...portals,
   ];
 }

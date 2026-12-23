@@ -6,8 +6,8 @@ import { BASE_URL } from "@/lib/seo-config";
 /** The posts are files, so the feed is written once, when the site is built. */
 export const dynamic = "force-static";
 
-export async function GET() {
-  const posts = await getAllBlogPosts();
+export function GET() {
+  const posts = getAllBlogPosts();
 
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">

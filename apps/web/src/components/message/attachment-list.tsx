@@ -6,6 +6,7 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { FileTextIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import Image from "next/image";
+import { useFileUrl } from "@/hooks/use-file-url";
 
 const PROBLEM_LABELS = {
   download_failed: "Couldn’t load",
@@ -19,6 +20,8 @@ export interface Attachment {
   filename: string;
   /** Still on its way up. */
   isUploading?: boolean;
+  /** The file itself, while it is on this device and has no `url` of ours. */
+  local?: { file: File; id: string };
   skipped?: keyof typeof PROBLEM_LABELS;
   url: string | null;
 }
@@ -33,6 +36,7 @@ const PICTURE_TYPES: ReadonlySet<string> = new Set([
 
 const problemOf = ({
   isUploading,
+  local,
   skipped,
   url,
 }: Attachment): string | null => {
@@ -42,29 +46,31 @@ const problemOf = ({
   if (skipped) {
     return PROBLEM_LABELS[skipped];
   }
-  return url === null ? PROBLEM_LABELS.download_failed : null;
+  return url || local ? null : PROBLEM_LABELS.download_failed;
 };
 
 /** Straight from storage: a customer's file stays out of the image cache. */
-function Picture({ attachment }: { attachment: Attachment & { url: string } }) {
+function Picture({ attachment }: { attachment: Attachment }) {
   return (
     <a
       className="bg-well relative block size-24 overflow-hidden rounded-lg border outline-offset-2"
-      href={attachment.url}
+      href={attachment.url ?? undefined}
       rel="noopener noreferrer"
       target="_blank"
     >
-      <Image
-        alt={attachment.filename}
-        className={cn(
-          "object-cover transition-opacity",
-          attachment.isUploading && "opacity-50"
-        )}
-        fill
-        sizes="96px"
-        src={attachment.url}
-        unoptimized
-      />
+      {attachment.url ? (
+        <Image
+          alt={attachment.filename}
+          className={cn(
+            "object-cover transition-opacity",
+            attachment.isUploading && "opacity-50"
+          )}
+          fill
+          sizes="96px"
+          src={attachment.url}
+          unoptimized
+        />
+      ) : null}
       {attachment.isUploading ? (
         <span className="absolute inset-0 flex items-center justify-center">
           <Spinner size="sm" />
@@ -112,12 +118,21 @@ function FileRow({ attachment }: { attachment: Attachment }) {
   );
 }
 
-const isPicture = (
-  attachment: Attachment
-): attachment is Attachment & { url: string } =>
-  attachment.url !== null &&
-  PICTURE_TYPES.has(attachment.contentType) &&
-  problemOf(attachment) === null;
+const isPicture = (attachment: Attachment): boolean =>
+  PICTURE_TYPES.has(attachment.contentType) && problemOf(attachment) === null;
+
+function AttachmentLink({ attachment }: { attachment: Attachment }) {
+  const localUrl = useFileUrl(attachment.local?.file);
+  const shown = { ...attachment, url: attachment.url ?? localUrl };
+  return isPicture(attachment) ? (
+    <Picture attachment={shown} />
+  ) : (
+    <FileRow attachment={shown} />
+  );
+}
+
+const keyOf = ({ filename, local, skipped, url }: Attachment): string =>
+  url ?? local?.id ?? `${filename}:${skipped}`;
 
 interface AttachmentListProps {
   attachments: readonly Attachment[];
@@ -142,13 +157,9 @@ export function AttachmentList({
       {attachments.map((attachment) => (
         <li
           className="relative flex max-w-full min-w-0 items-center gap-1"
-          key={attachment.url ?? `${attachment.filename}:${attachment.skipped}`}
+          key={keyOf(attachment)}
         >
-          {isPicture(attachment) ? (
-            <Picture attachment={attachment} />
-          ) : (
-            <FileRow attachment={attachment} />
-          )}
+          <AttachmentLink attachment={attachment} />
           {onRemove ? (
             <Button
               aria-label={`Remove ${attachment.filename}`}

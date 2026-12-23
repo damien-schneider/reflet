@@ -86,40 +86,70 @@ function useAskedPair() {
   };
 }
 
-/**
- * The pair in the address, else the first one that waits. It then stays on
- * screen however the queue changes, so nobody merges two they have not read.
- */
-function useShownPair(pairs: readonly QueuedPair[] | undefined) {
-  const { asked, isInQueue, search } = useAskedPair();
-  const [lastShown, setShown] = useState<ShownPair>();
-  const shown = lastShown?.search === search ? lastShown : undefined;
-  const isAnswering = shown?.isAnswering === true;
-
-  const ids = asked ?? (shown && idsOf(shown.pair));
+/** Where these two are in the queue. Without two, it is the first that waits. */
+const placeOf = (pairs: readonly QueuedPair[] | undefined, ids?: AskedIds) => {
   const index = pairs && ids ? queueIndex(pairs, ...ids) : 0;
   const queued = pairs?.[index];
-  const isOut = pairs !== undefined && !queued;
-  const wasQueued = shown !== undefined && isQueued(shown.pair);
-  const isTaken = isOut && isInQueue && wasQueued;
-  const picked = usePickedComparison(isOut && !isTaken ? asked : undefined);
-
-  const live = queued ?? picked;
-  if (live && !(live === shown?.pair && index === shown.index)) {
-    setShown({ index, isAnswering, pair: live, search });
-  }
-  const kept = isAnswering || picked === undefined ? shown?.pair : null;
   return {
-    hasLeft: isTaken && !isAnswering,
-    /** Where it is among the others, or was before it left. */
-    index: isTaken ? shown.index : index,
-    isInQueue,
-    isWaiting: queued !== undefined,
+    index,
+    isOut: pairs !== undefined && !queued,
     others: pairs?.filter((other) => other !== queued) ?? [],
-    /** Null when there is nothing to compare, undefined while it loads. */
-    pair: live ?? kept,
+    queued,
+  };
+};
+
+/** What is on screen, for as long as the address stays the same. */
+function useHeldPair(search: string) {
+  const [last, setShown] = useState<ShownPair>();
+  const shown = last?.search === search ? last : undefined;
+  const isAnswering = shown?.isAnswering === true;
+  const hold = (pair: FoundPair, index: number) => {
+    if (pair !== shown?.pair || index !== shown.index) {
+      setShown({ index, isAnswering, pair, search });
+    }
+  };
+  return { hold, isAnswering, setShown, shown };
+}
+
+/** The pair in the address, else the one on screen, else the first that waits. */
+function useLivePair(
+  pairs: readonly QueuedPair[] | undefined,
+  shown: ShownPair | undefined
+) {
+  const { asked, isInQueue } = useAskedPair();
+  const place = placeOf(pairs, asked ?? (shown && idsOf(shown.pair)));
+  const wasQueued = shown !== undefined && isQueued(shown.pair);
+  const isTaken = place.isOut && isInQueue && wasQueued;
+  const picked = usePickedComparison(
+    place.isOut && !isTaken ? asked : undefined
+  );
+  return {
+    ...place,
+    /** Where it is among the others, or was before it left. */
+    index: isTaken ? shown.index : place.index,
+    isInQueue,
+    isTaken,
+    pair: place.queued ?? picked,
+  };
+}
+
+/** It stays on screen however the queue changes, so nobody merges two they have not read. */
+function useShownPair(pairs: readonly QueuedPair[] | undefined) {
+  const { search } = useAskedPair();
+  const { hold, isAnswering, setShown, shown } = useHeldPair(search);
+  const { isTaken, pair, queued, ...place } = useLivePair(pairs, shown);
+  if (pair) {
+    hold(pair, place.index);
+  }
+  const kept = isAnswering || pair === undefined ? shown?.pair : null;
+  return {
+    ...place,
+    hasLeft: isTaken && !isAnswering,
     /** Whether the address names nobody, so it stays when the queue is empty. */
     isPlain: search === "",
+    isWaiting: queued !== undefined,
+    /** Null when there is nothing to compare, undefined while it loads. */
+    pair: pair ?? kept,
     setShown,
   };
 }

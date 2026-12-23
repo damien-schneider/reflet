@@ -51,15 +51,17 @@ function useSessionUpdate(review: ReviewHandle, session: ReviewSession) {
 }
 
 function TitleEditor({
+  initialTitle,
   onDone,
   review,
   session,
 }: {
+  initialTitle: string;
   onDone: () => void;
   review: ReviewHandle;
   session: ReviewSession;
 }) {
-  const [title, setTitle] = useState(session.title);
+  const [title, setTitle] = useState(initialTitle);
   const update = useSessionUpdate(review, session);
   return (
     <form
@@ -106,15 +108,17 @@ function DeleteConfirmation({
   const [isDeleting, setIsDeleting] = useState(false);
   const deleteSession = async () => {
     setIsDeleting(true);
-    const deleted = await run("The session was not deleted", () =>
-      api.deleteSession(sessionId)
-    );
-    if (deleted === null) {
+    try {
+      const deleted = await run("The session was not deleted", () =>
+        api.deleteSession(sessionId)
+      );
+      if (deleted !== null) {
+        announce("Session deleted");
+        onDeleted();
+      }
+    } finally {
       setIsDeleting(false);
-      return;
     }
-    announce("Session deleted");
-    onDeleted();
   };
   return (
     <div className="dt-ses-banner">
@@ -189,6 +193,7 @@ export function ReviewHeader({
     <header className="dt-ses-head">
       {isRenaming ? (
         <TitleEditor
+          initialTitle={session.title}
           onDone={() => setIsRenaming(false)}
           review={review}
           session={session}

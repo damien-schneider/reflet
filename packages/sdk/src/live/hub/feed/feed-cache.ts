@@ -150,19 +150,20 @@ export function pollLiveFeed(options: {
   const { session } = options;
   let snapshot = initialFeed(session);
   let stopped = false;
-  let closed = false;
+  const closing = new AbortController();
+  const { signal } = closing;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const tick = async () => {
     const stoppedBeforeFetch = stopped;
     const connection = await options.connection();
-    if (closed) {
+    if (signal.aborted) {
       return;
     }
     const response = connection
       ? await fetchBackendFeed(connection, session.id, snapshot.cursorMs)
       : null;
-    if (closed) {
+    if (signal.aborted) {
       return;
     }
     if (response) {
@@ -185,7 +186,7 @@ export function pollLiveFeed(options: {
 
   return {
     close: () => {
-      closed = true;
+      closing.abort();
       clearTimeout(timer);
     },
     feed: () => snapshot.feed,

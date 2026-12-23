@@ -22,8 +22,8 @@ export const metadata: Metadata = generatePageMetadata({
   title: "Blog",
 });
 
-export default async function BlogIndexPage() {
-  const posts = await getAllBlogPosts();
+export default function BlogIndexPage() {
+  const posts = getAllBlogPosts();
   return (
     <>
       <PageHead

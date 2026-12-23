@@ -2,7 +2,6 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
 import { z } from "zod";
 import type { TextRest } from "@/components/message/composer/use-composer";
-import type { FilePreview } from "@/lib/file-preview";
 import { memoryAtom, tabAtom } from "@/store/tab-atom";
 
 /**
@@ -200,8 +199,7 @@ export interface DraftFile {
   /** Kept so a failed or expired upload can go again without asking. */
   file: File;
   filename: string;
-  /** The file on this device. Its address also identifies the entry. */
-  preview: FilePreview;
+  id: string;
   startedAt: number;
   state: "failed" | "ready" | "uploading";
   upload: Promise<Id<"_storage">>;

@@ -113,7 +113,8 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
     const { approved, failed } = await withPending(setIsApproving, () =>
       settleAll(requestIds, (feedbackId) => approveWaiting({ feedbackId }))
     );
-    show(requestIds.filter((id) => !approved.includes(id)));
+    const settled = new Set(approved);
+    show(requestIds.filter((id) => !settled.has(id)));
     if (failed.length > 0) {
       toast.error(
         `Couldn’t approve ${failed.length} of ${requestIds.length}. They still wait here.`

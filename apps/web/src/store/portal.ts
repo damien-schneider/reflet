@@ -146,11 +146,9 @@ export const giveUpSignInAtom = atom(null, (get, set) => {
  */
 export const commentDraftsAtom = atom(
   (get): Readonly<Record<string, string>> => {
+    const saved = get(savedCommentsAtom);
     const waiting = get(waitingCommentAtom);
-    return {
-      ...get(savedCommentsAtom),
-      ...(waiting && { [waiting.feedbackId]: waiting.body }),
-    };
+    return waiting ? { ...saved, [waiting.feedbackId]: waiting.body } : saved;
   },
   (get, set, draft: { id: Id<"feedback">; text: string | TextRest }) => {
     if (get(waitingCommentAtom)?.feedbackId === draft.id) {

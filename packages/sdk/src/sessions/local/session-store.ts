@@ -92,7 +92,8 @@ export interface StoredOperation {
 export type NewOperation = Omit<StoredOperation, "id">;
 
 export interface SessionLocalStore {
-  addOperation: (operation: NewOperation) => Promise<StoredOperation>;
+  /** One write, in this order: they are all kept or none is. */
+  addOperations: (operations: readonly NewOperation[]) => Promise<void>;
   /** One write, so no drain pass sees the draft cancelled without its delete queued. */
   cancelDraft: (deletion: NewOperation) => Promise<void>;
   deleteDraft: (sessionKey: string) => Promise<void>;

@@ -17,7 +17,7 @@ const draftFiles = (filename: string): DraftFilesState => ({
       contentType: "application/pdf",
       file: new File(["%PDF"], filename, { type: "application/pdf" }),
       filename,
-      preview: { free: vi.fn(), url: `blob:${filename}` },
+      id: filename,
       startedAt: 0,
       state: "ready",
       upload: new Promise(() => undefined),
@@ -29,7 +29,12 @@ const draftFiles = (filename: string): DraftFilesState => ({
 const reportError = vi.fn();
 vi.stubGlobal("reportError", reportError);
 
-beforeEach(() => forgetPerson());
+beforeEach(() => {
+  // Vitest cannot read the files of jsdom.
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+  forgetPerson();
+});
 
 it("sends on Enter and clears the field", async () => {
   const onSend = vi.fn(() => Promise.resolve());
@@ -197,7 +202,7 @@ it("takes files from the paperclip and lets go of them", async () => {
   await userEvent.click(
     screen.getByRole("button", { name: "Remove seats.pdf" })
   );
-  expect(files.remove).toHaveBeenCalledWith("blob:seats.pdf");
+  expect(files.remove).toHaveBeenCalledWith("seats.pdf");
 });
 
 it("has no paperclip where files cannot be sent", () => {

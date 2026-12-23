@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { useEffect, useState } from "react";
+import { render, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WidgetDraft } from "@/features/widget-settings/lib/widget-draft";
 import { usePreviewServer } from "@/features/widget-settings/preview/use-preview-server";
@@ -17,23 +17,22 @@ const draftWith = (title: string): WidgetDraft => ({
   },
 });
 
-const askServer = async () => {
-  const response = await fetch(PATH);
-  return response.text();
-};
-
-/** Asks as soon as it is on the page, like the real widgets. */
-function Widget() {
-  const [answer, setAnswer] = useState("");
-  useEffect(() => {
-    void askServer().then(setAnswer);
-  }, []);
-  return <output>{answer}</output>;
+interface FrameProps {
+  /** Somebody asks as soon as a widget is on the page, like the real ones. */
+  onWidget?: () => void;
+  title: string;
 }
 
-function Frame({ title }: { title: string }) {
+function Widget({ onWidget }: Pick<FrameProps, "onWidget">) {
+  useEffect(() => {
+    onWidget?.();
+  }, [onWidget]);
+  return null;
+}
+
+function Frame({ onWidget, title }: FrameProps) {
   usePreviewServer(draftWith(title));
-  return <Widget key={title} />;
+  return <Widget key={title} onWidget={onWidget} />;
 }
 
 describe("usePreviewServer", () => {
@@ -42,10 +41,15 @@ describe("usePreviewServer", () => {
   });
 
   it("answers the first request of a widget, also after an edit", async () => {
-    const { rerender } = render(<Frame title="Dark mode" />);
-    expect(await screen.findByText('["Dark mode"]')).toBeInTheDocument();
-    rerender(<Frame title="Offline mode" />);
-    expect(await screen.findByText('["Offline mode"]')).toBeInTheDocument();
+    const answers: string[] = [];
+    const ask = async () => {
+      const response = await fetch(PATH);
+      answers.push(await response.text());
+    };
+    const { rerender } = render(<Frame onWidget={ask} title="Dark mode" />);
+    await waitFor(() => expect(answers).toEqual(['["Dark mode"]']));
+    rerender(<Frame onWidget={ask} title="Offline mode" />);
+    await waitFor(() => expect(answers.at(-1)).toBe('["Offline mode"]'));
   });
 
   it("gives the page its own fetch back", () => {

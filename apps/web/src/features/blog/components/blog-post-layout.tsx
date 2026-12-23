@@ -64,14 +64,10 @@ function ComparisonNote({ meta }: { meta: BlogPostMeta }) {
   );
 }
 
-export async function BlogPostLayout({
-  children,
-  meta,
-  slug,
-}: BlogPostLayoutProps) {
+export function BlogPostLayout({ children, meta, slug }: BlogPostLayoutProps) {
   const sections = postSections(readBlogSource(slug));
   const hasContents = sections.length >= MIN_SECTIONS_FOR_CONTENTS;
-  const related = relatedPosts(await getAllBlogPosts(), { meta, slug });
+  const related = relatedPosts(getAllBlogPosts(), { meta, slug });
   return (
     <MarketingContainer className="flex flex-col gap-12 pt-14 pb-24 lg:pt-24 lg:pb-30">
       <PostJsonLd meta={meta} slug={slug} />

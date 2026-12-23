@@ -28,14 +28,15 @@ export function RoadmapWorkspace({
   data,
 }: RoadmapWorkspaceProps) {
   const { lanes, milestones, requests } = data;
-  const { scrollToStage, viewportRef, visibleIds } = useVisibleStages(
-    lanes.map(({ stage }) => stage._id)
-  );
-  const isWiderThanScreen = visibleIds.length < lanes.length;
   const matching = controls.isFiltered
     ? lanes.reduce((sum, lane) => sum + lane.requests.length, 0)
     : null;
   const hasNoMatch = matching === 0;
+  const { scrollToStage, viewportRef, visibleIds } = useVisibleStages(
+    lanes.map(({ stage }) => stage._id),
+    !hasNoMatch
+  );
+  const isWiderThanScreen = visibleIds.length < lanes.length;
 
   return (
     <BoardDnd allRequests={requests} lanes={lanes} move={access.move}>

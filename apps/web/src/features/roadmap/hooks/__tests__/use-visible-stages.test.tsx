@@ -50,7 +50,10 @@ const scrollTo = (...shown: string[]) =>
   });
 
 function Lanes({ hasMatch = true }: { hasMatch?: boolean }) {
-  const { scrollToStage, viewportRef, visibleIds } = useVisibleStages(STAGES);
+  const { scrollToStage, viewportRef, visibleIds } = useVisibleStages(
+    STAGES,
+    hasMatch
+  );
   return (
     <>
       <button onClick={() => scrollToStage("shipped")} type="button">

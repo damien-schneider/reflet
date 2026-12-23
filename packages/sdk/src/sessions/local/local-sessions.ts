@@ -141,13 +141,11 @@ class LocalSessionsRegistry implements LocalSessions {
     }
     const { outbox } = this.ensureOutbox({ ...options, limits: null });
     const atMs = Math.max(0, stored.lastActiveAt - stored.startedAt);
-    await outbox.enqueue(sessionKey, {
-      action: "end",
-      atMs,
-      kind: "collection",
-      reason: "interrupted",
-    });
-    await outbox.enqueue(sessionKey, { kind: "analyze" });
+    await outbox.enqueue(
+      sessionKey,
+      { action: "end", atMs, kind: "collection", reason: "interrupted" },
+      { kind: "analyze" }
+    );
     await this.store.patchDraft(sessionKey, { state: "ended" });
     this.draftsChanged(accountKey);
   }

@@ -186,7 +186,7 @@ describe("createOutbox", () => {
     const { outbox } = await setup({
       store: {
         ...store,
-        addOperation: () => Promise.reject(new Error("QuotaExceededError")),
+        addOperations: () => Promise.reject(new Error("QuotaExceededError")),
       },
     });
     await expect(outbox.enqueue("a", startPayload("a"))).rejects.toThrow();
