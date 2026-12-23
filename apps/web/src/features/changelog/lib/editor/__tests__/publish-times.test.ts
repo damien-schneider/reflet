@@ -4,6 +4,7 @@ import {
   timesElsewhere,
   upcoming,
 } from "@/features/changelog/lib/editor/publish-times";
+import { READER_ZONES } from "@/testing/time-zones";
 
 const at = (day: number, hour: number) =>
   new Date(2026, 0, day, hour).getTime();
@@ -30,11 +31,19 @@ describe("suggestedTimes", () => {
   });
 
   it("puts the day of the milestone first, unless it passed", () => {
-    const milestone = { name: "January", targetDate: at(20, 0) };
+    const milestone = { name: "January", targetDate: Date.UTC(2026, 0, 20) };
     expect(labelsOf(NOW, milestone)[0]).toContain("With January");
-    expect(labelsOf(NOW, { ...milestone, targetDate: at(2, 0) })).toHaveLength(
-      2
-    );
+    const passed = { ...milestone, targetDate: Date.UTC(2026, 0, 2) };
+    expect(labelsOf(NOW, passed)).toHaveLength(2);
+  });
+
+  it.each(READER_ZONES)("starts the day of the milestone in %s", (zone) => {
+    vi.stubEnv("TZ", zone);
+    const milestone = { name: "4.2", targetDate: Date.UTC(2026, 0, 20) };
+    expect(suggestedTimes(at(7, 15), milestone)[0]).toEqual({
+      at: at(20, 9),
+      label: "With 4.2, Jan 20 at 9:00 am",
+    });
   });
 });
 

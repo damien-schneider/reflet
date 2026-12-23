@@ -17,6 +17,7 @@ import {
 } from "@/features/surveys/lib/constants";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import { QUESTION_TYPE_ICONS } from "@/features/surveys/lib/question-type-icons";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import type { QuestionId } from "@/store/surveys";
 
 const draftOf = (type: QuestionType): QuestionDraft => ({
@@ -47,6 +48,8 @@ const moveFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
 
 interface AddStepPickerProps {
   anchor: InsertAnchor;
+  /** Whether the popover around it is open. */
+  isOpen?: boolean;
   onInserted: (firstQuestionId: QuestionId) => void;
   survey: FlowSurvey;
 }
@@ -54,10 +57,12 @@ interface AddStepPickerProps {
 /** Pick a kind and it is there, ready to be reworded. Or say it in a sentence. */
 export function AddStepPicker({
   anchor,
+  isOpen,
   onInserted,
   survey,
 }: AddStepPickerProps) {
   const insertSteps = useInsertSteps(survey._id);
+  const leaveSignal = useLeaveSignal(isOpen);
   const headingId = useId();
   const [pendingType, setPendingType] = useState<QuestionType | null>(null);
   const [activeType, setActiveType] = useState<QuestionType>(
@@ -65,8 +70,9 @@ export function AddStepPicker({
   );
 
   const insert = async (drafts: QuestionDraft[]) => {
+    const signal = leaveSignal();
     const [questionId] = await insertSteps(anchor, drafts);
-    if (questionId) {
+    if (questionId && !signal.aborted) {
       onInserted(questionId);
     }
   };
@@ -122,6 +128,7 @@ export function AddStepPicker({
         })}
       </ul>
       <DescribeSteps
+        isOpen={isOpen}
         onDrafted={insert}
         organizationId={survey.organizationId}
       />

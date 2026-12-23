@@ -8,6 +8,9 @@ import { MAX_SUPPORT_MESSAGE_LENGTH } from "../../../shared/constants";
 export const MAX_INBOUND_FULL_TEXT_CHARS = 100_000;
 export const EMPTY_REPLY_PLACEHOLDER = "(empty message, view the original)";
 
+/** Without a limit, a few thousand nested tags stop the reading of an email. */
+const HTML_OPTIONS = { limits: { maxDepth: 200 }, wordwrap: false } as const;
+
 const CRLF_PATTERN = /\r\n?/g;
 
 export const emailFullText = (email: {
@@ -16,7 +19,7 @@ export const emailFullText = (email: {
 }): string => {
   const text = email.text?.trim()
     ? email.text
-    : convert(email.html ?? "", { wordwrap: false });
+    : convert(email.html ?? "", HTML_OPTIONS);
   return text.replace(CRLF_PATTERN, "\n").slice(0, MAX_INBOUND_FULL_TEXT_CHARS);
 };
 

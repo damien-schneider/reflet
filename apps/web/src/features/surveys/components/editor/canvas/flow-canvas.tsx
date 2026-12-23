@@ -108,6 +108,17 @@ interface FlowCanvasProps {
   selection: FlowStepRef | null;
 }
 
+const MAP_OPTIONS = {
+  deleteKeyCode: null,
+  edgeTypes: EDGE_TYPES,
+  /** A raised line runs across its own label. */
+  elevateEdgesOnSelect: false,
+  maxZoom: MAX_ZOOM,
+  minZoom: MIN_ZOOM,
+  nodesDraggable: false,
+  nodeTypes: NODE_TYPES,
+} as const;
+
 /** The survey as a map: steps, and the lines people follow between them. */
 export function FlowCanvas({ deletion, model, selection }: FlowCanvasProps) {
   const selectStep = useSelectStep();
@@ -142,19 +153,14 @@ export function FlowCanvas({ deletion, model, selection }: FlowCanvasProps) {
 
   return (
     <Flow<SurveyFlowNode, StepFlowEdge>
+      {...MAP_OPTIONS}
       aria-label="Map of the survey"
       className="[--cui-flow-background:transparent] [--xy-background-color:transparent]"
-      deleteKeyCode={null}
       edges={edges}
-      edgeTypes={EDGE_TYPES}
       fitView
       fitViewOptions={firstViewOf(model)}
-      maxZoom={MAX_ZOOM}
-      minZoom={MIN_ZOOM}
       nodes={nodes}
       nodesConnectable={model.survey.canEdit}
-      nodesDraggable={false}
-      nodeTypes={NODE_TYPES}
       onConnect={({ source, target }) => connect(source, target)}
       onEdgeClick={(_, edge) => {
         const branch = branchRefOf(model, edge);

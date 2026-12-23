@@ -34,10 +34,12 @@ export function DateTimeField({
         <DateField
           disabled={disabled}
           emptyLabel="Pick a day"
-          from={from}
+          from={from === undefined ? undefined : new Date(from)}
           isRequired
-          onChange={(day) => onChange({ ...value, day })}
-          value={value.day}
+          onChange={(day) =>
+            onChange({ ...value, day: day?.getTime() ?? null })
+          }
+          value={value.day === null ? null : new Date(value.day)}
         />
         {/* A field of its own, so the label stays with the day. */}
         <Field className="w-auto shrink-0" disabled={disabled}>

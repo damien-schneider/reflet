@@ -60,7 +60,10 @@ function SwitchAccount({
 
   const switchAccount = async () => {
     setIsSwitching(true);
-    if (!(await signOut())) {
+    if (await signOut()) {
+      // A new page, so nothing of the first account stays in memory.
+      window.location.reload();
+    } else {
       setIsSwitching(false);
     }
   };

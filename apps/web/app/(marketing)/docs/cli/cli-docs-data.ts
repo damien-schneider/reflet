@@ -95,7 +95,7 @@ export const COMMAND_GROUPS = [
   {
     actions: "list, get, create, update, complete, delete, link",
     description:
-      "Milestones. `create` needs `--name`, `--color` and `--horizon`: `now`, `next_month`, `next_quarter`, `half_year`, `next_year` or `future`.",
+      "Milestones. `create` needs `--name`, `--color` and `--horizon`: `now`, `next_month`, `next_quarter`, `half_year`, `next_year` or `future`. `--target-date 2027-01-08` gives it a day.",
     resource: "milestone",
   },
   {

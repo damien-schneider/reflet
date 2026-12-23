@@ -21,6 +21,7 @@ import { useSurveyActions } from "@/features/surveys/hooks/survey/use-survey-act
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import { surveyLinks } from "@/features/surveys/lib/survey-links";
 import { statusDisplay } from "@/features/surveys/lib/survey-status";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { useMinute } from "@/hooks/use-minute";
 
 interface SurveyStateMenuProps {
@@ -38,11 +39,14 @@ export function SurveyStateMenu({
 }: SurveyStateMenuProps) {
   const router = useRouter();
   const actions = useSurveyActions(orgSlug);
+  const leaveSignal = useLeaveSignal();
   const [confirmsDelete, setConfirmsDelete] = useState(false);
   const { label, line, tone } = statusDisplay(survey, useMinute() ?? 0);
 
   const remove = async () => {
-    if (await actions.remove(survey)) {
+    const signal = leaveSignal();
+    const isDeleted = await actions.remove(survey);
+    if (isDeleted && !signal.aborted) {
       router.replace(surveyLinks(orgSlug, survey._id).list);
     }
   };

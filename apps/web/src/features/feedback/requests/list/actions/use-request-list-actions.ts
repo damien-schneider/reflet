@@ -1,7 +1,7 @@
 "use client";
 
-import { useAtom } from "jotai";
-import { useState } from "react";
+import { useAtom, useSetAtom } from "jotai";
+import { useEffect, useState } from "react";
 import type { OwnerChoice } from "@/features/feedback/actions/use-assign-owner";
 import { useAssignOwner } from "@/features/feedback/actions/use-assign-owner";
 import { useMoveStage } from "@/features/feedback/actions/use-move-stage";
@@ -34,12 +34,34 @@ export interface RequestListActions extends ReturnType<typeof useListMenu> {
   workspace: RequestWorkspace;
 }
 
-const focusOnReturn = (link: HTMLElement | null) => {
-  if (link && document.activeElement === document.body) {
+/** Not when somebody is already busy with something else on the page. */
+const focusOnReturn = (link: HTMLElement) => {
+  if (document.activeElement?.contains(link)) {
     link.scrollIntoView({ block: "center" });
     link.focus({ preventScroll: true });
   }
 };
+
+/**
+ * The request somebody comes back from. It counts for one visit of the list, so
+ * a reload, or coming from somewhere else later, starts at the top.
+ */
+function useWayBack() {
+  const [{ openedId: leftFor }, setVisit] = useAtom(listVisitAtom);
+  const [openedId, setOpenedId] = useState(leftFor);
+  useEffect(() => {
+    setVisit((visit) => ({ ...visit, openedId: null }));
+  }, [setVisit]);
+  return {
+    openedId,
+    returnTo: (link: HTMLElement | null) => {
+      if (link) {
+        focusOnReturn(link);
+        setOpenedId(null);
+      }
+    },
+  };
+}
 
 function useSelection() {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<RequestId>>(
@@ -82,7 +104,8 @@ export function useRequestListActions({
   stages,
   workspace,
 }: ListOnScreen): RequestListActions {
-  const [visit, setVisit] = useAtom(listVisitAtom);
+  const setVisit = useSetAtom(listVisitAtom);
+  const wayBack = useWayBack();
   const menus = useListMenu();
   const selection = useSelection();
   const moveStage = useMoveStage();
@@ -90,6 +113,7 @@ export function useRequestListActions({
   return {
     ...menus,
     ...selection,
+    ...wayBack,
     assign: assignOwner,
     move: (requests, stage) => {
       hold(
@@ -103,14 +127,12 @@ export function useRequestListActions({
         stage
       );
     },
-    openedId: visit.openedId,
     rememberVisit: (openedId) =>
       setVisit({
         href: listHref,
         openedId,
         order: groups.flatMap((group) => group.requests.map(({ _id }) => _id)),
       }),
-    returnTo: focusOnReturn,
     stages,
     workspace,
   };

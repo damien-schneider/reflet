@@ -19,6 +19,15 @@ export const channelLabel = (
 
 export type ServiceOption = Pick<Monitor, "_id" | "isPublic" | "name">;
 
+/** In the order of the list, without what was deleted since it was picked. */
+export const existingServices = (
+  services: readonly Pick<ServiceOption, "_id">[],
+  selected: readonly MonitorId[]
+): MonitorId[] => {
+  const picked = new Set(selected);
+  return services.map(({ _id }) => _id).filter((id) => picked.has(id));
+};
+
 /** A notice that touches only team-only services never leaves the team. */
 export const isTeamOnly = (
   services: readonly ServiceOption[],

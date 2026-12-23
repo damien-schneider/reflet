@@ -31,26 +31,47 @@ const patchNode = (current: Node, next: Node): void => {
   }
 };
 
+/** The first node like `wanted`, from `start` on. */
+const findSame = (start: ChildNode | null, wanted: Node): ChildNode | null => {
+  let node = start;
+  while (node && !isSameNode(node, wanted)) {
+    node = node.nextSibling;
+  }
+  return node;
+};
+
+const isWanted = (current: ChildNode | null, wantedNodes: Node[]): boolean =>
+  wantedNodes.some((wanted) => current && isSameNode(current, wanted));
+
+const removeBetween = (start: ChildNode | null, end: Node | null): void => {
+  let node = start;
+  while (node && node !== end) {
+    const gone = node;
+    node = node.nextSibling;
+    gone.remove();
+  }
+};
+
+/**
+ * A row that comes or goes moves nobody else: rebuilding what follows it would
+ * take the focus from the field somebody is typing in.
+ */
 const patchChildren = (parent: ParentNode & Node, next: Node): void => {
+  const wantedNodes = [...next.childNodes];
   let current = parent.firstChild;
-  for (const wanted of [...next.childNodes]) {
-    if (current && isSameNode(current, wanted)) {
-      patchNode(current, wanted);
-      current = current.nextSibling;
+  for (const [index, wanted] of wantedNodes.entries()) {
+    const same = findSame(current, wanted);
+    const isNewRow =
+      current !== same && isWanted(current, wantedNodes.slice(index + 1));
+    if (same && !isNewRow) {
+      removeBetween(current, same);
+      patchNode(same, wanted);
+      current = same.nextSibling;
     } else {
-      const replaced = current;
-      parent.insertBefore(wanted, replaced);
-      if (replaced) {
-        current = replaced.nextSibling;
-        replaced.remove();
-      }
+      parent.insertBefore(wanted, current);
     }
   }
-  while (current) {
-    const extra = current;
-    current = current.nextSibling;
-    extra.remove();
-  }
+  removeBetween(current, null);
 };
 
 /**

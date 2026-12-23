@@ -1,6 +1,6 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionArgs } from "convex/server";
-import { atom } from "jotai";
+import { createContext, use } from "react";
 import type { Person, PersonTrust } from "@/lib/person";
 
 /** Points at somebody through what they did, so their own id stays unknown. */
@@ -13,5 +13,15 @@ export interface KnownPerson {
   trust: PersonTrust;
 }
 
-/** Whose profile is open in the sheet. */
-export const openPersonAtom = atom<KnownPerson | null>(null);
+type OpenPerson = (known: KnownPerson) => void;
+
+export const OpenPersonContext = createContext<OpenPerson | null>(null);
+
+/** Opens the whole profile over the part of the page that asks. */
+export function useOpenPerson(): OpenPerson {
+  const openPerson = use(OpenPersonContext);
+  if (!openPerson) {
+    throw new Error("useOpenPerson must be used within a PersonSheetBoundary");
+  }
+  return openPerson;
+}

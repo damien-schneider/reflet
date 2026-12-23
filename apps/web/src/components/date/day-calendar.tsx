@@ -1,13 +1,16 @@
 import { Calendar } from "@ctrl-ui/react/ui/calendar";
-import { startOfDay } from "date-fns";
 
+/**
+ * A square of the reader's own calendar. It is never a number: a stored number
+ * is either a day without a time (`dateOfDay`, `dayOfDate`) or a moment
+ * (`new Date`, `getTime`), and whoever holds it has to say which.
+ */
 export interface DayCalendarProps {
   className?: string;
   /** The first day that can be picked. */
-  from?: number;
-  /** A day is its midnight, on the reader's own clock. */
-  onPick: (day: number) => void;
-  value: number | null;
+  from?: Date;
+  onPick: (day: Date) => void;
+  value: Date | null;
 }
 
 /** A month to pick one day from. The day that is picked stays picked. */
@@ -17,14 +20,14 @@ export function DayCalendar({
   onPick,
   value,
 }: DayCalendarProps) {
-  const selected = value === null ? undefined : new Date(value);
+  const selected = value ?? undefined;
   return (
     <Calendar
       className={className}
       defaultMonth={selected}
-      disabled={from === undefined ? undefined : { before: startOfDay(from) }}
+      disabled={from && { before: from }}
       mode="single"
-      onSelect={(day) => onPick(day.getTime())}
+      onSelect={onPick}
       required
       selected={selected}
     />

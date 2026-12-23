@@ -13,8 +13,11 @@ import type {
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
 
+/** "kept" when nobody asked now: the edits are from an earlier visit. */
+export type Editing = "asked" | "kept";
+
 interface RequestStoryProps {
-  isEditing: boolean;
+  editing: Editing | null;
   onEdited: () => void;
   onReplyTo: (reply: Reply) => void;
   request: RequestDetail;
@@ -24,7 +27,7 @@ interface RequestStoryProps {
 
 /** What somebody asked for, what came along, and what was said since. */
 export function RequestStory({
-  isEditing,
+  editing,
   onEdited,
   onReplyTo,
   request,
@@ -34,8 +37,12 @@ export function RequestStory({
   return (
     <div className="flex flex-col gap-8">
       <RequestNotices request={request} workspace={workspace} />
-      {isEditing ? (
-        <RequestEditor onDone={onEdited} request={request} />
+      {editing ? (
+        <RequestEditor
+          isAskedFor={editing === "asked"}
+          onDone={onEdited}
+          request={request}
+        />
       ) : (
         <>
           <RequestHead request={request} />

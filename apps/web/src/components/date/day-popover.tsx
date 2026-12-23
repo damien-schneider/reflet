@@ -17,7 +17,7 @@ export interface DayPopoverProps
   children: ReactElement;
   /** What having no date is called. Without it the day can't be taken away. */
   emptyLabel?: string;
-  onPick: (day: number | null) => void;
+  onPick: (day: Date | null) => void;
 }
 
 /** A calendar behind a button. Picking a day closes it. */
@@ -29,7 +29,7 @@ export function DayPopover({
   value,
 }: DayPopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const pick = (day: number | null) => {
+  const pick = (day: Date | null) => {
     setIsOpen(false);
     onPick(day);
   };

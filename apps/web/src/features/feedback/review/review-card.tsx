@@ -15,6 +15,7 @@ import {
 } from "@/features/feedback/review/review-reason";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { PersonSheetBoundary } from "@/features/people/person-sheet";
 
 interface ReviewCardProps {
   /** The three answers, for whoever may give them. */
@@ -59,7 +60,13 @@ function AskedWords({ request, workspace }: RequestPartProps) {
           {request.title}
         </Link>
       </Heading>
-      <AuthorLine request={request} workspace={workspace} />
+      <PersonSheetBoundary
+        key={request._id}
+        organizationId={workspace.id}
+        orgSlug={workspace.slug}
+      >
+        <AuthorLine request={request} workspace={workspace} />
+      </PersonSheetBoundary>
       {description.trim() ? (
         <PostedText by={author.kind} headingLevel={3} text={description} />
       ) : (

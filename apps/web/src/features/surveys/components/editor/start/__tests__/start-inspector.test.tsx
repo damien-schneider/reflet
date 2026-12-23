@@ -1,5 +1,5 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aSurvey } from "@/features/surveys/__tests__/survey-fixture";
@@ -7,7 +7,7 @@ import { SaveFoot } from "@/features/surveys/components/editor/start/save-foot";
 import { StartInspector } from "@/features/surveys/components/editor/start/start-inspector";
 import { useSettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
-import { resetConvex, sentTo } from "@/testing/fake-convex";
+import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
@@ -70,6 +70,24 @@ describe("the start of a survey", () => {
         display: expect.objectContaining({ position: "center" }),
       }),
     ]);
+  });
+
+  it("keeps what is typed while it saves", async () => {
+    let finish: () => void = () => undefined;
+    const saving = new Promise<null>((resolve) => {
+      finish = () => resolve(null);
+    });
+    answer(update, () => saving);
+    const { rerender } = render(<Start survey={survey} />);
+    const words = screen.getByLabelText("Why you are asking");
+    await userEvent.type(words, "To learn");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.type(words, " more");
+    rerender(<Start survey={{ ...survey, description: "To learn" }} />);
+    await act(async () => finish());
+
+    expect(words).toHaveValue("To learn more");
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("warns that a limit already reached closes the survey", async () => {

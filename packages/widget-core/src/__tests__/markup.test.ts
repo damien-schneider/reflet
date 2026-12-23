@@ -71,6 +71,37 @@ describe("patch", () => {
     expect(root.textContent).not.toContain("Sending");
   });
 
+  it.each([
+    ["comes", false, true],
+    ["goes", true, false],
+  ])("keeps the field when a row above it %s", (_, before, after) => {
+    const write = (hasTeam: boolean) =>
+      html`<header>Support</header>${hasTeam && html`<div data-key="team">Maya</div>`}<div class="scroll">Hello</div><form><textarea id="message"></textarea></form>`;
+    const root = show(write(before));
+    const scroll = root.querySelector(".scroll");
+    const field = root.querySelector("textarea");
+    field?.focus();
+
+    patch(root, write(after));
+
+    expect(root.querySelector("textarea")).toBe(field);
+    expect(root.querySelector(".scroll")).toBe(scroll);
+    expect(document.activeElement).toBe(field);
+    expect(root.textContent).toBe(after ? "SupportMayaHello" : "SupportHello");
+  });
+
+  it("puts elements in their new order", () => {
+    const list = (keys: string[]) =>
+      html`${keys.map((key) => html`<li data-key="${key}">${key}</li>`)}`;
+    const root = show(list(["a", "b", "c", "d"]));
+    const last = root.lastElementChild;
+
+    patch(root, list(["c", "a", "e", "d"]));
+
+    expect(root.textContent).toBe("caed");
+    expect(root.lastElementChild).toBe(last);
+  });
+
   it("does not reuse an element for something else", () => {
     const list = (keys: string[]) =>
       html`<ul>${keys.map((key) => html`<li data-key="${key}">${key}</li>`)}</ul>`;

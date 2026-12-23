@@ -101,6 +101,14 @@ describe("recent checks", () => {
     expect(await countFor(1000)).toBe(100);
   });
 
+  test("are none once the monitor is deleted", async () => {
+    const { member, monitorId, t } = await setup();
+    await t.run((ctx) => ctx.db.delete(monitorId));
+    expect(
+      await member.query(api.status.monitors.listRecentChecks, { monitorId })
+    ).toEqual([]);
+  });
+
   test("are for the monitor’s team only", async () => {
     const { monitorId, outsider, t } = await setup();
 

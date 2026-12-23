@@ -49,7 +49,7 @@ const renderTeam = ({ team }: ChatState): Markup | null => {
     return null;
   }
   const names = team.members.map(({ name }) => name).join(", ");
-  return html`<div class="team">${
+  return html`<div class="team" data-key="team">${
     names &&
     html`<span class="faces" role="img" aria-label="${names}">${team.members.map((member) => avatar(member, 28))}</span>`
   }<span class="note">${facts.length > 0 ? facts.join(". ") : names}</span></div>`;

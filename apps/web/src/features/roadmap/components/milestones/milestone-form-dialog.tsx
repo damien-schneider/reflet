@@ -5,6 +5,10 @@ import { Label } from "@ctrl-ui/react/ui/label";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import {
+  dateOfDay,
+  dayOfDate,
+} from "@reflet/backend/convex/shared/calendar_day";
 import { useId, useState } from "react";
 import { DateField } from "@/components/date/date-field";
 import { ChoiceBar } from "@/components/list/choices/choice-bar";
@@ -46,8 +50,12 @@ function WhenFields({ draft, onChange }: FieldsProps) {
       >
         <DateField
           emptyLabel="No date"
-          onChange={(day) => onChange({ targetDate: day ?? undefined })}
-          value={draft.targetDate ?? null}
+          onChange={(day) =>
+            onChange({ targetDate: day ? dayOfDate(day) : undefined })
+          }
+          value={
+            draft.targetDate === undefined ? null : dateOfDay(draft.targetDate)
+          }
         />
       </FormField>
       {draft.targetDate === undefined ? (

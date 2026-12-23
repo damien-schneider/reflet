@@ -18,6 +18,7 @@ import { teammate } from "@/features/feedback/testing/people";
 import { row, stage } from "@/features/feedback/testing/requests";
 import type { RequestRow } from "@/features/feedback/workspace/types";
 import { toId } from "@/lib/convex-helpers";
+import { listVisitAtom } from "@/store/requests";
 import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 import { currentAddress, visit } from "@/testing/fake-navigation";
@@ -47,7 +48,8 @@ const SHIPPED = row("sso", {
 
 const showRequests = (
   requests: RequestRow[] = [DARK, EXPORT, SHIPPED],
-  role: "member" | "owner" = "owner"
+  role: "member" | "owner" = "owner",
+  store = createStore()
 ) => {
   answerWorkspace({ role });
   answer(api.feedback.list.listByOrganization, requests);
@@ -59,8 +61,8 @@ const showRequests = (
     toReview: 0,
     waiting: 1,
   });
-  render(
-    <Provider store={createStore()}>
+  return render(
+    <Provider store={store}>
       <RequestsPage slug="acme" />
       <Toaster />
     </Provider>
@@ -100,6 +102,26 @@ describe("all requests", () => {
     expect(linkTo("Single sign-on")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /^Shipped/ }));
     expect(linkTo("Single sign-on")).toBeVisible();
+  });
+
+  it("takes the focus back to the request somebody comes from, once", () => {
+    const store = createStore();
+    store.set(listVisitAtom, {
+      href: "/dashboard/acme",
+      openedId: EXPORT._id,
+      order: [DARK._id, EXPORT._id],
+    });
+    const list = showRequests(undefined, "owner", store);
+    expect(linkTo("Export to Notion")).toHaveFocus();
+    expect(store.get(listVisitAtom)).toEqual({
+      href: "/dashboard/acme",
+      openedId: null,
+      order: [DARK._id, EXPORT._id],
+    });
+
+    list.unmount();
+    showRequests(undefined, "owner", store);
+    expect(linkTo("Export to Notion")).not.toHaveFocus();
   });
 
   it("keeps the filters in the address, as pills to take off", async () => {

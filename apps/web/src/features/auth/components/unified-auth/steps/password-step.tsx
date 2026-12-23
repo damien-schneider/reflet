@@ -12,19 +12,21 @@ import type { CredentialsOptions } from "@/features/auth/hooks/use-credentials";
 import { useCredentials } from "@/features/auth/hooks/use-credentials";
 import type { SignInForm } from "@/features/auth/lib/auth-schemas";
 import { signInSchema } from "@/features/auth/lib/auth-schemas";
-import type { AuthTrip } from "@/features/auth/lib/auth-trip";
 import { authPath } from "@/features/auth/lib/auth-trip";
 
 interface PasswordStepProps extends CredentialsOptions {
   onStartOver: () => void;
 }
 
-function ForgotPassword({ email, redirectTo }: AuthTrip) {
+function ForgotPassword({ email, onLeave, redirectTo }: CredentialsOptions) {
   return (
     <ButtonLink
       className="-my-1 -mr-2"
       render={
-        <Link href={authPath("forgot-password", { email, redirectTo })} />
+        <Link
+          href={authPath("forgot-password", { email, redirectTo })}
+          onNavigate={onLeave}
+        />
       }
       size="xs"
       variant="ghost"
@@ -64,12 +66,7 @@ export function PasswordStep({ onStartOver, ...options }: PasswordStepProps) {
     >
       <AccountRow email={options.email} onStartOver={onStartOver} />
       <PasswordInputField
-        action={
-          <ForgotPassword
-            email={options.email}
-            redirectTo={options.redirectTo}
-          />
-        }
+        action={<ForgotPassword {...options} />}
         autoComplete="current-password"
         error={errors.password?.message}
         id="password"

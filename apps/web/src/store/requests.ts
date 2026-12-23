@@ -6,6 +6,8 @@ import {
   NEW_REQUEST,
   newRequestDraft,
 } from "@/features/feedback/new-request/request-draft";
+import type { RequestText } from "@/features/feedback/workspace/fields/request-fields";
+import type { KeptEdits } from "@/hooks/use-kept-edits";
 import { tabAtom } from "@/store/tab-atom";
 
 type RequestId = Id<"feedback">;
@@ -73,10 +75,27 @@ export const NO_DRAFTS: ReplyDrafts = {
   reply: NO_WORDS,
 };
 
+const keptEdits = <Fields extends object>(fields: z.ZodType<Fields>) =>
+  z.record(z.string(), z.object({ from: fields, to: fields }));
+
 /** What somebody was writing, for each request. */
 export const replyDraftsAtom = tabAtom<Readonly<Record<string, ReplyDrafts>>>(
   "reflet:request-drafts",
   z.record(z.string(), replyDrafts),
+  {}
+);
+
+/** What we decided about a request, written but not saved. */
+export const decisionEditsAtom = tabAtom<KeptEdits<{ decision: string }>>(
+  "reflet:request-decisions",
+  keptEdits(z.object({ decision: z.string() }).partial()),
+  {}
+);
+
+/** The title and the words of a request, changed but not saved. */
+export const requestTextEditsAtom = tabAtom<KeptEdits<RequestText>>(
+  "reflet:request-edits",
+  keptEdits(z.object({ description: z.string(), title: z.string() }).partial()),
   {}
 );
 

@@ -15,6 +15,7 @@ import {
   settingsToUpdate,
   toSettingsDraft,
 } from "@/features/surveys/lib/settings/settings-draft";
+import { useEdits } from "@/hooks/use-edits";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { withPending } from "@/lib/with-pending";
 
@@ -32,16 +33,12 @@ export interface SettingsForm {
   save: () => Promise<void>;
 }
 
-/**
- * Only the fields somebody changed live in state, so edits made elsewhere (the
- * title in the bar, another admin) show up here instead of being saved back.
- */
+/** Edits made elsewhere, such as the title in the bar, show up here too. */
 export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
   const updateSurvey = useMutation(api.surveys.mutations.update);
-  const [edits, setEdits] = useState<Partial<SettingsDraft>>({});
   const [isSaving, setIsSaving] = useState(false);
   const baseline = toSettingsDraft(survey);
-  const draft: SettingsDraft = { ...baseline, ...edits };
+  const { change, discard, settle, values: draft } = useEdits(baseline);
   const issues = settingsIssues(draft);
   const hasIssues = Object.keys(issues).length > 0;
   const isDirty =
@@ -56,7 +53,7 @@ export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
     await withPending(setIsSaving, async () => {
       try {
         await updateSurvey(settingsToUpdate(draft, survey));
-        setEdits({});
+        settle(draft);
         toast.success("Saved");
       } catch (error) {
         toast.error(
@@ -67,13 +64,13 @@ export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
   };
 
   return {
-    change: (patch) => setEdits((previous) => ({ ...previous, ...patch })),
+    change,
     draft,
     isDirty,
     isSaving,
     issues,
     notice: saveNotice(draft, survey, hasIssues),
-    reset: () => setEdits({}),
+    reset: discard,
     save,
   };
 }

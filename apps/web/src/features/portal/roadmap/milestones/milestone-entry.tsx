@@ -8,6 +8,7 @@ import {
 } from "@ctrl-ui/react/ui/progress";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
+import { plannedDayLabel } from "@reflet/backend/convex/shared/calendar_day";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { RequestLinkRow } from "@/components/request/request-link-row";
@@ -28,7 +29,7 @@ const whenText = ({
   }
   return targetDate === undefined
     ? null
-    : `Planned for ${nearDayLabel(targetDate)}`;
+    : `Planned for ${plannedDayLabel(targetDate)}`;
 };
 
 function MilestoneProgress({

@@ -1,22 +1,22 @@
-import {
-  atomWithStorage,
-  createJSONStorage,
-  unstable_withStorageValidator as withStorageValidator,
-} from "jotai/utils";
+import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import type { z } from "zod";
 
-type Subscriber = (
-  key: string,
-  onChange: (value: string | null) => void
-) => () => void;
+type Subscriber = (key: string, onChange: () => void) => () => void;
 
 /** Reading and writing never fail, also where the browser blocks storage. */
-const safeStorage = (storageOf: () => Storage, subscribe?: Subscriber) => ({
+const safeStorage = (storageOf: () => Storage) => ({
   getItem: (key: string) => {
     try {
       return storageOf().getItem(key);
     } catch {
       return null;
+    }
+  },
+  keys: () => {
+    try {
+      return Object.keys(storageOf());
+    } catch {
+      return [];
     }
   },
   removeItem: (key: string) => {
@@ -33,38 +33,98 @@ const safeStorage = (storageOf: () => Storage, subscribe?: Subscriber) => ({
       // Storage is blocked or full. The value still lives in memory.
     }
   },
-  subscribe,
 });
+
+const tabStorage = safeStorage(() => window.sessionStorage);
+const browserStorage = safeStorage(() => window.localStorage);
 
 /** The browser says so only in the other tabs. */
 const onOtherTabs: Subscriber = (key, onChange) => {
   const listen = (event: StorageEvent) => {
     if (event.key === key) {
-      onChange(event.newValue);
+      onChange();
     }
   };
   window.addEventListener("storage", listen);
   return () => window.removeEventListener("storage", listen);
 };
 
-const tabStorage = safeStorage(() => window.sessionStorage);
-const browserStorage = safeStorage(() => window.localStorage, onOtherTabs);
+/** The atoms of this tab that are on screen. The others read again later. */
+const openAtoms = new Set<() => void>();
 
-/** The schema decides whether what was stored still fits; if not, start again. */
+const onForgotten: Subscriber = (_key, onChange) => {
+  openAtoms.add(onChange);
+  return () => {
+    openAtoms.delete(onChange);
+  };
+};
+
+/** The schema decides whether what was stored still fits. If not, it goes. */
 const storedAtom =
-  (storage: typeof tabStorage) =>
-  <Value>(key: string, schema: z.ZodType<Value>, initial: Value) => {
-    const fits = (value: unknown): value is Value =>
-      schema.safeParse(value).success;
-    return atomWithStorage<Value>(
-      key,
-      initial,
-      withStorageValidator(fits)(createJSONStorage<unknown>(() => storage))
-    );
+  <Key extends string>(storage: typeof tabStorage, subscribe: Subscriber) =>
+  <Value>(key: Key, schema: z.ZodType<Value>, initial: Value) => {
+    const json = createJSONStorage<unknown>(() => storage);
+    const read = (): Value => {
+      const stored = schema.safeParse(json.getItem(key, initial));
+      if (stored.success) {
+        return stored.data;
+      }
+      storage.removeItem(key);
+      return initial;
+    };
+    return atomWithStorage<Value>(key, initial, {
+      getItem: read,
+      removeItem: json.removeItem,
+      setItem: json.setItem,
+      subscribe: (_key, onChange) => subscribe(key, () => onChange(read())),
+    });
   };
 
-/** Remembered through a reload, forgotten when the tab closes. */
-export const tabAtom = storedAtom(tabStorage);
+const TAB_PREFIX = "reflet:";
+
+export type TabKey = `${typeof TAB_PREFIX}${string}`;
+
+/**
+ * What one person has open or has started in this tab. The start of the key
+ * is how signing out finds it.
+ */
+export const tabAtom = storedAtom<TabKey>(tabStorage, onForgotten);
 
 /** Remembered by the browser. A change shows in all its tabs at once. */
-export const browserAtom = storedAtom(browserStorage);
+export const browserAtom = storedAtom(browserStorage, onOtherTabs);
+
+/** What a visitor wanted to do before they had to sign in for it. */
+export const WAITING_ACTION_KEY = "reflet_portal_action";
+
+const SIGNED_OUT_KEY = "reflet_signed_out";
+
+const forgetThisTab = () => {
+  for (const key of tabStorage.keys()) {
+    if (key.startsWith(TAB_PREFIX)) {
+      tabStorage.removeItem(key);
+    }
+  }
+  for (const readAgain of openAtoms) {
+    readAgain();
+  }
+};
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", ({ key, newValue }) => {
+    if (key === SIGNED_OUT_KEY && newValue) {
+      forgetThisTab();
+    }
+  });
+}
+
+/**
+ * After signing out. Whoever uses this browser next finds nothing of this
+ * person, in no tab. What belongs to the browser itself stays.
+ */
+export const forgetPerson = () => {
+  browserStorage.removeItem(WAITING_ACTION_KEY);
+  forgetThisTab();
+  // Setting a key is how the other tabs hear of it. Nothing has to stay.
+  browserStorage.setItem(SIGNED_OUT_KEY, "true");
+  browserStorage.removeItem(SIGNED_OUT_KEY);
+};

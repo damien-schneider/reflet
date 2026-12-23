@@ -5,15 +5,13 @@ import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  aMaintenance,
   aMonitor,
   anIncident,
   ORG_ID,
 } from "@/features/status/__tests__/monitor-fixture";
 import { ReportIncidentDialog } from "@/features/status/components/incidents/report-incident-dialog";
 import { UpdateForm } from "@/features/status/components/incidents/update-form";
-import { MaintenanceDialog } from "@/features/status/components/maintenance/maintenance-dialog";
-import type { Maintenance } from "@/features/status/lib/health/health-types";
+import type { Monitor } from "@/features/status/lib/health/health-types";
 import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 
@@ -123,44 +121,36 @@ describe("ReportIncidentDialog", () => {
     open();
     expect(screen.getByLabelText("What is wrong")).toHaveValue("");
   });
-});
 
-describe("MaintenanceDialog", () => {
-  const open = (maintenance?: Maintenance) =>
-    renderPage(
-      <MaintenanceDialog
-        maintenance={maintenance}
-        monitors={[aMonitor()]}
-        onOpenChange={vi.fn()}
-        open
-        scope={SCOPE}
-      />
+  it("forgets a service that was deleted since", async () => {
+    const user = userEvent.setup();
+    const website = aMonitor({ id: "ok", name: "Website" });
+    const open = (monitors: Monitor[]) =>
+      renderPage(
+        <ReportIncidentDialog
+          monitors={monitors}
+          onOpenChange={vi.fn()}
+          open
+          scope={SCOPE}
+        />
+      );
+    const first = open([website, aMonitor({ id: "widget", name: "Widget" })]);
+    await user.type(screen.getByLabelText("What is wrong"), "Reports are slow");
+    await user.type(
+      screen.getByLabelText("What people should know"),
+      "We are on it."
     );
-  const title = () => screen.getByLabelText("What is planned");
-
-  it("keeps a plan that was not scheduled yet", async () => {
-    const user = userEvent.setup();
-    const first = open();
-    await user.type(title(), "Database upgrade");
-    first.unmount();
-    open();
-    expect(title()).toHaveValue("Database upgrade");
-  });
-
-  it("keeps an edit through a stray click, and gives it up on Cancel", async () => {
-    const user = userEvent.setup();
-    const maintenance = aMaintenance({ title: "Database upgrade" });
-    const first = open(maintenance);
-    await user.type(title(), " to 18");
+    await user.click(screen.getByRole("button", { name: "Widget" }));
     first.unmount();
 
-    const second = open(maintenance);
-    expect(title()).toHaveValue("Database upgrade to 18");
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    second.unmount();
-
-    open(maintenance);
-    expect(title()).toHaveValue("Database upgrade");
+    open([website]);
+    expect(screen.queryByText(/only your team will see this/)).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Publish and email 128 people" })
+    );
+    expect(sentTo(createIncident)).toEqual([
+      expect.objectContaining({ affectedMonitorIds: [] }),
+    ]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { monitorId, ORG_ID } from "@/features/status/__tests__/monitor-fixture";
@@ -19,17 +19,22 @@ const GOOD = {
 
 const setup = () => {
   const onOpenChange = vi.fn();
-  render(
+  const dialog = (open: boolean) => (
     <AddMonitorDialog
       groupNames={[]}
       isPro
       onOpenChange={onOpenChange}
-      open
+      open={open}
       organizationId={ORG_ID}
       plansHref="/plans"
     />
   );
-  return { onOpenChange, user: userEvent.setup() };
+  const { rerender } = render(dialog(true));
+  return {
+    close: () => rerender(dialog(false)),
+    onOpenChange,
+    user: userEvent.setup(),
+  };
 };
 
 const address = () => screen.getByLabelText("Address to check");
@@ -60,6 +65,20 @@ describe("AddMonitorDialog", () => {
       expect.objectContaining({ url: "https://httpbin.org/get" }),
     ]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("adds nothing when it is closed while the address is asked", async () => {
+    let arrive: () => void = () => undefined;
+    const tested = new Promise<typeof GOOD>((resolve) => {
+      arrive = () => resolve(GOOD);
+    });
+    answer(testMonitor, () => tested);
+    const { close, user } = setup();
+    await user.type(address(), "api.example.com");
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    close();
+    await act(async () => arrive());
+    expect(sentTo(createMonitor)).toEqual([]);
   });
 
   it("says why it failed and leaves the choice to the person", async () => {

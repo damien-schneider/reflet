@@ -43,12 +43,13 @@ interface AddMonitorFormProps {
 
 function AddMonitorForm({
   groupNames,
+  isOpen,
   isPro,
   onAdded,
   organizationId,
   plansHref,
-}: AddMonitorFormProps & { onAdded: () => void }) {
-  const form = useAddMonitor({ onAdded, organizationId });
+}: AddMonitorFormProps & { isOpen: boolean; onAdded: () => void }) {
+  const form = useAddMonitor({ isOpen, onAdded, organizationId });
   const [showsMore, setShowsMore] = useState(false);
   const moreId = useId();
   const fields = { draft: form.draft, onChange: form.change };
@@ -118,7 +119,11 @@ export function AddMonitorDialog({
       open={open}
       title="Add a monitor"
     >
-      <AddMonitorForm {...form} onAdded={() => onOpenChange(false)} />
+      <AddMonitorForm
+        {...form}
+        isOpen={open}
+        onAdded={() => onOpenChange(false)}
+      />
     </FormDialog>
   );
 }

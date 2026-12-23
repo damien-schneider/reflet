@@ -6,7 +6,10 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { Check, EyeSlash, Plus } from "@phosphor-icons/react";
 import { useId } from "react";
 import type { ServiceOption } from "@/features/status/lib/health/audience-words";
-import { isTeamOnly } from "@/features/status/lib/health/audience-words";
+import {
+  existingServices,
+  isTeamOnly,
+} from "@/features/status/lib/health/audience-words";
 import type { MonitorId } from "@/features/status/lib/health/health-types";
 
 interface ServicesFieldProps {
@@ -26,7 +29,7 @@ export function ServicesField({
     onChange(
       picked.has(id)
         ? selected.filter((other) => other !== id)
-        : [...selected, id]
+        : existingServices(services, [...selected, id])
     );
   return (
     <FieldSet aria-describedby={hintId}>
@@ -61,7 +64,7 @@ export function ServicesField({
       <Text as="p" id={hintId} size="caption" tone="muted">
         {isTeamOnly(services, selected)
           ? "None of these are on the public page, so only your team will see this."
-          : "If you pick none, the incident counts for all of them."}
+          : "If you pick none, it counts for all of them."}
       </Text>
     </FieldSet>
   );

@@ -89,8 +89,7 @@ describe("email step", () => {
 
 describe("someone with an account", () => {
   it("moves to the password, focused, and signs in", async () => {
-    const onSuccess = vi.fn();
-    render(<UnifiedAuthForm onSuccess={onSuccess} />);
+    render(<UnifiedAuthForm />);
     const user = await continueAs("ada@acme.com", true);
     expect(screen.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     expect(screen.getByLabelText("Password")).toHaveFocus();
@@ -104,7 +103,24 @@ describe("someone with an account", () => {
     expect(mocks.capture).toHaveBeenCalledWith("sign_in_completed", {
       method: "email",
     });
-    expect(onSuccess).toHaveBeenCalledOnce();
+  });
+
+  it("leaves no form behind for the Back button", async () => {
+    render(<UnifiedAuthForm redirectTo="/acme" />);
+    const user = await continueAs("ada@acme.com", true);
+    await user.type(screen.getByLabelText("Password"), "pass{Enter}");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/acme"));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("keeps the page behind a dialog in the history", async () => {
+    const onLeave = vi.fn();
+    render(<UnifiedAuthForm onLeave={onLeave} redirectTo="/acme" />);
+    const user = await continueAs("ada@acme.com", true);
+    await user.type(screen.getByLabelText("Password"), "pass{Enter}");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/acme"));
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 
   it("goes back to the page they came from, never to another site", async () => {
@@ -118,7 +134,7 @@ describe("someone with an account", () => {
     user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
     await waitFor(() =>
-      expect(router.push).toHaveBeenLastCalledWith("/pending-invitations")
+      expect(router.replace).toHaveBeenLastCalledWith("/pending-invitations")
     );
   });
 
@@ -130,7 +146,7 @@ describe("someone with an account", () => {
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "wrong{Enter}");
     expect(await screen.findByText(/This password is not right/)).toBeVisible();
-    expect(router.push).not.toHaveBeenCalled();
+    expect(currentAddress()).toBe("/auth/sign-in");
     expect(
       screen.getByRole("link", { name: "Forgot password?" })
     ).toHaveAttribute("href", "/auth/forgot-password?email=ada%40acme.com");
@@ -179,7 +195,7 @@ describe("someone with an account", () => {
       expect(
         await screen.findByText(/not verified yet. Too many tries/)
       ).toBeVisible();
-      expect(router.push).not.toHaveBeenCalled();
+      expect(currentAddress()).toBe("/auth/sign-in");
     });
   });
 
@@ -236,6 +252,8 @@ describe("someone new", () => {
         "/auth/check-email?email=new%40acme.com&redirect=%2Finvite%2Fabc"
       )
     );
+    // A typing mistake is one step back.
+    expect(router.push).toHaveBeenCalledOnce();
     // Never straight to the page: a dead link would end there without a word.
     expect(authClient.signUp.email).toHaveBeenCalledWith({
       callbackURL:
@@ -260,6 +278,7 @@ describe("someone new", () => {
       "password123{Enter}"
     );
     await waitFor(() => expect(currentAddress()).toBe("/pending-invitations"));
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("explains a button it disables", async () => {

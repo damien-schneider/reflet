@@ -1,3 +1,4 @@
+import { dateOfDay } from "@reflet/backend/convex/shared/calendar_day";
 import {
   addDays,
   format,
@@ -40,7 +41,7 @@ export function suggestedTimes(
   const monday = nextMonday(now);
   const times: PublishTime[] = [];
   if (milestone?.targetDate !== undefined) {
-    const at = morningOf(milestone.targetDate);
+    const at = morningOf(dateOfDay(milestone.targetDate));
     if (isAfter(at, now) && at < addDays(now, MILESTONE_SOON_DAYS).getTime()) {
       times.push({
         at,

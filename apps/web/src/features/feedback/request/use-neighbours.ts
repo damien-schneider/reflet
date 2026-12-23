@@ -4,11 +4,9 @@ import { useAtom } from "jotai";
 import { useRouter } from "next/navigation";
 import type { PagerSteps } from "@/features/feedback/workspace/pager";
 import { usePagerKeys } from "@/features/feedback/workspace/pager";
-import {
-  requestHref,
-  requestsHref,
-} from "@/features/feedback/workspace/request-links";
+import { requestHref } from "@/features/feedback/workspace/request-links";
 import type { RequestId } from "@/features/feedback/workspace/types";
+import { useListHref } from "@/features/feedback/workspace/use-list-href";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { listVisitAtom } from "@/store/requests";
 
@@ -22,7 +20,8 @@ export interface Neighbours extends PagerSteps {
 export function useNeighbours(slug: string, requestId: RequestId): Neighbours {
   const router = useRouter();
   const [visit, setVisit] = useAtom(listVisitAtom);
-  const { href, order } = visit;
+  const backHref = useListHref(slug);
+  const { order } = visit;
   const index = order.indexOf(requestId);
   const isListed = index !== -1 && order.length > 1;
 
@@ -35,7 +34,7 @@ export function useNeighbours(slug: string, requestId: RequestId): Neighbours {
       : undefined;
 
   return {
-    backHref: href ?? requestsHref(slug),
+    backHref,
     goNext: isListed ? goTo(order[index + 1]) : undefined,
     goPrevious: isListed && index > 0 ? goTo(order[index - 1]) : undefined,
     position: isListed ? { index: index + 1, total: order.length } : null,

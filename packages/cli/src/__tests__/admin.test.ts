@@ -172,4 +172,35 @@ describe("runAdmin", () => {
       scheduledPublishAt: 0,
     });
   });
+
+  it.each(["America/New_York", "Europe/Paris", "Asia/Tokyo"])(
+    "sends a day without its time, from a terminal in %s",
+    async (zone) => {
+      vi.stubEnv("TZ", zone);
+      const day = Date.UTC(2027, 0, 8);
+      for (const written of [
+        "2027-01-08",
+        "2027-01-08T18:30",
+        "2027-01-08T18:30:00Z",
+        String(day),
+      ]) {
+        fetchSpy.mockClear();
+        await runAdmin(["milestone", "update", "m1", "--target-date", written]);
+        expect(lastRequest().body).toEqual({
+          milestoneId: "m1",
+          targetDate: day,
+        });
+      }
+
+      fetchSpy.mockClear();
+      await runAdmin([
+        "feedback",
+        "analysis",
+        "fb1",
+        "--deadline",
+        "2027-01-08T18:30",
+      ]);
+      expect(lastRequest().body).toEqual({ deadline: day, feedbackId: "fb1" });
+    }
+  );
 });

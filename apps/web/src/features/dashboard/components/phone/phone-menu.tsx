@@ -7,7 +7,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@ctrl-ui/react/ui/sidebar";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { useSetAtom } from "jotai";
@@ -15,6 +14,10 @@ import { ProductIcon } from "@/components/brand/product-icon";
 import { PhoneMenuFoot } from "@/features/dashboard/components/phone/phone-menu-foot";
 import { PhoneMenuRow } from "@/features/dashboard/components/phone/phone-menu-row";
 import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
+import {
+  useLeaveMenu,
+  useOpenAfterMenu,
+} from "@/features/dashboard/hooks/use-leave-menu";
 import { useSectionSignals } from "@/features/dashboard/hooks/use-section-signals";
 import type { SectionGroup } from "@/features/dashboard/lib/navigation/section-table";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
@@ -32,17 +35,14 @@ const GROUPS: readonly SectionGroup[] = ["hear", "decide", "tell", "manage"];
 
 function SearchRow() {
   const setSearchOpen = useSetAtom(commandPaletteOpenAtom);
-  const { setOpenMobile } = useSidebar();
+  const leaveMenu = useLeaveMenu();
   return (
     <div className="px-2">
       <SidebarMenu>
         <SidebarMenuItem>
           <SidebarMenuButton
             className="h-11 [--cui-sidebar-menu-button-background:var(--well)]"
-            onClick={() => {
-              setOpenMobile(false);
-              setSearchOpen(true);
-            }}
+            onClick={() => leaveMenu(() => setSearchOpen(true))}
           >
             <ProductIcon className="size-5" name="search" />
             <span>Search</span>
@@ -74,6 +74,7 @@ export function PhoneMenu({ org, pathname, sections }: PhoneMenuProps) {
   const signals = useSectionSignals(org?._id);
   const progress = useSetupProgress(org);
   const activeId = findActiveSection(sections, pathname)?.id;
+  useOpenAfterMenu();
 
   return (
     <SidebarContent>

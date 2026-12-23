@@ -56,7 +56,8 @@ interface UnifiedAuthFormProps {
   headingLevel?: HeadingLevel;
   /** False inside a dialog, which is a card already. */
   isFramed?: boolean;
-  onSuccess?: () => void;
+  /** Closes the dialog the form is in, before the page changes. */
+  onLeave?: () => void;
   /** Path on this site to land on. Anything else falls back to the default. */
   redirectTo?: string;
 }
@@ -66,14 +67,14 @@ export default function UnifiedAuthForm({
   defaultEmail,
   headingLevel,
   isFramed,
-  onSuccess,
+  onLeave,
   redirectTo: requestedRedirect,
 }: UnifiedAuthFormProps) {
   const redirectTo = safeRedirectPath(requestedRedirect);
   const { direction, email, goOn, startOver, step } =
     useAuthSteps(defaultEmail);
   const isStill = useReducedMotion() || direction === 0;
-  const credentials = { email, onStartOver: startOver, onSuccess, redirectTo };
+  const credentials = { email, onLeave, onStartOver: startOver, redirectTo };
 
   return (
     <div className="flex flex-col gap-5">

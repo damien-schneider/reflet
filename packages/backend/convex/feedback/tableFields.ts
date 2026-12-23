@@ -156,6 +156,7 @@ export const feedbackTables = {
     ),
     context: v.optional(feedbackContextValidator),
     createdAt: v.number(),
+    /** A day without a time, see shared/calendar_day. */
     deadline: v.optional(v.number()),
     decision: v.optional(v.string()),
     decisionUpdatedAt: v.optional(v.number()),

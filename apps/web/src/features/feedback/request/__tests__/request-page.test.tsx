@@ -1,6 +1,13 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -21,7 +28,7 @@ import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
 import { detail, STAGES } from "@/features/feedback/testing/requests";
 import { toId, toOrgId } from "@/lib/convex-helpers";
 import { pageShortcutsAtom } from "@/store/page-shortcuts";
-import { listVisitAtom } from "@/store/requests";
+import { decisionEditsAtom, listVisitAtom } from "@/store/requests";
 import {
   answer,
   answerPart,
@@ -113,6 +120,28 @@ describe("the answer of the team", () => {
     expect(sentTo(api.feedback.decision.save)).toEqual([
       { decision: "Yes, in October.", feedbackId: "dark" },
     ]);
+  });
+
+  it("keeps what was written when somebody looks at another page", async () => {
+    openRequest();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Write down what you decided" })
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "What we decided" }),
+      "Yes, in October.{Escape}"
+    );
+    cleanup();
+
+    const store = openRequest();
+    const field = screen.getByRole("textbox", { name: "What we decided" });
+    expect(field).toHaveValue("Yes, in October.");
+    expect(field).not.toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByRole("button", { name: "Write down what you decided" })
+    ).toHaveFocus();
+    expect(store.get(decisionEditsAtom)).toEqual({});
   });
 
   it("gives the focus back when the editor closes", async () => {
@@ -230,6 +259,25 @@ describe("editing a request", () => {
     ]);
   });
 
+  it("waits with what was changed until somebody comes back", async () => {
+    await openEditor();
+    await userEvent.keyboard(" and emails");
+    cleanup();
+
+    openRequest();
+    const title = screen.getByRole("textbox", {
+      name: "What do people need?",
+    });
+    expect(title).toHaveValue("Dark theme for reports and emails");
+    expect(title).not.toHaveFocus();
+    const form = within(screen.getByRole("form", { name: "Edit the request" }));
+    await userEvent.click(form.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Dark theme for reports" })
+    ).toBeVisible();
+    expect(sentTo(UPDATE)).toEqual([]);
+  });
+
   it("needs a title that fits", async () => {
     const title = await openEditor();
     await userEvent.clear(title);
@@ -258,6 +306,22 @@ describe("a request with the keyboard", () => {
       })
     );
     expect(keys()).toContain("Next and previous");
+  });
+
+  it.each([
+    ["of this workspace", "/dashboard/acme?q=slack", "/dashboard/acme?q=slack"],
+    ["of another one", "/dashboard/halcyon?q=slack", "/dashboard/acme"],
+  ])("goes back with Escape after the list %s", async (_case, left, back) => {
+    const store = openRequest();
+    act(() =>
+      store.set(listVisitAtom, { href: left, openedId: null, order: [] })
+    );
+    expect(screen.getByRole("link", { name: "All requests" })).toHaveAttribute(
+      "href",
+      back
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(currentAddress()).toBe(back);
   });
 
   it("starts a reply with R and an edit with E", async () => {

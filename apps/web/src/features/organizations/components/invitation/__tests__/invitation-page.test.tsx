@@ -116,11 +116,14 @@ describe("a link that works", () => {
 
   it("offers to switch when somebody else is signed in", async () => {
     const user = userEvent.setup();
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
     signInAs({ email: "maya@example.com" });
     render(<InvitationPage token={TOKEN} />);
     expect(screen.getByText("maya@example.com")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Switch account" }));
     expect(authClient.signOut).toHaveBeenCalledOnce();
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
     expect(allSent()).toEqual([]);
   });
 });

@@ -89,7 +89,7 @@ function BrandFields({
       <ColorRow
         describedBy={describedBy}
         disabled={isLocked}
-        hint="Your widgets wear it too."
+        hint="Your widgets wear it too. The support chat has its own color."
         id="button-color"
         label="Button color"
         onValueChange={(buttonColor) => onEdit({ buttonColor })}

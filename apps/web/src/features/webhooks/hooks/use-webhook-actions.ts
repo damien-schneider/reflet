@@ -20,10 +20,25 @@ export interface WebhookInput {
 interface FreshSecret {
   name: string;
   secret: string;
+  webhookId: Webhook["_id"];
 }
 
 const reportFailure = (error: unknown, fallback: string) =>
   toast.error(convexErrorMessage(error, fallback));
+
+/** Shown once, until it is saved or its webhook is gone. */
+function useFreshSecret() {
+  const [freshSecret, setFreshSecret] = useState<FreshSecret | null>(null);
+  return {
+    dismissSecret: () => setFreshSecret(null),
+    forgetSecretOf: (webhookId: Webhook["_id"]) =>
+      setFreshSecret((fresh) =>
+        fresh?.webhookId === webhookId ? null : fresh
+      ),
+    freshSecret,
+    showSecret: setFreshSecret,
+  };
+}
 
 export function useWebhookActions(organizationId: Id<"organizations">) {
   const createWebhook = useMutation(api.webhooks.mutations.create);
@@ -31,18 +46,16 @@ export function useWebhookActions(organizationId: Id<"organizations">) {
   const removeWebhook = useMutation(api.webhooks.mutations.remove);
   const sendTestEvent = useMutation(api.webhooks.mutations.sendTest);
   const redeliver = useMutation(api.webhooks.deliveries.redeliver);
-  const [freshSecret, setFreshSecret] = useState<FreshSecret | null>(null);
+  const { dismissSecret, forgetSecretOf, freshSecret, showSecret } =
+    useFreshSecret();
 
   const create = async (input: WebhookInput) => {
-    const { secret } = await createWebhook({
+    const { secret, webhookId } = await createWebhook({
       ...input,
       description: input.description || undefined,
       organizationId,
     });
-    setFreshSecret({
-      name: webhookName(input),
-      secret,
-    });
+    showSecret({ name: webhookName(input), secret, webhookId });
   };
 
   const save = async (webhookId: Webhook["_id"], input: WebhookInput) => {
@@ -68,6 +81,7 @@ export function useWebhookActions(organizationId: Id<"organizations">) {
   const remove = async (webhookId: Webhook["_id"]) => {
     try {
       await removeWebhook({ webhookId });
+      forgetSecretOf(webhookId);
       toast.success("The webhook is deleted");
     } catch (error) {
       reportFailure(error, "Couldn’t delete the webhook. Try again.");
@@ -92,7 +106,7 @@ export function useWebhookActions(organizationId: Id<"organizations">) {
 
   return {
     create,
-    dismissSecret: () => setFreshSecret(null),
+    dismissSecret,
     freshSecret,
     remove,
     save,

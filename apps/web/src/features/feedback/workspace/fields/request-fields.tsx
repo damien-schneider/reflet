@@ -3,12 +3,11 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import dynamic from "next/dynamic";
-import type { RefObject } from "react";
+import type { Ref } from "react";
 import { useId } from "react";
 import { FormRefusal } from "@/components/ui/form/form-refusal";
 import type { PostedBy } from "@/components/written/outside-media";
 import { titleTooLong } from "@/features/feedback/workspace/fields/request-title";
-import { takeFocus } from "@/lib/take-focus";
 
 /** The editor is a third of the page. It comes when somebody starts to write. */
 const DetailsEditor = dynamic(
@@ -28,8 +27,7 @@ interface RequestFieldsProps extends RequestText, PostedBy {
   onChange: (change: Partial<RequestText>) => void;
   onSubmit: () => void;
   problem: string | null;
-  /** In a dialog, which finds its first control by itself. */
-  titleRef?: RefObject<HTMLTextAreaElement | null>;
+  titleRef: Ref<HTMLTextAreaElement> | undefined;
 }
 
 /** One quiet surface for the title and the details, so writing comes first. */
@@ -70,7 +68,7 @@ export function RequestFields({
               }
             }}
             placeholder="What do people need?"
-            ref={titleRef ?? takeFocus}
+            ref={titleRef}
             rows={1}
             value={title}
           />

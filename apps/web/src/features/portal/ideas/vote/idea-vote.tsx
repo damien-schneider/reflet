@@ -12,7 +12,7 @@ import { useSignInFor } from "@/features/portal/hooks/use-sign-in-for";
 import { showVote } from "@/features/portal/ideas/vote/show-vote";
 import { capture } from "@/lib/analytics";
 import { convexErrorMessage } from "@/lib/convex-error-message";
-import { earlyPortalActionAtom } from "@/store/portal";
+import { keptPortalActionAtom } from "@/store/portal";
 
 type VotableIdea = Pick<PortalIdea, "_id" | "title" | "voteCount" | "voteType">;
 
@@ -25,13 +25,13 @@ export function IdeaVote({
   "className" | "direction" | "size"
 >) {
   const { isAuthenticated } = useConvexAuth();
-  const early = useAtomValue(earlyPortalActionAtom);
+  const kept = useAtomValue(keptPortalActionAtom);
   const signInFor = useSignInFor();
   const toggle = useMutation(api.feedback.votes.toggle).withOptimisticUpdate(
     showVote
   );
   const [isPending, setIsPending] = useState(false);
-  const isKept = early?.kind === "vote" && early.feedbackId === idea._id;
+  const isKept = kept?.kind === "vote" && kept.feedbackId === idea._id;
 
   const vote = async (isVoted: boolean) => {
     const action = isVoted ? "add" : "remove";

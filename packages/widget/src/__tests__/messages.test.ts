@@ -105,6 +105,27 @@ describe("the thread", () => {
 });
 
 describe("sending", () => {
+  it("keeps the field somebody is typing in when the team arrives", async () => {
+    const chat = await mountChat({
+      "widget/team:get": () => ({
+        hoursText: "Weekdays, 9 to 5",
+        medianFirstReplyMs: null,
+        members: [{ avatar: null, name: "Maya" }],
+      }),
+    });
+    chat.widget.open();
+    const field = chat.get("#message");
+    field.focus();
+    chat.type("#message", "My export");
+    expect(chat.find(".team")).toBeNull();
+
+    await settle();
+
+    expect(chat.text(".team .note")).toBe("Weekdays, 9 to 5");
+    expect(chat.get("#message")).toBe(field);
+    expect(chat.root()?.activeElement).toBe(field);
+  });
+
   it("sends with Enter, keeps Shift and Enter for a new line", async () => {
     const chat = await mountChat();
     chat.widget.open();

@@ -3,8 +3,8 @@
 import type { PrimitiveAtom } from "jotai";
 import { useAtom } from "jotai";
 import { useState } from "react";
-import { changesFrom, hasChanges } from "@/features/project/lib/draft-changes";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { changesFrom, hasChanges } from "@/lib/draft-changes";
 import type { DraftsByWorkspace } from "@/store/settings-drafts";
 
 type SaveStatus = "failed" | "idle" | "saved" | "saving";

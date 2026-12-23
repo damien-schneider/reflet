@@ -19,12 +19,12 @@ import {
 } from "@/features/project/components/settings-page";
 import { useSaveGeneral } from "@/features/project/hooks/use-save-general";
 import { useSettingsDraft } from "@/features/project/hooks/use-settings-draft";
-import { hasChanges } from "@/features/project/lib/draft-changes";
 import type { GeneralValues } from "@/features/project/lib/general-values";
 import {
   findGeneralErrors,
   toGeneralValues,
 } from "@/features/project/lib/general-values";
+import { hasChanges } from "@/lib/draft-changes";
 import type { WorkspaceStage } from "@/lib/stage";
 import { generalDraftsAtom } from "@/store/settings-drafts";
 

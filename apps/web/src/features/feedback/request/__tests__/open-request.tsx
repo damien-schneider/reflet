@@ -18,12 +18,12 @@ interface Opened {
   role?: "member" | "owner";
 }
 
-/** The page of "Dark theme for reports", as the owner unless said. */
-export const openRequest = ({
+/** What the server knows of "Dark theme for reports", for the owner. */
+export const answerRequest = ({
   replies = [],
   request = {},
   role = "owner",
-}: Opened = {}) => {
+}: Opened = {}): void => {
   answerWorkspace({ role });
   answer(api.feedback.queries.resolveId, ({ id }) => toId("feedback", id));
   answer(api.feedback.queries.get, detail({ role, ...request }));
@@ -31,6 +31,11 @@ export const openRequest = ({
   answer(api.feedback.screenshots.getByFeedback, []);
   answer(api.feedback.subscriptions.isSubscribed, false);
   answer(api.notifications.reach.forRequest, reach());
+};
+
+/** The page of "Dark theme for reports", as the owner unless said. */
+export const openRequest = (opened?: Opened) => {
+  answerRequest(opened);
   const store = createStore();
   render(
     <Provider store={store}>

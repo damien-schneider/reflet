@@ -4,8 +4,10 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { useAudience } from "@/features/status/hooks/use-audience";
-import { useKeptDraft } from "@/features/status/hooks/use-kept-draft";
-import { isTeamOnly } from "@/features/status/lib/health/audience-words";
+import {
+  existingServices,
+  isTeamOnly,
+} from "@/features/status/lib/health/audience-words";
 import type {
   HealthScope,
   Maintenance,
@@ -17,6 +19,7 @@ import {
   maintenanceProblems,
   newMaintenanceDraft,
 } from "@/features/status/lib/health/maintenance-draft";
+import { useKeptEdits } from "@/hooks/use-kept-edits";
 import { momentOf } from "@/lib/day-time";
 import type { MaintenanceDraft } from "@/store/status-drafts";
 import { maintenanceDraftsAtom } from "@/store/status-drafts";
@@ -31,10 +34,13 @@ interface MaintenanceFormOptions {
 function useSaveMaintenance({ maintenance, scope }: MaintenanceFormOptions) {
   const schedule = useMutation(api.status.maintenances.scheduleMaintenance);
   const update = useMutation(api.status.maintenances.updateMaintenance);
-  return async (draft: MaintenanceDraft, notifySubscribers: boolean) => {
+  return async (
+    { draft, opened }: Record<"draft" | "opened", MaintenanceDraft>,
+    notifySubscribers: boolean
+  ) => {
     if (maintenance) {
       await update({
-        ...maintenanceChanges(maintenance, draft),
+        ...maintenanceChanges(opened, draft),
         maintenanceId: maintenance._id,
         notifySubscribers,
       });
@@ -55,17 +61,36 @@ function useSaveMaintenance({ maintenance, scope }: MaintenanceFormOptions) {
   };
 }
 
-export function useMaintenanceForm(options: MaintenanceFormOptions) {
-  const { maintenance, monitors, scope } = options;
-  const save = useSaveMaintenance(options);
-  const { change, draft, forget } = useKeptDraft({
-    draftsAtom: maintenanceDraftsAtom,
-    id: maintenance?._id ?? scope.organizationId,
-    start: () =>
-      maintenance
-        ? draftFromMaintenance(maintenance)
-        : newMaintenanceDraft(Date.now()),
+/** What was changed is still there after a stray click. The rest is as it is now. */
+function useKeptChanges({
+  maintenance,
+  monitors,
+  scope,
+}: MaintenanceFormOptions) {
+  const [blank] = useState(() => newMaintenanceDraft(Date.now()));
+  const live = maintenance ? draftFromMaintenance(maintenance) : blank;
+  /** A service can be deleted after it was picked, and a start can pass. */
+  const possible = (draft: MaintenanceDraft): MaintenanceDraft => ({
+    ...draft,
+    affected: existingServices(monitors, draft.affected),
+    startsAt: maintenance?.isActive ? live.startsAt : draft.startsAt,
   });
+  const { change, discard, opened, values } = useKeptEdits(
+    maintenanceDraftsAtom,
+    { id: maintenance?._id ?? scope.organizationId, live: possible(live) }
+  );
+  return {
+    change,
+    draft: possible(values),
+    forget: discard,
+    opened: possible(opened),
+  };
+}
+
+export function useMaintenanceForm(options: MaintenanceFormOptions) {
+  const { monitors, scope } = options;
+  const save = useSaveMaintenance(options);
+  const { change, draft, forget, opened } = useKeptChanges(options);
   const [notifies, setNotifies] = useState(false);
   const audience = useAudience(scope, !isTeamOnly(monitors, draft.affected));
 
@@ -78,7 +103,7 @@ export function useMaintenanceForm(options: MaintenanceFormOptions) {
     notifies,
     problems: maintenanceProblems(draft),
     saveDraft: async () => {
-      await save(draft, notifies);
+      await save({ draft, opened }, notifies);
       forget();
     },
     setNotifies,

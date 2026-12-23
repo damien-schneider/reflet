@@ -17,6 +17,7 @@ import { submitWith } from "@/lib/submit-with";
 
 interface DraftWithAiProps {
   isDisabled: boolean;
+  isOpen?: boolean;
   onDrafted: (blueprint: SurveyBlueprint) => Promise<void>;
   organizationId: Id<"organizations">;
 }
@@ -24,15 +25,17 @@ interface DraftWithAiProps {
 /** Say what you want to know, get questions back. They open as a draft to edit. */
 export function DraftWithAi({
   isDisabled,
+  isOpen,
   onDrafted,
   organizationId,
 }: DraftWithAiProps) {
   const [prompt, setPrompt] = useState("");
-  const { draft, isDrafting, problem } = useAiDraft(
+  const { draft, isDrafting, problem } = useAiDraft({
+    isOpen,
+    onDrafted: ({ description, questions, title }) =>
+      onDrafted({ description, questions, title, triggerType: "manual" }),
     organizationId,
-    ({ description, questions, title }) =>
-      onDrafted({ description, questions, title, triggerType: "manual" })
-  );
+  });
   const { errors, isReady } = useProblems({
     prompt: prompt.trim() ? null : "Say what you want to learn first.",
   });

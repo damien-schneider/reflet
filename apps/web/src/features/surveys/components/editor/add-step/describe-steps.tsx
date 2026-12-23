@@ -15,21 +15,24 @@ import { useAiDraft } from "@/features/surveys/hooks/use-ai-draft";
 import { submitWith } from "@/lib/submit-with";
 
 interface DescribeStepsProps {
+  isOpen?: boolean;
   onDrafted: (drafts: QuestionDraft[]) => Promise<void>;
   organizationId: Id<"organizations">;
 }
 
 /** One sentence can become several questions, branches included. */
 export function DescribeSteps({
+  isOpen,
   onDrafted,
   organizationId,
 }: DescribeStepsProps) {
   const id = useId();
   const [prompt, setPrompt] = useState("");
-  const { draft, isDrafting, problem } = useAiDraft(
+  const { draft, isDrafting, problem } = useAiDraft({
+    isOpen,
+    onDrafted: ({ questions }) => onDrafted(questions),
     organizationId,
-    ({ questions }) => onDrafted(questions)
-  );
+  });
   const canDraft = Boolean(prompt.trim()) && !isDrafting;
 
   const submit = () => {

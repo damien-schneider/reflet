@@ -16,6 +16,7 @@ function AdminValues() {
       <DocsList
         items={[
           "Dates are milliseconds since 1970. Colors are `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`.",
+          "`targetDate` and `deadline` are days, the same for everybody. Send midnight in UTC of that day, such as `Date.UTC(2027, 0, 8)`. Another time counts as the closest midnight in UTC.",
           "The horizon of a milestone is `now`, `next_month`, `next_quarter`, `half_year`, `next_year` or `future`.",
           "The queue holds `open`, `under_review` and `planned` requests that are approved or internal. Requests someone else holds are left out.",
           "A claim lasts two hours and moves the request to `in_progress`. When it ends, the stage stays.",

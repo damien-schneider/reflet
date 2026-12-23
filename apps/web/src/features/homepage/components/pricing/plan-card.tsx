@@ -27,7 +27,10 @@ export function PlanCard({ isYearly, plan }: PlanCardProps) {
     <article
       className={cn(
         "flex min-w-0 flex-col gap-7 rounded-2xl p-6 sm:p-9",
-        isPro ? "dark bg-background text-foreground" : "bg-card shadow-raised"
+        isPro
+          ? // On a dark page it stands one step above the other card.
+            "dark bg-background text-foreground dark:bg-card"
+          : "bg-card shadow-raised"
       )}
       data-scale="marketing"
       data-skin="refined"

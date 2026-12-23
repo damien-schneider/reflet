@@ -10,11 +10,21 @@ type EmailPreference =
   | "emailOnNewFeedback"
   | "emailOnWeeklyDigest";
 
-/** The verified address of an account, unless it turned these emails off. */
-export const optedInEmailAddress = async (
+interface Recipient {
+  preference: EmailPreference;
+  userId: string;
+}
+
+/** Why somebody cannot be emailed. */
+export type Unreachable = "no_verified_email" | "turned_off";
+
+export type Reach = { email: string } | { unreachable: Unreachable };
+
+/** The verified address of an account, or why these emails do not reach it. */
+export const reachByEmail = async (
   ctx: QueryCtx,
-  recipient: { preference: EmailPreference; userId: string }
-): Promise<string | null> => {
+  recipient: Recipient
+): Promise<Reach> => {
   const preferences = await ctx.db
     .query("userNotificationPreferences")
     .withIndex("by_user", (q) => q.eq("userId", recipient.userId))
@@ -23,17 +33,23 @@ export const optedInEmailAddress = async (
     preferences?.[recipient.preference] ??
     DEFAULT_PREFERENCES[recipient.preference];
   if (!wantsEmail) {
-    return null;
+    return { unreachable: "turned_off" };
   }
   const account = await authComponent.getAnyUserById(ctx, recipient.userId);
-  if (
-    !account?.email ||
-    account.emailVerified === false ||
-    (await isGloballySuppressed(ctx, account.email))
-  ) {
-    return null;
+  if (!account?.email || account.emailVerified === false) {
+    return { unreachable: "no_verified_email" };
   }
-  return account.email;
+  return (await isGloballySuppressed(ctx, account.email))
+    ? { unreachable: "turned_off" }
+    : { email: account.email };
+};
+
+export const optedInEmailAddress = async (
+  ctx: QueryCtx,
+  recipient: Recipient
+): Promise<string | null> => {
+  const reach = await reachByEmail(ctx, recipient);
+  return "email" in reach ? reach.email : null;
 };
 
 export const teamAlertEmailAddress = async (

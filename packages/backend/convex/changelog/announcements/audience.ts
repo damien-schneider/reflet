@@ -4,8 +4,9 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { isGloballySuppressed } from "../../email/suppression";
 import { participantKey } from "../../feedback/voting/participant";
+import type { Reach } from "../../notifications/team_alerts";
 import { subscriberAddress } from "../subscribers/addresses";
-import type { Asker, Reach } from "./reachability";
+import type { Asker } from "./reachability";
 import { reachAsker } from "./reachability";
 
 const PAGE_SIZE = 100;

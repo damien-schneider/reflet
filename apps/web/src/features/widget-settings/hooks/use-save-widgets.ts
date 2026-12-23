@@ -3,12 +3,12 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useProjectContext } from "@/features/project/components/project-context";
-import { changesFrom, hasChanges } from "@/features/project/lib/draft-changes";
 import type {
   ChatId,
   LiveChat,
   WidgetValues,
 } from "@/features/widget-settings/lib/widget-values";
+import { changesFrom, hasChanges } from "@/lib/draft-changes";
 
 /** The feedback widget is one record, and every live chat is one more. */
 export function useSaveWidgets(

@@ -20,6 +20,12 @@ interface HealthParams {
   showMonitor: (id: string | null) => void;
 }
 
+/** Read now and not in render, for an answer that took a while. */
+export const isMonitorShown = (id: string): boolean => {
+  const shown: HealthParam = "monitor";
+  return new URLSearchParams(window.location.search).get(shown) === id;
+};
+
 /** What is open lives in the address, so a link shows a teammate the same thing. */
 export function useHealthParams(): HealthParams {
   const pathname = usePathname();

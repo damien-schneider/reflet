@@ -19,12 +19,12 @@ import {
   SlowField,
 } from "@/features/status/components/sheet/monitor-fields";
 import type { Monitor } from "@/features/status/lib/health/health-types";
-import type { MonitorDraft } from "@/features/status/lib/health/monitor-draft";
 import {
   draftFromMonitor,
   monitorChanges,
   nameProblemOf,
 } from "@/features/status/lib/health/monitor-draft";
+import { useEdits } from "@/hooks/use-edits";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { submitWith } from "@/lib/submit-with";
 import { withPending } from "@/lib/with-pending";
@@ -36,13 +36,19 @@ export interface MonitorSettingsProps {
   plansHref: string;
 }
 
-/** Edits a snapshot taken when the sheet opens, so live updates never overwrite typing. */
+/** Live updates never overwrite typing, and typing never overwrites a teammate. */
 function useSettingsForm(monitor: Monitor) {
   const updateMonitor = useMutation(api.status.monitors.updateMonitor);
-  const [draft, setDraft] = useState(() => draftFromMonitor(monitor));
+  const {
+    change,
+    discard,
+    opened,
+    settle,
+    values: draft,
+  } = useEdits(draftFromMonitor(monitor));
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const changes = monitorChanges(monitor, draft);
+  const changes = monitorChanges(opened, draft);
   // One that is public under its address already may keep its name.
   const isNameRead = "isPublic" in changes || "name" in changes;
   const { errors, isReady } = useProblems({
@@ -57,6 +63,7 @@ function useSettingsForm(monitor: Monitor) {
     withPending(setIsSaving, async () => {
       try {
         await updateMonitor({ ...changes, monitorId: monitor._id });
+        settle(draft);
         setError(null);
       } catch (failure) {
         setError(
@@ -70,15 +77,14 @@ function useSettingsForm(monitor: Monitor) {
   };
 
   return {
-    change: (change: Partial<MonitorDraft>) =>
-      setDraft({ ...draft, ...change }),
+    change,
     draft,
     error,
     errors,
     hasChanges: Object.keys(changes).length > 0,
     isSaving,
     reset: () => {
-      setDraft(draftFromMonitor(monitor));
+      discard();
       setError(null);
     },
     save,

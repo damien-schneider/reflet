@@ -146,8 +146,8 @@ const isSame = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /** Only what changed, with `null` for what was cleared. */
-export const monitorChanges = (monitor: Monitor, draft: MonitorDraft) => {
-  const before = newMonitorFromDraft(draftFromMonitor(monitor));
+export const monitorChanges = (opened: MonitorDraft, draft: MonitorDraft) => {
+  const before = newMonitorFromDraft(opened);
   const after = newMonitorFromDraft(draft);
   const changed = <Value>(from: Value, to: Value) => !isSame(from, to);
   return {

@@ -4,6 +4,7 @@ import { useMutation } from "convex/react";
 import { capture, resetAnalytics } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { readPushEndpoint } from "@/lib/push-subscription";
+import { forgetPerson } from "@/store/tab-atom";
 
 /** Signs out, or says why not. The answer is whether the person is signed out. */
 export const useSignOut = () => {
@@ -33,6 +34,7 @@ export const useSignOut = () => {
       );
       return false;
     }
+    forgetPerson();
     await silenced;
     await resetAnalytics();
     return true;

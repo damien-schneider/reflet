@@ -10,6 +10,7 @@ import type { WorkspaceKey } from "@/features/api-keys/lib/key-facts";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 export interface FreshSecret {
+  apiKeyId: WorkspaceKey["apiKeyId"];
   /** The key it belongs to, by name. */
   name: string;
   secret: string;
@@ -82,12 +83,12 @@ export function useKeys(organizationId: Id<"organizations">) {
   const [freshSecret, setFreshSecret] = useState<FreshSecret | null>(null);
 
   const create = async (newKey: NewKey) => {
-    const { secretKey } = await generate({
+    const { apiKeyId, secretKey } = await generate({
       ...newKey,
       organizationId,
       source: "dashboard",
     });
-    setFreshSecret({ name: newKey.name, secret: secretKey });
+    setFreshSecret({ apiKeyId, name: newKey.name, secret: secretKey });
   };
 
   const regenerate = async ({ apiKeyId, name }: WorkspaceKey) => {
@@ -96,7 +97,7 @@ export function useKeys(organizationId: Id<"organizations">) {
         apiKeyId,
         organizationId,
       });
-      setFreshSecret({ name, secret: secretKey });
+      setFreshSecret({ apiKeyId, name, secret: secretKey });
     } catch (error) {
       reportFailure(error, "Couldn’t regenerate the secret key. Try again.");
     }
@@ -105,6 +106,7 @@ export function useKeys(organizationId: Id<"organizations">) {
   const remove = async ({ apiKeyId, name }: WorkspaceKey) => {
     try {
       await deleteKey({ apiKeyId, organizationId });
+      setFreshSecret((fresh) => (fresh?.apiKeyId === apiKeyId ? null : fresh));
       toast.success(`“${name}” is deleted`);
     } catch (error) {
       reportFailure(error, "Couldn’t delete the key. Try again.");

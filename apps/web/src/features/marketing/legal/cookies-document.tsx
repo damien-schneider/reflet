@@ -1,5 +1,11 @@
 import { Heading, TextLink } from "@ctrl-ui/react/ui/typography";
 import { CookiePreferences } from "@/components/cookie-preferences";
+import {
+  ANALYTICS_SERVICES,
+  BROWSER_STORAGE,
+  ESSENTIAL_COOKIES,
+  WIDGET_STORAGE,
+} from "@/features/marketing/legal/cookies-tables";
 import { LegalContact } from "@/features/marketing/legal/legal-contact";
 import type { LegalChanges } from "@/features/marketing/legal/legal-document";
 import { LegalDocument } from "@/features/marketing/legal/legal-document";
@@ -7,37 +13,7 @@ import type { LegalSection } from "@/features/marketing/legal/legal-section";
 import { LegalTable } from "@/features/marketing/legal/legal-table";
 
 const COOKIE_COLUMNS = ["Cookie", "Purpose", "Duration"] as const;
-
-const ESSENTIAL_COOKIES = [
-  [
-    "better-auth.session_token",
-    "Keeps you logged in to your account",
-    "30 days",
-  ],
-  [
-    "better-auth.convex_jwt",
-    "Proves your login to our database while you use the app",
-    "15 minutes, renewed while you are logged in",
-  ],
-  [
-    "github_connect_context",
-    "Remembers which workspace you are connecting to GitHub",
-    "10 minutes, removed when the connection is made",
-  ],
-] as const;
-
-const ANALYTICS_SERVICES = [
-  [
-    "PostHog",
-    "Product analytics and session replay, with form inputs masked",
-    "Runs only after you allow analytics. Sets a ph_…_posthog cookie for 1 year",
-  ],
-  [
-    "Umami",
-    "Page view counts",
-    "No personal data collected, no cookies stored",
-  ],
-] as const;
+const STORAGE_COLUMNS = ["What", "What it holds", "Duration"] as const;
 
 const INTRO =
   "This Cookie Policy explains how Reflet (“we,” “us,” or “our”) uses cookies and similar technologies when you visit our website or use our Service.";
@@ -46,8 +22,8 @@ const INTRO =
 const CHANGES: LegalChanges = {
   items: [
     "The second essential cookie is named as the Service sets it: better-auth.convex_jwt (section 2). There is no csrf_token cookie.",
-    "The cookie used while you connect GitHub is listed (section 2).",
-    "The list of what the Service and its widgets keep in the storage of your browser is complete (sections 3 and 5).",
+    "The cookies used while you connect GitHub, or log in with Google or GitHub, are listed (section 2).",
+    "The lists of what the Service and its widgets keep in the storage of your browser are complete, and say for how long (sections 3 and 5).",
   ],
   since: "December 5, 2026",
 };
@@ -60,7 +36,8 @@ const SECTIONS: readonly LegalSection[] = [
           Cookies are small text files placed on your device when you visit a
           website. They help websites remember your preferences, keep you logged
           in, and understand how you use the site. Similar technologies include
-          local storage, session storage, and tracking pixels.
+          local storage, session storage, browser databases, and tracking
+          pixels.
         </p>
       </>
     ),
@@ -81,6 +58,10 @@ const SECTIONS: readonly LegalSection[] = [
           hasCodeNames
           rows={ESSENTIAL_COOKIES}
         />
+        <p>
+          Over a secure connection, the names that start with better-auth have
+          __Secure- in front.
+        </p>
 
         <Heading level={3} size="heading-4">
           Analytics
@@ -105,35 +86,7 @@ const SECTIONS: readonly LegalSection[] = [
           In addition to cookies, we keep a few things in the storage of your
           browser. They stay on your device:
         </p>
-        <ul>
-          <li>
-            <strong>Cookie choice:</strong> Whether you allowed analytics
-            cookies
-          </li>
-          <li>
-            <strong>Theme preference:</strong> Your light/dark mode selection
-          </li>
-          <li>
-            <strong>Last workspace:</strong> The workspace you opened last, so
-            Reflet opens it again
-          </li>
-          <li>
-            <strong>Reply drafts:</strong> Replies you started and have not
-            sent, until you close the tab
-          </li>
-          <li>
-            <strong>Interrupted action:</strong> A vote, comment or request you
-            started before signing in, for 20 minutes at most
-          </li>
-          <li>
-            <strong>Support conversation:</strong> A key that lets you read your
-            own conversation on a support page without an account
-          </li>
-          <li>
-            <strong>Documentation:</strong> The framework and package manager
-            you picked for code examples
-          </li>
-        </ul>
+        <LegalTable columns={STORAGE_COLUMNS} rows={BROWSER_STORAGE} />
       </>
     ),
     title: "3. Local storage",
@@ -197,20 +150,13 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          When Reflet widgets are embedded on third-party websites, the
-          following data may be collected:
+          When Reflet widgets are embedded on third-party websites, they keep
+          the following in the storage of the browser. The widgets on our own
+          pages do the same:
         </p>
+        <LegalTable columns={STORAGE_COLUMNS} rows={WIDGET_STORAGE} />
+        <p>The following data may be collected as well:</p>
         <ul>
-          <li>
-            <strong>Visitor ID:</strong> A randomly generated identifier for
-            anonymous users and survey answers, kept in the storage of the
-            browser
-          </li>
-          <li>
-            <strong>Widget state:</strong> Which release was read last, and
-            where the feedback button was moved or whether it was hidden, kept
-            in the storage of the browser
-          </li>
           <li>
             <strong>Page URL:</strong> The URL where the widget is embedded
           </li>

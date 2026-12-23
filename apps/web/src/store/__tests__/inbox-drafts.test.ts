@@ -1,5 +1,8 @@
+import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { createStore } from "jotai";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toOrgId } from "@/lib/convex-helpers";
+import type { NewEmailDraft } from "@/store/inbox-drafts";
 
 const KEY = "reflet:inbox-drafts";
 
@@ -9,7 +12,16 @@ const loadTab = async () => {
   const drafts = await import("@/store/inbox-drafts");
   const store = createStore();
   store.sub(drafts.conversationDraftsAtom, () => undefined);
-  return { drafts, store };
+  store.sub(drafts.newEmailsAtom, () => undefined);
+  return {
+    change: (
+      organizationId: Id<"organizations">,
+      change: Partial<NewEmailDraft> | null
+    ) => store.set(drafts.newEmailsAtom, { change, organizationId }),
+    drafts,
+    emails: () => store.get(drafts.newEmailsAtom),
+    store,
+  };
 };
 
 beforeEach(() => window.sessionStorage.clear());
@@ -54,13 +66,31 @@ it("starts empty when the saved value is not a draft", async () => {
   expect(store.get(drafts.conversationDraftsAtom)).toEqual({});
 });
 
-it("changes one field of the new email at a time", async () => {
-  const { drafts, store } = await loadTab();
-  store.set(drafts.newEmailDraftAtom, { to: "lina@example.com" });
-  store.set(drafts.newEmailDraftAtom, { subject: "Exports" });
-  expect(store.get(drafts.newEmailDraftAtom)).toEqual({
-    body: "",
-    subject: "Exports",
-    to: "lina@example.com",
+describe("a new email", () => {
+  const acme = toOrgId("acme");
+  const halcyon = toOrgId("halcyon");
+
+  it("changes one field at a time, and is gone once it is sent", async () => {
+    const { change, emails } = await loadTab();
+    change(acme, { to: "lina@example.com" });
+    change(acme, { subject: "Exports" });
+    expect(emails()).toEqual({
+      acme: { body: "", subject: "Exports", to: "lina@example.com" },
+    });
+    change(acme, null);
+    expect(emails()).toEqual({});
+  });
+
+  it("stays in the workspace it was written in", async () => {
+    const { change, emails } = await loadTab();
+    change(acme, { body: "About your contract" });
+    expect(emails().halcyon).toBeUndefined();
+    change(halcyon, { body: "Welcome" });
+
+    const after = await loadTab();
+    expect(after.emails()).toMatchObject({
+      acme: { body: "About your contract" },
+      halcyon: { body: "Welcome" },
+    });
   });
 });

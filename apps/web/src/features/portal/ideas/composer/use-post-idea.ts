@@ -24,6 +24,9 @@ interface IdeaProblem {
   text: string;
 }
 
+const isUsable = (email: string): boolean =>
+  email.trim() === "" || emailAddress.safeParse(email.trim()).success;
+
 /** Why it cannot go out yet, in words that say what to do. */
 export const draftProblem = ({
   email,
@@ -32,7 +35,7 @@ export const draftProblem = ({
   if (title.trim() === "") {
     return { field: "title", text: "Write your idea first" };
   }
-  return email.trim() === "" || emailAddress.safeParse(email.trim()).success
+  return isUsable(email)
     ? null
     : { field: "email", text: "Check the email address, or leave it empty" };
 };
@@ -87,7 +90,12 @@ export function usePostIdea({
         });
   };
 
-  const post = async (draft: IdeaDraft) => {
+  const post = async (written: IdeaDraft) => {
+    // Only a visitor sees the email field, so nobody else can correct it.
+    const draft =
+      viewer.kind === "visitor" || isUsable(written.email)
+        ? written
+        : { ...written, email: "" };
     const problem = draftProblem(draft);
     if (problem) {
       setState({ ...IDLE, problem });

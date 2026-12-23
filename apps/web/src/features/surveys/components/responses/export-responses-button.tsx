@@ -55,16 +55,18 @@ export function ExportResponsesButton({
           period,
           surveyId: survey._id,
         });
-        if (linkRef.current) {
-          const endings = new Map(
-            survey.endings.map(({ id, title }) => [id, title])
-          );
-          saveCsv(
-            linkRef.current,
-            responsesToCsv(result, endings),
-            exportFileName(survey.title, Date.now())
-          );
+        // Whoever left the page meanwhile gets no file, so nothing to explain.
+        if (!linkRef.current) {
+          return;
         }
+        const endings = new Map(
+          survey.endings.map(({ id, title }) => [id, title])
+        );
+        saveCsv(
+          linkRef.current,
+          responsesToCsv(result, endings),
+          exportFileName(survey.title, Date.now())
+        );
         if (result.truncated) {
           toast.warning(
             `The file holds the newest ${countText(result.rows.length)} responses`,

@@ -1,7 +1,10 @@
-import { differenceInCalendarDays } from "date-fns";
+import {
+  daysFromToday,
+  plannedDayLabel,
+  storedDay,
+} from "@reflet/backend/convex/shared/calendar_day";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import { countOf } from "@/lib/count-words";
-import { nearDayLabel } from "@/lib/moment-label";
 
 /** Three answers to "when": everybody understands them. */
 export const HORIZONS = ["now", "next", "later"] as const;
@@ -35,9 +38,6 @@ export const STORED_HORIZON: Record<Horizon, StoredHorizon> = {
 const NOW_DAYS = 45;
 const NEXT_DAYS = 180;
 
-const daysUntil = (at: number, now: number): number =>
-  differenceInCalendarDays(at, now);
-
 /** A date answers "when" better than the group somebody picked months ago. */
 export function horizonOf(
   {
@@ -49,7 +49,7 @@ export function horizonOf(
   if (targetDate === undefined) {
     return HORIZON_OF[timeHorizon];
   }
-  const days = daysUntil(targetDate, now);
+  const days = daysFromToday(targetDate, now);
   if (days <= NOW_DAYS) {
     return "now";
   }
@@ -66,7 +66,7 @@ export interface DueText {
 
 /** "in 17 days", "tomorrow", "3 days late". */
 export function dueText(targetDate: number, now = Date.now()): DueText {
-  const days = daysUntil(targetDate, now);
+  const days = daysFromToday(targetDate, now);
   if (days < 0) {
     const late = days === -1 ? "1 day late" : `${-days} days late`;
     return { isLate: true, text: late };
@@ -81,9 +81,11 @@ export function dueText(targetDate: number, now = Date.now()): DueText {
   return { isLate: false, text };
 }
 
+const whenOf = ({ targetDate }: BoardMilestone): number =>
+  storedDay(targetDate) ?? Number.POSITIVE_INFINITY;
+
 const byDate = (a: BoardMilestone, b: BoardMilestone): number =>
-  (a.targetDate ?? Number.POSITIVE_INFINITY) -
-    (b.targetDate ?? Number.POSITIVE_INFINITY) || a.order - b.order;
+  whenOf(a) - whenOf(b) || a.order - b.order;
 
 export interface MilestoneGroup {
   id: Horizon | "shipped";
@@ -132,5 +134,5 @@ export function milestonesSentence(
   const { isLate, text } = dueText(next.targetDate, now);
   return isLate
     ? `${count} ${next.name} is ${text}.`
-    : `${count} ${next.name} is due ${text}, on ${nearDayLabel(next.targetDate, now)}.`;
+    : `${count} ${next.name} is due ${text}, on ${plannedDayLabel(next.targetDate, now)}.`;
 }

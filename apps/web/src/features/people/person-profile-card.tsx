@@ -4,7 +4,6 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { useSetAtom } from "jotai";
 import { PersonCard } from "@/components/person/person-card";
 import type { PersonProfile } from "@/features/inbox/lib/person/person-profile";
 import {
@@ -14,9 +13,9 @@ import {
   profileTrust,
   releasesReach,
 } from "@/features/inbox/lib/person/person-profile";
+import type { KnownPerson } from "@/features/people/open-person";
+import { useOpenPerson } from "@/features/people/open-person";
 import { profilePerson } from "@/features/people/profile-person";
-import type { KnownPerson } from "@/store/people";
-import { openPersonAtom } from "@/store/people";
 
 export function PersonCardSkeleton() {
   return (
@@ -54,7 +53,7 @@ export function PersonProfileCard({
   known,
   organizationId,
 }: PersonProfileCardProps) {
-  const openPerson = useSetAtom(openPersonAtom);
+  const openPerson = useOpenPerson();
   const profile = useQuery(api.people.profile.get, {
     organizationId,
     person: known.ref,

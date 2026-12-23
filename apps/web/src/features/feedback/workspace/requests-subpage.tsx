@@ -1,14 +1,12 @@
 "use client";
 
-import { useAtomValue } from "jotai";
 import { useRouter } from "next/navigation";
 import type { ReactNode, Ref } from "react";
 import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
-import { requestsHref } from "@/features/feedback/workspace/request-links";
+import { useListHref } from "@/features/feedback/workspace/use-list-href";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
-import { listVisitAtom } from "@/store/requests";
 
 interface RequestsSubpageProps {
   actions?: ReactNode;
@@ -29,8 +27,7 @@ export function RequestsSubpage({
   ...page
 }: RequestsSubpageProps) {
   const router = useRouter();
-  const { href } = useAtomValue(listVisitAtom);
-  const list = { href: href ?? requestsHref(slug), label: PAGE_NAMES[""] };
+  const list = { href: useListHref(slug), label: PAGE_NAMES[""] };
   useKeyboardShortcuts({ escape: () => router.push(list.href) });
   return (
     <Page

@@ -14,6 +14,7 @@ import {
 import { useAtomValue, useSetAtom } from "jotai";
 import { MenuLink } from "@/features/dashboard/components/menus/menu-link";
 import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
+import { useLeaveMenu } from "@/features/dashboard/hooks/use-leave-menu";
 import { useRefletDesk } from "@/features/dashboard/hooks/use-reflet-desk";
 import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { feedbackTriggerAtom } from "@/features/dashboard/store/feedback-trigger";
@@ -29,13 +30,9 @@ export function HelpItems() {
   const feedbackTrigger = useAtomValue(feedbackTriggerAtom);
   const setSupportOpen = useSetAtom(refletSupportOpenAtom);
   const setShortcutsOpen = useSetAtom(shortcutSheetOpenAtom);
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile } = useSidebar();
+  const leaveMenu = useLeaveMenu();
   const sheetKey = useSingleKey("?");
-
-  const leaveFor = (open: () => void) => () => {
-    setOpenMobile(false);
-    open();
-  };
 
   return (
     <>
@@ -50,7 +47,7 @@ export function HelpItems() {
         </DropdownMenuItem>
       )}
       {desk ? (
-        <DropdownMenuItem onClick={leaveFor(() => setSupportOpen(true))}>
+        <DropdownMenuItem onClick={() => leaveMenu(() => setSupportOpen(true))}>
           <Lifebuoy aria-hidden="true" />
           <span className="flex-1">Contact {desk.name} support</span>
           {unread > 0 ? (
@@ -63,7 +60,7 @@ export function HelpItems() {
         </DropdownMenuItem>
       ) : null}
       {feedbackTrigger ? (
-        <DropdownMenuItem onClick={leaveFor(feedbackTrigger.onClick)}>
+        <DropdownMenuItem onClick={() => leaveMenu(feedbackTrigger.onClick)}>
           <ChatTeardropText aria-hidden="true" />
           Give feedback to Reflet
         </DropdownMenuItem>

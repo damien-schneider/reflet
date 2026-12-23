@@ -32,6 +32,7 @@ export function AddStepPopover({
       <PopoverContent className="nodrag nopan nowheel w-84 max-w-[calc(100vw-2rem)]">
         <AddStepPicker
           anchor={anchor}
+          isOpen={isOpen}
           onInserted={(questionId) => {
             setIsOpen(false);
             selectStep(

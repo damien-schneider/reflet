@@ -1,12 +1,12 @@
 import type { Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
+import type { Unreachable } from "../../notifications/team_alerts";
 import type { AudienceReason, ReleaseRecipient } from "./audience";
 import {
   AUDIENCE_START,
   addToAudience,
   createAudienceReader,
 } from "./audience";
-import type { Unreachable } from "./reachability";
 
 /** Keeps one count well inside what a single query may read. */
 const MAX_COUNTED_PAGES = 7;

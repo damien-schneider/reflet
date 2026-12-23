@@ -1,6 +1,11 @@
 "use client";
 
 import { Text } from "@ctrl-ui/react/ui/typography";
+import {
+  dateOfDay,
+  dayOfDate,
+  plannedDayLabel,
+} from "@reflet/backend/convex/shared/calendar_day";
 import { DayPopover } from "@/components/date/day-popover";
 import {
   DetailRow,
@@ -8,7 +13,6 @@ import {
 } from "@/features/feedback/request/details/detail-row";
 import type { DetailsChange } from "@/features/feedback/request/details/use-change-details";
 import { dueText } from "@/features/roadmap/lib/milestones/milestone-time";
-import { nearDayLabel } from "@/lib/moment-label";
 
 interface DueRowProps {
   deadline: number | undefined;
@@ -18,11 +22,16 @@ interface DueRowProps {
   onChange: (change: DetailsChange) => void;
 }
 
-function DueValue({ deadline, isDone }: { deadline: number; isDone: boolean }) {
+interface DueValueProps {
+  deadline: number;
+  isDone: boolean;
+}
+
+function DueValue({ deadline, isDone }: DueValueProps) {
   const { isLate, text } = dueText(deadline);
   return (
     <span suppressHydrationWarning>
-      {nearDayLabel(deadline)}
+      {plannedDayLabel(deadline)}
       {isDone ? null : (
         <Text as="span" size="label" tone={isLate ? "warning" : "muted"}>
           , {text}
@@ -32,6 +41,12 @@ function DueValue({ deadline, isDone }: { deadline: number; isDone: boolean }) {
   );
 }
 
+/** The same words for a screen reader. */
+const spokenDue = ({ deadline, isDone }: DueValueProps): string =>
+  isDone
+    ? plannedDayLabel(deadline)
+    : `${plannedDayLabel(deadline)}, ${dueText(deadline).text}`;
+
 export function DueRow({ deadline, isAdmin, isDone, onChange }: DueRowProps) {
   const value =
     deadline === undefined ? undefined : (
@@ -40,23 +55,25 @@ export function DueRow({ deadline, isAdmin, isDone, onChange }: DueRowProps) {
   if (!isAdmin) {
     return <DetailRow label="Due">{value ?? "No date"}</DetailRow>;
   }
-  const text =
-    deadline === undefined
-      ? "No date"
-      : `${nearDayLabel(deadline)}, ${dueText(deadline).text}`;
   return (
     <DetailRow label="Due">
       <DayPopover
         emptyLabel="No date"
         onPick={(day) =>
-          onChange(day === null ? { clearDeadline: true } : { deadline: day })
+          onChange(
+            day === null
+              ? { clearDeadline: true }
+              : { deadline: dayOfDate(day) }
+          )
         }
-        value={deadline ?? null}
+        value={deadline === undefined ? null : dateOfDay(deadline)}
       >
         <ValueButton
           isEmpty={deadline === undefined}
           name="Due"
-          valueText={text}
+          valueText={
+            deadline === undefined ? "No date" : spokenDue({ deadline, isDone })
+          }
         >
           {value}
         </ValueButton>

@@ -139,6 +139,26 @@ it("deletes only after saying what is lost", async () => {
   );
 });
 
+it("puts the signing secret away with its webhook", async () => {
+  answer(queries.list, [aWebhook()]);
+  answer(mutations.create, { secret: "whsec_1", webhookId: HOOK_ID });
+  renderInWorkspace(<WebhooksPage />);
+  press("New webhook");
+  const form = within(screen.getByRole("dialog", { name: "New webhook" }));
+  fireEvent.change(form.getByRole("textbox", { name: "Endpoint" }), {
+    target: { value: "https://hooks.acme.com/a" },
+  });
+  fireEvent.click(form.getByRole("button", { name: "Create webhook" }));
+  expect(await screen.findByText("whsec_1")).toBeVisible();
+
+  press("Delete");
+  fireEvent.click(screen.getByRole("button", { name: "Delete webhook" }));
+
+  await waitFor(() =>
+    expect(screen.queryByText("whsec_1")).not.toBeInTheDocument()
+  );
+});
+
 it("tells a member who can help", () => {
   renderInWorkspace(<WebhooksPage />, "member");
   expect(screen.getByText(/add or change a webhook/)).toBeVisible();

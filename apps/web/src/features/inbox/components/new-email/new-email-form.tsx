@@ -14,7 +14,7 @@ import type { ConversationId } from "@/features/inbox/lib/inbox-types";
 import { isRateLimitedError } from "@/lib/convex-error-message";
 import { takeFocus } from "@/lib/take-focus";
 import type { NewEmailDraft } from "@/store/inbox-drafts";
-import { EMPTY_EMAIL, newEmailDraftAtom } from "@/store/inbox-drafts";
+import { EMPTY_EMAIL, newEmailsAtom } from "@/store/inbox-drafts";
 
 const missingPart = ({ subject, to }: NewEmailDraft): string | null => {
   if (!to.trim()) {
@@ -28,10 +28,13 @@ interface NewEmailFormProps {
   organizationId: Id<"organizations">;
 }
 
-/** The draft stays in this tab until it is sent, wherever people go. */
+/** The draft waits in its workspace until it is sent, wherever people go. */
 export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
   const id = useId();
-  const [draft, change] = useAtom(newEmailDraftAtom);
+  const [emails, writeEmail] = useAtom(newEmailsAtom);
+  const draft = emails[organizationId] ?? EMPTY_EMAIL;
+  const change = (part: Partial<NewEmailDraft> | null) =>
+    writeEmail({ change: part, organizationId });
   const start = useMutation(api.support.email.compose.startEmailConversation);
 
   const send = async (body: string) => {
@@ -46,7 +49,7 @@ export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
         subject: draft.subject,
         to: draft.to,
       });
-      change(EMPTY_EMAIL);
+      change(null);
       onStarted(conversationId);
     } catch (error) {
       throw isRateLimitedError(error)

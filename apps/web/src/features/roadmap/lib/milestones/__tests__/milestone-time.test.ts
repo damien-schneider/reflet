@@ -1,37 +1,40 @@
-import { describe, expect, it } from "vitest";
-import type { BoardMilestone } from "@/features/roadmap/lib/board";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dueText,
   groupMilestones,
   horizonOf,
   milestonesSentence,
 } from "@/features/roadmap/lib/milestones/milestone-time";
-import { makeStage } from "@/features/roadmap/lib/testing/board-fixtures";
-import { toId } from "@/lib/convex-helpers";
+import { makeMilestone } from "@/features/roadmap/lib/testing/board-fixtures";
+import { READER_ZONES } from "@/testing/time-zones";
 
 const NOW = new Date(2026, 11, 22, 15).getTime();
-const day = (offset: number) => new Date(2026, 11, 22 + offset).getTime();
+const day = (offset: number) => Date.UTC(2026, 11, 22 + offset);
 
-const { organizationId } = makeStage("any", "open");
+afterEach(() => vi.unstubAllEnvs());
 
-const milestone = (
-  name: string,
-  changes: Partial<BoardMilestone> = {}
-): BoardMilestone => ({
-  _creationTime: 0,
-  _id: toId("milestones", name),
-  color: "gray",
-  createdAt: 0,
-  feedbackPreview: [],
-  isPublic: true,
-  name,
-  order: 0,
-  organizationId,
-  progress: { completed: 0, inProgress: 0, percentage: 0, total: 0 },
-  status: "active",
-  timeHorizon: "now",
-  updatedAt: 0,
-  ...changes,
+describe.each(READER_ZONES)("for a reader in %s", (zone) => {
+  const at = (hour: number) => {
+    vi.stubEnv("TZ", zone);
+    return new Date(2026, 11, 22, hour, 30).getTime();
+  };
+
+  it("something planned for today is not late until the day has passed", () => {
+    for (const hour of [0, 12, 23]) {
+      expect(dueText(day(0), at(hour))).toEqual({
+        isLate: false,
+        text: "today",
+      });
+      expect(dueText(day(1), at(hour)).text).toBe("tomorrow");
+      expect(dueText(day(-1), at(hour)).text).toBe("1 day late");
+    }
+  });
+
+  it("names the day that was picked", () => {
+    expect(
+      milestonesSentence([makeMilestone("4.2", { targetDate: day(17) })], at(9))
+    ).toBe("1 milestone is open. 4.2 is due in 17 days, on Jan 8.");
+  });
 });
 
 describe("dueText", () => {
@@ -50,16 +53,16 @@ describe("dueText", () => {
 
 describe("horizonOf", () => {
   it("believes the date before the group somebody picked", () => {
-    expect(horizonOf(milestone("a", { timeHorizon: "future" }), NOW)).toBe(
+    expect(horizonOf(makeMilestone("a", { timeHorizon: "future" }), NOW)).toBe(
       "later"
     );
     expect(
       horizonOf(
-        milestone("a", { targetDate: day(10), timeHorizon: "future" }),
+        makeMilestone("a", { targetDate: day(10), timeHorizon: "future" }),
         NOW
       )
     ).toBe("now");
-    expect(horizonOf(milestone("a", { targetDate: day(90) }), NOW)).toBe(
+    expect(horizonOf(makeMilestone("a", { targetDate: day(90) }), NOW)).toBe(
       "next"
     );
   });
@@ -68,11 +71,11 @@ describe("horizonOf", () => {
 it("groups by when, soonest first, and puts what shipped last", () => {
   const groups = groupMilestones(
     [
-      milestone("undated"),
-      milestone("old", { completedAt: 1, status: "completed" }),
-      milestone("recent", { completedAt: 2, status: "completed" }),
-      milestone("late", { targetDate: day(-3) }),
-      milestone("soon", { targetDate: day(5) }),
+      makeMilestone("undated"),
+      makeMilestone("old", { completedAt: 1, status: "completed" }),
+      makeMilestone("recent", { completedAt: 2, status: "completed" }),
+      makeMilestone("late", { targetDate: day(-3) }),
+      makeMilestone("soon", { targetDate: day(5) }),
     ],
     NOW
   );
@@ -85,11 +88,26 @@ it("groups by when, soonest first, and puts what shipped last", () => {
   ]);
 });
 
+it("keeps the order of the team for one day picked on two clocks", () => {
+  const HOUR = 3_600_000;
+  const [group] = groupMilestones(
+    [
+      makeMilestone("second", { order: 1, targetDate: day(5) - 9 * HOUR }),
+      makeMilestone("first", { order: 0, targetDate: day(5) + 5 * HOUR }),
+    ],
+    NOW
+  );
+  expect(group?.milestones.map(({ name }) => name)).toEqual([
+    "first",
+    "second",
+  ]);
+});
+
 describe("the sentence under the title", () => {
   it("names the next date", () => {
     expect(
       milestonesSentence(
-        [milestone("4.2", { targetDate: day(17) }), milestone("5")],
+        [makeMilestone("4.2", { targetDate: day(17) }), makeMilestone("5")],
         NOW
       )
     ).toBe("2 milestones are open. 4.2 is due in 17 days, on Jan 8.");
@@ -97,7 +115,7 @@ describe("the sentence under the title", () => {
 
   it("says when one is late", () => {
     expect(
-      milestonesSentence([milestone("4.2", { targetDate: day(-2) })], NOW)
+      milestonesSentence([makeMilestone("4.2", { targetDate: day(-2) })], NOW)
     ).toBe("1 milestone is open. 4.2 is 2 days late.");
   });
 

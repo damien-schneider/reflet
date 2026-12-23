@@ -3,35 +3,30 @@
 import { useConvexAuth } from "convex/react";
 import { useAtom, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import {
-  earlyPortalActionAtom,
-  signInForAtom,
-  waitingPortalActionAtom,
-} from "@/store/portal";
+import { keptPortalActionAtom, signInForAtom } from "@/store/portal";
 
-/** Asks for a sign-in where it is needed, then finishes what was started. */
+/**
+ * Asks for a sign-in where it is needed, then finishes what was started.
+ * While we do not know who it is yet, the action is kept.
+ */
 export function useSignInFor() {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const keep = useSetAtom(earlyPortalActionAtom);
+  const keep = useSetAtom(keptPortalActionAtom);
   const askThenFinish = useSetAtom(signInForAtom);
-  const finish = useSetAtom(waitingPortalActionAtom);
-
-  if (isLoading) {
-    return keep;
-  }
-  return isAuthenticated ? finish : askThenFinish;
+  return isAuthenticated || isLoading ? keep : askThenFinish;
 }
 
-/** Once per page: takes up a tap from before we knew who it was. */
+/** Once per page: a tap from before we knew who it was asks a visitor in. */
 export function useEarlyAction() {
-  const { isLoading } = useConvexAuth();
-  const [early, setEarly] = useAtom(earlyPortalActionAtom);
-  const signInFor = useSignInFor();
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const [kept, setKept] = useAtom(keptPortalActionAtom);
+  const askThenFinish = useSetAtom(signInForAtom);
+  const isVisitor = !(isAuthenticated || isLoading);
 
   useEffect(() => {
-    if (early && !isLoading) {
-      setEarly(null);
-      signInFor(early);
+    if (kept && isVisitor) {
+      setKept(null);
+      askThenFinish(kept);
     }
-  }, [early, isLoading, setEarly, signInFor]);
+  }, [askThenFinish, isVisitor, kept, setKept]);
 }

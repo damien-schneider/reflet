@@ -10,25 +10,20 @@ import type { RequestText } from "@/features/feedback/workspace/fields/request-f
 import { RequestFields } from "@/features/feedback/workspace/fields/request-fields";
 import { titleProblem } from "@/features/feedback/workspace/fields/request-title";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { useKeptEdits } from "@/hooks/use-kept-edits";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { changesFrom, hasChanges, sameFields } from "@/lib/draft-changes";
 import { submitWith } from "@/lib/submit-with";
+import { takeFocus } from "@/lib/take-focus";
 import { withPending } from "@/lib/with-pending";
+import { requestTextEditsAtom } from "@/store/requests";
 
 interface RequestEditorProps {
+  /** Not when it is open by itself, for edits from an earlier visit. */
+  isAskedFor: boolean;
   onDone: () => void;
   request: RequestDetail;
 }
-
-/** Only what differs, so nothing else is written over on the way back. */
-const changesBetween = (
-  before: RequestText,
-  after: RequestText
-): Partial<RequestText> => ({
-  ...(before.description === after.description
-    ? {}
-    : { description: after.description }),
-  ...(before.title === after.title ? {} : { title: after.title }),
-});
 
 const changedText = (changed: Partial<RequestText>): string => {
   if (changed.title === undefined) {
@@ -39,20 +34,35 @@ const changedText = (changed: Partial<RequestText>): string => {
     : "Request changed";
 };
 
-function useRequestEditor({ onDone, request }: RequestEditorProps) {
+function useRequestEditor({
+  onDone,
+  request,
+}: Pick<RequestEditorProps, "onDone" | "request">) {
   const { _id: id, description, title } = request;
-  const before: RequestText = { description, title };
-  const [text, setText] = useState(before);
+  const live: RequestText = { description, title };
+  const {
+    change: edit,
+    discard,
+    opened,
+    values: text,
+  } = useKeptEdits(requestTextEditsAtom, { id, live });
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const update = useMutation(api.feedback.mutations.update);
-  const written = { ...text, title: text.title.trim() };
-  const changed = changesBetween(before, written);
-  const hasChanged = Object.keys(changed).length > 0;
+  const changed = changesFrom(opened, { ...text, title: text.title.trim() });
+  const hasChanged = hasChanges(changed);
+
+  const close = () => {
+    discard();
+    onDone();
+  };
 
   const save = async () => {
+    if (isSaving) {
+      return;
+    }
     if (!hasChanged) {
-      onDone();
+      close();
       return;
     }
     const issue = titleProblem(text.title);
@@ -62,10 +72,10 @@ function useRequestEditor({ onDone, request }: RequestEditorProps) {
     }
     try {
       await withPending(setIsSaving, () => update({ ...changed, id }));
-      onDone();
+      close();
       showUndoToast({
         message: changedText(changed),
-        onUndo: () => update({ ...changesBetween(written, before), id }),
+        onUndo: () => update({ ...sameFields(live, changed), id }),
       });
     } catch (error) {
       setProblem(
@@ -79,14 +89,14 @@ function useRequestEditor({ onDone, request }: RequestEditorProps) {
 
   const change = (next: Partial<RequestText>) => {
     setProblem(null);
-    setText((current) => ({ ...current, ...next }));
+    edit(next);
   };
-  return { change, hasChanged, isSaving, problem, save, text };
+  return { change, close, hasChanged, isSaving, problem, save, text };
 }
 
 /** Takes the place of the title and the words while somebody edits them. */
 export function RequestEditor(props: RequestEditorProps) {
-  const { change, hasChanged, isSaving, problem, save, text } =
+  const { change, close, hasChanged, isSaving, problem, save, text } =
     useRequestEditor(props);
   return (
     <form
@@ -101,9 +111,10 @@ export function RequestEditor(props: RequestEditorProps) {
         onChange={change}
         onSubmit={save}
         problem={problem}
+        titleRef={props.isAskedFor ? takeFocus : undefined}
       />
       <div className="flex justify-end gap-2">
-        <Button onClick={props.onDone} variant="surface">
+        <Button onClick={close} variant="surface">
           Cancel
         </Button>
         <Button

@@ -1,8 +1,10 @@
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { organizationTables } from "../organizations/tableFields";
 import { requireLinkable } from "../roadmap/linkable";
+import { storedDay } from "../shared/calendar_day";
 import { linkedRequest } from "./linked_request";
 import { requireOwned } from "./owned_record";
 
@@ -35,6 +37,20 @@ const milestoneFacts = organizationTables.milestones.validator
     "timeHorizon"
   )
   .extend({ id: v.id("milestones") });
+
+const factsOf = (milestone: Doc<"milestones">) => ({
+  color: milestone.color,
+  completedAt: milestone.completedAt,
+  createdAt: milestone.createdAt,
+  description: milestone.description,
+  emoji: milestone.emoji,
+  id: milestone._id,
+  isPublic: milestone.isPublic,
+  name: milestone.name,
+  status: milestone.status,
+  targetDate: storedDay(milestone.targetDate),
+  timeHorizon: milestone.timeHorizon,
+});
 
 const milestoneListStatus = v.union(
   v.literal("active"),
@@ -77,20 +93,7 @@ export const listMilestones = internalQuery({
           .query("milestoneFeedback")
           .withIndex("by_milestone", (q) => q.eq("milestoneId", m._id))
           .collect();
-        return {
-          color: m.color,
-          completedAt: m.completedAt,
-          createdAt: m.createdAt,
-          description: m.description,
-          emoji: m.emoji,
-          feedbackCount: feedbackLinks.length,
-          id: m._id,
-          isPublic: m.isPublic,
-          name: m.name,
-          status: m.status,
-          targetDate: m.targetDate,
-          timeHorizon: m.timeHorizon,
-        };
+        return { ...factsOf(m), feedbackCount: feedbackLinks.length };
       })
     );
 
@@ -136,18 +139,8 @@ export const getMilestone = internalQuery({
     );
 
     return {
-      color: milestone.color,
-      completedAt: milestone.completedAt,
-      createdAt: milestone.createdAt,
-      description: milestone.description,
-      emoji: milestone.emoji,
-      id: milestone._id,
-      isPublic: milestone.isPublic,
+      ...factsOf(milestone),
       linkedFeedback: linkedFeedback.filter((item) => item !== null),
-      name: milestone.name,
-      status: milestone.status,
-      targetDate: milestone.targetDate,
-      timeHorizon: milestone.timeHorizon,
     };
   },
   returns: milestoneFacts.extend({
@@ -202,7 +195,7 @@ export const createMilestone = internalMutation({
       order: maxOrder + 1,
       organizationId: args.organizationId,
       status: "active",
-      targetDate: args.targetDate,
+      targetDate: storedDay(args.targetDate),
       timeHorizon: args.timeHorizon,
       updatedAt: now,
     });
@@ -247,7 +240,7 @@ export const updateMilestone = internalMutation({
       updates.timeHorizon = args.timeHorizon;
     }
     if (args.targetDate !== undefined) {
-      updates.targetDate = args.targetDate;
+      updates.targetDate = storedDay(args.targetDate);
     }
     if (args.isPublic !== undefined) {
       updates.isPublic = args.isPublic;

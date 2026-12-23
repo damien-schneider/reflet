@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
-import { useSidebar } from "@ctrl-ui/react/ui/sidebar";
 import { Plus, SquaresFour } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
@@ -18,6 +17,7 @@ import { useSetAtom } from "jotai";
 import { MenuLink } from "@/features/dashboard/components/menus/menu-link";
 import { WorkspaceActions } from "@/features/dashboard/components/menus/workspace-actions";
 import { WorkspaceList } from "@/features/dashboard/components/menus/workspace-list";
+import { useLeaveMenu } from "@/features/dashboard/hooks/use-leave-menu";
 import { createWorkspaceOpenAtom } from "@/store/dashboard-atoms";
 
 interface WorkspaceMenuProps {
@@ -31,12 +31,7 @@ interface WorkspaceMenuProps {
 export function WorkspaceMenu({ org, side, trigger }: WorkspaceMenuProps) {
   const workspaces = useQuery(api.organizations.queries.list);
   const setCreateOpen = useSetAtom(createWorkspaceOpenAtom);
-  const { setOpenMobile } = useSidebar();
-
-  const startCreating = () => {
-    setOpenMobile(false);
-    setCreateOpen(true);
-  };
+  const leaveMenu = useLeaveMenu();
 
   return (
     <DropdownMenu>
@@ -70,7 +65,7 @@ export function WorkspaceMenu({ org, side, trigger }: WorkspaceMenuProps) {
             </MenuLink>
           </DropdownMenuGroup>
         ) : null}
-        <DropdownMenuItem onClick={startCreating}>
+        <DropdownMenuItem onClick={() => leaveMenu(() => setCreateOpen(true))}>
           <Plus aria-hidden="true" />
           Create a workspace
         </DropdownMenuItem>

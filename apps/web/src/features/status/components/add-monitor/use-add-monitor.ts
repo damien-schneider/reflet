@@ -15,9 +15,12 @@ import {
   newMonitorFromDraft,
   suggestSlowThreshold,
 } from "@/features/status/lib/health/monitor-draft";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface AddMonitorOptions {
+  /** Whether the dialog around it is open. */
+  isOpen?: boolean;
   onAdded: () => void;
   organizationId: Id<"organizations">;
 }
@@ -30,9 +33,15 @@ export const hasFailed = (test: MonitorTest): boolean =>
 
 /**
  * One button, two steps in one press: the address is asked first, and saved
- * when it answers. When it doesn't, the person decides.
+ * when it answers. When it doesn't, the person decides. Whoever leaves before
+ * the answer adds nothing.
  */
-export function useAddMonitor({ onAdded, organizationId }: AddMonitorOptions) {
+export function useAddMonitor({
+  isOpen,
+  onAdded,
+  organizationId,
+}: AddMonitorOptions) {
+  const leaveSignal = useLeaveSignal(isOpen);
   const createMonitor = useMutation(api.status.monitors.createMonitor);
   const { run, testOf } = useMonitorTest(organizationId);
   const [draft, setDraft] = useState(NEW_MONITOR_DRAFT);
@@ -94,8 +103,9 @@ export function useAddMonitor({ onAdded, organizationId }: AddMonitorOptions) {
       await save(draft);
       return;
     }
+    const signal = leaveSignal();
     const tested = await runTest();
-    if (isGoodAnswer(tested)) {
+    if (isGoodAnswer(tested) && !signal.aborted) {
       await save(withSlowThreshold(tested));
     }
   };

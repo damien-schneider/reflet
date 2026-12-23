@@ -6,6 +6,7 @@ import { checkIcon } from "@reflet/widget-core/icons/icons";
 import { markdownToLines } from "@reflet/widget-core/text/markdown";
 import { formatAgo } from "@reflet/widget-core/text/time";
 import type { Comment, Idea, Reply } from "../api/types";
+import { SIGN_IN_TO_COMMENT } from "../board/open-idea";
 import type { OpenIdea } from "../board/state";
 import { renderStage, renderVote } from "./list";
 import type { PanelView } from "./panel-view";
@@ -47,9 +48,12 @@ const renderAbout = (idea: Idea, { options }: PanelView): Markup =>
     html`<p class="idea-text">${markdownToLines(idea.description)}</p>`
   }${idea.hasVoted && options.canVote && renderVoted(idea)}`;
 
-const renderCommentForm = (open: OpenIdea, view: PanelView): Markup => {
+const renderCommentForm = (open: OpenIdea, view: PanelView): Markup | null => {
   if (!view.options.isSignedIn) {
-    return html`<div class="well notice"><p>Sign in to comment.</p>${signInLink(view)}</div>`;
+    // One reason to sign in at a time: the one of the last press wins.
+    return view.state.notice?.kind === "sign_in"
+      ? null
+      : html`<div class="well notice"><p>${SIGN_IN_TO_COMMENT}</p>${signInLink(view)}</div>`;
   }
   return html`<form data-form="comment"><div class="composer"><textarea class="field" id="comment" rows="1" maxlength="${LONGEST_COMMENT}" placeholder="Add a comment" aria-label="Add a comment" ${open.postError && html`aria-invalid="true" aria-describedby="comment-error"`}></textarea><button class="button" type="submit" ${open.isPosting && "disabled"}>${open.isPosting ? "Posting" : "Post"}</button></div>${open.postError && html`<p class="error" id="comment-error" role="alert">${open.postError}</p>`}</form>`;
 };

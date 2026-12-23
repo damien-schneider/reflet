@@ -28,12 +28,11 @@ export function ScheduleDateField({
       <FieldLabel>{label}</FieldLabel>
       <DateField
         emptyLabel={emptyLabel}
-        onChange={(day) =>
-          onChange(
-            day === null || edge === "start" ? day : endOfDay(day).getTime()
-          )
-        }
-        value={value}
+        onChange={(day) => {
+          const at = day && edge === "end" ? endOfDay(day) : day;
+          onChange(at?.getTime() ?? null);
+        }}
+        value={value === null ? null : new Date(value)}
       />
       {error ? <FieldError match>{error}</FieldError> : null}
     </Field>

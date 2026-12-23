@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vitest";
+import { reachByEmail } from "../../notifications/team_alerts";
 import {
   CUSTOMER,
   stubSupportResendKeyForFile,
 } from "../../support/__tests__/team.fixtures";
+import { setupTest } from "../../test.helpers";
 import { CUSTOMER_REF, setupPeople } from "./profile.fixtures";
 
 stubSupportResendKeyForFile();
@@ -45,6 +47,18 @@ test("release emails follow the plan and the person’s own choice", async () =>
   expect(
     await shippedReach({ pro: true }, { emailOnFeedbackShipped: false })
   ).toMatchObject({ releases: { byEmail: false, reason: "turned_off" } });
+});
+
+test("an address nobody confirmed is not a choice against emails", async () => {
+  const t = setupTest({ authUsers: [{ ...CUSTOMER, emailVerified: false }] });
+  expect(
+    await t.run((ctx) =>
+      reachByEmail(ctx, {
+        preference: "emailOnFeedbackShipped",
+        userId: CUSTOMER._id,
+      })
+    )
+  ).toEqual({ unreachable: "no_verified_email" });
 });
 
 test("replies say whether they also go out by email, and why not", async () => {

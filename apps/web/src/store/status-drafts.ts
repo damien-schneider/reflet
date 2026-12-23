@@ -2,7 +2,9 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { WritableAtom } from "jotai";
 import { atom } from "jotai";
 import { z } from "zod";
+import type { KeptEdits } from "@/hooks/use-kept-edits";
 import { dayTime } from "@/lib/day-time";
+import type { TabKey } from "@/store/tab-atom";
 import { tabAtom } from "@/store/tab-atom";
 
 const affected = z.array(
@@ -56,7 +58,7 @@ export type DraftsAtom<Draft> = WritableAtom<
  * words is not kept, so the next one starts from what is failing by then.
  */
 const draftsAtom = <Draft extends Written>(
-  key: string,
+  key: TabKey,
   schema: z.ZodType<Draft>
 ): DraftsAtom<Draft> => {
   const savedAtom = tabAtom<Readonly<Record<string, Draft>>>(
@@ -86,8 +88,18 @@ export const updateDraftsAtom = draftsAtom(
   updateDraft
 );
 
-/** By workspace while it is new, by its id while it is edited. */
-export const maintenanceDraftsAtom = draftsAtom(
+/**
+ * By workspace while it is new, by its id while it is edited. Only what somebody
+ * changed is kept, so the rest is never out of date.
+ */
+export const maintenanceDraftsAtom = tabAtom<KeptEdits<MaintenanceDraft>>(
   "reflet:maintenance-drafts",
-  maintenanceDraft
+  z.record(
+    z.string(),
+    z.object({
+      from: maintenanceDraft.partial(),
+      to: maintenanceDraft.partial(),
+    })
+  ),
+  {}
 );

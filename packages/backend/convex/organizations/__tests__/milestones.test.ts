@@ -122,6 +122,9 @@ test("trashed and merged feedback stop counting toward a milestone", async () =>
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 const OUTSIDER = { _id: "user_outsider", email: "outsider@example.com" };
 
+const JANUARY_15 = Date.UTC(2027, 0, 15);
+const HOUR = 60 * 60 * 1000;
+
 const setupWorkspace = async () => {
   const t = setupTest({ authUsers: [ADMIN, MEMBER, OUTSIDER] });
   const organizationId = await t.run(async (ctx) => {
@@ -147,7 +150,7 @@ const setupWorkspace = async () => {
       color: "blue",
       name: "Mobile app",
       organizationId,
-      targetDate: 1_800_000_000_000,
+      targetDate: JANUARY_15,
       timeHorizon: "next_month",
     }
   );
@@ -173,7 +176,49 @@ test("completing a milestone dates it, and reopening it clears the date", async 
   expect(await milestone()).not.toHaveProperty("completedAt");
   expect(await milestone()).toMatchObject({
     name: "Mobile app",
-    targetDate: 1_800_000_000_000,
+    targetDate: JANUARY_15,
+  });
+});
+
+test("a target date is kept as a day, whatever clock it was picked on", async () => {
+  const { as, milestone, milestoneId, organizationId } = await setupWorkspace();
+  const admin = as(ADMIN._id);
+  const midnightIn = {
+    newYork: JANUARY_15 + 5 * HOUR,
+    tokyo: JANUARY_15 - 9 * HOUR,
+  };
+
+  await admin.mutation(api.organizations.milestones.update, {
+    id: milestoneId,
+    targetDate: midnightIn.tokyo,
+  });
+  expect((await milestone())?.targetDate).toBe(JANUARY_15);
+
+  await admin.mutation(api.organizations.milestones.create, {
+    color: "blue",
+    name: "From New York",
+    organizationId,
+    targetDate: midnightIn.newYork,
+    timeHorizon: "now",
+  });
+  const listed = await admin.query(api.organizations.milestones.list, {
+    organizationId,
+  });
+  expect(listed.map(({ targetDate }) => targetDate)).toEqual([
+    JANUARY_15,
+    JANUARY_15,
+  ]);
+});
+
+test("a change of something else leaves the target date alone", async () => {
+  const { as, milestone, milestoneId } = await setupWorkspace();
+  await as(ADMIN._id).mutation(api.organizations.milestones.update, {
+    id: milestoneId,
+    name: "Mobile app 2",
+  });
+  expect(await milestone()).toMatchObject({
+    name: "Mobile app 2",
+    targetDate: JANUARY_15,
   });
 });
 

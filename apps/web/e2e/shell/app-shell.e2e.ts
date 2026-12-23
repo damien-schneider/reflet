@@ -63,6 +63,23 @@ test("one frame around every page, and the way back is where you left it", async
   await expect.poll(() => scrollTop(page)).toBe(left);
 });
 
+test("on a phone, search opens from the menu and is ready to type in", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ height: 780, width: 390 });
+  await declineCookies(page);
+  await signUpAndLandOnDashboard(page, makeTestUser("phone-menu"));
+  await createOrganization(page, makeOrgName("Phone menu"));
+
+  await page.getByRole("button", { exact: true, name: "Menu" }).click();
+  await page.getByRole("button", { exact: true, name: "Search" }).click();
+  const field = page.getByRole("combobox", { name: /Search requests, people/ });
+  await expect(field).toBeFocused();
+  await page.keyboard.type("roadmap");
+  await expect(field).toHaveValue("roadmap");
+});
+
 test("a workspace that is not yours says so and offers a way out", async ({
   page,
 }) => {

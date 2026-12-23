@@ -11,15 +11,17 @@ interface HistoryRowProps {
   at: number;
   href: string;
   icon?: ReactNode;
+  onOpen?: () => void;
   title: string;
 }
 
-function HistoryRow({ at, href, icon, title }: HistoryRowProps) {
+function HistoryRow({ at, href, icon, onOpen, title }: HistoryRowProps) {
   return (
     <li>
       <Link
         className="hover:bg-hover -mx-2 flex min-h-8 items-center gap-2 rounded-md px-2 py-1 transition-colors duration-(--duration-fast)"
         href={href}
+        onClick={onOpen}
       >
         {icon}
         <Text as="span" className="min-w-0 flex-1 truncate" size="label">
@@ -53,6 +55,8 @@ function HistorySection({
 
 interface PersonHistoryProps {
   hrefForConversation: (id: ConversationId) => string;
+  /** Also for what is open below already, where the link leads nowhere new. */
+  onOpen?: () => void;
   /** Left out: people are reading it right now. */
   openConversationId?: ConversationId;
   orgSlug: string;
@@ -62,6 +66,7 @@ interface PersonHistoryProps {
 /** What they asked for, voted on and wrote before. The five newest of each. */
 export function PersonHistory({
   hrefForConversation,
+  onOpen,
   openConversationId,
   orgSlug,
   profile: { conversations, requests, votes },
@@ -84,6 +89,7 @@ export function PersonHistory({
               />
             }
             key={id}
+            onOpen={onOpen}
             title={title}
           />
         ))}
@@ -101,6 +107,7 @@ export function PersonHistory({
               />
             }
             key={id}
+            onOpen={onOpen}
             title={title}
           />
         ))}
@@ -111,6 +118,7 @@ export function PersonHistory({
             at={lastMessageAt}
             href={hrefForConversation(id)}
             key={id}
+            onOpen={onOpen}
             title={subject || preview || "Conversation"}
           />
         ))}

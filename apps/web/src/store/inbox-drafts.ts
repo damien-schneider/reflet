@@ -16,7 +16,6 @@ const newEmailDraft = z.object({
 });
 const savedDrafts = z.object({
   conversations: z.record(z.string(), conversationDraft),
-  newEmail: newEmailDraft,
 });
 
 export type DraftKind = keyof z.infer<typeof conversationDraft>;
@@ -29,7 +28,7 @@ const NO_DRAFT = { note: "", reply: "" };
 const savedDraftsAtom = tabAtom<SavedDrafts>(
   "reflet:inbox-drafts",
   savedDrafts,
-  { conversations: {}, newEmail: EMPTY_EMAIL }
+  { conversations: {} }
 );
 
 /** Every draft by conversation. The list shows them on its rows. */
@@ -45,12 +44,11 @@ export const writeDraftAtom = atom(
     set,
     draft: { conversationId: string; kind: DraftKind; text: string }
   ): string => {
-    const saved = get(savedDraftsAtom);
-    const { [draft.conversationId]: current = NO_DRAFT, ...others } =
-      saved.conversations;
+    const { [draft.conversationId]: current = NO_DRAFT, ...others } = get(
+      conversationDraftsAtom
+    );
     const next = { ...current, [draft.kind]: draft.text };
     set(savedDraftsAtom, {
-      ...saved,
       conversations:
         next.note || next.reply
           ? { ...others, [draft.conversationId]: next }
@@ -60,14 +58,30 @@ export const writeDraftAtom = atom(
   }
 );
 
-export const newEmailDraftAtom = atom(
-  (get) => get(savedDraftsAtom).newEmail,
-  (get, set, change: Partial<NewEmailDraft>) => {
-    const saved = get(savedDraftsAtom);
-    set(savedDraftsAtom, {
-      ...saved,
-      newEmail: { ...saved.newEmail, ...change },
-    });
+const savedEmailsAtom = tabAtom<Readonly<Record<string, NewEmailDraft>>>(
+  "reflet:new-emails",
+  z.record(z.string(), newEmailDraft),
+  {}
+);
+
+interface NewEmailChange {
+  /** Null once it is sent. */
+  change: Partial<NewEmailDraft> | null;
+  organizationId: Id<"organizations">;
+}
+
+/** By workspace, because each one writes from its own domain. */
+export const newEmailsAtom = atom(
+  (get) => get(savedEmailsAtom),
+  (get, set, { change, organizationId }: NewEmailChange) => {
+    const { [organizationId]: current = EMPTY_EMAIL, ...others } =
+      get(savedEmailsAtom);
+    set(
+      savedEmailsAtom,
+      change
+        ? { ...others, [organizationId]: { ...current, ...change } }
+        : others
+    );
   }
 );
 

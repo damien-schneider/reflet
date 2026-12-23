@@ -5,12 +5,12 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useConvex, useMutation } from "convex/react";
 import { useAtom, useSetAtom } from "jotai";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { showUndoToast } from "@/components/state/undo-toast";
 import { capture } from "@/lib/analytics";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { PortalAction } from "@/store/portal";
-import { commentDraftsAtom, waitingPortalActionAtom } from "@/store/portal";
+import { commentDraftsAtom, unfinishedActionAtom } from "@/store/portal";
 
 /** They may have voted or followed long ago, with the account they just used. */
 function useRunAction() {
@@ -63,29 +63,22 @@ function useRunAction() {
   };
 }
 
-/** Does what a visitor wanted to do before they had to sign in for it. */
+/** Does what somebody wanted to do before we knew who they are. */
 export function useFinishAction(isSignedIn: boolean) {
-  const [waiting, setWaiting] = useAtom(waitingPortalActionAtom);
+  const [unfinished, takeUnfinished] = useAtom(unfinishedActionAtom);
   const run = useRunAction();
-  const isRunningRef = useRef(false);
 
   useEffect(() => {
-    if (!(isSignedIn && waiting) || isRunningRef.current) {
-      return;
-    }
-    isRunningRef.current = true;
-    setWaiting(null);
-    run(waiting)
-      .catch((error: unknown) => {
+    const action = isSignedIn && unfinished ? takeUnfinished() : null;
+    if (action) {
+      run(action).catch((error: unknown) => {
         toast.error(
           convexErrorMessage(
             error,
             "You’re signed in, but that last step didn’t go through. Try it again."
           )
         );
-      })
-      .finally(() => {
-        isRunningRef.current = false;
       });
-  }, [isSignedIn, run, setWaiting, waiting]);
+    }
+  }, [isSignedIn, run, takeUnfinished, unfinished]);
 }

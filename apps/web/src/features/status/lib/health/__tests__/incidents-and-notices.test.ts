@@ -167,11 +167,18 @@ describe("maintenance window", () => {
       endsAt: Date.UTC(2026, 11, 18, 2, 30, 12),
       startsAt: Date.UTC(2026, 11, 18, 2, 0, 12),
     });
-    const draft = draftFromMaintenance(before);
+    const opened = draftFromMaintenance(before);
     const later = Date.UTC(2026, 11, 18, 3, 0);
-    expect(maintenanceChanges(before, draft)).toEqual({});
+    expect(maintenanceChanges(opened, opened)).toEqual({});
     expect(
-      maintenanceChanges(before, { ...draft, endsAt: dayTimeOf(later) })
+      maintenanceChanges(opened, { ...opened, endsAt: dayTimeOf(later) })
     ).toEqual({ endsAt: later });
+  });
+
+  it("clears a message with null", () => {
+    const opened = { ...newMaintenanceDraft(0), message: "Back soon" };
+    expect(maintenanceChanges(opened, { ...opened, message: " " })).toEqual({
+      message: null,
+    });
   });
 });

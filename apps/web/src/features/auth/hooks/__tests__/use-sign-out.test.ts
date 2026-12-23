@@ -31,9 +31,19 @@ const giveBrowserPush = (endpoint: string | null) => {
   });
 };
 
+/** What Ada leaves behind, and what is not hers. */
+const leaveTraces = () => {
+  window.sessionStorage.setItem("reflet:request-drafts", '{"dark":"Private"}');
+  window.sessionStorage.setItem("reflet:contact-drafts", '{"acme":"Private"}');
+  window.localStorage.setItem("reflet_portal_action", "{}");
+  window.localStorage.setItem("reflet:single-keys", "false");
+};
+
 const signOut = () => renderHook(useSignOut).result.current();
 
 beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   resetConvex();
   resetAuthClient();
 });
@@ -72,5 +82,22 @@ describe("useSignOut", () => {
     authClient.signOut.mockResolvedValue(refused({ status: 500 }));
     expect(await signOut()).toBe(false);
     expect(said).toHaveBeenCalledOnce();
+  });
+
+  it("leaves none of this person’s words for the next one", async () => {
+    leaveTraces();
+    expect(await signOut()).toBe(true);
+    expect({ ...window.sessionStorage }).toEqual({});
+    expect({ ...window.localStorage }).toEqual({
+      "reflet:single-keys": "false",
+    });
+  });
+
+  it("keeps everything while they stay signed in", async () => {
+    leaveTraces();
+    authClient.signOut.mockResolvedValue(refused({ status: 500 }));
+    expect(await signOut()).toBe(false);
+    expect(window.sessionStorage).toHaveLength(2);
+    expect(window.localStorage).toHaveLength(2);
   });
 });

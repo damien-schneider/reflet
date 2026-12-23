@@ -432,6 +432,7 @@ import type * as shared_access from "../shared/access.js";
 import type * as shared_action_access from "../shared/action_access.js";
 import type * as shared_actors from "../shared/actors.js";
 import type * as shared_api_errors from "../shared/api_errors.js";
+import type * as shared_calendar_day from "../shared/calendar_day.js";
 import type * as shared_capped_count from "../shared/capped_count.js";
 import type * as shared_constants from "../shared/constants.js";
 import type * as shared_fresh_upload from "../shared/fresh_upload.js";
@@ -1035,6 +1036,7 @@ declare const fullApi: ApiFromModules<{
   "shared/action_access": typeof shared_action_access;
   "shared/actors": typeof shared_actors;
   "shared/api_errors": typeof shared_api_errors;
+  "shared/calendar_day": typeof shared_calendar_day;
   "shared/capped_count": typeof shared_capped_count;
   "shared/constants": typeof shared_constants;
   "shared/fresh_upload": typeof shared_fresh_upload;

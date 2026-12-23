@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@ctrl-ui/react/ui/dialog";
 import { useRouter } from "next/navigation";
 import { RequestFinder } from "@/components/request/find/request-finder";
+import { FormDialog } from "@/components/ui/form/form-dialog";
 import { compareHref } from "@/features/feedback/workspace/request-links";
 import type {
   RequestDetail,
@@ -31,27 +25,25 @@ export function MergeDialog({
 }: MergeDialogProps) {
   const router = useRouter();
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="[--cui-popup-dialog-max-inline-size:34rem]">
-        <DialogHeader>
-          <DialogTitle>Which request says the same?</DialogTitle>
-          <DialogDescription>
-            You see both side by side before anything moves.
-          </DialogDescription>
-        </DialogHeader>
-        <RequestFinder
-          onPick={({ _id }) =>
-            router.push(
-              compareHref(workspace.slug, {
-                firstId: request._id,
-                secondId: _id,
-              })
-            )
-          }
-          organizationId={workspace.id}
-          similarTo={request._id}
-        />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      description="You see both side by side before anything moves."
+      isWide
+      onOpenChange={onOpenChange}
+      open={open}
+      title="Which request says the same?"
+    >
+      <RequestFinder
+        onPick={({ _id }) =>
+          router.push(
+            compareHref(workspace.slug, {
+              firstId: request._id,
+              secondId: _id,
+            })
+          )
+        }
+        organizationId={workspace.id}
+        similarTo={request._id}
+      />
+    </FormDialog>
   );
 }

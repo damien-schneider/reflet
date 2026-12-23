@@ -7,8 +7,9 @@ import { toId } from "@/lib/convex-helpers";
 import type { PortalAction } from "@/store/portal";
 import {
   commentDraftsAtom,
+  keptPortalActionAtom,
   signInForAtom,
-  waitingPortalActionAtom,
+  unfinishedActionAtom,
 } from "@/store/portal";
 import {
   allSent,
@@ -54,7 +55,7 @@ describe("what a visitor did before signing in", () => {
     );
     signIn();
     expect(allSent()).toHaveLength(1);
-    expect(store.get(waitingPortalActionAtom)).toBeNull();
+    expect(store.get(unfinishedActionAtom)).toBeNull();
   });
 
   it("never takes back a vote from long ago", async () => {
@@ -91,5 +92,42 @@ describe("what a visitor did before signing in", () => {
     await waitFor(() => expect(sentTo(comments.create)).toHaveLength(1));
     await act(() => Promise.resolve());
     expect(store.get(commentDraftsAtom)).toEqual({ [feedbackId]: "Please." });
+  });
+});
+
+describe("what somebody signed in did before we knew it", () => {
+  const start = () => {
+    const page = setup(null);
+    page.store.set(commentDraftsAtom, { id: feedbackId, text: "Please." });
+    act(() => page.store.set(keptPortalActionAtom, comment));
+    return page;
+  };
+
+  it("posts the comment once and empties the box", async () => {
+    const { signIn, store } = start();
+    signIn();
+    await waitFor(() => expect(store.get(commentDraftsAtom)).toEqual({}));
+    expect(sentTo(comments.create)).toHaveLength(1);
+    expect(store.get(unfinishedActionAtom)).toBeNull();
+  });
+
+  it("leaves the words in this tab when the comment did not go through", async () => {
+    refuse(comments.create, new Error("Offline"));
+    const { signIn, store } = start();
+    signIn();
+    await waitFor(() => expect(sentTo(comments.create)).toHaveLength(1));
+    await act(() => Promise.resolve());
+    expect(store.get(commentDraftsAtom)).toEqual({ [feedbackId]: "Please." });
+    expect(window.localStorage).toHaveLength(0);
+  });
+
+  it("does not post words that were changed in the meantime", async () => {
+    const { signIn, store } = start();
+    act(() =>
+      store.set(commentDraftsAtom, { id: feedbackId, text: "Please, no." })
+    );
+    signIn();
+    await act(() => Promise.resolve());
+    expect(allSent()).toEqual([]);
   });
 });

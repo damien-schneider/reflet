@@ -1,5 +1,6 @@
 "use client";
 
+import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { DetailPage } from "@/components/page/detail-page";
 import { useFilePicker } from "@/components/ui/use-file-picker";
@@ -11,6 +12,7 @@ import { RequestSheets } from "@/features/feedback/request/history/request-sheet
 import { RequestComposer } from "@/features/feedback/request/reply/request-composer";
 import { usePasteScreenshot } from "@/features/feedback/request/report/use-paste-screenshot";
 import { useScreenshots } from "@/features/feedback/request/report/use-screenshots";
+import type { Editing } from "@/features/feedback/request/request-story";
 import { RequestStory } from "@/features/feedback/request/request-story";
 import {
   useNeighbourKeys,
@@ -22,9 +24,10 @@ import type {
   RequestDetail,
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
-import { PersonSheet } from "@/features/people/person-sheet";
+import { PersonSheetBoundary } from "@/features/people/person-sheet";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
+import { requestTextEditsAtom } from "@/store/requests";
 
 interface RequestViewProps {
   request: RequestDetail;
@@ -33,17 +36,28 @@ interface RequestViewProps {
 
 type Panel = "edit" | "merge" | RequestSheet;
 
+const editingOf = (from: {
+  hasKeptEdits: boolean;
+  isAsked: boolean;
+}): Editing | null => {
+  if (from.isAsked) {
+    return "asked";
+  }
+  return from.hasKeptEdits ? "kept" : null;
+};
+
 /** One thing at a time may sit on top of the page. */
-function usePanel(mayEdit: boolean) {
+function usePanel(id: RequestDetail["_id"], mayEdit: boolean) {
   const [panel, setPanel] = useState<Panel | null>(null);
-  const isEditing = panel === "edit";
+  const hasKeptEdits = id in useAtomValue(requestTextEditsAtom);
+  const isAsked = panel === "edit";
   useKeyboardShortcuts(
     { e: () => setPanel("edit") },
-    { enabled: mayEdit && !isEditing }
+    { enabled: mayEdit && !(isAsked || hasKeptEdits) }
   );
   return {
     close: () => setPanel(null),
-    isEditing,
+    editing: editingOf({ hasKeptEdits: mayEdit && hasKeptEdits, isAsked }),
     isMerging: panel === "merge",
     open: setPanel,
     sheet: panel === "history" || panel === "sorting" ? panel : null,
@@ -83,14 +97,14 @@ export function RequestView({ request, workspace }: RequestViewProps) {
   const isMerged = request.mergedInto !== null;
   const mayEdit = !isMerged && request.canChange;
   const mayMerge = !isMerged && isAdmin;
-  const panel = usePanel(mayEdit);
+  const panel = usePanel(request._id, mayEdit);
   const reply = useRequestReply(request, isAdmin);
   const { picker, screenshots } = useRequestScreenshots(request);
   const about = { request, workspace };
   const neighbours = useWalk(about, mayEdit);
 
   return (
-    <>
+    <PersonSheetBoundary organizationId={workspace.id} orgSlug={slug}>
       <DetailPage
         aside={
           isMerged ? undefined : (
@@ -120,7 +134,7 @@ export function RequestView({ request, workspace }: RequestViewProps) {
       >
         <RequestStory
           {...about}
-          isEditing={panel.isEditing}
+          editing={panel.editing}
           onEdited={panel.close}
           onReplyTo={reply.replyTo}
           screenshots={screenshots}
@@ -138,7 +152,6 @@ export function RequestView({ request, workspace }: RequestViewProps) {
         request={request}
         slug={slug}
       />
-      <PersonSheet organizationId={workspace.id} orgSlug={slug} />
-    </>
+    </PersonSheetBoundary>
   );
 }

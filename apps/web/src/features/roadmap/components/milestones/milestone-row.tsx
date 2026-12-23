@@ -6,6 +6,7 @@ import {
   ProgressTrack,
 } from "@ctrl-ui/react/ui/progress";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { plannedDayLabel } from "@reflet/backend/convex/shared/calendar_day";
 import { useState } from "react";
 import { DisclosureRow } from "@/components/list/rows/disclosure-row";
 import { RowCell, RowTitle } from "@/components/list/rows/row-card";
@@ -42,7 +43,7 @@ function MilestoneDate({
   const { isLate, text } = dueText(targetDate);
   return (
     <Text as="span" size="label" tone={isLate ? "warning" : "muted"}>
-      {nearDayLabel(targetDate)}, {text}
+      {plannedDayLabel(targetDate)}, {text}
     </Text>
   );
 }

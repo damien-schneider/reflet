@@ -63,20 +63,22 @@ describe("a new monitor", () => {
 });
 
 describe("monitorChanges", () => {
-  const monitor = aMonitor({
-    bodyKeyword: "healthy",
-    expectedStatusCodes: [200, 204],
-    groupName: "Core",
-  });
+  const opened = draftFromMonitor(
+    aMonitor({
+      bodyKeyword: "healthy",
+      expectedStatusCodes: [200, 204],
+      groupName: "Core",
+    })
+  );
 
   it("sends nothing when nothing changed", () => {
-    expect(monitorChanges(monitor, draftFromMonitor(monitor))).toEqual({});
+    expect(monitorChanges(opened, opened)).toEqual({});
   });
 
   it("renames it and takes it out of its group, and leaves the rest alone", () => {
     expect(
-      monitorChanges(monitor, {
-        ...draftFromMonitor(monitor),
+      monitorChanges(opened, {
+        ...opened,
         groupName: "",
         name: "  Public API ",
       })
@@ -85,8 +87,8 @@ describe("monitorChanges", () => {
 
   it("clears a check with null", () => {
     expect(
-      monitorChanges(monitor, {
-        ...draftFromMonitor(monitor),
+      monitorChanges(opened, {
+        ...opened,
         keyword: "",
         statusCodes: "",
       })

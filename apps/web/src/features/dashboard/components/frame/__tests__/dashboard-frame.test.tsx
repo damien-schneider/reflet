@@ -1,7 +1,8 @@
 import { AppShell } from "@ctrl-ui/react/ui/app-shell";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
@@ -12,6 +13,7 @@ vi.mock("@/features/dashboard/components/frame/frame-overlays", () => ({
 
 import { TopBar } from "@/components/page/top-bar";
 import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
+import { commandPaletteOpenAtom } from "@/store/dashboard-atoms";
 import { answer, answerPart, resetConvex } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 import { visit } from "@/testing/fake-navigation";
@@ -35,17 +37,23 @@ interface Standing {
   setup?: "checklist";
 }
 
-const openAt = (pathname: string, org: Standing = {}) => {
+const openAt = (
+  pathname: string,
+  org: Standing = {},
+  store = createStore()
+) => {
   visit(pathname, { orgSlug: "acme" });
   const workspace = { ...acme, ...org };
   answerPart(queries.getBySlug, workspace);
   answerPart(queries.list, [workspace]);
   return render(
-    <AppShell open={false}>
-      <DashboardFrame>
-        <p>The page</p>
-      </DashboardFrame>
-    </AppShell>
+    <Provider store={store}>
+      <AppShell open={false}>
+        <DashboardFrame>
+          <p>The page</p>
+        </DashboardFrame>
+      </AppShell>
+    </Provider>
   );
 };
 
@@ -215,5 +223,22 @@ describe("on a phone", () => {
       ).toBeVisible();
     }
     expect(within(sheet).getByRole("button", { name: "Search" })).toBeVisible();
+  });
+
+  it("opens the search once the menu is gone, so the field keeps the focus", async () => {
+    onPhone(true);
+    const user = userEvent.setup();
+    const store = createStore();
+    const menu = () => screen.queryByRole("dialog", { name: "Navigation" });
+    const wasMenuThere = vi.fn();
+    store.sub(commandPaletteOpenAtom, () => wasMenuThere(menu() !== null));
+    openAt("/dashboard/acme/inbox", {}, store);
+
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    await user.click(await screen.findByRole("button", { name: "Search" }));
+
+    await waitFor(() => expect(wasMenuThere).toHaveBeenCalledWith(false));
+    expect(wasMenuThere).toHaveBeenCalledOnce();
+    expect(store.get(commandPaletteOpenAtom)).toBe(true);
   });
 });

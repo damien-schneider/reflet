@@ -1,9 +1,10 @@
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
+import { RESET } from "jotai/utils";
 import { z } from "zod";
 import { openAuthDialogAtom } from "@/store/auth";
 import { savedCommentsAtom } from "@/store/portal-drafts";
-import { browserAtom } from "@/store/tab-atom";
+import { browserAtom, WAITING_ACTION_KEY } from "@/store/tab-atom";
 
 const feedbackId = z.custom<Id<"feedback">>(
   (value) => typeof value === "string" && value !== ""
@@ -12,81 +13,106 @@ const commentId = z.custom<Id<"comments">>(
   (value) => typeof value === "string" && value !== ""
 );
 
-const waitingAction = z.object({
-  action: z.discriminatedUnion("kind", [
-    z.object({ feedbackId, kind: z.literal("vote") }),
-    z.object({ feedbackId, kind: z.literal("follow") }),
-    z.object({
-      body: z.string(),
-      feedbackId,
-      kind: z.literal("comment"),
-      parentId: commentId.optional(),
-    }),
-  ]),
-  askedAt: z.number(),
-});
-
-type WaitingAction = z.infer<typeof waitingAction>;
-
-/** What a visitor was doing when a sign-in got in the way. */
-export type PortalAction = WaitingAction["action"];
-
-/** Asked for right after the page opened, before we know who it is. */
-export const earlyPortalActionAtom = atom<PortalAction | null>(null);
-
 /** As long as the link in our verification email works. */
 const WAIT_MS = 60 * 60 * 1000;
 
+const isInTime = (askedAt: number) => Date.now() - askedAt < WAIT_MS;
+
+const portalAction = z.discriminatedUnion("kind", [
+  z.object({ feedbackId, kind: z.literal("vote") }),
+  z.object({ feedbackId, kind: z.literal("follow") }),
+  z.object({
+    body: z.string(),
+    feedbackId,
+    kind: z.literal("comment"),
+    parentId: commentId.optional(),
+  }),
+]);
+
+/** One that is too old does not fit, so a page that opens removes it. */
+const waitingAction = z.object({
+  action: portalAction,
+  askedAt: z.number().refine(isInTime),
+});
+
+/** What a visitor was doing when a sign-in got in the way. */
+export type PortalAction = z.infer<typeof portalAction>;
+
 /** In the browser: the link in that email opens another tab. */
-const waitingActionAtom = browserAtom<WaitingAction | null>(
-  "reflet_portal_action",
+const waitingActionAtom = browserAtom<z.infer<typeof waitingAction> | null>(
+  WAITING_ACTION_KEY,
   waitingAction.nullable(),
   null
 );
 
-const waitingCommentAtom = atom((get) => {
-  const action = get(waitingActionAtom)?.action;
-  return action?.kind === "comment" ? action : null;
+/**
+ * Asked for before we know who it is, or by somebody signed in. It stays in
+ * this tab: any other one would carry it out and report it where nobody looks.
+ */
+export const keptPortalActionAtom = atom<PortalAction | null>(null);
+
+const commentOf = (action: PortalAction | null | undefined) =>
+  action?.kind === "comment" ? action : null;
+
+const waitingCommentAtom = atom((get) =>
+  commentOf(get(waitingActionAtom)?.action)
+);
+
+/** Nobody signs in after all. The words go back to the drafts of this tab. */
+export const cancelWaitingActionAtom = atom(null, (get, set) => {
+  const comment = get(waitingCommentAtom);
+  if (comment) {
+    set(savedCommentsAtom, { id: comment.feedbackId, text: comment.body });
+  }
+  set(waitingActionAtom, RESET);
+});
+
+/** What came too late is gone, its words too: this may be somebody else. */
+const takeWaitingActionAtom = atom(null, (get, set): PortalAction | null => {
+  const waiting = get(waitingActionAtom);
+  if (!(waiting && isInTime(waiting.askedAt))) {
+    set(waitingActionAtom, RESET);
+    return null;
+  }
+  set(cancelWaitingActionAtom);
+  return waiting.action;
 });
 
 /**
- * The action to finish, if a sign-in still holds one up. The words of a comment
- * go along with it, and back into the box when nothing comes of it.
+ * What is left to do for somebody signed in. Taking it is how nothing is done
+ * twice. The words of a comment stay in their box until it is posted.
  */
-export const waitingPortalActionAtom = atom(
+export const unfinishedActionAtom = atom(
   (get): PortalAction | null => {
-    const waiting = get(waitingActionAtom);
-    return waiting && Date.now() - waiting.askedAt < WAIT_MS
-      ? waiting.action
-      : null;
+    // Read here so the drafts of this tab are loaded before words join them.
+    get(savedCommentsAtom);
+    return get(keptPortalActionAtom) ?? get(waitingActionAtom)?.action ?? null;
   },
-  (get, set, action: PortalAction | null) => {
-    const unsent = get(waitingCommentAtom);
-    if (unsent) {
-      set(savedCommentsAtom, { id: unsent.feedbackId, text: unsent.body });
-    }
-    if (action?.kind === "comment") {
-      set(savedCommentsAtom, { id: action.feedbackId, text: "" });
-    }
-    set(waitingActionAtom, action && { action, askedAt: Date.now() });
+  (get, set): PortalAction | null => {
+    const kept = get(keptPortalActionAtom);
+    set(keptPortalActionAtom, null);
+    return kept ?? set(takeWaitingActionAtom);
   }
 );
 
 /**
- * Unsent comments, by idea. One that waited too long for a sign-in is still
- * here. Changing it takes the waiting one back, so nobody posts an old text.
+ * Unsent comments, by idea. Changing one that is about to go out takes it
+ * back, so nobody posts an old text.
  */
 export const commentDraftsAtom = atom(
   (get): Readonly<Record<string, string>> => {
-    const unsent = get(waitingCommentAtom);
+    const waiting = get(waitingCommentAtom);
     return {
       ...get(savedCommentsAtom),
-      ...(unsent && { [unsent.feedbackId]: unsent.body }),
+      ...(waiting && { [waiting.feedbackId]: waiting.body }),
     };
   },
   (get, set, draft: { id: Id<"feedback">; text: string }) => {
     if (get(waitingCommentAtom)?.feedbackId === draft.id) {
-      set(waitingActionAtom, null);
+      set(waitingActionAtom, RESET);
+    }
+    if (commentOf(get(keptPortalActionAtom))?.feedbackId === draft.id) {
+      set(keptPortalActionAtom, null);
     }
     set(savedCommentsAtom, draft);
   }
@@ -102,7 +128,13 @@ const SIGN_IN_REASON: Record<PortalAction["kind"], string> = {
 export const signInForAtom = atom(
   null,
   (_get, set, action: PortalAction | null) => {
-    set(waitingPortalActionAtom, action);
+    set(takeWaitingActionAtom);
+    if (action) {
+      set(waitingActionAtom, { action, askedAt: Date.now() });
+    }
+    if (action?.kind === "comment") {
+      set(savedCommentsAtom, { id: action.feedbackId, text: "" });
+    }
     set(openAuthDialogAtom, {
       message: action ? SIGN_IN_REASON[action.kind] : undefined,
     });

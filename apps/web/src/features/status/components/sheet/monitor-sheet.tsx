@@ -20,6 +20,7 @@ import { DeleteMonitorDialog } from "@/features/status/components/monitors/monit
 import type { MonitorSettingsProps } from "@/features/status/components/sheet/monitor-settings";
 import { MonitorSettings } from "@/features/status/components/sheet/monitor-settings";
 import { RecentChecks } from "@/features/status/components/sheet/recent-checks";
+import { isMonitorShown } from "@/features/status/hooks/use-health-params";
 import type { MonitorActions } from "@/features/status/hooks/use-monitor-actions";
 import type { Monitor } from "@/features/status/lib/health/health-types";
 import {
@@ -70,7 +71,9 @@ function SheetActions({
   const [isConfirming, setIsConfirming] = useState(false);
   const isPaused = monitor.status === "paused";
   const remove = async () => {
-    if (await actions.remove(monitor)) {
+    const isDeleted = await actions.remove(monitor);
+    // Another page or another monitor may be open by now.
+    if (isDeleted && isMonitorShown(monitor._id)) {
       onClose();
     }
   };
@@ -161,7 +164,7 @@ export function MonitorSheet({ monitor, onClose, ...rest }: MonitorSheetProps) {
       }}
       open={monitor !== null}
     >
-      <SheetContent className="w-full max-w-lg">
+      <SheetContent className="w-full max-w-lg" showCloseButton>
         {shown ? (
           <MonitorSheetContent
             {...rest}

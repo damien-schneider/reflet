@@ -1,5 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { storedDay } from "../shared/calendar_day";
 import type { DemoContext } from "./people";
 import { DAY } from "./people";
 import type { DemoRequestIds } from "./requests";
@@ -95,7 +96,7 @@ export const seedShip = async (
     order: 0,
     organizationId: demo.organizationId,
     status: "active",
-    targetDate: demo.now + 25 * DAY,
+    targetDate: storedDay(demo.now + 25 * DAY),
     timeHorizon: "next_month",
     updatedAt: demo.now,
   });

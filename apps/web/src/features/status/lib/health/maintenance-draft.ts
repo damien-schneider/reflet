@@ -1,6 +1,6 @@
 import type { Maintenance } from "@/features/status/lib/health/health-types";
-import type { DayTime } from "@/lib/day-time";
 import { dayTimeOf, momentOf } from "@/lib/day-time";
+import { changesFrom } from "@/lib/draft-changes";
 import type { MaintenanceDraft } from "@/store/status-drafts";
 
 const HOUR_MS = 3_600_000;
@@ -51,29 +51,21 @@ export const maintenanceProblems = ({
   };
 };
 
-/** Undefined while it reads the same. Fields hold no seconds, so those don't count. */
-const movedTo = (before: number, value: DayTime): number | undefined => {
-  const at = momentOf(value);
-  return at === null || at === momentOf(dayTimeOf(before)) ? undefined : at;
-};
-
-const sameServices = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && new Set([...a, ...b]).size === a.length;
-
-/** Only what changed; `null` clears the message. */
+/** What to save, with `null` for a message that was cleared. */
 export const maintenanceChanges = (
-  before: Maintenance,
+  opened: MaintenanceDraft,
   draft: MaintenanceDraft
 ) => {
-  const title = draft.title.trim();
-  const message = draft.message.trim();
+  const { affected, endsAt, message, startsAt, title } = changesFrom(opened, {
+    ...draft,
+    message: draft.message.trim(),
+    title: draft.title.trim(),
+  });
   return {
-    endsAt: movedTo(before.endsAt, draft.endsAt),
-    startsAt: movedTo(before.startsAt, draft.startsAt),
-    ...(title !== before.title && { title }),
-    ...(message !== (before.message ?? "") && { message: message || null }),
-    ...(!sameServices(draft.affected, before.affectedMonitorIds) && {
-      affectedMonitorIds: draft.affected,
-    }),
+    affectedMonitorIds: affected,
+    endsAt: endsAt && (momentOf(endsAt) ?? undefined),
+    message: message === "" ? null : message,
+    startsAt: startsAt && (momentOf(startsAt) ?? undefined),
+    title,
   };
 };

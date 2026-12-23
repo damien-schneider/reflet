@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Notice } from "@/components/state/notice";
@@ -18,6 +18,7 @@ import {
   authDialogOpenAtom,
   closeAuthDialogAtom,
 } from "@/store/auth";
+import { cancelWaitingActionAtom } from "@/store/portal";
 
 /** Most readers of a portal never sign in, so the form comes when asked for. */
 const UnifiedAuthForm = dynamic(
@@ -33,13 +34,20 @@ const UnifiedAuthForm = dynamic(
 );
 
 export function AuthDialog() {
-  const [isOpen, setIsOpen] = useAtom(authDialogOpenAtom);
+  const isOpen = useAtomValue(authDialogOpenAtom);
   const closeDialog = useSetAtom(closeAuthDialogAtom);
+  const cancelWaitingAction = useSetAtom(cancelWaitingActionAtom);
   const message = useAtomValue(authDialogMessageAtom);
   const pathname = usePathname();
 
+  /** Otherwise the next sign-in on this browser would carry it out. */
+  const giveUp = () => {
+    closeDialog();
+    cancelWaitingAction();
+  };
+
   return (
-    <Dialog onOpenChange={setIsOpen} open={isOpen}>
+    <Dialog onOpenChange={giveUp} open={isOpen}>
       <DialogContent className="max-w-110">
         <DialogHeader className="sr-only">
           <DialogTitle>Sign in to Reflet</DialogTitle>
@@ -55,7 +63,7 @@ export function AuthDialog() {
           <UnifiedAuthForm
             headingLevel={2}
             isFramed={false}
-            onSuccess={closeDialog}
+            onLeave={closeDialog}
             redirectTo={pathname ?? undefined}
           />
         </div>

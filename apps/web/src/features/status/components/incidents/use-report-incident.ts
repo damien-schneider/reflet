@@ -5,7 +5,10 @@ import { isFailingNow } from "@reflet/backend/convex/status/lib/monitors/monitor
 import { useMutation } from "convex/react";
 import { useAudience } from "@/features/status/hooks/use-audience";
 import { useKeptDraft } from "@/features/status/hooks/use-kept-draft";
-import { isTeamOnly } from "@/features/status/lib/health/audience-words";
+import {
+  existingServices,
+  isTeamOnly,
+} from "@/features/status/lib/health/audience-words";
 import type {
   HealthScope,
   Monitor,
@@ -28,11 +31,19 @@ const startDraft = (monitors: readonly Monitor[]): IncidentDraft => ({
 
 export function useReportIncident({ monitors, scope }: ReportIncidentOptions) {
   const createIncident = useMutation(api.status.incidents.createIncident);
-  const { change, draft, forget } = useKeptDraft({
+  const {
+    change,
+    draft: kept,
+    forget,
+  } = useKeptDraft({
     draftsAtom: incidentDraftsAtom,
     id: scope.organizationId,
     start: () => startDraft(monitors),
   });
+  const draft = {
+    ...kept,
+    affected: existingServices(monitors, kept.affected),
+  };
   const audience = useAudience(scope, !isTeamOnly(monitors, draft.affected));
   const title = draft.title.trim();
   const message = draft.message.trim();

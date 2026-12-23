@@ -5,10 +5,10 @@ import { ResponsiveDialogBody } from "@ctrl-ui/react/ui/responsive-dialog";
 import { Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormDialog } from "@/components/ui/form/form-dialog";
-import type { StartSurveyProps } from "@/features/surveys/components/create/start-survey";
 import { StartSurvey } from "@/features/surveys/components/create/start-survey";
+import type { CreateSurveyOptions } from "@/features/surveys/hooks/survey/use-create-survey";
 
-export function NewSurveyDialog(props: StartSurveyProps) {
+export function NewSurveyDialog(props: Omit<CreateSurveyOptions, "isOpen">) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
@@ -28,7 +28,7 @@ export function NewSurveyDialog(props: StartSurveyProps) {
         title="New survey"
       >
         <ResponsiveDialogBody>
-          <StartSurvey {...props} />
+          <StartSurvey {...props} isOpen={isOpen} />
         </ResponsiveDialogBody>
       </FormDialog>
     </>

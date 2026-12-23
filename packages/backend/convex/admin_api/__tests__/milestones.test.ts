@@ -172,6 +172,47 @@ describe("admin_api_milestones", () => {
     expect(ms?.timeHorizon).toBe("next_quarter");
   });
 
+  test("a target date is a day: it is stored and given as its midnight in UTC", async () => {
+    const t = convexTest(testSchema, modules);
+    const organizationId = await createOrg(t);
+    const day = Date.UTC(2027, 0, 8);
+    const midnightInParis = day - 60 * 60 * 1000;
+
+    const { id: milestoneId } = await t.mutation(
+      internal.admin_api.milestones.createMilestone,
+      {
+        color: "gray",
+        name: "January",
+        organizationId,
+        targetDate: midnightInParis,
+        timeHorizon: "now",
+      }
+    );
+    const stored = () => t.run(async (ctx) => ctx.db.get(milestoneId));
+    expect((await stored())?.targetDate).toBe(day);
+
+    await t.mutation(internal.admin_api.milestones.updateMilestone, {
+      milestoneId,
+      organizationId,
+      targetDate: midnightInParis + 24 * 60 * 60 * 1000,
+    });
+    expect((await stored())?.targetDate).toBe(Date.UTC(2027, 0, 9));
+
+    // a row from before days were stored in UTC
+    await t.run(async (ctx) =>
+      ctx.db.patch(milestoneId, { targetDate: midnightInParis })
+    );
+    const one = await t.query(internal.admin_api.milestones.getMilestone, {
+      milestoneId,
+      organizationId,
+    });
+    const [listed] = await t.query(
+      internal.admin_api.milestones.listMilestones,
+      { organizationId }
+    );
+    expect([one.targetDate, listed?.targetDate]).toEqual([day, day]);
+  });
+
   test("completeMilestone should set status and completedAt", async () => {
     const t = convexTest(testSchema, modules);
     const orgId = await createOrg(t);

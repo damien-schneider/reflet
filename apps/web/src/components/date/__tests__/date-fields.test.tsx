@@ -9,7 +9,8 @@ import { FormField } from "@/components/ui/form/form-field";
 import type { DayTime } from "@/lib/day-time";
 
 const onChange = vi.fn();
-const day = (date: number) => new Date(2027, 0, date).getTime();
+const january = (date: number) => new Date(2027, 0, date);
+const day = (date: number) => january(date).getTime();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -19,7 +20,7 @@ beforeEach(() => {
   };
 });
 
-function TargetDate({ initial }: { initial: number | null }) {
+function TargetDate({ initial }: { initial: Date | null }) {
   const [value, setValue] = useState(initial);
   return (
     <FormField label="Target date" name="targetDate">
@@ -45,14 +46,14 @@ describe("DateField", () => {
     await user.click(field);
     await user.click(screen.getByRole("button", { name: /January 8th, 2027/ }));
 
-    expect(onChange).toHaveBeenLastCalledWith(day(8));
+    expect(onChange).toHaveBeenLastCalledWith(january(8));
     expect(field).toHaveTextContent("Jan 8");
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
   });
 
   it("offers no date by its name, once there is one", async () => {
     const user = userEvent.setup();
-    render(<TargetDate initial={day(8)} />);
+    render(<TargetDate initial={january(8)} />);
     await user.click(screen.getByRole("combobox"));
     await user.click(screen.getByRole("button", { name: "No date" }));
     expect(onChange).toHaveBeenLastCalledWith(null);

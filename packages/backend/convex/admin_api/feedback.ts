@@ -15,6 +15,7 @@ import { confirmTag, refuseTag } from "../feedback/tag_decisions";
 import { removeThread } from "../feedback/thread/remove_comment";
 import { API_ACTOR_ID } from "../shared/actors";
 import { apiError } from "../shared/api_errors";
+import { storedDay } from "../shared/calendar_day";
 import {
   MAX_COMMENT_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -283,7 +284,7 @@ export const updateFeedbackAnalysis = internalMutation({
       updates.timeEstimate = args.timeEstimate;
     }
     if (args.deadline !== undefined) {
-      updates.deadline = args.deadline;
+      updates.deadline = storedDay(args.deadline);
     }
 
     await ctx.db.patch(args.feedbackId, updates);

@@ -156,7 +156,8 @@ export const listRecentChecks = query({
   handler: async (ctx, args) => {
     const monitor = await ctx.db.get(args.monitorId);
     if (!monitor) {
-      throw goneError("check");
+      // Somebody deleted it while its sheet was open. That is no failure.
+      return [];
     }
     await requireOrgMember(ctx, monitor.organizationId);
     const checks = await ctx.db

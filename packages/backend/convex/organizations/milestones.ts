@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { storedDay } from "../shared/calendar_day";
 import { goneError } from "../shared/gone";
 import {
   milestoneProgress,
@@ -185,6 +186,7 @@ export const create = mutation({
       order:
         (await lastOrderIn(ctx, args.organizationId, args.timeHorizon)) + 1,
       status: "active",
+      targetDate: storedDay(args.targetDate),
       updatedAt: now,
     });
   },
@@ -215,7 +217,6 @@ export const update = mutation({
     const now = Date.now();
     await ctx.db.patch(id, {
       ...changes,
-      ...(clearTargetDate ? { targetDate: undefined } : {}),
       ...(changes.status === undefined
         ? {}
         : {
@@ -224,6 +225,9 @@ export const update = mutation({
                 ? (milestone.completedAt ?? now)
                 : undefined,
           }),
+      targetDate: clearTargetDate
+        ? undefined
+        : storedDay(changes.targetDate ?? milestone.targetDate),
       updatedAt: now,
     });
     return id;

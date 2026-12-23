@@ -1,14 +1,10 @@
 import type { Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { isGloballySuppressed, normalizeEmail } from "../../email/suppression";
-import { optedInEmailAddress } from "../../notifications/team_alerts";
+import type { Reach } from "../../notifications/team_alerts";
+import { reachByEmail } from "../../notifications/team_alerts";
 import { nonUserActorName } from "../../shared/actors";
 import { isValidEmail } from "../../shared/validators";
-
-/** Why somebody who asked cannot be emailed. */
-export type Unreachable = "no_verified_email" | "turned_off";
-
-export type Reach = { email: string } | { unreachable: Unreachable };
 
 export interface Asker {
   externalUserId?: Id<"externalUsers">;
@@ -21,11 +17,11 @@ const NO_VERIFIED_EMAIL = {
 const TURNED_OFF = { unreachable: "turned_off" } satisfies Reach;
 
 const reachAccount = async (ctx: QueryCtx, userId: string): Promise<Reach> => {
-  const email = await optedInEmailAddress(ctx, {
+  const reach = await reachByEmail(ctx, {
     preference: "emailOnFeedbackShipped",
     userId,
   });
-  return email ? { email: normalizeEmail(email) } : TURNED_OFF;
+  return "email" in reach ? { email: normalizeEmail(reach.email) } : reach;
 };
 
 /** Only an identity signed by the customer's app proves an address. */

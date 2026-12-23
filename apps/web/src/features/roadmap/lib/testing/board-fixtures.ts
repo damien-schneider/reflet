@@ -1,5 +1,9 @@
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import type { BoardRequest, BoardStage } from "@/features/roadmap/lib/board";
+import type {
+  BoardMilestone,
+  BoardRequest,
+  BoardStage,
+} from "@/features/roadmap/lib/board";
 import { toId } from "@/lib/convex-helpers";
 import type { StageStatus } from "@/lib/stage";
 
@@ -69,6 +73,26 @@ export const makeRequest = (
   upvoteCount: 0,
   userVoteType: null,
   voteCount: 0,
+  ...changes,
+});
+
+export const makeMilestone = (
+  name: string,
+  changes: Partial<BoardMilestone> = {}
+): BoardMilestone => ({
+  _creationTime: 0,
+  _id: toId("milestones", name),
+  color: "gray",
+  createdAt: 0,
+  feedbackPreview: [],
+  isPublic: true,
+  name,
+  order: 0,
+  organizationId,
+  progress: { completed: 0, inProgress: 0, percentage: 0, total: 0 },
+  status: "active",
+  timeHorizon: "now",
+  updatedAt: 0,
   ...changes,
 });
 

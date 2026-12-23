@@ -11,6 +11,7 @@ import {
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
+import { plannedDayLabel } from "@reflet/backend/convex/shared/calendar_day";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import type {
@@ -20,7 +21,6 @@ import type {
 import { useMilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import { andWords } from "@/lib/list-words";
-import { nearDayLabel } from "@/lib/moment-label";
 
 const milestoneText = (milestones: readonly { name: string }[]): string =>
   milestones.length === 0
@@ -61,7 +61,7 @@ function MilestoneItems({ actions, milestones, request }: MilestoneItemsProps) {
         <span className="min-w-0 flex-1 truncate">{milestone.name}</span>
         {milestone.targetDate === undefined ? null : (
           <Text as="span" size="caption" tone="muted">
-            {nearDayLabel(milestone.targetDate)}
+            {plannedDayLabel(milestone.targetDate)}
           </Text>
         )}
       </DropdownMenuCheckboxItem>

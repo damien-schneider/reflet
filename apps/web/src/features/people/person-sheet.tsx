@@ -10,7 +10,7 @@ import {
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { useAtom } from "jotai";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { PersonCard } from "@/components/person/person-card";
 import { PersonFacts } from "@/components/person/person-facts";
@@ -23,21 +23,22 @@ import {
   profileTrust,
   seenFacts,
 } from "@/features/inbox/lib/person/person-profile";
+import type { KnownPerson } from "@/features/people/open-person";
+import { OpenPersonContext } from "@/features/people/open-person";
 import { PersonCardSkeleton } from "@/features/people/person-profile-card";
 import { profilePerson } from "@/features/people/profile-person";
-import type { KnownPerson } from "@/store/people";
-import { openPersonAtom } from "@/store/people";
 
-interface PersonSheetProps {
+interface PersonWorkspace {
   organizationId: Id<"organizations">;
   orgSlug: string;
 }
 
 function PersonProfileContent({
   known,
+  onLeave,
   organizationId,
   orgSlug,
-}: PersonSheetProps & { known: KnownPerson }) {
+}: PersonWorkspace & { known: KnownPerson; onLeave: () => void }) {
   const profile = useQuery(api.people.profile.get, {
     organizationId,
     person: known.ref,
@@ -66,6 +67,7 @@ function PersonProfileContent({
         hrefForConversation={(conversation) =>
           `/dashboard/${orgSlug}/inbox${inboxQuery({ conversationId: conversation })}`
         }
+        onOpen={onLeave}
         orgSlug={orgSlug}
         profile={profile}
       />
@@ -73,37 +75,40 @@ function PersonProfileContent({
   );
 }
 
-/** Everything Reflet holds about one person, over the request they wrote in. */
-export function PersonSheet({ organizationId, orgSlug }: PersonSheetProps) {
-  const [known, setKnown] = useAtom(openPersonAtom);
+/**
+ * Everything Reflet holds about one person, over the request they wrote in. Who
+ * is open belongs to what is in here, so it never shows over another request.
+ */
+export function PersonSheetBoundary({
+  children,
+  ...workspace
+}: PersonWorkspace & { children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
   /** Stays on screen while the sheet slides away. */
-  const [shown, setShown] = useState(known);
-  if (known && known !== shown) {
-    setShown(known);
-  }
+  const [known, setKnown] = useState<KnownPerson | null>(null);
+  const openPerson = (person: KnownPerson) => {
+    setKnown(person);
+    setIsOpen(true);
+  };
   return (
-    <Sheet
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          setKnown(null);
-        }
-      }}
-      open={known !== null}
-    >
-      <SheetContent className="w-full max-w-md" showCloseButton>
-        <SheetHeader>
-          <SheetTitle>Profile</SheetTitle>
-        </SheetHeader>
-        <SheetBody className="gap-8">
-          {shown ? (
-            <PersonProfileContent
-              known={shown}
-              organizationId={organizationId}
-              orgSlug={orgSlug}
-            />
-          ) : null}
-        </SheetBody>
-      </SheetContent>
-    </Sheet>
+    <OpenPersonContext value={openPerson}>
+      {children}
+      <Sheet onOpenChange={setIsOpen} open={isOpen}>
+        <SheetContent className="w-full max-w-md" showCloseButton>
+          <SheetHeader>
+            <SheetTitle>Profile</SheetTitle>
+          </SheetHeader>
+          <SheetBody className="gap-8">
+            {known ? (
+              <PersonProfileContent
+                {...workspace}
+                known={known}
+                onLeave={() => setIsOpen(false)}
+              />
+            ) : null}
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+    </OpenPersonContext>
   );
 }

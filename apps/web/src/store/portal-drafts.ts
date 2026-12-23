@@ -1,5 +1,6 @@
 import { atom } from "jotai";
 import { z } from "zod";
+import type { TabKey } from "@/store/tab-atom";
 import { tabAtom } from "@/store/tab-atom";
 
 const ideaDraft = z.object({
@@ -32,7 +33,7 @@ interface TextDraft {
 }
 
 /** Texts by what they are for. An emptied one is forgotten. */
-const textDrafts = (key: string) => {
+const textDrafts = (key: TabKey) => {
   const savedAtom = tabAtom<Readonly<Record<string, string>>>(
     key,
     z.record(z.string(), z.string()),

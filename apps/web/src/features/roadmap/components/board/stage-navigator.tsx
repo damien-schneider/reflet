@@ -45,7 +45,7 @@ function MapStep({ isVisible, lane, onSelect, startsPhase }: MapStepProps) {
           <span
             className={cn(
               "h-1.5 w-full rounded-full transition-[height,background-color] duration-(--duration-fast) group-hover/step:h-2",
-              isVisible ? "bg-graphite" : "bg-free",
+              isVisible ? "bg-primary" : "bg-free",
               isOver && "bg-olive h-3"
             )}
           />

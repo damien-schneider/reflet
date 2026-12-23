@@ -18,26 +18,38 @@ const NO_ANSWER = "Check your connection and try again.";
 
 export interface CredentialsOptions {
   email: string;
-  /** Before the page changes, e.g. to close the dialog. */
-  onSuccess?: () => void;
+  /** Only where the form is a dialog over a page: closes it before we go on. */
+  onLeave?: () => void;
   /** A path on this site, already checked. */
   redirectTo?: string;
 }
 
-/** Signs someone in, or creates their account, and takes them on. */
-export function useCredentials({
-  email,
-  onSuccess,
-  redirectTo,
-}: CredentialsOptions) {
+function useNextPage({ email, onLeave, redirectTo }: CredentialsOptions) {
   const router = useRouter();
+  return {
+    /** Signed in. Back skips the form, but not the page behind a dialog. */
+    enter: () => {
+      const path = redirectTo ?? FIRST_PAGE;
+      if (onLeave) {
+        onLeave();
+        router.push(path);
+        return;
+      }
+      router.replace(path);
+    },
+    openInbox: () => {
+      onLeave?.();
+      router.push(authPath("check-email", { email, redirectTo }));
+    },
+  };
+}
+
+/** Signs someone in, or creates their account, and takes them on. */
+export function useCredentials(options: CredentialsOptions) {
+  const { email, redirectTo } = options;
+  const { enter, openInbox } = useNextPage(options);
   const [error, setError] = useState<string | null>(null);
   const trip = { email, redirectTo };
-
-  const moveOn = (path: string) => {
-    onSuccess?.();
-    router.push(path);
-  };
 
   /** Signing in sends no email by itself, and the first link works for an hour. */
   const askToVerify = async () => {
@@ -46,7 +58,7 @@ export function useCredentials({
       setError(`This email is not verified yet. ${failure}`);
       return;
     }
-    moveOn(authPath("check-email", trip));
+    openInbox();
   };
 
   const signIn = async (password: string) => {
@@ -58,7 +70,7 @@ export function useCredentials({
       });
       if (!refusal) {
         capture("sign_in_completed", { method: "email" });
-        moveOn(redirectTo ?? FIRST_PAGE);
+        enter();
         return;
       }
       if (isUnverified(refusal)) {
@@ -86,10 +98,11 @@ export function useCredentials({
         return;
       }
       capture("sign_up_completed", { method: "email" });
-      const isReady = env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION === "true";
-      moveOn(
-        isReady ? (redirectTo ?? FIRST_PAGE) : authPath("check-email", trip)
-      );
+      if (env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION === "true") {
+        enter();
+      } else {
+        openInbox();
+      }
     } catch {
       setError(failed);
     }

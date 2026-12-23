@@ -72,6 +72,26 @@ describe("legal documents", () => {
     );
   });
 
+  it.each([
+    ["github_connect_context", /^1 hour/],
+    ["better-auth.state", /^5 minutes/],
+    ["Interrupted action", /^One hour at most.*close the sign-in$/],
+    ["Unsent text", /close the tab or sign out/],
+    ["Place in the list", /close the tab or sign out/],
+    ["Keyboard shortcuts", /until you clear/i],
+    ["Hidden button", /number of days/],
+  ])("says how long %s stays in the browser", (name, duration) => {
+    render(<CookiesDocument title="Cookie policy" />);
+    const row = screen
+      .getAllByRole("row")
+      .find((candidate) => within(candidate).queryByText(name));
+    expect(
+      within(row ?? document.body)
+        .getAllByRole("cell")
+        .at(-1)
+    ).toHaveTextContent(duration);
+  });
+
   it("links the three documents and marks the one you read", () => {
     render(<TermsDocument title="Terms of service" />);
     const documents = screen.getByRole("navigation", {

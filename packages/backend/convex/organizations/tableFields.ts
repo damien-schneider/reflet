@@ -96,6 +96,7 @@ export const organizationTables = {
       v.literal("completed"),
       v.literal("archived")
     ),
+    /** A day without a time, see shared/calendar_day. */
     targetDate: v.optional(v.number()),
     timeHorizon: v.union(
       v.literal("now"),

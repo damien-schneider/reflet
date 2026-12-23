@@ -6,7 +6,6 @@ import {
 } from "@/features/project/lib/billing-facts";
 import type { DomainSettings } from "@/features/project/lib/domain-facts";
 import { domainRecords, readDomain } from "@/features/project/lib/domain-facts";
-import { changesFrom, hasChanges } from "@/features/project/lib/draft-changes";
 import type { GeneralValues } from "@/features/project/lib/general-values";
 import {
   findGeneralErrors,
@@ -17,6 +16,7 @@ import {
   toSlugDraft,
   trimSlug,
 } from "@/features/project/lib/general-values";
+import { changesFrom, hasChanges } from "@/lib/draft-changes";
 
 const YEAR_AWAY = Date.now() + 365 * 86_400_000;
 

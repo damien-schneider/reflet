@@ -14,33 +14,52 @@ import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
 import { momentInSentence } from "@/features/feedback/request/head/asked-text";
 import { toPerson } from "@/features/feedback/workspace/request-person";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { useKeptEdits } from "@/hooks/use-kept-edits";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { isModEnter } from "@/lib/mod-enter";
 import { personFirstName, personName } from "@/lib/person";
 import { takeFocus } from "@/lib/take-focus";
 import { withPending } from "@/lib/with-pending";
+import { decisionEditsAtom } from "@/store/requests";
 
 interface DecisionEditorProps {
+  /** Not when it is open by itself, for words from an earlier visit. */
+  isAskedFor: boolean;
   onDone: () => void;
   request: RequestDetail;
 }
 
-function useDecisionEditor({ onDone, request }: DecisionEditorProps) {
-  const [text, setText] = useState(request.decision ?? "");
+const useDecisionEdits = ({ _id: id, decision }: RequestDetail) =>
+  useKeptEdits(decisionEditsAtom, { id, live: { decision: decision ?? "" } });
+
+function useDecisionEditor({
+  onDone,
+  request,
+}: Pick<DecisionEditorProps, "onDone" | "request">) {
+  const { change, discard, hasEdits, values } = useDecisionEdits(request);
+  const text = values.decision;
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const save = useMutation(api.feedback.decision.save);
 
+  const close = () => {
+    discard();
+    onDone();
+  };
+
   const submit = async () => {
+    if (isSaving) {
+      return;
+    }
     if (text.trim() === (request.decision ?? "")) {
-      onDone();
+      close();
       return;
     }
     try {
       await withPending(setIsSaving, () =>
         save({ decision: text, feedbackId: request._id })
       );
-      onDone();
+      close();
     } catch (error) {
       setProblem(
         convexErrorMessage(
@@ -50,21 +69,26 @@ function useDecisionEditor({ onDone, request }: DecisionEditorProps) {
       );
     }
   };
-  return { isSaving, problem, setText, submit, text };
+  const write = (decision: string) => change({ decision });
+  return { close, hasEdits, isSaving, problem, submit, text, write };
 }
 
 function DecisionEditor(props: DecisionEditorProps) {
-  const { isSaving, problem, setText, submit, text } = useDecisionEditor(props);
+  const { close, hasEdits, isSaving, problem, submit, text, write } =
+    useDecisionEditor(props);
   return (
     <div className="flex flex-col gap-2">
       <Textarea
         aria-label="What we decided"
         maxLength={MAX_DECISION_LENGTH}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => write(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();
-            props.onDone();
+            // Escape puts nothing in the bin. Cancel does.
+            if (!hasEdits) {
+              close();
+            }
           }
           if (isModEnter(event)) {
             event.preventDefault();
@@ -72,7 +96,7 @@ function DecisionEditor(props: DecisionEditorProps) {
           }
         }}
         placeholder="What you will do, or why you won’t."
-        ref={takeFocus}
+        ref={props.isAskedFor ? takeFocus : undefined}
         rows={4}
         value={text}
       />
@@ -87,7 +111,7 @@ function DecisionEditor(props: DecisionEditorProps) {
           {isSaving ? <Spinner size="xs" /> : null}
           Save
         </Button>
-        <Button onClick={props.onDone} variant="ghost">
+        <Button onClick={close} variant="ghost">
           Cancel
         </Button>
         <Text as="span" className="ml-auto" size="caption" tone="muted">
@@ -121,12 +145,17 @@ export function DecisionBlock({
   request,
 }: Pick<DecisionEditorProps, "request">) {
   const [step, setStep] = useState<"edited" | "editing" | "read">("read");
+  const { hasEdits } = useDecisionEdits(request);
   const { decision } = request;
   const edit = () => setStep("editing");
-  if (step === "editing") {
+  if (step === "editing" || hasEdits) {
     return (
       <PaneBlock label="What we decided">
-        <DecisionEditor onDone={() => setStep("edited")} request={request} />
+        <DecisionEditor
+          isAskedFor={step === "editing"}
+          onDone={() => setStep("edited")}
+          request={request}
+        />
       </PaneBlock>
     );
   }

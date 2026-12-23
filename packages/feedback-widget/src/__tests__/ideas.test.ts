@@ -197,6 +197,19 @@ describe("a vote", () => {
     expect(requestsTo(VOTE)).toHaveLength(0);
   });
 
+  it("gives a stranger one reason to sign in at a time", async () => {
+    stubBoard();
+    const { root } = await openBoard({ user: undefined, userToken: undefined });
+    const notices = () =>
+      [...root.querySelectorAll(".notice p")].map((text) => text.textContent);
+
+    root.querySelector<HTMLElement>(".idea-open")?.click();
+    await vi.waitFor(() => expect(notices()).toEqual(["Sign in to comment."]));
+    vote(root)?.click();
+
+    expect(notices()).toEqual(["Sign in to vote for ideas."]);
+  });
+
   it("is only a count when the page turned voting off", async () => {
     stubBoard();
     const { root } = await openBoard({ features: { voting: false } });

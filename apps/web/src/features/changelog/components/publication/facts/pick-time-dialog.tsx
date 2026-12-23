@@ -79,9 +79,9 @@ function PickTimeForm({
       <div className="flex flex-col gap-6 sm:flex-row">
         <DayCalendar
           className="max-sm:self-center"
-          from={openedAt}
-          onPick={(day) => setPicked({ ...picked, day })}
-          value={picked.day}
+          from={new Date(openedAt)}
+          onPick={(day) => setPicked({ ...picked, day: day.getTime() })}
+          value={picked.day === null ? null : new Date(picked.day)}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           <FormField hint={yourTimeLabel()} label="Time" name="time">

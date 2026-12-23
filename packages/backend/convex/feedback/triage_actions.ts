@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
+import { storedDay } from "../shared/calendar_day";
 import { getOrgMembership } from "../shared/membership";
 import { requireRequestAdmin } from "./access/request";
 
@@ -88,7 +89,7 @@ export const updateAnalysis = mutation({
     if (args.clearDeadline) {
       updates.deadline = undefined;
     } else if (args.deadline !== undefined) {
-      updates.deadline = args.deadline;
+      updates.deadline = storedDay(args.deadline);
     }
     if (args.resetTimeEstimate) {
       updates.timeEstimate = undefined;
