@@ -37,7 +37,7 @@ interface SaveActionsProps {
   canSave?: boolean;
   draft: Pick<
     SettingsDraft<object>,
-    "discard" | "isDirty" | "name" | "save" | "status"
+    "discard" | "isDirty" | "isSending" | "name" | "save" | "status"
   >;
 }
 

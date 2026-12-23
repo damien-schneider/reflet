@@ -30,11 +30,11 @@ export function useWayBack(name: string): (reason?: string) => void {
  */
 export function useLeaveGuard({
   isDirty,
+  isSending,
   name,
-  status,
-}: Pick<SettingsDraft<object>, "isDirty" | "name" | "status">) {
+}: Pick<SettingsDraft<object>, "isDirty" | "isSending" | "name">) {
   const offerWayBack = useWayBack(name);
-  useDeparture(isDirty && status !== "saving", offerWayBack);
+  useDeparture(isDirty && !isSending, offerWayBack);
 
   useEffect(() => {
     if (!isDirty) {

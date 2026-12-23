@@ -1,13 +1,16 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { ConvexError } from "convex/values";
-import { beforeEach, expect, it, vi } from "vitest";
+import { getDefaultStore } from "jotai";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GeneralPage } from "@/features/project/components/general/general-page";
 import {
   ORG_ID,
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { aWorkspace } from "@/features/project/testing/workspace-fixture";
+import { generalDraftsAtom } from "@/store/settings-drafts";
 import {
   answer,
   answerLater,
@@ -23,11 +26,16 @@ vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 const { update } = api.organizations.mutations;
 
 beforeEach(() => {
+  getDefaultStore().set(generalDraftsAtom, {});
   resetConvex();
   visit("/dashboard/acme/project/general");
   answer(api.organizations.queries.getBySlug, aWorkspace());
   answer(api.feedback.stale.getSettings, { settings: undefined });
   answer(api.organizations.statuses.list, []);
+});
+
+afterEach(() => {
+  act(() => toast.dismiss());
 });
 
 const nameField = () => screen.getByRole("textbox", { name: "Name" });
@@ -125,6 +133,32 @@ it("tells somebody who left that the save worked", async () => {
   saveAndLeave();
   await finish(ORG_ID);
   expect(await screen.findByText("Your changes are live")).toBeVisible();
+});
+
+it("tells somebody who left what is not live yet after a save", async () => {
+  const portal = () => screen.getByRole("switch", { name: "Public portal" });
+  const finish = answerLater(update);
+  renderInWorkspace(<GeneralPage />);
+  fireEvent.click(portal());
+  fireEvent.click(saveButton());
+  fireEvent.click(portal());
+  visit("/dashboard/acme/roadmap");
+  expect(screen.queryByText(/aren’t live yet/)).not.toBeInTheDocument();
+  await finish(ORG_ID);
+  expect(await screen.findByText("Your changes aren’t live yet")).toBeVisible();
+  expect(screen.getByText(/^The first ones are saved\./)).toBeVisible();
+});
+
+it("says it once to somebody who typed on during a save and left", async () => {
+  const finish = answerLater(update);
+  renderInWorkspace(<GeneralPage />);
+  type(nameField(), "Acme Labs");
+  fireEvent.click(saveButton());
+  type(nameField(), "Acme Labs Inc");
+  visit("/dashboard/acme/roadmap");
+  expect(screen.queryByText(/aren’t live yet/)).not.toBeInTheDocument();
+  await finish(ORG_ID);
+  expect(await screen.findByText("Your changes aren’t live yet")).toBeVisible();
 });
 
 it("tells somebody who left that the save failed, with the way back", async () => {

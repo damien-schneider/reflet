@@ -99,6 +99,10 @@ describe("following the releases", () => {
     expect(
       popover.getByRole("button", { name: "Stop these emails" })
     ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(
+      await screen.findByRole("button", { name: "Subscribed" })
+    ).toBeInTheDocument();
   });
 
   it("lets somebody with an account leave again", async () => {

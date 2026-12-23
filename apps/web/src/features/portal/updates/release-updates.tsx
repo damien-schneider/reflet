@@ -18,6 +18,7 @@ import { CopyButton } from "@/components/copy-button";
 import { EmailSubscribeForm } from "@/components/ui/email-subscribe/email-subscribe-form";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import { releaseFeedUrl } from "@/features/portal/lib/release-feed";
+import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { UpdatesPopover } from "@/features/portal/updates/updates-popover";
 import { useSideQuery } from "@/hooks/use-side-query";
@@ -54,13 +55,27 @@ function FeedAddress({ slug }: { slug: string }) {
   );
 }
 
-function AccountEmails({ email, org }: { email: string; org: Org }) {
+const useOwnSubscription = (
+  { _id: organizationId }: Org,
+  viewer: PortalViewer
+) =>
+  useSideQuery(
+    api.changelog.subscriptions.isSubscribed,
+    viewer.kind === "person" ? { organizationId } : "skip"
+  );
+
+interface AccountEmailsProps {
+  email: string;
+  org: Org;
+  subscription: ReturnType<typeof useOwnSubscription>;
+}
+
+function AccountEmails({
+  email,
+  org,
+  subscription: { askAgain, data: isOn, hasFailed },
+}: AccountEmailsProps) {
   const args = { organizationId: org._id };
-  const {
-    askAgain,
-    data: isOn,
-    hasFailed,
-  } = useSideQuery(api.changelog.subscriptions.isSubscribed, args);
   const subscribe = useMutation(api.changelog.subscriptions.subscribe);
   const unsubscribe = useMutation(api.changelog.subscriptions.unsubscribe);
   const [isSaving, setIsSaving] = useState(false);
@@ -129,10 +144,8 @@ interface UpdatesProps {
 function EmailUpdates({ icon, label, portal, variant }: UpdatesProps) {
   const { org } = portal;
   const viewer = usePortalViewer(portal);
-  const { data: isOn } = useSideQuery(
-    api.changelog.subscriptions.isSubscribed,
-    viewer.kind === "person" ? { organizationId: org._id } : "skip"
-  );
+  const subscription = useOwnSubscription(org, viewer);
+  const isOn = subscription.data;
   return (
     <UpdatesPopover
       description={`An email each time ${org.name} publishes a release. Leave whenever you like.`}
@@ -142,7 +155,11 @@ function EmailUpdates({ icon, label, portal, variant }: UpdatesProps) {
       variant={isOn ? "surface" : variant}
     >
       {viewer.kind === "person" && viewer.person.email ? (
-        <AccountEmails email={viewer.person.email} org={org} />
+        <AccountEmails
+          email={viewer.person.email}
+          org={org}
+          subscription={subscription}
+        />
       ) : null}
       {viewer.kind === "visitor" ? <VisitorEmails org={org} /> : null}
     </UpdatesPopover>

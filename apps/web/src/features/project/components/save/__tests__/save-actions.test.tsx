@@ -20,6 +20,7 @@ function Page({ outcome }: { outcome: Status }) {
     discard: () => setIsDirty(false),
     error: status === "idle" && isDirty ? "The server is away" : null,
     isDirty: isDirty && status !== "saved",
+    isSending: status === "saving",
     name: "Workspace",
     save: async () => setIsSent(true),
     status,

@@ -11,10 +11,13 @@ import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { Fields } from "@/lib/draft-changes";
 import { changesFrom, hasChanges } from "@/lib/draft-changes";
+import { withPending } from "@/lib/with-pending";
 
 type SaveStatus = "failed" | "idle" | "saved" | "saving";
 
 const SAVE_FAILED = "Couldn’t save. Your changes are still here. Try again.";
+const NOT_ALL_SAVED =
+  "The first ones are saved. What you changed after that waits there.";
 
 interface SettingsDraftOptions<Values extends object> {
   drafts: PrimitiveAtom<KeptEdits<Values>>;
@@ -31,6 +34,8 @@ export interface SettingsDraft<Values extends object> {
   /** Why the last save failed, in a sentence a person can use. */
   error: string | null;
   isDirty: boolean;
+  /** A save is on its way, also when somebody already edits on. */
+  isSending: boolean;
   name: string;
   save: () => Promise<void>;
   set: (edits: Partial<Values>) => void;
@@ -52,6 +57,7 @@ export function useSettingsDraft<Values extends Fields<Values>>({
   const offerWayBack = useWayBack(name);
   const edits = useKeptEdits(drafts, { id: organizationId, live: saved });
   const [status, setStatus] = useState<SaveStatus>("idle");
+  const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const changes = changesFrom(saved, edits.values);
   const isDirty = hasChanges(changes);
@@ -71,6 +77,14 @@ export function useSettingsDraft<Values extends Fields<Values>>({
     startOver();
   };
 
+  const reportSaved = () => {
+    if (hasKeptEdits(store.get(drafts), organizationId)) {
+      offerWayBack(NOT_ALL_SAVED);
+      return;
+    }
+    toast.success(`${name} are live`);
+  };
+
   const save = async () => {
     if (!isDirty || status === "saving") {
       return;
@@ -79,12 +93,11 @@ export function useSettingsDraft<Values extends Fields<Values>>({
     setStatus("saving");
     setError(null);
     try {
-      await onSave(changes);
+      await withPending(setIsSending, () => onSave(changes));
       edits.settle(changes);
       setStatus((current) => (current === "saving" ? "saved" : current));
-      const isAllSaved = !hasKeptEdits(store.get(drafts), organizationId);
-      if (signal.aborted && isAllSaved) {
-        toast.success(`${name} are live`);
+      if (signal.aborted) {
+        reportSaved();
       }
     } catch (saveError) {
       const reason = convexErrorMessage(saveError, SAVE_FAILED);
@@ -100,6 +113,7 @@ export function useSettingsDraft<Values extends Fields<Values>>({
     discard,
     error,
     isDirty,
+    isSending,
     name,
     save,
     set,
