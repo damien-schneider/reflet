@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAudience } from "@/features/status/hooks/use-audience";
 import {
   existingServices,
+  isPickGone,
   isTeamOnly,
 } from "@/features/status/lib/health/audience-words";
 import type {
@@ -83,6 +84,7 @@ function useKeptChanges({
     change,
     draft: possible(values),
     forget: discard,
+    isPickGone: isPickGone(monitors, values.affected),
     opened: possible(opened),
   };
 }
@@ -90,7 +92,7 @@ function useKeptChanges({
 export function useMaintenanceForm(options: MaintenanceFormOptions) {
   const { monitors, scope } = options;
   const save = useSaveMaintenance(options);
-  const { change, draft, forget, opened } = useKeptChanges(options);
+  const { change, draft, forget, isPickGone, opened } = useKeptChanges(options);
   const [notifies, setNotifies] = useState(false);
   const audience = useAudience(scope, !isTeamOnly(monitors, draft.affected));
 
@@ -100,6 +102,7 @@ export function useMaintenanceForm(options: MaintenanceFormOptions) {
     change,
     draft,
     forget,
+    isPickGone,
     notifies,
     problems: maintenanceProblems(draft),
     saveDraft: async () => {

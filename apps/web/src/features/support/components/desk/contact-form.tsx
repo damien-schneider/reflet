@@ -14,6 +14,7 @@ import { useDraftFiles } from "@/features/support/hooks/use-draft-files";
 import { useGuestSession } from "@/features/support/hooks/use-guest-session";
 import { topicOf } from "@/features/support/lib/customer-words";
 import { ATTACHMENT_ACCEPT } from "@/features/support/lib/draft-files";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { contactDraftsAtom } from "@/store/portal-drafts";
 
 export interface SupportTeam {
@@ -75,14 +76,15 @@ function useReplyAddress({ account, team: { slug } }: ContactFormProps) {
 export function ContactForm(props: ContactFormProps) {
   const { account, onStarted, team } = props;
   const create = useMutation(api.support.conversations.create);
+  const leaveSignal = useLeaveSignal();
   const [drafts, setDraft] = useAtom(contactDraftsAtom);
   const address = useReplyAddress(props);
   const { guest } = address;
+  const isGuest = account === null;
   const files = useDraftFiles({
-    credential:
-      account === null
-        ? () => ({ guestId: guest.ensureGuestId(), kind: "guest" })
-        : undefined,
+    credential: isGuest
+      ? () => ({ guestId: guest.ensureGuestId(), kind: "guest" })
+      : undefined,
     organizationId: team._id,
   });
 
@@ -90,21 +92,22 @@ export function ContactForm(props: ContactFormProps) {
     if (!address.check()) {
       return false;
     }
+    const signal = leaveSignal();
     const email = address.value.trim();
     const conversationId = await create({
       attachments: await files.finishUploads(),
       initialMessage: text,
       organizationId: team._id,
       subject: topicOf(text) || undefined,
-      ...(account === null
-        ? { guestEmail: email, guestId: guest.ensureGuestId() }
-        : {}),
+      ...(isGuest ? { guestEmail: email, guestId: guest.ensureGuestId() } : {}),
     });
-    if (account === null) {
+    if (isGuest) {
       guest.saveGuestSession(email);
     }
     files.clear();
-    onStarted(conversationId);
+    if (!signal.aborted) {
+      onStarted(conversationId);
+    }
   };
 
   return (

@@ -9,7 +9,7 @@ import {
   dateOfDay,
   dayOfDate,
 } from "@reflet/backend/convex/shared/calendar_day";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { DateField } from "@/components/date/date-field";
 import { ChoiceBar } from "@/components/list/choices/choice-bar";
 import { DialogForm } from "@/components/ui/form/dialog-form";
@@ -20,13 +20,14 @@ import {
   HORIZON_LABELS,
   HORIZONS,
 } from "@/features/roadmap/lib/milestones/milestone-time";
+import { useEdits } from "@/hooks/use-edits";
 
 const NEW_MILESTONE: MilestoneDraft = {
   description: "",
   horizon: "now",
   isPublic: true,
   name: "",
-  targetDate: undefined,
+  targetDate: null,
 };
 
 interface FieldsProps {
@@ -40,7 +41,7 @@ function WhenFields({ draft, onChange }: FieldsProps) {
     <div className="flex flex-col gap-3">
       <FormField
         hint={
-          draft.targetDate === undefined
+          draft.targetDate === null
             ? "No date yet? Say roughly when."
             : "Choose “No date” in the calendar for a rough answer."
         }
@@ -51,14 +52,12 @@ function WhenFields({ draft, onChange }: FieldsProps) {
         <DateField
           emptyLabel="No date"
           onChange={(day) =>
-            onChange({ targetDate: day ? dayOfDate(day) : undefined })
+            onChange({ targetDate: day ? dayOfDate(day) : null })
           }
-          value={
-            draft.targetDate === undefined ? null : dateOfDay(draft.targetDate)
-          }
+          value={draft.targetDate === null ? null : dateOfDay(draft.targetDate)}
         />
       </FormField>
-      {draft.targetDate === undefined ? (
+      {draft.targetDate === null ? (
         <ChoiceBar
           className="-ms-1"
           label="Roughly when"
@@ -131,10 +130,8 @@ function MilestoneForm({
   onSave,
   submitLabel,
 }: MilestoneFormProps) {
-  const [draft, setDraft] = useState(initial);
+  const { change, values: draft } = useEdits(initial);
   const name = draft.name.trim();
-  const change = (changes: Partial<MilestoneDraft>) =>
-    setDraft({ ...draft, ...changes });
 
   return (
     <DialogForm

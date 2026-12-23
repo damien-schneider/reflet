@@ -12,7 +12,7 @@ export interface TagDraft {
   color: TagColor;
   /** What belongs under this tag. AI sorting reads it too. */
   description: string;
-  icon: string | undefined;
+  icon: string | null;
   isPublic: boolean;
   name: string;
 }
@@ -36,14 +36,14 @@ export const draftOf = (
     ? {
         color: tag.color,
         description: tag.description ?? "",
-        icon: tag.icon,
+        icon: tag.icon ?? null,
         isPublic: categoryIsPublic(tag),
         name: tag.name,
       }
     : {
         color: freeColor(tags),
         description: "",
-        icon: undefined,
+        icon: null,
         isPublic: true,
         name: "",
       };

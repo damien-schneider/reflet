@@ -2,7 +2,7 @@
 
 import type { PrimitiveAtom } from "jotai";
 import { useAtom } from "jotai";
-import type { Edits } from "@/lib/draft-changes";
+import type { Edits, Fields } from "@/lib/draft-changes";
 import {
   editsAfter,
   hasChanges,
@@ -24,7 +24,7 @@ interface EditedRecord<Values extends object> {
  * Like `useEdits`, for words that must survive a reload or a look at another
  * page: they wait in an atom until they are saved or discarded.
  */
-export function useKeptEdits<Values extends object>(
+export function useKeptEdits<Values extends Fields<Values>>(
   keptAtom: PrimitiveAtom<KeptEdits<Values>>,
   { id, live }: EditedRecord<Values>
 ) {

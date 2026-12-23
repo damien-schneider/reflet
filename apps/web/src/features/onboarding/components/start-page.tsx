@@ -20,6 +20,7 @@ import {
 } from "@/features/onboarding/lib/setup-steps";
 import { useActiveOrganization } from "@/features/organizations/hooks/use-active-organization";
 import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { personFirstName } from "@/lib/person";
 import { withPending } from "@/lib/with-pending";
@@ -51,13 +52,17 @@ function PutAwayButton({
 }) {
   const router = useRouter();
   const dismiss = useMutation(api.organizations.first_visit.dismissChecklist);
+  const leaveSignal = useLeaveSignal();
   const [isPending, setIsPending] = useState(false);
 
   const putAway = () =>
     withPending(setIsPending, async () => {
+      const signal = leaveSignal();
       try {
         await dismiss({ organizationId: org._id });
-        router.push(`/dashboard/${org.slug}`);
+        if (!signal.aborted) {
+          router.push(`/dashboard/${org.slug}`);
+        }
       } catch (error) {
         toast.error(
           convexErrorMessage(error, "Couldn’t hide the checklist. Try again.")

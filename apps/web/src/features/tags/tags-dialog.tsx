@@ -159,6 +159,8 @@ export function TagsDialog({ onOpenChange, open, workspace }: TagsDialogProps) {
   /** Undefined shows all of them, null a new one. */
   const [editing, setEditing] = useState<EditableTag | null | undefined>();
   const showAll = () => setEditing(undefined);
+  /** As a teammate leaves it, while it is open here. */
+  const live = tags?.find(({ _id }) => _id === editing?._id) ?? editing;
   return (
     <Dialog
       onOpenChange={(isOpen) => {
@@ -168,12 +170,12 @@ export function TagsDialog({ onOpenChange, open, workspace }: TagsDialogProps) {
       open={open}
     >
       <DialogContent>
-        {editing === undefined ? (
+        {live === undefined ? (
           <TagOverview onEdit={setEditing} tags={tags} workspace={workspace} />
         ) : (
           <TagEditor
             onDone={showAll}
-            tag={editing}
+            tag={live}
             tags={tags ?? []}
             workspace={workspace}
           />

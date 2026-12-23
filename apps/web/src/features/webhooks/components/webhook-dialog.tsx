@@ -1,7 +1,6 @@
 "use client";
 
 import { Input } from "@ctrl-ui/react/ui/input";
-import { useState } from "react";
 import { DialogForm } from "@/components/ui/form/dialog-form";
 import { FormDialog } from "@/components/ui/form/form-dialog";
 import { FormField } from "@/components/ui/form/form-field";
@@ -9,6 +8,7 @@ import { EventPicker } from "@/features/webhooks/components/event-picker";
 import type { WebhookInput } from "@/features/webhooks/hooks/use-webhook-actions";
 import { ALL_EVENTS } from "@/features/webhooks/lib/webhook-events";
 import type { Webhook } from "@/features/webhooks/lib/webhook-facts";
+import { useEdits } from "@/hooks/use-edits";
 
 const NEW_WEBHOOK: WebhookInput = {
   description: "",
@@ -36,9 +36,7 @@ function WebhookForm({
   onSubmit,
   submitLabel,
 }: WebhookFormProps) {
-  const [values, setValues] = useState(initial);
-  const edit = (change: Partial<WebhookInput>) =>
-    setValues({ ...values, ...change });
+  const { change: edit, values } = useEdits(initial);
 
   return (
     <DialogForm

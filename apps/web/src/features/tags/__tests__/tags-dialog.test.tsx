@@ -19,6 +19,7 @@ import { pretendLayout } from "@/testing/fake-layout";
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const CREATE = api.organizations.tag_manager_actions.create;
+const UPDATE = api.organizations.tag_manager_actions.update;
 const REMOVE = api.organizations.tag_manager_actions.remove;
 
 const showTags = (isAdmin = true) => {
@@ -89,6 +90,25 @@ describe("the tags of a workspace", () => {
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
       "Billing"
     );
+  });
+
+  it("leaves alone what a teammate changes while it is open", async () => {
+    showTags();
+    await userEvent.click(screen.getByRole("button", { name: /Reports/ }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "!");
+    answer(api.feedback.tags.list, [
+      { ...tag("t1", "Reports"), description: "Charts and exports" },
+    ]);
+    expect(
+      screen.getByRole("textbox", { name: "What belongs here" })
+    ).toHaveValue("Charts and exports");
+    await userEvent.click(screen.getByRole("button", { name: "Save tag" }));
+    expect(sentTo(UPDATE)).toEqual([
+      expect.objectContaining({
+        description: "Charts and exports",
+        name: "Reports!",
+      }),
+    ]);
   });
 
   it("asks before it takes a tag off every request", async () => {

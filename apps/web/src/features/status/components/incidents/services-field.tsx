@@ -13,12 +13,28 @@ import {
 import type { MonitorId } from "@/features/status/lib/health/health-types";
 
 interface ServicesFieldProps {
+  /** Nothing is picked only because what was picked is deleted. */
+  isPickGone: boolean;
   onChange: (selected: MonitorId[]) => void;
   selected: readonly MonitorId[];
   services: readonly ServiceOption[];
 }
 
+const hintOf = ({
+  isPickGone,
+  selected,
+  services,
+}: Omit<ServicesFieldProps, "onChange">): string => {
+  if (isPickGone) {
+    return "What you picked was deleted. Pick again, or it counts for all of them.";
+  }
+  return isTeamOnly(services, selected)
+    ? "None of these are on the public page, so only your team will see this."
+    : "If you pick none, it counts for all of them.";
+};
+
 export function ServicesField({
+  isPickGone,
   onChange,
   selected,
   services,
@@ -62,9 +78,7 @@ export function ServicesField({
         })}
       </div>
       <Text as="p" id={hintId} size="caption" tone="muted">
-        {isTeamOnly(services, selected)
-          ? "None of these are on the public page, so only your team will see this."
-          : "If you pick none, it counts for all of them."}
+        {hintOf({ isPickGone, selected, services })}
       </Text>
     </FieldSet>
   );

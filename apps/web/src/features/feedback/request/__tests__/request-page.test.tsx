@@ -193,6 +193,28 @@ describe("the menu of a request", () => {
     ).toBeInTheDocument();
   });
 
+  it("moves nobody who went on while it was moved to the trash", async () => {
+    let finish = () => {
+      // Replaced by the request below.
+    };
+    answer(
+      api.feedback.actions.remove,
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(true);
+        })
+    );
+    openRequest();
+    const menu = await openMenu();
+    await userEvent.click(
+      menu.getByRole("menuitem", { name: "Move to the trash" })
+    );
+    visit("/dashboard/acme/feedback/night");
+    cleanup();
+    await act(async () => finish());
+    expect(currentAddress()).toBe("/dashboard/acme/feedback/night");
+  });
+
   it("pins it, or takes the pin off", async () => {
     openRequest({ request: { isPinned: true } });
     const menu = await openMenu();

@@ -22,6 +22,15 @@ const STALE_KEYS = [
 
 const isDefined = (value: unknown) => value !== undefined;
 
+/** The page they are on now, under the new address of the workspace. */
+const movedAddress = (from: string, to: string): string | null => {
+  const { pathname, search } = window.location;
+  const root = `/dashboard/${from}`;
+  return from !== to && `${pathname}/`.startsWith(`${root}/`)
+    ? `/dashboard/${to}${pathname.slice(root.length)}${search}`
+    : null;
+};
+
 /** Sends the workspace and the clean-up rule, whichever of the two changed. */
 export function useSaveGeneral(saved: GeneralValues) {
   const { organizationId, orgSlug } = useProjectContext();
@@ -48,8 +57,11 @@ export function useSaveGeneral(saved: GeneralValues) {
       name: name?.trim(),
       slug,
     });
-    if (slug !== undefined && slug !== orgSlug) {
-      router.replace(`/dashboard/${slug}/project/general`);
+    if (slug !== undefined) {
+      const moved = movedAddress(orgSlug, slug);
+      if (moved) {
+        router.replace(moved);
+      }
     }
   };
 

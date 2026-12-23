@@ -25,7 +25,7 @@ export function CreateWorkspaceForm({
   onCreated,
   takesFocus,
 }: CreateWorkspaceFormProps) {
-  const workspace = useCreateWorkspace(nextPage);
+  const workspace = useCreateWorkspace({ nextPage });
   const { formProps, isSaving, refusal, submit } = useSubmit({
     failure: CREATE_FAILURE,
     onDone: onCreated,

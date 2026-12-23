@@ -28,6 +28,13 @@ export const existingServices = (
   return services.map(({ _id }) => _id).filter((id) => picked.has(id));
 };
 
+/** Picked, and every one of them deleted since. */
+export const isPickGone = (
+  services: readonly Pick<ServiceOption, "_id">[],
+  picked: readonly MonitorId[]
+): boolean =>
+  picked.length > 0 && existingServices(services, picked).length === 0;
+
 /** A notice that touches only team-only services never leaves the team. */
 export const isTeamOnly = (
   services: readonly ServiceOption[],

@@ -7,6 +7,7 @@ import { useAudience } from "@/features/status/hooks/use-audience";
 import { useKeptDraft } from "@/features/status/hooks/use-kept-draft";
 import {
   existingServices,
+  isPickGone,
   isTeamOnly,
 } from "@/features/status/lib/health/audience-words";
 import type {
@@ -63,6 +64,7 @@ export function useReportIncident({ monitors, scope }: ReportIncidentOptions) {
     audience,
     change,
     draft,
+    isPickGone: isPickGone(monitors, kept.affected),
     problems: {
       message: message ? null : "Tell people what you know so far.",
       title: title ? null : "Say what is wrong, in a few words.",

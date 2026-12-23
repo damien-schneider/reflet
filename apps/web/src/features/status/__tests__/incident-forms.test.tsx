@@ -145,6 +145,7 @@ describe("ReportIncidentDialog", () => {
 
     open([website]);
     expect(screen.queryByText(/only your team will see this/)).toBeNull();
+    expect(screen.getByText(/What you picked was deleted/)).toBeVisible();
     await user.click(
       screen.getByRole("button", { name: "Publish and email 128 people" })
     );

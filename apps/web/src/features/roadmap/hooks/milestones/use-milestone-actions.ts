@@ -18,22 +18,23 @@ export interface MilestoneDraft {
   horizon: Horizon;
   isPublic: boolean;
   name: string;
-  targetDate: number | undefined;
+  /** Null for a milestone without a date. */
+  targetDate: number | null;
 }
 
-const fieldsOf = ({ horizon, ...draft }: MilestoneDraft) => ({
-  description: draft.description,
-  isPublic: draft.isPublic,
-  name: draft.name,
-  targetDate: draft.targetDate,
-  timeHorizon:
-    STORED_HORIZON[
-      horizonOf({
-        targetDate: draft.targetDate,
-        timeHorizon: STORED_HORIZON[horizon],
-      })
-    ],
-});
+const fieldsOf = ({ horizon, targetDate: day, ...draft }: MilestoneDraft) => {
+  const targetDate = day ?? undefined;
+  return {
+    description: draft.description,
+    isPublic: draft.isPublic,
+    name: draft.name,
+    targetDate,
+    timeHorizon:
+      STORED_HORIZON[
+        horizonOf({ targetDate, timeHorizon: STORED_HORIZON[horizon] })
+      ],
+  };
+};
 
 async function attempt(action: () => Promise<unknown>, problem: string) {
   try {
@@ -106,7 +107,7 @@ export function useMilestoneActions(organizationId: Id<"organizations">) {
     edit: (milestone: BoardMilestone, draft: MilestoneDraft) =>
       update({
         ...fieldsOf(draft),
-        clearTargetDate: draft.targetDate === undefined || undefined,
+        clearTargetDate: draft.targetDate === null || undefined,
         id: milestone._id,
       }),
     remove: ({ _id, name }: BoardMilestone) =>

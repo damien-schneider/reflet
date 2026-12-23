@@ -14,6 +14,7 @@ import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 import { useAcceptInvitation } from "@/features/organizations/hooks/use-accept-invitation";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { authClient } from "@/lib/auth-client";
 
 type Invitation = NonNullable<
@@ -23,10 +24,12 @@ type Invitation = NonNullable<
 /** Accepting is always a press of its own, also right after signing in. */
 function AcceptActions({ token }: { token: string }) {
   const router = useRouter();
+  const leaveSignal = useLeaveSignal();
   const { canJoin, error, join, pendingToken } = useAcceptInvitation();
 
   const accept = async () => {
-    if (await join(token)) {
+    const signal = leaveSignal();
+    if ((await join(token)) && !signal.aborted) {
       router.push("/dashboard");
     }
   };

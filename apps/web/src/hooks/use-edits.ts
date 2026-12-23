@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Edits } from "@/lib/draft-changes";
+import type { Edits, Fields } from "@/lib/draft-changes";
 import {
   editsAfter,
   editsSince,
@@ -10,7 +10,7 @@ import {
 } from "@/lib/draft-changes";
 
 /** A form over a record that others change too: fields nobody touched follow it. */
-export function useEdits<Values extends object>(live: Values) {
+export function useEdits<Values extends Fields<Values>>(live: Values) {
   const [edits, setEdits] = useState<Edits<Values>>(NO_EDITS);
   return {
     ...readEdits(edits, live),

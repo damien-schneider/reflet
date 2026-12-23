@@ -6,6 +6,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import type { EditableTag, TagDraft } from "@/features/tags/tag-draft";
 import { draftOf, nameProblem } from "@/features/tags/tag-draft";
+import { useEdits } from "@/hooks/use-edits";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface TagFormTarget {
@@ -29,7 +30,7 @@ export function useTagForm(
 ): TagForm {
   const create = useMutation(api.organizations.tag_manager_actions.create);
   const update = useMutation(api.organizations.tag_manager_actions.update);
-  const [draft, setDraft] = useState(() => draftOf(tag, tags));
+  const { change: edit, values: draft } = useEdits(draftOf(tag, tags));
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -44,6 +45,7 @@ export function useTagForm(
     const fields = {
       ...draft,
       description: draft.description.trim(),
+      icon: draft.icon ?? undefined,
       name: draft.name.trim(),
     };
     try {
@@ -61,7 +63,7 @@ export function useTagForm(
 
   return {
     change: (change) => {
-      setDraft((current) => ({ ...current, ...change }));
+      edit(change);
       setProblem(null);
     },
     draft,

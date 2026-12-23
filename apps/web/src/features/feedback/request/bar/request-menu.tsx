@@ -33,6 +33,7 @@ import type {
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
 import { useCreateGithubIssue } from "@/features/github/hooks/use-create-github-issue";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 
 export interface RequestMenuProps {
   backHref: string;
@@ -93,30 +94,26 @@ function PhoneItems({ onMerge }: Pick<RequestMenuProps, "onMerge">) {
   );
 }
 
-function TrashItem({
+/** Back to the list, unless they went on to another request meanwhile. */
+function useTrash({
   backHref,
   request,
 }: Pick<RequestMenuProps, "backHref" | "request">) {
   const router = useRouter();
   const trash = useTrashRequests();
-  return (
-    <DropdownMenuItem
-      onClick={async () => {
-        if (await trash([request._id])) {
-          router.push(backHref);
-        }
-      }}
-      tone="danger"
-    >
-      <TrashIcon aria-hidden="true" />
-      Move to the trash
-    </DropdownMenuItem>
-  );
+  const leaveSignal = useLeaveSignal();
+  return async () => {
+    const signal = leaveSignal();
+    if ((await trash([request._id])) && !signal.aborted) {
+      router.push(backHref);
+    }
+  };
 }
 
 export function RequestMenu(props: RequestMenuProps) {
   const { onAddScreenshot, onEdit, onMerge, onOpenHistory, request } = props;
   const { isFollowing, toggleFollow } = useFollow(request._id);
+  const moveToTrash = useTrash(props);
   const { isAdmin } = props.workspace;
   const FollowIcon = isFollowing ? BellSlashIcon : BellIcon;
   return (
@@ -152,7 +149,10 @@ export function RequestMenu(props: RequestMenuProps) {
         {request.canChange ? (
           <>
             <DropdownMenuSeparator />
-            <TrashItem backHref={props.backHref} request={request} />
+            <DropdownMenuItem onClick={moveToTrash} tone="danger">
+              <TrashIcon aria-hidden="true" />
+              Move to the trash
+            </DropdownMenuItem>
           </>
         ) : null}
       </DropdownMenuContent>

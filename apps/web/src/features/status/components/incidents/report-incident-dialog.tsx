@@ -77,7 +77,7 @@ function ReportFields({
   form: ReportIncidentForm;
   monitors: readonly Monitor[];
 }) {
-  const { change, draft } = form;
+  const { change, draft, isPickGone } = form;
   return (
     <>
       <FormField label="What is wrong" name="title">
@@ -90,6 +90,7 @@ function ReportFields({
         />
       </FormField>
       <ServicesField
+        isPickGone={isPickGone}
         onChange={(affected) => change({ affected })}
         selected={draft.affected}
         services={monitors}

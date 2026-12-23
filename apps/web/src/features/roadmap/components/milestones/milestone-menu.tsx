@@ -75,7 +75,7 @@ export function MilestoneMenu({ actions, milestone }: MilestoneMenuProps) {
           horizon: horizonOf(milestone),
           isPublic,
           name,
-          targetDate,
+          targetDate: targetDate ?? null,
         }}
         isOpen={dialog === "edit"}
         onOpenChange={(isOpen) => setDialog(isOpen ? "edit" : null)}

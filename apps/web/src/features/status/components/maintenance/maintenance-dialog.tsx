@@ -82,6 +82,7 @@ function MaintenanceFields({
       </FormField>
       <WindowFields form={form} hasStarted={maintenance?.isActive ?? false} />
       <ServicesField
+        isPickGone={form.isPickGone}
         onChange={(affected) => form.change({ affected })}
         selected={form.draft.affected}
         services={monitors}

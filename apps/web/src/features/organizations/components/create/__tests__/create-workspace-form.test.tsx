@@ -1,7 +1,8 @@
+import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const remember = vi.hoisted(() => vi.fn());
 
@@ -20,7 +21,7 @@ import {
   resetConvex,
   sentTo,
 } from "@/testing/fake-convex";
-import { currentAddress, visit } from "@/testing/fake-navigation";
+import { currentAddress, router, visit } from "@/testing/fake-navigation";
 
 const { create } = api.organizations.mutations;
 const ORG_ID = toId("organizations", "org1");
@@ -33,6 +34,10 @@ beforeEach(() => {
   resetConvex();
   visit("/dashboard/workspaces");
   answer(create, { id: ORG_ID, slug: "acme" });
+});
+
+afterEach(() => {
+  act(() => toast.dismiss());
 });
 
 describe("CreateWorkspaceForm", () => {
@@ -60,6 +65,29 @@ describe("CreateWorkspaceForm", () => {
     expect(sentTo(create)).toEqual([{ name: "Acme", slug: "acme-2" }]);
     expect(remember).toHaveBeenCalledWith("org1");
     expect(onCreated).toHaveBeenCalledOnce();
+  });
+
+  it("leaves somebody where they went meanwhile, with a way to it", async () => {
+    let finish = () => {
+      // Replaced by the request below.
+    };
+    answer(
+      create,
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ id: ORG_ID, slug: "acme" });
+        })
+    );
+    render(<Toaster />);
+    const page = render(<CreateWorkspaceForm onCreated={vi.fn()} />);
+    await userEvent.type(field(), "Acme{Enter}");
+    visit("/dashboard/account");
+    page.unmount();
+    finish();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Open" }));
+    expect(currentAddress()).toBe("/dashboard/acme/start");
+    expect(router.push).toHaveBeenCalledOnce();
   });
 
   it("keeps the name and says so when it fails", async () => {

@@ -66,3 +66,26 @@ describe.each(READER_ZONES)("a milestone in %s", (zone) => {
     ]);
   });
 });
+
+it("takes the date off, and leaves alone what a teammate changes", async () => {
+  answer(api.organizations.milestones.list, [
+    makeMilestone("4.2", { targetDate: JANUARY_8 }),
+  ]);
+  const user = openPage();
+  await user.click(screen.getByRole("button", { name: "Change 4.2" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+  await user.click(screen.getByRole("combobox", { name: /Target date/ }));
+  await user.click(screen.getByRole("button", { name: "No date" }));
+  answer(api.organizations.milestones.list, [
+    makeMilestone("4.2", { description: "Speed", targetDate: JANUARY_8 }),
+  ]);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(sentTo(api.organizations.milestones.update)).toEqual([
+    expect.objectContaining({
+      clearTargetDate: true,
+      description: "Speed",
+      targetDate: undefined,
+    }),
+  ]);
+});

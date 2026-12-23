@@ -96,6 +96,30 @@ it("moves to the new address after saving it", async () => {
   );
 });
 
+it("stays on another page of the workspace, at its new address", async () => {
+  let finish = () => {
+    // Replaced by the request below.
+  };
+  answer(
+    update,
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve(ORG_ID);
+      })
+  );
+  renderInWorkspace(<GeneralPage />);
+  type(screen.getByRole("textbox", { name: "Address" }), "Apex Labs");
+  fireEvent.click(saveButton());
+  visit("/dashboard/acme/roadmap?q=dark");
+  await act(async () => finish());
+
+  await waitFor(() =>
+    expect(router.replace).toHaveBeenCalledWith(
+      "/dashboard/apex-labs/roadmap?q=dark"
+    )
+  );
+});
+
 it("does not save a workspace without a name", () => {
   renderInWorkspace(<GeneralPage />);
   type(nameField(), "");

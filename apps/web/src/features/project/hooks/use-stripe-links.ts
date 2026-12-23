@@ -6,6 +6,7 @@ import { useAction } from "convex/react";
 import { useEffect, useState } from "react";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { billingPage } from "@/features/project/lib/billing-address";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { capture } from "@/lib/analytics";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
@@ -18,6 +19,7 @@ export function useStripeLinks() {
   const createPortal = useAction(
     api.billing.actions.createCustomerPortalSession
   );
+  const leaveSignal = useLeaveSignal();
   const [isOpening, setIsOpening] = useState(false);
 
   // Back from Stripe can show the page as it was left, with a busy button.
@@ -32,9 +34,13 @@ export function useStripeLinks() {
   }, []);
 
   const open = async (getPage: () => Promise<{ url?: string | null }>) => {
+    const signal = leaveSignal();
     setIsOpening(true);
     try {
       const { url } = await getPage();
+      if (signal.aborted) {
+        return;
+      }
       if (url) {
         window.location.assign(url);
         return;

@@ -35,7 +35,7 @@ function NameField({ form }: TagFieldProps) {
       <div className="flex w-full items-center gap-2">
         <EmojiPicker
           onChange={(icon) => form.change({ icon })}
-          value={form.draft.icon}
+          value={form.draft.icon ?? undefined}
         />
         <Input
           autoComplete="off"

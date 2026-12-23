@@ -10,13 +10,13 @@ import {
 } from "@ctrl-ui/react/ui/select";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { isFeedbackStatusValue } from "@reflet/backend/convex/shared/validators";
-import { useState } from "react";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { DialogForm } from "@/components/ui/form/dialog-form";
 import { FormDialog } from "@/components/ui/form/form-dialog";
 import { FormField } from "@/components/ui/form/form-field";
 import type { StageDraft } from "@/features/roadmap/hooks/use-stage-actions";
 import { PHASE_MEANINGS, PHASES } from "@/features/roadmap/lib/stage-order";
+import { useEdits } from "@/hooks/use-edits";
 import type { StageStatus } from "@/lib/stage";
 import { stageLabel } from "@/lib/stage";
 
@@ -97,7 +97,7 @@ function StageForm({
   requestCount,
   submitLabel,
 }: StageFormProps) {
-  const [draft, setDraft] = useState(initial);
+  const { change, values: draft } = useEdits(initial);
   const name = draft.name.trim();
 
   return (
@@ -112,14 +112,14 @@ function StageForm({
         <Input
           autoComplete="off"
           maxLength={60}
-          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          onChange={(event) => change({ name: event.target.value })}
           placeholder="Up next"
           value={draft.name}
         />
       </FormField>
       <PhaseField
         hint={phaseHint(draft, { initial, requestCount })}
-        onChange={(semanticStatus) => setDraft({ ...draft, semanticStatus })}
+        onChange={(semanticStatus) => change({ semanticStatus })}
         value={draft.semanticStatus}
       />
     </DialogForm>

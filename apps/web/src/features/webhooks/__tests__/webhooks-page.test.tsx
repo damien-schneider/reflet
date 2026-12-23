@@ -108,6 +108,27 @@ it("says why a webhook is off when nobody turned it off", () => {
   expect(screen.getAllByText(/turned (it )?off/i)[0]).toBeVisible();
 });
 
+it("leaves alone what a teammate changes while one is edited", async () => {
+  answer(queries.list, [aWebhook()]);
+  renderInWorkspace(<WebhooksPage />);
+  press("Edit");
+  const form = within(screen.getByRole("dialog", { name: "Edit webhook" }));
+  fireEvent.change(form.getByRole("textbox", { name: "Name, optional" }), {
+    target: { value: "Slack" },
+  });
+  answer(queries.list, [aWebhook({ url: "https://hooks.acme.com/new" })]);
+  fireEvent.click(form.getByRole("button", { name: "Save webhook" }));
+
+  await waitFor(() =>
+    expect(sentTo(mutations.update)).toEqual([
+      expect.objectContaining({
+        description: "Slack",
+        url: "https://hooks.acme.com/new",
+      }),
+    ])
+  );
+});
+
 it("turns one off at once and offers the way back", async () => {
   answer(queries.list, [aWebhook()]);
   renderInWorkspace(<WebhooksPage />);

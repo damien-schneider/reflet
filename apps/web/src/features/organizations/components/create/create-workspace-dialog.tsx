@@ -10,8 +10,14 @@ import {
 } from "@/features/organizations/hooks/use-create-workspace";
 import { createWorkspaceOpenAtom } from "@/store/dashboard-atoms";
 
-function NewWorkspaceForm({ onDone }: { onDone: () => void }) {
-  const workspace = useCreateWorkspace();
+function NewWorkspaceForm({
+  isOpen,
+  onDone,
+}: {
+  isOpen: boolean;
+  onDone: () => void;
+}) {
+  const workspace = useCreateWorkspace({ isOpen });
   return (
     <DialogForm
       failure={CREATE_FAILURE}
@@ -35,7 +41,7 @@ export function CreateWorkspaceDialog() {
       open={isOpen}
       title="Create a workspace"
     >
-      <NewWorkspaceForm onDone={() => setIsOpen(false)} />
+      <NewWorkspaceForm isOpen={isOpen} onDone={() => setIsOpen(false)} />
     </FormDialog>
   );
 }

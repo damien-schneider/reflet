@@ -20,6 +20,7 @@ import { MergeOutcome } from "@/features/feedback/compare/pair/merge-outcome";
 import { useSettlePair } from "@/features/feedback/compare/pair/use-settle-pair";
 import type { CompareState } from "@/features/feedback/compare/use-comparison";
 import type { RequestId } from "@/features/feedback/workspace/types";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 
 export type PairAnswer = "merge" | "separate";
 
@@ -106,10 +107,12 @@ export function ComparePair({
   const [isSwapped, setIsSwapped] = useState(false);
   const [answer, setAnswer] = useState<PairAnswer | null>(null);
   const { keepSeparate, merge } = useSettlePair(comparison);
+  const leaveSignal = useLeaveSignal();
   const direction = directionOf(comparison, isSwapped);
   const { moves, stays } = direction;
 
   const settle = async (chosen: PairAnswer) => {
+    const signal = leaveSignal();
     setAnswer(chosen);
     onSettling("started");
     const isDone = await (chosen === "merge"
@@ -117,7 +120,9 @@ export function ComparePair({
       : keepSeparate());
     if (isDone) {
       onSettling("done");
-      onSettled(stays._id, chosen);
+      if (!signal.aborted) {
+        onSettled(stays._id, chosen);
+      }
       return;
     }
     setAnswer(null);

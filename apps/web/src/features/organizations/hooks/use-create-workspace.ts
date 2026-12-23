@@ -1,20 +1,33 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useRememberOrganization } from "@/features/organizations/hooks/use-active-organization";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 
 const ADDRESS_DELAY_MS = 250;
 
 export const CREATE_FAILURE = "Couldn’t create the workspace. Try again.";
 
+interface CreateWorkspaceOptions {
+  /** Whether the dialog around it is open. */
+  isOpen?: boolean;
+  /** The page of the new workspace that opens, its setup if left out. */
+  nextPage?: string;
+}
+
 /**
- * A name in, a workspace out, open on `nextPage`: its setup if left out. The
- * address follows the name while you type.
+ * A name in, a workspace out, open unless somebody left meanwhile. The address
+ * follows the name while you type.
  */
-export const useCreateWorkspace = (nextPage = "start") => {
+export const useCreateWorkspace = ({
+  isOpen,
+  nextPage = "start",
+}: CreateWorkspaceOptions = {}) => {
   const router = useRouter();
+  const leaveSignal = useLeaveSignal(isOpen);
   const createWorkspace = useMutation(api.organizations.mutations.create);
   const remember = useRememberOrganization();
   const [name, changeName] = useState("");
@@ -29,13 +42,23 @@ export const useCreateWorkspace = (nextPage = "start") => {
   const address = trimmed && settled === trimmed ? found : undefined;
 
   const create = async () => {
+    const signal = leaveSignal();
     const { id, slug } = await createWorkspace({
       name: trimmed,
       slug: address?.slug,
     });
-    remember?.(id);
+    const open = () => {
+      remember?.(id);
+      router.push(`/dashboard/${slug}/${nextPage}`);
+    };
+    if (signal.aborted) {
+      toast.success(`${trimmed} is ready`, {
+        actionProps: { children: "Open", onClick: open },
+      });
+      return;
+    }
     setIsOpening(true);
-    router.push(`/dashboard/${slug}/${nextPage}`);
+    open();
   };
 
   return {

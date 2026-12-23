@@ -41,6 +41,11 @@ export function sameFields<Values extends object>(
   return fields;
 }
 
+/** A field somebody can empty says so with null: undefined means untouched. */
+export type Fields<Values extends object> = {
+  [Key in keyof Values]-?: NonNullable<unknown> | null;
+};
+
 /**
  * What somebody changed in a form over a record that others change too. It
  * holds only the fields they touched, so all the others follow the record.
