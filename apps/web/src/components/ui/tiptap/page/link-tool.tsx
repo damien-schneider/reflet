@@ -89,7 +89,12 @@ export function LinkTool({ editor, isActive }: LinkToolProps) {
             placeholder="acme.com/docs"
             value={value}
           />
-          <Button disabled={!href} type="submit" variant="surface">
+          <Button
+            disabled={!href}
+            focusableWhenDisabled
+            type="submit"
+            variant="surface"
+          >
             Link
           </Button>
           {isActive ? (

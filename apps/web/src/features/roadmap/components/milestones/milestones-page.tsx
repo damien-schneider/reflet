@@ -17,24 +17,31 @@ import {
   PAGE_NAMES,
   pageLink,
 } from "@/features/dashboard/lib/navigation/page-names";
-import { MilestoneFormDialog } from "@/features/roadmap/components/milestones/milestone-form-dialog";
+import {
+  EditMilestoneDialog,
+  NewMilestoneDialog,
+} from "@/features/roadmap/components/milestones/milestone-form-dialog";
 import { MilestoneRow } from "@/features/roadmap/components/milestones/milestone-row";
 import type { MilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
 import { useMilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
+import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import type { MilestoneGroup } from "@/features/roadmap/lib/milestones/milestone-time";
 import {
   groupMilestones,
   milestonesSentence,
 } from "@/features/roadmap/lib/milestones/milestone-time";
+import { useOpenRecord } from "@/hooks/use-open-record";
 
 function MilestoneSection({
   actions,
   base,
   group,
+  onEdit,
 }: {
   actions: MilestoneActions | null;
   base: string;
   group: MilestoneGroup;
+  onEdit: (milestone: BoardMilestone) => void;
 }) {
   const id = useId();
   return (
@@ -47,6 +54,7 @@ function MilestoneSection({
             base={base}
             key={milestone._id}
             milestone={milestone}
+            onEdit={onEdit}
           />
         ))}
       </RowCard>
@@ -88,6 +96,7 @@ export function MilestonesPage({
   const milestones = useQuery(api.organizations.milestones.list, {
     organizationId,
   });
+  const editing = useOpenRecord(milestones ?? []);
   const allActions = useMilestoneActions(organizationId);
   const actions = isAdmin ? allActions : null;
   const base = `/dashboard/${orgSlug}`;
@@ -128,16 +137,16 @@ export function MilestonesPage({
             base={base}
             group={group}
             key={group.id}
+            onEdit={editing.open}
           />
         ))}
       </div>
-      <MilestoneFormDialog
+      <NewMilestoneDialog
         isOpen={isCreating}
         onOpenChange={setIsCreating}
         onSave={allActions.create}
-        submitLabel="Create milestone"
-        title="New milestone"
       />
+      <EditMilestoneDialog editing={editing} onSave={allActions.edit} />
     </Page>
   );
 }

@@ -30,7 +30,13 @@ interface ComposerState {
   field: ComposerField;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   isSending: boolean;
+  /** Steps out of the field, so the keys of the page work. The draft stays. */
+  leave: () => void;
 }
+
+/** False when somebody went on with something else while it was sent. */
+const isInForm = (field: HTMLTextAreaElement | null): boolean =>
+  field?.form?.contains(document.activeElement) === true;
 
 /** The draft, when it may go, and what happens when it fails. */
 export function useComposer({
@@ -46,6 +52,7 @@ export function useComposer({
 }: ComposerDraft): ComposerState {
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = givenRef ?? ownRef;
+  const hasLeftRef = useRef(false);
   const isDisabled = disabledReason !== undefined;
   const text = value.trim();
   const canSend = !isDisabled && (text !== "" || hasAttachments);
@@ -53,7 +60,11 @@ export function useComposer({
     onSend: () => onSend({ mode, text }),
     onSent: () => {
       onValueChange("");
-      inputRef.current?.focus();
+      // Safari gives no focus to a pressed button: then it is nowhere.
+      const isNowhere = document.activeElement === document.body;
+      if (isInForm(inputRef.current) || (isNowhere && !hasLeftRef.current)) {
+        inputRef.current?.focus();
+      }
     },
   });
   return {
@@ -74,6 +85,7 @@ export function useComposer({
       },
       onSubmit: () => {
         if (canSend) {
+          hasLeftRef.current = false;
           send();
         }
       },
@@ -82,5 +94,9 @@ export function useComposer({
     },
     inputRef,
     isSending,
+    leave: () => {
+      hasLeftRef.current = true;
+      inputRef.current?.blur();
+    },
   };
 }

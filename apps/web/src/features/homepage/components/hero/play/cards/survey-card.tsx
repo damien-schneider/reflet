@@ -31,16 +31,24 @@ export function SurveyCard({
       <Text as="p" size="heading-4" weight="medium">
         {ownQuestion ? "Is it what you asked for?" : EXAMPLE.survey}
       </Text>
-      <div className="flex items-center gap-2.5">
+      {/* A thumb needs wide stars, so a phone has no room for words beside them. */}
+      <div className="flex items-center gap-x-2.5 max-[26rem]:flex-col max-[26rem]:items-start">
         <SurveyStars average={average} onRate={onRate} rating={rating} />
-        <Text numeric weight="medium">
-          {average.toFixed(1)}
-        </Text>
-        <Text className="whitespace-nowrap" numeric size="caption" tone="muted">
-          {rating === null
-            ? `from ${shown} answers`
-            : `from ${shown}, with yours`}
-        </Text>
+        <div className="flex items-center gap-2.5">
+          <Text numeric weight="medium">
+            {average.toFixed(1)}
+          </Text>
+          <Text
+            className="whitespace-nowrap"
+            numeric
+            size="caption"
+            tone="muted"
+          >
+            {rating === null
+              ? `from ${shown} answers`
+              : `from ${shown}, with yours`}
+          </Text>
+        </div>
       </div>
     </PlayCard>
   );

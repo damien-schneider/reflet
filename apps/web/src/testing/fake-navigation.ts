@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { vi } from "vitest";
+import { announceDeparture } from "@/lib/departure";
 
 /**
  * The address bar of a unit test, in the place of "next/navigation":
@@ -45,15 +46,24 @@ const announced =
 /** Next follows the history of the browser, which says nothing by itself. */
 window.history.pushState = announced(window.history.pushState);
 window.history.replaceState = announced(window.history.replaceState);
-window.addEventListener("popstate", () => arrive(place.params));
+window.addEventListener("popstate", () => {
+  announceDeparture(window.location.href);
+  arrive(place.params);
+});
 
 /** What `useRouter` gives. For a test that cares how the page went somewhere. */
 export const router = {
   back: vi.fn(() => window.history.back()),
   prefetch: vi.fn(),
-  push: vi.fn((href: string) => window.history.pushState(null, "", href)),
+  push: vi.fn((href: string) => {
+    announceDeparture(href);
+    window.history.pushState(null, "", href);
+  }),
   refresh: vi.fn(),
-  replace: vi.fn((href: string) => window.history.replaceState(null, "", href)),
+  replace: vi.fn((href: string) => {
+    announceDeparture(href);
+    window.history.replaceState(null, "", href);
+  }),
 };
 
 /** Stops the render like the real one, so expect `render` to throw. */
@@ -69,6 +79,7 @@ export const RedirectType = { push: "push", replace: "replace" } as const;
  */
 export const visit = (href: string, params: Params = {}): void => {
   act(() => {
+    announceDeparture(href);
     window.history.replaceState(null, "", href);
     arrive(params);
   });

@@ -32,6 +32,20 @@ export const changelogLinks = (orgSlug: string): ChangelogLinks => {
 export const editReleaseHref = (orgSlug: string, releaseId: string): string =>
   `/dashboard/${orgSlug}/changelog/${releaseId}/edit`;
 
+/** Reads it back: which release a page edits. Null on any other page. */
+export const editedReleaseId = (
+  orgSlug: string,
+  pathname: string
+): string | null => {
+  const [before, after] = editReleaseHref(orgSlug, "|").split("|");
+  return before &&
+    after &&
+    pathname.startsWith(before) &&
+    pathname.endsWith(after)
+    ? pathname.slice(before.length, -after.length)
+    : null;
+};
+
 /** Release emails and the feed link to the same anchor. */
 export const publicReleaseHref = (orgSlug: string, releaseId: string): string =>
   `/${orgSlug}/changelog#release-${releaseId}`;

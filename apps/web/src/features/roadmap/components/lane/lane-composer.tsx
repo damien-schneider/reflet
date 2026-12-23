@@ -56,6 +56,30 @@ function AskedBefore({
   );
 }
 
+function ComposerEnd({
+  isSaving,
+  onCancel,
+}: {
+  isSaving: boolean;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="ml-auto flex items-center gap-1">
+      <Button onClick={onCancel} type="button" variant="ghost">
+        Cancel
+      </Button>
+      <Button
+        disabled={isSaving}
+        focusableWhenDisabled
+        type="submit"
+        variant="solid"
+      >
+        {isSaving ? "Adding…" : "Add"}
+      </Button>
+    </div>
+  );
+}
+
 /** One line at the top of a lane. It stays open to write the next one down. */
 export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
   const id = useId();
@@ -125,14 +149,7 @@ export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
             Team only
           </Text>
         </Label>
-        <div className="ml-auto flex items-center gap-1">
-          <Button onClick={onClose} type="button" variant="ghost">
-            Cancel
-          </Button>
-          <Button disabled={isSaving} type="submit" variant="solid">
-            {isSaving ? "Adding…" : "Add"}
-          </Button>
-        </div>
+        <ComposerEnd isSaving={isSaving} onCancel={onClose} />
       </div>
     </form>
   );

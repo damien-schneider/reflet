@@ -29,7 +29,7 @@ export function AuthSubmit({
         className="w-full"
         data-testid={testId}
         disabled={isDisabled || isSubmitting}
-        focusableWhenDisabled={isSubmitting}
+        focusableWhenDisabled
         size="lg"
         type="submit"
         variant="solid"

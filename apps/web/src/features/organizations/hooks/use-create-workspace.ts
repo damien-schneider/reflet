@@ -39,13 +39,20 @@ export const useCreateWorkspace = ({
     api.organizations.address.forName,
     settled ? { name: settled } : "skip"
   );
-  const address = trimmed && settled === trimmed ? found : undefined;
+  const current = trimmed && settled === trimmed ? found : undefined;
+  // Once the workspace is there, the lookup finds its address taken.
+  const [sent, setSent] = useState<{ address: typeof current } | null>(null);
+  const address = sent ? sent.address : current;
 
   const create = async () => {
     const signal = leaveSignal();
+    setSent({ address });
     const { id, slug } = await createWorkspace({
       name: trimmed,
       slug: address?.slug,
+    }).catch((error: unknown) => {
+      setSent(null);
+      throw error;
     });
     const open = () => {
       remember?.(id);

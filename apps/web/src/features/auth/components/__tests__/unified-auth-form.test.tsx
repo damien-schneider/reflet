@@ -109,17 +109,21 @@ describe("someone with an account", () => {
     render(<UnifiedAuthForm redirectTo="/acme" />);
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/acme"));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/acme", { scroll: true })
+    );
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("keeps the page behind a dialog in the history", async () => {
+  it("does not move the page behind a dialog", async () => {
     const onLeave = vi.fn();
     render(<UnifiedAuthForm onLeave={onLeave} redirectTo="/acme" />);
     const user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/acme"));
-    expect(router.replace).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/acme", { scroll: false })
+    );
+    expect(router.push).not.toHaveBeenCalled();
     expect(onLeave).toHaveBeenCalledOnce();
   });
 
@@ -133,9 +137,7 @@ describe("someone with an account", () => {
     render(<UnifiedAuthForm redirectTo="//evil.test" />);
     user = await continueAs("ada@acme.com", true);
     await user.type(screen.getByLabelText("Password"), "pass{Enter}");
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenLastCalledWith("/pending-invitations")
-    );
+    await waitFor(() => expect(currentAddress()).toBe("/pending-invitations"));
   });
 
   it("says what to do about a wrong password", async () => {
@@ -288,11 +290,11 @@ describe("someone new", () => {
     await user.type(screen.getByLabelText("Password"), "password123");
     await user.type(screen.getByLabelText("Confirm password"), "passw");
     expect(screen.queryByText("Passwords do not match")).toBeNull();
-    expect(submit).toBeEnabled();
+    expect(submit).not.toHaveAttribute("aria-disabled", "true");
 
     await user.type(screen.getByLabelText("Confirm password"), "X");
     expect(screen.getByText("Passwords do not match")).toBeVisible();
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -322,9 +324,11 @@ describe("social sign-in", () => {
       provider: "github",
     });
     const google = screen.getByRole("button", { name: "Continue with Google" });
-    expect(google).toBeDisabled();
+    expect(google).toHaveAttribute("aria-disabled", "true");
     window.dispatchEvent(new Event("pageshow"));
-    await waitFor(() => expect(google).toBeEnabled());
+    await waitFor(() =>
+      expect(google).not.toHaveAttribute("aria-disabled", "true")
+    );
   });
 
   it("says why it failed and lets the person retry", async () => {
@@ -339,6 +343,6 @@ describe("social sign-in", () => {
     expect(await screen.findByText(/not set up on this server/)).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Continue with GitHub" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 });

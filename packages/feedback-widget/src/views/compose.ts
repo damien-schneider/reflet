@@ -24,7 +24,7 @@ const MISSING = {
 };
 
 const renderSimilar = (ideas: SimilarIdea[]): Markup =>
-  html`<div class="similar" role="status"><p class="note">${ideas.length === 1 ? "Did you mean this idea?" : "Did you mean one of these ideas?"}</p>${ideas.map(
+  html`<div class="similar" data-key="similar" role="status"><p class="note">${ideas.length === 1 ? "Did you mean this idea?" : "Did you mean one of these ideas?"}</p>${ideas.map(
     (idea) =>
       html`<button class="similar-idea" type="button" data-key="${idea._id}" data-action="idea" data-id="${idea._id}"><span class="vote static">${liftMark}<span>${idea.voteCount}</span></span><span class="idea-main"><span class="idea-title">${idea.title}</span><span class="similar-action">View and vote</span></span></button>`
   )}</div>`;

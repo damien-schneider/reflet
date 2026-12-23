@@ -85,8 +85,9 @@ export class Chat {
     this.polling.destroy();
   }
 
-  write(draft: string): void {
-    this.state.draft = draft;
+  /** Keeps what is typed, for when the panel is drawn again. */
+  write(words: Partial<Pick<ChatState, "draft" | "email">>): void {
+    this.state = { ...this.state, ...words };
   }
 
   attach(files: Iterable<File>): void {

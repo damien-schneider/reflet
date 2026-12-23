@@ -11,8 +11,14 @@ import {
 } from "@/features/project/testing/render-in-workspace";
 import { aBillingStatus } from "@/features/project/testing/workspace-fixture";
 import { toId } from "@/lib/convex-helpers";
-import { allSent, answer, resetConvex, sentTo } from "@/testing/fake-convex";
-import { router, visit } from "@/testing/fake-navigation";
+import {
+  allSent,
+  answer,
+  answerLater,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { currentAddress, router, visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
@@ -126,20 +132,46 @@ it("explains the full free plan in place of the form", () => {
   ).not.toBeInTheDocument();
 });
 
+const askToLeave = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Leave this workspace" }));
+
+const confirmLeaving = () =>
+  fireEvent.click(
+    within(
+      screen.getByRole("alertdialog", { name: "Leave this workspace?" })
+    ).getByRole("button", { name: "Leave workspace" })
+  );
+
 it("asks before leaving, then goes to the other workspaces", async () => {
   openAs(THEO);
-  fireEvent.click(screen.getByRole("button", { name: "Leave this workspace" }));
-  const dialog = screen.getByRole("alertdialog", {
-    name: "Leave this workspace?",
-  });
+  askToLeave();
   expect(allSent()).toEqual([]);
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Leave workspace" })
-  );
+  confirmLeaving();
   await waitFor(() =>
     expect(router.replace).toHaveBeenCalledWith("/dashboard")
   );
   expect(sentTo(api.organizations.members.remove)).toEqual([
     { memberId: THEO._id, organizationId: ORG_ID },
   ]);
+});
+
+it("does not take them out of the workspace they went on to", async () => {
+  const finish = answerLater(api.organizations.members.remove);
+  openAs(THEO);
+  askToLeave();
+  confirmLeaving();
+  visit("/dashboard/apex/roadmap");
+  await finish(true);
+  expect(await screen.findByText("You left the workspace")).toBeVisible();
+  expect(currentAddress()).toBe("/dashboard/apex/roadmap");
+});
+
+it("does not leave them on another page of the workspace they left", async () => {
+  const finish = answerLater(api.organizations.members.remove);
+  openAs(THEO);
+  askToLeave();
+  confirmLeaving();
+  visit("/dashboard/acme/roadmap");
+  await finish(true);
+  expect(currentAddress()).toBe("/dashboard");
 });

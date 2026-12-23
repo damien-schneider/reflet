@@ -131,7 +131,10 @@ export function IdeasFilter(props: IdeasFilterProps) {
           </Button>
         }
       />
-      <DropdownMenuContent align="end" className="max-h-96 w-60">
+      <DropdownMenuContent
+        align="end"
+        className="max-h-[min(24rem,var(--available-height))] w-60"
+      >
         <StageChoices {...props} />
         {tags.length > 0 ? (
           <>

@@ -11,6 +11,9 @@ export type ChatConfig = NonNullable<
 /** `react` is the component `reflet-cli init` adds, `script` the tag. */
 export type WidgetInstall = "react" | "script";
 
+/** The tabs of the script tag widget that the settings have a row for. */
+export type DraftTab = "changelog" | "roadmap";
+
 /** Whose widget it is. The panel shows the logo, or the initial without one. */
 export interface DraftWorkspace {
   logo?: string;
@@ -27,6 +30,8 @@ export type WidgetDraft =
       install: WidgetInstall;
       kind: "feedback";
       primaryColor?: string;
+      /** The one to open on. Without it the widget opens on Ideas. */
+      tab?: DraftTab;
       workspace: DraftWorkspace;
     }
   | {

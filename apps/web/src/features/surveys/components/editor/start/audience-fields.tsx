@@ -6,6 +6,7 @@ import type { SelectOption } from "@/features/surveys/components/editor/fields/s
 import { SelectField } from "@/features/surveys/components/editor/fields/select-field";
 import type { SettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
 import { takesRecontactDays } from "@/features/surveys/lib/settings/settings-draft";
+import { shareWords } from "@/features/surveys/lib/settings/share-words";
 
 const EVERYONE_PERCENT = 100;
 
@@ -15,11 +16,10 @@ const FREQUENCIES: readonly SelectOption<DisplayFrequency>[] = [
   { label: "Again, even after they answered", value: "recurring" },
 ];
 
-const shareWords = (sampleRate: string): string => {
-  const percent = Number(sampleRate);
-  return percent >= 1 && percent < EVERYONE_PERCENT
-    ? `% of people, about 1 in ${Math.round(EVERYONE_PERCENT / percent)}`
-    : "% of people";
+/** "% of people, about 1 in 3", because a percentage is hard to picture. */
+const shareUnit = (sampleRate: string): string => {
+  const words = shareWords(Number(sampleRate));
+  return words ? `% of people, ${words}` : "% of people";
 };
 
 /** Who sees it, how often, and when enough people have answered. */
@@ -50,7 +50,7 @@ export function AudienceFields({ settings }: { settings: SettingsForm }) {
         max={EVERYONE_PERCENT}
         min={1}
         onChange={(sampleRate) => change({ sampleRate })}
-        unit={shareWords(draft.sampleRate)}
+        unit={shareUnit(draft.sampleRate)}
         value={draft.sampleRate}
       />
       <NumberField

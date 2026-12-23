@@ -127,6 +127,8 @@
   --text-display--line-height: 1.12;
   --text-display--font-weight: 500;
   --text-display--letter-spacing: -0.04em;
+  /* The smallest size of text that is typed. A touch screen raises it below. */
+  --text-input-min: 0px;
 
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
@@ -343,5 +345,7 @@
     --control-h-sm: 2.25rem;
     --control-h-xs: 1.75rem;
     --control-h-lg: 3rem;
+    /* iOS Safari zooms the page in on a focused field under 16px. */
+    --text-input-min: 16px;
   }
 }

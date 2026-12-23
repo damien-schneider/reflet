@@ -1,5 +1,6 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -29,6 +30,14 @@ const renderList = (isAdmin = true) =>
       orgSlug="acme"
     />
   );
+
+const deleteFromRow = async (user: UserEvent, title: string) => {
+  await user.click(screen.getByRole("button", { name: `More for ${title}` }));
+  await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Delete survey" })
+  );
+};
 
 beforeEach(() => {
   resetConvex();
@@ -78,5 +87,26 @@ describe("SurveysPage", () => {
     expect(screen.queryByRole("button", { name: /More for/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /New survey/ })).toBeNull();
     expect(screen.getByText(/admin/i)).toBeVisible();
+  });
+
+  it("goes on at the next survey when one is deleted", async () => {
+    const user = userEvent.setup();
+    const last = aListItem({ id: "last", title: "What is missing?" });
+    answer(api.surveys.queries.list, [live, draft, last]);
+    renderList();
+    await deleteFromRow(user, "Why did you leave?");
+    answer(api.surveys.queries.list, [live, last]);
+    expect(
+      screen.getByRole("link", { name: "What is missing?, Draft" })
+    ).toHaveFocus();
+  });
+
+  it("goes on at the start of the list when the last one is deleted", async () => {
+    const user = userEvent.setup();
+    answer(api.surveys.queries.list, [draft]);
+    renderList();
+    await deleteFromRow(user, "Why did you leave?");
+    answer(api.surveys.queries.list, []);
+    expect(document.body).not.toHaveFocus();
   });
 });

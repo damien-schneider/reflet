@@ -16,6 +16,10 @@ import {
 } from "@/features/surveys/hooks/editor/steps/use-save-endings";
 import { useSelectStep } from "@/features/surveys/hooks/editor/use-step-selection";
 import {
+  endingNodeId,
+  START_NODE_ID,
+} from "@/features/surveys/lib/flow/map/connections";
+import {
   endingName,
   reachableInsertAnchor,
 } from "@/features/surveys/lib/flow/map/elements";
@@ -115,7 +119,12 @@ export function StepsOutline({
   );
 
   return (
-    <nav aria-label="Steps" className="flex min-h-0 flex-1 flex-col">
+    <nav
+      aria-label="Steps"
+      className="flex min-h-0 flex-1 flex-col outline-none"
+      data-steps=""
+      tabIndex={-1}
+    >
       {model.questions.length > STEPS_BEFORE_SEARCH ? (
         <div className="px-3 pt-3">
           <SearchField onChange={setSearch} value={search} />
@@ -133,6 +142,7 @@ export function StepsOutline({
       >
         <OutlineRow
           badge="start"
+          id={START_NODE_ID}
           isSelected={selection?.kind === "start"}
           label="Start"
           onSelect={() => selectStep({ kind: "start" }, { reveal: true })}
@@ -157,6 +167,7 @@ export function StepsOutline({
             <li key={ending.id}>
               <OutlineRow
                 badge="ending"
+                id={endingNodeId(ending.id)}
                 isSelected={
                   selection?.kind === "ending" &&
                   selection.endingId === ending.id

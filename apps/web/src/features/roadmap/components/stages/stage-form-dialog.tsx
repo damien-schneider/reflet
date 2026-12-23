@@ -90,7 +90,8 @@ function phaseHint(
   return `${PHASE_MEANINGS[draft.semanticStatus]} ${requests} phase with it, and nobody gets a message.`;
 }
 
-function StageForm({
+/** Name and phase of a stage: the same form to add one and to change one. */
+export function StageForm({
   initial,
   onClose,
   onSave,
@@ -132,7 +133,6 @@ interface StageFormDialogProps extends Omit<StageFormProps, "onClose"> {
   title: string;
 }
 
-/** Name and phase of a stage: the same form to add one and to change one. */
 export function StageFormDialog({
   isOpen,
   onOpenChange,

@@ -1,3 +1,4 @@
+import { fitToText } from "@reflet/widget-core/text/field-height";
 import type { Chat } from "./chat/chat";
 
 interface ChatEvents {
@@ -6,12 +7,6 @@ interface ChatEvents {
   onOpen: () => void;
   view: HTMLElement;
 }
-
-/** Grows with what is written, up to the limit in the styles. */
-const fitToText = (field: HTMLTextAreaElement): void => {
-  field.style.height = "auto";
-  field.style.height = `${field.scrollHeight}px`;
-};
 
 const onSubmit = (chat: Chat, event: Event): void => {
   event.preventDefault();
@@ -27,7 +22,7 @@ const onSubmit = (chat: Chat, event: Event): void => {
   const field = target.querySelector("textarea");
   if (field) {
     field.value = chat.state.draft;
-    fitToText(field);
+    fitToText(target);
     field.focus();
   }
 };
@@ -92,8 +87,10 @@ export const listen = (events: ChatEvents): void => {
   });
   view.addEventListener("input", ({ target }) => {
     if (target instanceof HTMLTextAreaElement) {
-      chat.write(target.value);
-      fitToText(target);
+      chat.write({ draft: target.value });
+      fitToText(view);
+    } else if (target instanceof HTMLInputElement && target.type === "email") {
+      chat.write({ email: target.value });
     }
   });
   view.addEventListener("change", (event) => onChange(chat, event));

@@ -17,19 +17,22 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-import { MilestoneFormDialog } from "@/features/roadmap/components/milestones/milestone-form-dialog";
 import type { MilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
-import { horizonOf } from "@/features/roadmap/lib/milestones/milestone-time";
 
 interface MilestoneMenuProps {
   actions: MilestoneActions;
   milestone: BoardMilestone;
+  onEdit: (milestone: BoardMilestone) => void;
 }
 
-export function MilestoneMenu({ actions, milestone }: MilestoneMenuProps) {
-  const [dialog, setDialog] = useState<"delete" | "edit" | null>(null);
-  const { description, isPublic, name, status, targetDate } = milestone;
+export function MilestoneMenu({
+  actions,
+  milestone,
+  onEdit,
+}: MilestoneMenuProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const { name, status } = milestone;
 
   return (
     <>
@@ -47,7 +50,7 @@ export function MilestoneMenu({ actions, milestone }: MilestoneMenuProps) {
           }
         />
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setDialog("edit")}>
+          <DropdownMenuItem onClick={() => onEdit(milestone)}>
             <PencilSimple aria-hidden="true" />
             Edit
           </DropdownMenuItem>
@@ -63,32 +66,18 @@ export function MilestoneMenu({ actions, milestone }: MilestoneMenuProps) {
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setDialog("delete")} tone="danger">
+          <DropdownMenuItem onClick={() => setIsDeleting(true)} tone="danger">
             <Trash aria-hidden="true" />
             Delete…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <MilestoneFormDialog
-        initial={{
-          description: description ?? "",
-          horizon: horizonOf(milestone),
-          isPublic,
-          name,
-          targetDate: targetDate ?? null,
-        }}
-        isOpen={dialog === "edit"}
-        onOpenChange={(isOpen) => setDialog(isOpen ? "edit" : null)}
-        onSave={(draft) => actions.edit(milestone, draft)}
-        submitLabel="Save"
-        title={`Edit ${name}`}
-      />
       <DestructiveConfirmDialog
         confirmLabel="Delete milestone"
         description="Its requests stay on the board, in the stage they are in. You can’t undo this."
         onConfirm={() => actions.remove(milestone)}
-        onOpenChange={(isOpen) => setDialog(isOpen ? "delete" : null)}
-        open={dialog === "delete"}
+        onOpenChange={setIsDeleting}
+        open={isDeleting}
         title={`Delete ${name}?`}
       />
     </>

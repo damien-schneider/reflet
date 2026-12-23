@@ -5,6 +5,10 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Check } from "@phosphor-icons/react";
 import { useEffect, useEffectEvent } from "react";
+import {
+  SAVE_BUTTON_ID,
+  useFocusOnSave,
+} from "@/features/project/components/save/use-focus-on-save";
 import { useLeaveGuard } from "@/features/project/hooks/use-leave-guard";
 import type { SettingsDraft } from "@/features/project/hooks/use-settings-draft";
 
@@ -31,15 +35,17 @@ function useSaveShortcut(onSave: () => void) {
 interface SaveActionsProps {
   /** False while a field holds something that cannot be saved. */
   canSave?: boolean;
-  draft: Pick<SettingsDraft<object>, "discard" | "isDirty" | "save" | "status">;
-  /** What is not saved yet, e.g. "Portal changes". */
-  name: string;
+  draft: Pick<
+    SettingsDraft<object>,
+    "discard" | "isDirty" | "name" | "save" | "status"
+  >;
 }
 
 /** Discard and Save changes, for the bar of a settings page. */
-export function SaveActions({ canSave = true, draft, name }: SaveActionsProps) {
+export function SaveActions({ canSave = true, draft }: SaveActionsProps) {
   const isSaving = draft.status === "saving";
   const isReady = canSave && draft.isDirty && !isSaving;
+  const place = useFocusOnSave();
 
   const handleSave = () => {
     if (isReady) {
@@ -48,7 +54,7 @@ export function SaveActions({ canSave = true, draft, name }: SaveActionsProps) {
   };
 
   useSaveShortcut(handleSave);
-  useLeaveGuard({ isDirty: draft.isDirty, name });
+  useLeaveGuard(draft);
 
   return (
     <>
@@ -65,14 +71,18 @@ export function SaveActions({ canSave = true, draft, name }: SaveActionsProps) {
           </Text>
         ) : null}
       </div>
-      {draft.isDirty && !isSaving ? (
-        <Button onClick={draft.discard} variant="ghost">
-          Discard
-        </Button>
-      ) : null}
+      <div className="contents" {...place}>
+        {draft.isDirty && !isSaving ? (
+          <Button onClick={draft.discard} variant="ghost">
+            Discard
+          </Button>
+        ) : null}
+      </div>
       <Button
         aria-keyshortcuts="Meta+S Control+S"
         disabled={!isReady}
+        focusableWhenDisabled
+        id={SAVE_BUTTON_ID}
         onClick={handleSave}
         variant="solid"
       >

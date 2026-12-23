@@ -30,6 +30,7 @@ const send = () =>
   userEvent.click(screen.getByRole("button", { name: "Send message" }));
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   run += 1;
   slug = `acme-${run}`;
   resetConvex();
@@ -81,6 +82,19 @@ describe("the first message to a team", () => {
     const email = screen.getByRole("textbox", { name: "Reply to" });
     expect(email).toHaveValue("ada@example.com");
     expect(email).toHaveAttribute("readonly");
+  });
+
+  it("keeps the words and the address through a reload", async () => {
+    const { unmount } = renderForm(null);
+    const address = () => screen.getByRole("textbox", { name: "Reply to" });
+    await userEvent.type(address(), "ada@exam");
+    await userEvent.type(message(), "Hello.");
+    unmount();
+
+    renderForm(null);
+    expect(message()).toHaveValue("Hello.");
+    expect(address()).toHaveValue("ada@exam");
+    expect(address()).not.toHaveAttribute("readonly");
   });
 
   it("asks nothing of somebody who is signed in", async () => {

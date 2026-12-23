@@ -62,13 +62,15 @@ export const BUTTONS_CSS = `
 .text-button:hover,.powered:hover{text-decoration:underline;text-underline-offset:3px}
 }`;
 
+/** iOS zooms into any field with smaller letters, so on touch no rule can make them smaller. */
 export const FIELDS_CSS = `
 .label{display:block;margin-bottom:6px;font-size:13px;font-weight:500;line-height:20px}
 .field{display:block;width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--rf-well);line-height:22px;resize:none;-webkit-appearance:none;appearance:none}
 .field::placeholder{color:var(--rf-muted);opacity:1}
 .field:focus-visible{outline:1.5px solid color-mix(in srgb,var(--rf-ring) 62%,transparent);outline-offset:-1.5px}
 .field[aria-invalid=true]{box-shadow:inset 0 0 0 1.5px var(--rf-error)}
-.field:disabled{opacity:.6}`;
+.field:disabled{opacity:.6}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}`;
 
 const COMPOSER = `
 .composer{position:relative;display:flex;flex:none;align-items:flex-end;gap:2px;padding:2px;border-radius:12px;background:var(--rf-well)}
@@ -89,13 +91,12 @@ const CONTENT = `
 .bone{border-radius:6px;background:var(--rf-pill);animation:rf-breathe 1.6s ease-in-out infinite}
 @keyframes rf-breathe{50%{opacity:.45}}`;
 
-/** A bigger target for a finger, and no zoom when a field gets the focus. */
+/** A bigger target for a finger. */
 const DEVICES = `
 @media (pointer:coarse){
 .button{min-height:44px}
 .icon-button{width:44px;height:44px}
 .composer .button,.composer .icon-button{min-height:44px;height:44px}
-.field{font-size:16px}
 }
 @media (max-width:480px){
 .panel.floating{right:8px;left:8px;bottom:max(8px,env(safe-area-inset-bottom));width:auto;max-width:none;max-height:calc(100dvh - 16px)}

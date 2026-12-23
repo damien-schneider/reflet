@@ -16,7 +16,8 @@ import {
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { CheckIcon } from "@phosphor-icons/react";
 import type { ReactElement, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useFocusReturn } from "@/hooks/use-focus-return";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import type { WorkspaceStage } from "@/lib/stage";
 import { groupStages } from "@/lib/stage";
@@ -130,6 +131,8 @@ export function StageMenu<Stage extends WorkspaceStage>({
 }: StageMenuProps<Stage>) {
   const [isOpenHere, setIsOpenHere] = useState(false);
   const isOpen = open ?? isOpenHere;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useFocusReturn(isOpen, buttonRef);
   const setIsOpen = (next: boolean) => {
     setIsOpenHere(next);
     onOpenChange?.(next);
@@ -137,7 +140,7 @@ export function StageMenu<Stage extends WorkspaceStage>({
   useKeyboardShortcuts({ s: () => setIsOpen(true) }, { enabled: hasShortcut });
   return (
     <Popover onOpenChange={setIsOpen} open={isOpen}>
-      <PopoverTrigger render={children} />
+      <PopoverTrigger ref={buttonRef} render={children} />
       <PopoverContent
         align={align}
         aria-label="Move to a stage"

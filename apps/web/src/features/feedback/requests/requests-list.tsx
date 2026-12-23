@@ -7,6 +7,7 @@ import { useRequestListActions } from "@/features/feedback/requests/list/actions
 import type { RequestGroup as Group } from "@/features/feedback/requests/list/group-requests";
 import { RequestGroup } from "@/features/feedback/requests/list/request-group";
 import type { useHeldRows } from "@/features/feedback/requests/list/use-held-rows";
+import type { KeptPlace } from "@/features/feedback/requests/list/use-kept-place";
 import { useRowKeys } from "@/features/feedback/requests/list/use-row-keys";
 import { SelectionBar } from "@/features/feedback/requests/selection/selection-bar";
 import type {
@@ -19,6 +20,7 @@ interface RequestsListProps {
   filters: RequestFilters;
   groups: readonly Group<RequestRow>[];
   heldRows: ReturnType<typeof useHeldRows>;
+  keptPlace: KeptPlace;
   listHref: string;
   /** Every request, also those the filters hide. */
   requests: readonly RequestRow[];
@@ -30,6 +32,7 @@ export function RequestsList({
   filters,
   groups,
   heldRows,
+  keptPlace,
   listHref,
   requests,
   stages,
@@ -38,6 +41,7 @@ export function RequestsList({
   const actions = useRequestListActions({
     groups,
     heldRows,
+    keptPlace,
     listHref,
     stages,
     workspace,

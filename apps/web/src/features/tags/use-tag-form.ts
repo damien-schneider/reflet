@@ -45,13 +45,16 @@ export function useTagForm(
     const fields = {
       ...draft,
       description: draft.description.trim(),
-      icon: draft.icon ?? undefined,
       name: draft.name.trim(),
     };
     try {
       await (tag
         ? update({ ...fields, id: tag._id })
-        : create({ ...fields, organizationId: workspaceId }));
+        : create({
+            ...fields,
+            icon: draft.icon ?? undefined,
+            organizationId: workspaceId,
+          }));
       onDone();
     } catch (error) {
       setProblem(

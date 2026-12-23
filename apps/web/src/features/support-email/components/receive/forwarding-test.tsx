@@ -47,7 +47,13 @@ export function ForwardingTest({
           ? "Forwarding works. New emails land in your inbox."
           : statusText(address, sentTo)}
       </StatusLine>
-      <Button disabled={isBusy} onClick={send} size="sm" variant="surface">
+      <Button
+        disabled={isBusy}
+        focusableWhenDisabled
+        onClick={send}
+        size="sm"
+        variant="surface"
+      >
         {isBusy ? "Sending…" : idleLabel}
       </Button>
       <TaskError>{error}</TaskError>

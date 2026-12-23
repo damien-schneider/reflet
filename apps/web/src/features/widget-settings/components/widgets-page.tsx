@@ -63,11 +63,7 @@ function WidgetsBar({
   const { isAdmin, orgSlug } = useProjectContext();
   return (
     <SectionBar
-      actions={
-        isAdmin ? (
-          <SaveActions canSave={canSave} draft={draft} name="Widget changes" />
-        ) : null
-      }
+      actions={isAdmin ? <SaveActions canSave={canSave} draft={draft} /> : null}
       isAdmin={isAdmin}
       orgSlug={orgSlug}
     />
@@ -86,6 +82,7 @@ function WidgetsEditor({
   const chat = chats.find(({ _id }) => _id === chatId) ?? chats[0];
   const draft = useSettingsDraft({
     drafts: widgetDraftsAtom,
+    name: "Widget changes",
     onSave: useSaveWidgets(saved, chats),
     organizationId,
     saved,

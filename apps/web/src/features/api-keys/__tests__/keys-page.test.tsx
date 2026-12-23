@@ -42,6 +42,13 @@ const aKey = (edits: Partial<WorkspaceKey> = {}): WorkspaceKey => ({
   ...edits,
 });
 
+/** The new key is in the list by the time its secret arrives. */
+const creates = () =>
+  answerPart(api_admin.generateApiKeys, () => {
+    answer(api_admin.getApiKeys, [aKey({ name: "Staging" })]);
+    return { apiKeyId: KEY_ID, publicKey: "fb_pub_2", secretKey: "fb_sec_2" };
+  });
+
 const press = (name: RegExp | string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
@@ -65,10 +72,7 @@ it("has one way to start when there is no key", () => {
 
 it("asks for a name, then shows the secret until it is saved", async () => {
   answer(api_admin.getApiKeys, []);
-  answerPart(api_admin.generateApiKeys, {
-    publicKey: "fb_pub_2",
-    secretKey: "fb_sec_2",
-  });
+  creates();
   renderInWorkspace(<KeysPage />);
   press("New key");
   const dialog = screen.getByRole("dialog", { name: "New key" });
@@ -103,12 +107,25 @@ it("asks for a name, then shows the secret until it is saved", async () => {
   expect(screen.queryByText("fb_sec_2")).not.toBeInTheDocument();
 });
 
+it("puts the secret away when a teammate deletes the key", async () => {
+  answer(api_admin.getApiKeys, []);
+  creates();
+  renderInWorkspace(<KeysPage />);
+  press("New key");
+  const dialog = within(screen.getByRole("dialog", { name: "New key" }));
+  fireEvent.change(dialog.getByRole("textbox", { name: "Name" }), {
+    target: { value: "Staging" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Create key" }));
+  expect(await screen.findByText("fb_sec_2")).toBeVisible();
+
+  answer(api_admin.getApiKeys, []);
+  expect(screen.queryByText("fb_sec_2")).not.toBeInTheDocument();
+});
+
 it("limits a new key to the site that is still in the field", async () => {
   answer(api_admin.getApiKeys, []);
-  answerPart(api_admin.generateApiKeys, {
-    publicKey: "fb_pub_2",
-    secretKey: "fb_sec_2",
-  });
+  creates();
   renderInWorkspace(<KeysPage />);
   press("New key");
   const dialog = within(screen.getByRole("dialog", { name: "New key" }));

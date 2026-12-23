@@ -4,6 +4,7 @@ import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import Link from "next/link";
+import type { Ref } from "react";
 import { PaneFooter } from "@/features/changelog/components/publication/pane-footer";
 import type { Publication } from "@/features/changelog/hooks/publication/use-publication";
 import { publicReleaseHref } from "@/features/changelog/lib/releases/release-links";
@@ -11,12 +12,14 @@ import { publicReleaseHref } from "@/features/changelog/lib/releases/release-lin
 interface OnlineFooterProps {
   orgSlug: string;
   publication: Publication;
+  quietRef: Ref<HTMLButtonElement>;
   release: Doc<"releases">;
 }
 
 export function OnlineFooter({
   orgSlug,
   publication,
+  quietRef,
   release,
 }: OnlineFooterProps) {
   return (
@@ -38,7 +41,9 @@ export function OnlineFooter({
       <Button
         className="self-center"
         disabled={publication.isBusy}
+        focusableWhenDisabled
         onClick={publication.unpublish}
+        ref={quietRef}
         variant="quiet"
       >
         Take it offline

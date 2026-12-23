@@ -57,6 +57,7 @@ export function SenderForm({ domain, organizationId }: SenderFormProps) {
       {isUnchanged ? null : (
         <Button
           disabled={isBusy || !sender}
+          focusableWhenDisabled
           size="sm"
           type="submit"
           variant="surface"

@@ -8,7 +8,6 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import { CheckIcon, GitMergeIcon, LinkSimpleIcon } from "@phosphor-icons/react";
 import { TopBar } from "@/components/page/top-bar";
-import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import type { RequestMenuProps } from "@/features/feedback/request/bar/request-menu";
 import { RequestMenu } from "@/features/feedback/request/bar/request-menu";
 import { useCopyLink } from "@/features/feedback/request/bar/use-copy-link";
@@ -66,7 +65,7 @@ export function RequestBar({
   ...props
 }: Omit<RequestMenuProps, "backHref"> & { neighbours: Neighbours }) {
   const { onMerge, request } = props;
-  const { backHref } = neighbours;
+  const { back } = neighbours;
   return (
     <TopBar
       actions={
@@ -83,14 +82,11 @@ export function RequestBar({
               Merge a duplicate
             </Button>
           ) : null}
-          <RequestMenu {...props} backHref={backHref} />
+          <RequestMenu {...props} backHref={back.href} />
         </>
       }
-      back={{ href: backHref, label: "all requests" }}
-      crumbs={[
-        { href: backHref, label: PAGE_NAMES[""] },
-        { label: request.title },
-      ]}
+      back={back}
+      crumbs={[back, { label: request.title }]}
       tabName={request.title}
     />
   );

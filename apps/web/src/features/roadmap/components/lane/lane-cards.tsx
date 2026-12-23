@@ -7,6 +7,10 @@ import { Fragment, useState } from "react";
 import { DraggableCard } from "@/features/roadmap/components/card/draggable-card";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
 import { DropSlot } from "@/features/roadmap/components/lane/drop-slot";
+import {
+  useOpenCard,
+  useReturnIndex,
+} from "@/features/roadmap/hooks/use-card-visits";
 import { laneListId } from "@/features/roadmap/hooks/use-roadmap-drag";
 import type { Lane } from "@/features/roadmap/lib/board";
 import { dropTargetAtom, liftedRequestIdAtom } from "@/store/roadmap";
@@ -34,6 +38,13 @@ function useDropIndex(lane: Lane) {
   return target.index ?? Number.POSITIVE_INFINITY;
 }
 
+/** One step of cards, or as many as it takes to come back to one of them. */
+function useLimit(lane: Lane) {
+  const steps = Math.ceil((useReturnIndex(lane) + 1) / CARDS_PER_STEP);
+  const [limit, setLimit] = useState(CARDS_PER_STEP * Math.max(steps, 1));
+  return { limit, showMore: () => setLimit(limit + CARDS_PER_STEP) };
+}
+
 interface LaneCardsProps {
   access: BoardAccess;
   /** The composer stands above the cards. */
@@ -42,7 +53,8 @@ interface LaneCardsProps {
 }
 
 export function LaneCards({ access, isAdding, lane }: LaneCardsProps) {
-  const [limit, setLimit] = useState(CARDS_PER_STEP);
+  const { limit, showMore } = useLimit(lane);
+  const openCard = useOpenCard(lane);
   const liftedId = useAtomValue(liftedRequestIdAtom);
   const dropIndex = useDropIndex(lane);
   const shown = lane.requests.slice(0, limit);
@@ -71,6 +83,7 @@ export function LaneCards({ access, isAdding, lane }: LaneCardsProps) {
             canMove={access.canMove}
             href={access.requestHref(request._id)}
             onMove={(moved, stage) => access.move(moved, { stage })}
+            onOpen={() => openCard(request._id)}
             request={request}
             stages={access.stages}
           />
@@ -80,10 +93,7 @@ export function LaneCards({ access, isAdding, lane }: LaneCardsProps) {
       {shown.length === 0 && !slot ? <LaneNote lane={lane} /> : null}
       {rest > 0 ? (
         <li className="list-none">
-          <Button
-            onClick={() => setLimit(limit + CARDS_PER_STEP)}
-            variant="ghost"
-          >
+          <Button onClick={showMore} variant="ghost">
             Show {Math.min(rest, CARDS_PER_STEP)} more
           </Button>
         </li>

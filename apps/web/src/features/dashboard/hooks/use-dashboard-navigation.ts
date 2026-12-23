@@ -10,9 +10,37 @@ import {
   isPersonalPage,
   workspaceSections,
 } from "@/features/dashboard/lib/navigation/sections";
-import { computeDashboardNavigation } from "@/features/dashboard/lib/routing/dashboard-navigation";
+import type { DashboardNavigationState } from "@/features/dashboard/lib/routing/dashboard-navigation";
+import {
+  computeDashboardNavigation,
+  renamedOrgPath,
+} from "@/features/dashboard/lib/routing/dashboard-navigation";
 import { useActiveOrganization } from "@/features/organizations/hooks/use-active-organization";
 import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
+import { chosenAddress } from "@/lib/departure";
+
+interface Move
+  extends Pick<DashboardNavigationState, "org" | "orgSlug" | "pathname"> {
+  redirectTo: string;
+}
+
+/**
+ * An old link keeps its search. Somebody who chose another page a moment ago
+ * still gets that one. Only the browser gets here: the server knows no workspace.
+ */
+const moveOn = ({ pathname, redirectTo, ...workspace }: Move): void => {
+  const next = chosenAddress();
+  const isHere = next.pathname === pathname;
+  const place = isHere
+    ? redirectTo
+    : renamedOrgPath({ ...workspace, pathname: next.pathname });
+  if (place) {
+    redirect(
+      `${place}${next.search}`,
+      isHere ? RedirectType.replace : RedirectType.push
+    );
+  }
+};
 
 /** Where the dashboard is, and what this person may open from there. */
 export const useDashboardNavigation = () => {
@@ -34,7 +62,7 @@ export const useDashboardNavigation = () => {
     });
 
   if (redirectTo && !isPersonal) {
-    redirect(redirectTo, RedirectType.replace);
+    moveOn({ org, orgSlug, pathname, redirectTo });
   }
 
   return {

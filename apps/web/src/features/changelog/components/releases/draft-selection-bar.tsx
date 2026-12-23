@@ -37,6 +37,7 @@ export function DraftSelectionBar({
       <div className="flex items-center gap-1">
         <Button
           disabled={count === 0 || isBusy}
+          focusableWhenDisabled
           onClick={selection.publish}
           variant="solid"
         >
@@ -44,6 +45,7 @@ export function DraftSelectionBar({
         </Button>
         <Button
           disabled={count === 0 || isBusy}
+          focusableWhenDisabled
           onClick={() => setIsDiscarding(true)}
           variant="ghost"
         >

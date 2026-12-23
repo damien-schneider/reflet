@@ -62,6 +62,7 @@ export function DescribeSteps({
           <Button
             aria-label="Write the questions"
             disabled={!canDraft}
+            focusableWhenDisabled
             iconOnly
             size="xs"
             type="submit"

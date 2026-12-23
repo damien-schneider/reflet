@@ -27,7 +27,7 @@ export const ideaDraftsAtom = tabAtom<Readonly<Record<string, IdeaDraft>>>(
 );
 
 interface TextDraft {
-  /** The idea or the workspace it is for. */
+  /** The idea, the workspace or the conversation it is for. */
   id: string;
   text: string;
 }
@@ -53,3 +53,13 @@ export const savedCommentsAtom = textDrafts("reflet:comment-drafts");
 
 /** The first message to a support team, by workspace, until it is sent. */
 export const contactDraftsAtom = textDrafts("reflet:contact-drafts");
+
+/** Where that team can write back to, by workspace. An empty one is a change. */
+export const contactEmailsAtom = tabAtom<Readonly<Record<string, string>>>(
+  "reflet:contact-emails",
+  z.record(z.string(), z.string()),
+  {}
+);
+
+/** What a customer writes in a conversation with support, by conversation. */
+export const supportRepliesAtom = textDrafts("reflet:support-replies");

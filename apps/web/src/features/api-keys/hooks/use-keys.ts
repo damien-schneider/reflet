@@ -106,7 +106,6 @@ export function useKeys(organizationId: Id<"organizations">) {
   const remove = async ({ apiKeyId, name }: WorkspaceKey) => {
     try {
       await deleteKey({ apiKeyId, organizationId });
-      setFreshSecret((fresh) => (fresh?.apiKeyId === apiKeyId ? null : fresh));
       toast.success(`“${name}” is deleted`);
     } catch (error) {
       reportFailure(error, "Couldn’t delete the key. Try again.");

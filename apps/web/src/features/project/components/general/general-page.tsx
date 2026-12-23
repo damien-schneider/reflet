@@ -90,6 +90,7 @@ function GeneralForm({
   const { isAdmin, organizationId, orgSlug } = useProjectContext();
   const draft = useSettingsDraft({
     drafts: generalDraftsAtom,
+    name: "Your changes",
     onSave: useSaveGeneral(saved),
     organizationId,
     saved,
@@ -106,11 +107,7 @@ function GeneralForm({
     <SettingsPage
       barActions={
         isAdmin ? (
-          <SaveActions
-            canSave={!hasChanges(errors)}
-            draft={draft}
-            name="Your changes"
-          />
+          <SaveActions canSave={!hasChanges(errors)} draft={draft} />
         ) : null
       }
       description={SUMMARY}

@@ -31,6 +31,7 @@ export function InboundAddress({
     <div className="flex flex-col items-start gap-2">
       <Button
         disabled={isBusy}
+        focusableWhenDisabled
         onClick={() => run(() => createAlias({ organizationId }))}
         size="sm"
         variant="solid"

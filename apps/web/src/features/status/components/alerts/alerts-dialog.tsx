@@ -12,12 +12,12 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { MAX_ALERT_CHANNELS_PER_ORG } from "@reflet/backend/convex/status/lib/alertChannels";
 import { useMutation } from "convex/react";
-import { useState } from "react";
 import { FormDialog } from "@/components/ui/form/form-dialog";
 import type { ChannelValues } from "@/features/status/components/alerts/channel-form";
 import { ChannelForm } from "@/features/status/components/alerts/channel-form";
 import { ChannelRow } from "@/features/status/components/alerts/channel-row";
 import type { AlertChannel } from "@/features/status/lib/health/health-types";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
 
 interface AlertsDialogProps {
   channels: readonly AlertChannel[];
@@ -34,7 +34,9 @@ function AddChannel({
   organizationId: Id<"organizations">;
 }) {
   const addChannel = useMutation(api.status.alertChannels.addAlertChannel);
-  const [isAdding, setIsAdding] = useState(defaultOpen);
+  const { backRef, close, isEditing, open } = useInlineEditor({
+    startsOpen: defaultOpen,
+  });
   const save = async ({ kind, label, url }: ChannelValues) => {
     await addChannel({
       kind,
@@ -42,14 +44,15 @@ function AddChannel({
       organizationId,
       url,
     });
-    setIsAdding(false);
+    close();
   };
-  return isAdding ? (
-    <ChannelForm onCancel={() => setIsAdding(false)} onSave={save} />
+  return isEditing ? (
+    <ChannelForm onCancel={close} onSave={save} />
   ) : (
     <Button
       className="self-start"
-      onClick={() => setIsAdding(true)}
+      onClick={open}
+      ref={backRef}
       variant="surface"
     >
       <Plus aria-hidden="true" />

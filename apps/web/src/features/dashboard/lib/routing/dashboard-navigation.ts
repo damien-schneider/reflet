@@ -1,4 +1,5 @@
 import { setupHref } from "@/features/onboarding/lib/setup-steps";
+import { movedPage } from "@/features/organizations/lib/workspace-page";
 
 interface OrgFromList {
   /** "welcome" while the first question of a new workspace is open. */
@@ -26,17 +27,16 @@ export interface DashboardNavigationResult {
 }
 
 /** A dashboard link made before a rename moves to the same page under the new slug. */
-const renamedOrgPath = (state: DashboardNavigationState): string | null => {
-  const { org, orgSlug, pathname } = state;
-  if (!(org && orgSlug) || org.slug === orgSlug) {
-    return null;
-  }
-  const prefix = `/dashboard/${orgSlug}`;
-  const rest = pathname?.startsWith(prefix)
-    ? pathname.slice(prefix.length)
-    : "";
-  return `/dashboard/${org.slug}${rest}`;
-};
+export const renamedOrgPath = ({
+  org,
+  orgSlug,
+  pathname,
+}: Pick<DashboardNavigationState, "org" | "orgSlug" | "pathname">):
+  | string
+  | null =>
+  org && orgSlug && pathname
+    ? movedPage(pathname, { from: orgSlug, to: org.slug })
+    : null;
 
 /** A new workspace opens where it is set up, any other on its requests. */
 const landingPath = ({ setup, slug }: OrgFromList): string =>

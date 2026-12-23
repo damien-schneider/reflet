@@ -81,6 +81,7 @@ export function GithubRelease({ editing, release }: GithubReleaseProps) {
         <Button
           className="self-start"
           disabled={publication.isBusy}
+          focusableWhenDisabled
           onClick={publication.pushToGithub}
           variant="surface"
         >

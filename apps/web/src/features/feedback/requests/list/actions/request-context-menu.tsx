@@ -12,9 +12,7 @@ import { publicationState } from "@reflet/backend/convex/feedback/property_value
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
-import { useChangeAudience } from "@/features/feedback/actions/use-change-audience";
 import { usePinRequest } from "@/features/feedback/actions/use-pin-request";
-import { useTrashRequests } from "@/features/feedback/actions/use-trash-request";
 import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import {
   compareHref,
@@ -28,10 +26,8 @@ interface MenuItemsProps {
   request: RequestRow;
 }
 
-function AdminItems({ request }: Pick<MenuItemsProps, "request">) {
-  const changeAudience = useChangeAudience();
+function AdminItems({ actions, request }: MenuItemsProps) {
   const pin = usePinRequest();
-  const trash = useTrashRequests();
   const isPublic = publicationState(request) === "approved";
   return (
     <>
@@ -41,13 +37,13 @@ function AdminItems({ request }: Pick<MenuItemsProps, "request">) {
       </ContextMenuItem>
       <ContextMenuItem
         onClick={() =>
-          changeAudience([request], isPublic ? "internal" : "approved")
+          actions.changeAudience([request], isPublic ? "internal" : "approved")
         }
       >
         {isPublic ? "Show to the team only" : "Show to everyone"}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={() => trash([request._id])} tone="danger">
+      <ContextMenuItem onClick={() => actions.trash([request])} tone="danger">
         Move to the trash
       </ContextMenuItem>
     </>
@@ -69,7 +65,10 @@ function MenuItems({ actions, request }: MenuItemsProps) {
         Copy link
       </ContextMenuItem>
       <ContextMenuItem
-        onClick={() => router.push(compareHref(slug, { firstId: request._id }))}
+        onClick={() => {
+          actions.rememberVisit(request._id);
+          router.push(compareHref(slug, { firstId: request._id }));
+        }}
       >
         Compare with another
       </ContextMenuItem>
@@ -88,7 +87,7 @@ function MenuItems({ actions, request }: MenuItemsProps) {
         {actions.selectedIds.has(request._id) ? "Deselect" : "Select"}
         <ContextMenuShortcut>X</ContextMenuShortcut>
       </ContextMenuItem>
-      {isAdmin ? <AdminItems request={request} /> : null}
+      {isAdmin ? <AdminItems actions={actions} request={request} /> : null}
     </>
   );
 }

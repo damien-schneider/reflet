@@ -20,6 +20,7 @@ export function SupportOffNotice({
       action={
         <Button
           disabled={isSaving}
+          focusableWhenDisabled
           onClick={() => turn(true)}
           size="sm"
           variant="surface"

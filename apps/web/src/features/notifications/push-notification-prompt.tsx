@@ -60,6 +60,7 @@ function PushPromptContent({
         <Button
           className="pointer-coarse:min-h-11"
           disabled={isEnabling}
+          focusableWhenDisabled
           onClick={enableNotifications}
           size="sm"
           variant="surface"
@@ -71,6 +72,7 @@ function PushPromptContent({
           aria-label="Dismiss notification prompt"
           className="pointer-coarse:size-11"
           disabled={isEnabling}
+          focusableWhenDisabled
           iconOnly
           onClick={dismissNotifications}
           size="sm"

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { button, cleanUp, openBoard, stubBoard } from "./board-harness";
+import { mountWidget } from "./survey-harness";
 
 const CHANGELOG = "/api/v1/feedback/changelog";
 const ROADMAP = "/api/v1/feedback/roadmap";
@@ -107,6 +108,23 @@ describe("release notes", () => {
     stubBoard(answers);
     const next = await openBoard();
     expect(tab(next.root, "changelog")?.textContent).not.toContain("1 new");
+  });
+
+  it("are still new when the widget opens on them", async () => {
+    const now = Date.now();
+    localStorage.setItem("reflet_changelog_seen_fb_pub_test", `${now - DAY}`);
+    const { requestsTo } = stubBoard({
+      [CHANGELOG]: () => Response.json([release("a", now)]),
+    });
+    const { root, widget } = await mountWidget();
+    widget.open("changelog");
+    await vi.waitFor(() => expect(root.textContent).toContain("Release a"));
+    await vi.waitFor(() =>
+      expect(requestsTo("/api/v1/feedback/list")).toHaveLength(1)
+    );
+
+    expect(requestsTo(CHANGELOG)).toHaveLength(1);
+    expect(root.querySelectorAll(".release-new")).toHaveLength(1);
   });
 
   it("can be asked for again when they fail", async () => {

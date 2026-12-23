@@ -98,7 +98,10 @@ describe("the welcome", () => {
     render(<StartPage slug="acme" />);
     await user.click(screen.getByRole("switch", { name: "Support" }));
     await user.click(screen.getByRole("switch", { name: "Public portal" }));
-    expect(screen.getByRole("button", { name: "Turn on" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Turn on" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 });
 

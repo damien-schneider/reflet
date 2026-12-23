@@ -14,6 +14,7 @@ import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { NewSurveyDialog } from "@/features/surveys/components/create/new-survey-dialog";
 import { StartSurvey } from "@/features/surveys/components/create/start-survey";
 import { SurveyGroups } from "@/features/surveys/components/list/survey-groups";
+import { useFocusAfterDelete } from "@/features/surveys/hooks/survey/use-focus-after-delete";
 import { useSurveyActions } from "@/features/surveys/hooks/survey/use-survey-actions";
 import { useStatusFilter } from "@/features/surveys/hooks/use-status-filter";
 import type { SurveyListItem } from "@/features/surveys/lib/list/survey-groups";
@@ -67,12 +68,46 @@ function NoSurveys({ isAdmin, organizationId, orgSlug }: SurveysPageProps) {
   );
 }
 
+function SurveyList({
+  filter,
+  onShowAll,
+  surveys,
+  ...props
+}: SurveysPageProps & {
+  filter: SurveyStatusFilter;
+  onShowAll: () => void;
+  surveys: readonly SurveyListItem[];
+}) {
+  const { actions, listRef } = useFocusAfterDelete(
+    surveys,
+    useSurveyActions(props.orgSlug)
+  );
+  return (
+    <div
+      className="flex flex-1 flex-col outline-none"
+      ref={listRef}
+      tabIndex={-1}
+    >
+      {surveys.length === 0 ? (
+        <NoSurveys {...props} />
+      ) : (
+        <SurveyGroups
+          actions={props.isAdmin ? actions : null}
+          filter={filter}
+          onShowAll={onShowAll}
+          orgSlug={props.orgSlug}
+          surveys={surveys}
+        />
+      )}
+    </div>
+  );
+}
+
 /** Every survey of the workspace, the live ones first. */
 export function SurveysPage(props: SurveysPageProps) {
   const { isAdmin, organizationId, orgSlug } = props;
   const surveys = useQuery(api.surveys.queries.list, { organizationId });
   const [filter, setFilter] = useStatusFilter();
-  const actions = useSurveyActions(orgSlug);
 
   if (!surveys) {
     return <SurveysSkeleton />;
@@ -112,17 +147,12 @@ export function SurveysPage(props: SurveysPageProps) {
           toDo="make or change a survey"
         />
       )}
-      {surveys.length === 0 ? (
-        <NoSurveys {...props} />
-      ) : (
-        <SurveyGroups
-          actions={isAdmin ? actions : null}
-          filter={filter}
-          onShowAll={() => setFilter("all")}
-          orgSlug={orgSlug}
-          surveys={surveys}
-        />
-      )}
+      <SurveyList
+        {...props}
+        filter={filter}
+        onShowAll={() => setFilter("all")}
+        surveys={surveys}
+      />
     </Page>
   );
 }

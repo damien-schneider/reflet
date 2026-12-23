@@ -1,6 +1,7 @@
 import type { WidgetHost } from "@reflet/widget-core/dom/host";
 import { createHost } from "@reflet/widget-core/dom/host";
 import { patch } from "@reflet/widget-core/dom/patch";
+import { fitToText } from "@reflet/widget-core/text/field-height";
 import type { WidgetTheme } from "@reflet/widget-core/theme/theme-css";
 import { ChatApi } from "./api/chat-api";
 import type { ChatConfig, Message } from "./api/types";
@@ -98,7 +99,6 @@ export class RefletWidget {
     });
     host.setTheme({ color: config.primaryColor, theme: this.theme });
     this.host = host;
-    this.follow = new Follow(host.view, () => this.find(".chat-scroll"));
     this.announcer = createAnnouncer(host.root);
     this.chat = new Chat({
       api: this.api,
@@ -112,6 +112,8 @@ export class RefletWidget {
       onOpen: () => this.open(),
       view: host.view,
     });
+    // After the listeners above, which make the field grow and the messages move.
+    this.follow = new Follow(host.view, () => this.find(".chat-scroll"));
     this.render();
   }
 
@@ -123,6 +125,7 @@ export class RefletWidget {
     const { config, isOpen } = state;
     if (isOpen) {
       patch(this.host.view, renderPanel(state));
+      fitToText(this.host.view);
     } else {
       this.host.view.replaceChildren();
       if (config.showLauncher) {

@@ -61,6 +61,7 @@ function SortChoices({ onOpenChange, workspaceId }: SortDialogProps) {
         <DialogClose>Cancel</DialogClose>
         <Button
           disabled={!counts?.all}
+          focusableWhenDisabled
           onClick={() => start("all")}
           variant="surface"
         >
@@ -68,6 +69,7 @@ function SortChoices({ onOpenChange, workspaceId }: SortDialogProps) {
         </Button>
         <Button
           disabled={!counts?.untriaged}
+          focusableWhenDisabled
           onClick={() => start("untriaged")}
           variant="solid"
         >

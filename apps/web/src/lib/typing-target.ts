@@ -4,11 +4,20 @@ const INPUT_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const OVERLAY_SELECTOR =
   '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]';
 
+/** The menu or the dialog that something is in. */
+export const overlayAround = (element: Element | null): Element | null =>
+  element?.closest(OVERLAY_SELECTOR) ?? null;
+
+/** Nobody has put it anywhere: it is nowhere, or in what is closing. */
+export const hasLostFocus = (): boolean =>
+  document.activeElement === document.body ||
+  overlayAround(document.activeElement) !== null;
+
 /** Where a key that somebody presses is not for the page. */
 const takesKeys = (element: EventTarget | null): boolean =>
   element instanceof Element &&
   (INPUT_TAGS.has(element.tagName) ||
-    element.closest(OVERLAY_SELECTOR) !== null ||
+    overlayAround(element) !== null ||
     (element instanceof HTMLElement && element.isContentEditable));
 
 /**

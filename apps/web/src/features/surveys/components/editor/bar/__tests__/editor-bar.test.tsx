@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/components/page/__tests__/viewport.fixtures";
@@ -9,22 +10,23 @@ import {
 import { EditorBar } from "@/features/surveys/components/editor/bar/editor-bar";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import { buildFlowModel } from "@/features/surveys/lib/flow/model";
-import { resetConvex } from "@/testing/fake-convex";
+import { answerLater, resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
-const renderBar = (overrides: Partial<FlowSurvey> = {}) =>
-  render(
-    <EditorBar
-      model={buildFlowModel(
-        aSurvey([aQuestion("score")], { responseCount: 4, ...overrides }),
-        undefined
-      )}
-      orgSlug="acme"
-    />
-  );
+const bar = (overrides: Partial<FlowSurvey> = {}) => (
+  <EditorBar
+    model={buildFlowModel(
+      aSurvey([aQuestion("score")], { responseCount: 4, ...overrides }),
+      undefined
+    )}
+    orgSlug="acme"
+  />
+);
+
+const renderBar = (overrides?: Partial<FlowSurvey>) => render(bar(overrides));
 
 beforeEach(() => {
   resetConvex();
@@ -65,6 +67,45 @@ describe("EditorBar", () => {
       await screen.findByRole("dialog", { name: "Share this survey" })
     ).toBeVisible();
   });
+
+  it.each(["{Enter}", "{Escape}"])(
+    "gives the focus back to the name after %s",
+    async (key) => {
+      const user = userEvent.setup();
+      renderBar();
+      await user.click(screen.getByRole("button", { name: /^Rename/ }));
+      expect(
+        screen.getByRole("textbox", { name: "Survey name" })
+      ).toHaveFocus();
+      await user.keyboard(`Loyalty${key}`);
+      expect(screen.getByRole("button", { name: /^Rename/ })).toHaveFocus();
+      expect(sentTo(api.surveys.mutations.update)).toHaveLength(
+        key === "{Enter}" ? 1 : 0
+      );
+    }
+  );
+
+  it.each([1440, 390])(
+    "moves the focus from Publish to the new state at %i pixels",
+    async (width) => {
+      setViewportWidth(width);
+      const finish = answerLater(api.surveys.mutations.updateStatus);
+      const { rerender } = renderBar({ status: "draft" });
+      const publish = screen.getByRole("button", { name: "Publish" });
+      await userEvent.click(publish);
+      expect(publish).toHaveAttribute("aria-disabled", "true");
+      expect(publish).not.toHaveAttribute("disabled");
+      expect(publish).toHaveFocus();
+
+      rerender(bar({ status: "active" }));
+      await finish(null);
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Survey state: Live" })
+        ).toHaveFocus()
+      );
+    }
+  );
 
   it("keeps Share on the bar for members, who have no menu", () => {
     setViewportWidth(390);

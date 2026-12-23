@@ -8,18 +8,19 @@ import { conversationDraftsAtom, writeDraftAtom } from "@/store/inbox-drafts";
 export function useReplyDraft(conversationId: ConversationId) {
   const draft = useAtomValue(conversationDraftsAtom)[conversationId];
   const writeDraft = useSetAtom(writeDraftAtom);
-  const [mode, setMode] = useState<ComposerMode>(() =>
-    draft?.note && !draft.reply ? "note" : "reply"
-  );
+  /** Emptying a note must not turn what is typed next into a reply. */
+  const [chosen, setChosen] = useState<ComposerMode | null>(null);
+  const mode = chosen ?? draft?.mode ?? "reply";
+
+  const write = (kind: ComposerMode, text: string) => {
+    setChosen(kind);
+    writeDraft({ conversationId, kind, text });
+  };
 
   return {
     mode,
-    reply: draft?.reply ?? "",
-    setMode,
-    setReply: (text: string) =>
-      writeDraft({ conversationId, kind: "reply", text }),
-    setValue: (text: string) =>
-      writeDraft({ conversationId, kind: mode, text }),
+    setMode: (next: ComposerMode) => write(next, draft?.[next] ?? ""),
+    setValue: (text: string) => write(mode, text),
     value: draft?.[mode] ?? "",
   };
 }

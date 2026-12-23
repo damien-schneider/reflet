@@ -15,12 +15,16 @@ import { ChoiceBar } from "@/components/list/choices/choice-bar";
 import { DialogForm } from "@/components/ui/form/dialog-form";
 import { FormDialog } from "@/components/ui/form/form-dialog";
 import { FormField } from "@/components/ui/form/form-field";
+import { RecordDialog } from "@/components/ui/form/record-dialog";
 import type { MilestoneDraft } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
+import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import {
   HORIZON_LABELS,
   HORIZONS,
+  horizonOf,
 } from "@/features/roadmap/lib/milestones/milestone-time";
 import { useEdits } from "@/hooks/use-edits";
+import type { OpenRecord } from "@/hooks/use-open-record";
 
 const NEW_MILESTONE: MilestoneDraft = {
   description: "",
@@ -118,14 +122,14 @@ function TextFields({ draft, onChange }: FieldsProps) {
 }
 
 interface MilestoneFormProps {
-  initial?: MilestoneDraft;
+  initial: MilestoneDraft;
   onClose: () => void;
   onSave: (draft: MilestoneDraft) => Promise<unknown>;
   submitLabel: string;
 }
 
 function MilestoneForm({
-  initial = NEW_MILESTONE,
+  initial,
   onClose,
   onSave,
   submitLabel,
@@ -149,21 +153,58 @@ function MilestoneForm({
   );
 }
 
-interface MilestoneFormDialogProps extends Omit<MilestoneFormProps, "onClose"> {
+interface NewMilestoneDialogProps extends Pick<MilestoneFormProps, "onSave"> {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  title: string;
 }
 
-export function MilestoneFormDialog({
+export function NewMilestoneDialog({
   isOpen,
   onOpenChange,
-  title,
-  ...form
-}: MilestoneFormDialogProps) {
+  onSave,
+}: NewMilestoneDialogProps) {
   return (
-    <FormDialog onOpenChange={onOpenChange} open={isOpen} title={title}>
-      <MilestoneForm {...form} onClose={() => onOpenChange(false)} />
+    <FormDialog onOpenChange={onOpenChange} open={isOpen} title="New milestone">
+      <MilestoneForm
+        initial={NEW_MILESTONE}
+        onClose={() => onOpenChange(false)}
+        onSave={onSave}
+        submitLabel="Create milestone"
+      />
     </FormDialog>
+  );
+}
+
+const draftOf = (milestone: BoardMilestone): MilestoneDraft => ({
+  description: milestone.description ?? "",
+  horizon: horizonOf(milestone),
+  isPublic: milestone.isPublic,
+  name: milestone.name,
+  targetDate: milestone.targetDate ?? null,
+});
+
+interface EditMilestoneDialogProps {
+  editing: OpenRecord<BoardMilestone>;
+  onSave: (
+    milestone: BoardMilestone,
+    draft: MilestoneDraft
+  ) => Promise<unknown>;
+}
+
+export function EditMilestoneDialog({
+  editing,
+  onSave,
+}: EditMilestoneDialogProps) {
+  return (
+    <RecordDialog opened={editing} title={({ name }) => `Edit ${name}`}>
+      {(milestone) => (
+        <MilestoneForm
+          initial={draftOf(milestone)}
+          onClose={() => editing.onOpenChange(false)}
+          onSave={(draft) => onSave(milestone, draft)}
+          submitLabel="Save"
+        />
+      )}
+    </RecordDialog>
   );
 }

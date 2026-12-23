@@ -136,7 +136,7 @@ export function Composer(props: ComposerProps) {
   const isInline = layout === "inline";
   const isDisabled = props.disabledReason !== undefined;
   const footId = useId();
-  const { canSend, changeMode, error, field, inputRef, isSending } =
+  const { canSend, changeMode, error, field, inputRef, isSending, leave } =
     useComposer({ ...props, mode, placeholder });
   const sendButton = (
     <ComposerSend
@@ -167,6 +167,7 @@ export function Composer(props: ComposerProps) {
         isRoomy={props.isRoomy ?? false}
         label={props.label ?? (isNote ? "Team note" : "Message")}
         onFiles={props.onFiles}
+        onLeave={leave}
         sendOnEnter={sendOnEnter}
       >
         {isInline && <InlineEnd composer={props} sendButton={sendButton} />}

@@ -1,5 +1,6 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { ConvexError } from "convex/values";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   ORG_ID,
@@ -9,7 +10,13 @@ import { WebhooksPage } from "@/features/webhooks/components/webhooks-page";
 import { ALL_EVENTS } from "@/features/webhooks/lib/webhook-events";
 import type { Delivery, Webhook } from "@/features/webhooks/lib/webhook-facts";
 import { toId } from "@/lib/convex-helpers";
-import { allSent, answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  allSent,
+  answer,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 import { visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
@@ -47,6 +54,13 @@ const FAILED: Delivery = {
   webhookId: HOOK_ID,
 };
 
+/** The new webhook is in the list by the time its secret arrives. */
+const creates = () =>
+  answer(mutations.create, () => {
+    answer(queries.list, [aWebhook()]);
+    return { secret: "whsec_1", webhookId: HOOK_ID };
+  });
+
 const press = (name: RegExp | string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
@@ -66,7 +80,7 @@ it("has one way to start when there is no webhook", () => {
 
 it("wants a whole address, then shows the signing secret once", async () => {
   answer(queries.list, []);
-  answer(mutations.create, { secret: "whsec_1", webhookId: HOOK_ID });
+  creates();
   renderInWorkspace(<WebhooksPage />);
   press("New webhook");
   const dialog = within(screen.getByRole("dialog", { name: "New webhook" }));
@@ -160,9 +174,25 @@ it("deletes only after saying what is lost", async () => {
   );
 });
 
-it("puts the signing secret away with its webhook", async () => {
+it("keeps what is typed when a teammate deletes the webhook", async () => {
   answer(queries.list, [aWebhook()]);
-  answer(mutations.create, { secret: "whsec_1", webhookId: HOOK_ID });
+  refuse(mutations.update, new ConvexError("This webhook no longer exists."));
+  renderInWorkspace(<WebhooksPage />);
+  press("Edit");
+  const form = within(screen.getByRole("dialog", { name: "Edit webhook" }));
+  const name = form.getByRole("textbox", { name: "Name, optional" });
+  fireEvent.change(name, { target: { value: "Slack" } });
+  answer(queries.list, []);
+  expect(name).toHaveValue("Slack");
+
+  fireEvent.click(form.getByRole("button", { name: "Save webhook" }));
+  expect(await form.findByText("This webhook no longer exists.")).toBeVisible();
+  expect(name).toHaveValue("Slack");
+});
+
+it("puts the signing secret away with its webhook", async () => {
+  answer(queries.list, []);
+  creates();
   renderInWorkspace(<WebhooksPage />);
   press("New webhook");
   const form = within(screen.getByRole("dialog", { name: "New webhook" }));
@@ -172,12 +202,8 @@ it("puts the signing secret away with its webhook", async () => {
   fireEvent.click(form.getByRole("button", { name: "Create webhook" }));
   expect(await screen.findByText("whsec_1")).toBeVisible();
 
-  press("Delete");
-  fireEvent.click(screen.getByRole("button", { name: "Delete webhook" }));
-
-  await waitFor(() =>
-    expect(screen.queryByText("whsec_1")).not.toBeInTheDocument()
-  );
+  answer(queries.list, []);
+  expect(screen.queryByText("whsec_1")).not.toBeInTheDocument();
 });
 
 it("tells a member who can help", () => {

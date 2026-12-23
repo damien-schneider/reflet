@@ -73,6 +73,7 @@ export function StopSlider({
             aria-pressed={stop.value === value}
             className="[--cui-button-padding-inline:0.25rem]"
             disabled={disabled}
+            focusableWhenDisabled
             key={stop.value}
             onClick={() => onValueChange(stop.value)}
             size="xs"

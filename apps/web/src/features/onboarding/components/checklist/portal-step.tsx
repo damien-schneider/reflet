@@ -23,6 +23,7 @@ export function PortalStep({ org }: { org: MemberOrganization }) {
         </Text>
         <Button
           disabled={isPending}
+          focusableWhenDisabled
           onClick={() => publish(org)}
           variant="solid"
         >

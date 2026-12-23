@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FIELDS_CSS } from "../theme/base-css";
 import { contrastRatio, readableTextOn } from "../theme/contrast";
 import { DARK_PALETTE, LIGHT_PALETTE } from "../theme/palette";
 import { accentOn, themeCss } from "../theme/theme-css";
@@ -83,5 +84,13 @@ describe("the theme", () => {
     expect(themeCss({ theme: "dark" })).not.toContain("@media");
     expect(themeCss({ theme: "dark" })).toContain("--rf-surface:#292a24");
     expect(themeCss({ theme: "light" })).toContain("--rf-olive-text:#4c6340");
+  });
+});
+
+describe("the fields", () => {
+  it("keep letters on touch that iOS does not zoom into, whatever a widget asks for", () => {
+    expect(FIELDS_CSS).toContain(
+      "@media (pointer:coarse){input,select,textarea{font-size:16px!important}}"
+    );
   });
 });

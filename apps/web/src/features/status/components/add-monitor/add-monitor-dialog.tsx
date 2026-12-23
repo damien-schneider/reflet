@@ -96,6 +96,7 @@ function AddMonitorForm({
         <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
         <Button
           disabled={form.isSaving || form.test.state === "running"}
+          focusableWhenDisabled
           type="submit"
           variant="solid"
         >

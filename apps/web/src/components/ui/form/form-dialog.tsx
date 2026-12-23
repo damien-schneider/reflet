@@ -5,11 +5,12 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@ctrl-ui/react/ui/responsive-dialog";
+import { useFocusReturn } from "@/hooks/use-focus-return";
 
 /** Room to write in. The width of Control UI is enough for short fields. */
 const WIDE_CLASS = "[--cui-popup-dialog-max-inline-size:38rem]";
 
-interface FormDialogProps {
+export interface FormDialogProps {
   /** A DialogForm, or what stands in for one. */
   children: React.ReactNode;
   description?: React.ReactNode;
@@ -29,6 +30,7 @@ export function FormDialog({
   open,
   title,
 }: FormDialogProps) {
+  useFocusReturn(open);
   return (
     <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
       <ResponsiveDialogContent

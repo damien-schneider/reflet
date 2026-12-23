@@ -1,3 +1,4 @@
+import { fitToText } from "@reflet/widget-core/text/field-height";
 import type { Board } from "./board/board";
 
 export interface PanelEvents {
@@ -27,6 +28,8 @@ const onInput = (board: Board, event: Event): void => {
     board.composer.write(field, target.value);
   } else if (field === "search") {
     board.ideas.search(target.value);
+  } else if (field === "comment") {
+    board.reader.write(target.value);
   }
 };
 
@@ -46,8 +49,9 @@ const postComment = async (
   form: HTMLFormElement
 ): Promise<void> => {
   const field = form.querySelector("textarea");
-  if (field && (await board.reader.comment(field.value))) {
+  if (field && (await board.reader.comment())) {
     field.value = "";
+    fitToText(form);
   }
 };
 

@@ -13,10 +13,11 @@ vi.mock("@/features/dashboard/components/frame/frame-overlays", () => ({
 
 import { TopBar } from "@/components/page/top-bar";
 import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
+import { announceDeparture } from "@/lib/departure";
 import { commandPaletteOpenAtom } from "@/store/dashboard-atoms";
 import { answer, answerPart, resetConvex } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
-import { visit } from "@/testing/fake-navigation";
+import { redirect, visit } from "@/testing/fake-navigation";
 
 const { first_visit, queries, waiting } = api.organizations;
 
@@ -240,5 +241,50 @@ describe("on a phone", () => {
     await waitFor(() => expect(wasMenuThere).toHaveBeenCalledWith(false));
     expect(wasMenuThere).toHaveBeenCalledOnce();
     expect(store.get(commandPaletteOpenAtom)).toBe(true);
+  });
+});
+
+describe("a workspace that got another address", () => {
+  const open = () =>
+    render(
+      <AppShell open={false}>
+        <DashboardFrame>
+          <p>The page</p>
+        </DashboardFrame>
+      </AppShell>
+    );
+
+  beforeEach(() => {
+    // React reports the redirect of the test as an error.
+    vi.spyOn(console, "error").mockReturnValue();
+    visit("/dashboard/acme-old/inbox?q=dark", { orgSlug: "acme-old" });
+    answerPart(queries.getBySlug, acme);
+    answerPart(queries.list, [acme]);
+  });
+  afterEach(() => {
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("moves an old link to it, search and all", () => {
+    expect(open).toThrow("Redirected");
+    expect(redirect).toHaveBeenCalledWith(
+      "/dashboard/acme/inbox?q=dark",
+      "replace"
+    );
+  });
+
+  it("opens the page somebody chose a moment before", () => {
+    announceDeparture("/dashboard/acme-old/roadmap?stage=next");
+    expect(open).toThrow("Redirected");
+    expect(redirect).toHaveBeenCalledWith(
+      "/dashboard/acme/roadmap?stage=next",
+      "push"
+    );
+  });
+
+  it("leaves somebody alone who is on the way out of it", () => {
+    announceDeparture("/dashboard/account");
+    open();
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

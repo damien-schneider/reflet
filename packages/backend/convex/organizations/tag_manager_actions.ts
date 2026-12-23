@@ -55,7 +55,8 @@ export const update = mutation({
   args: {
     color: v.optional(tagColorValidator),
     description: v.optional(v.string()),
-    icon: v.optional(v.string()),
+    /** Null takes the icon off. */
+    icon: v.optional(v.union(v.string(), v.null())),
     id: v.id("tags"),
     isPublic: v.optional(v.boolean()),
     name: v.optional(v.string()),
@@ -67,9 +68,10 @@ export const update = mutation({
     }
     await requireOrgAdmin(ctx, tag.organizationId, "change tags");
 
-    const { id, isPublic, ...updates } = args;
+    const { icon, id, isPublic, ...updates } = args;
     await ctx.db.patch(id, {
       ...updates,
+      ...(icon === undefined ? {} : { icon: icon ?? undefined }),
       ...(isPublic === undefined
         ? {}
         : { settings: { ...tag.settings, isPublic } }),

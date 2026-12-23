@@ -37,6 +37,15 @@
     }
   }
 
+  /* The search line of a picker is no field to Control UI and has no knob for its
+     size, so the token it reads is raised instead. */
+  @media (pointer: coarse) {
+    :root[data-theme="reflet"]
+      :where([data-popup-kind="command"][data-slot="input-wrapper"]) {
+      --text-body: var(--text-input-min);
+    }
+  }
+
   :root[data-theme="reflet"]
     :where([data-control-family="field"][data-control="true"][data-size="sm"]) {
     --cui-field-radius: var(--nest-radius, var(--radius-md));

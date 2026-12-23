@@ -2,12 +2,19 @@
 
 import { useEffect } from "react";
 import { RefletFeedback } from "reflet-sdk/feedback";
-import type { WidgetDraft } from "@/features/widget-settings/lib/widget-draft";
+import type {
+  DraftTab,
+  WidgetDraft,
+} from "@/features/widget-settings/lib/widget-draft";
+import {
+  forgetReadNotes,
+  PREVIEW_KEY,
+} from "@/features/widget-settings/preview/preview-key";
 import { ScriptWidget } from "@/features/widget-settings/preview/script-widget";
+import type { WidgetInstance } from "@/features/widget-settings/preview/widget-instance";
 
 type FeedbackDraft = Extract<WidgetDraft, { kind: "feedback" }>;
 
-const PREVIEW_KEY = "preview";
 const LAUNCHER_SELECTOR = "button.launcher";
 
 /** Opens the widget the way a visitor does: with its own button. */
@@ -42,13 +49,26 @@ export function ReactWidgetPreview({ draft }: { draft: FeedbackDraft }) {
   );
 }
 
+/** The widget of the script, which opens on the tab the settings are about. */
+const findInstance = (tab?: DraftTab): WidgetInstance | undefined => {
+  const instance = window.__refletFeedbackWidgetInstance;
+  return (
+    instance && {
+      destroy: () => instance.destroy(),
+      open: () => instance.open(tab),
+    }
+  );
+};
+
 export function ScriptWidgetPreview({ draft }: { draft: FeedbackDraft }) {
   const { position, showReleaseNotes, showRoadmap } = draft.config;
   return (
     <ScriptWidget
       attributes={{}}
-      findInstance={() => window.__refletFeedbackWidgetInstance}
+      findInstance={() => findInstance(draft.tab)}
       onBeforeLoad={() => {
+        // Every edit loads the widget again, and would find the notes read.
+        forgetReadNotes();
         window.RefletFeedbackConfig = {
           features: {
             changelog: showReleaseNotes,

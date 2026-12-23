@@ -16,9 +16,11 @@ import {
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
 import { UserPlusIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import type { RefObject } from "react";
+import { useRef, useState } from "react";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import type { TeamMember } from "@/features/inbox/lib/inbox-types";
+import { useFocusReturn } from "@/hooks/use-focus-return";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useSingleKey } from "@/hooks/use-single-key";
 import { personName } from "@/lib/person";
@@ -46,7 +48,12 @@ const viewerFirst = (
     (a, b) => Number(b.id === viewerId) - Number(a.id === viewerId)
   );
 
-function AssigneeTrigger({ assignee }: { assignee: TeamMember | undefined }) {
+interface AssigneeTriggerProps {
+  assignee: TeamMember | undefined;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+}
+
+function AssigneeTrigger({ assignee, buttonRef }: AssigneeTriggerProps) {
   const shortcut = useSingleKey("a");
   const label = assignee
     ? `Assigned to ${personName(assignee)}`
@@ -56,6 +63,7 @@ function AssigneeTrigger({ assignee }: { assignee: TeamMember | undefined }) {
       <TooltipTrigger
         render={
           <DropdownMenuTrigger
+            ref={buttonRef}
             render={
               <Button
                 aria-keyshortcuts={shortcut}
@@ -87,12 +95,14 @@ export function AssigneeMenu({
   viewerId,
 }: AssigneeMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useFocusReturn(isOpen, buttonRef);
   const assignee = members.find(({ id }) => id === assignedTo);
   useKeyboardShortcuts({ a: () => setIsOpen(true) });
 
   return (
     <DropdownMenu onOpenChange={setIsOpen} open={isOpen}>
-      <AssigneeTrigger assignee={assignee} />
+      <AssigneeTrigger assignee={assignee} buttonRef={buttonRef} />
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Who answers</DropdownMenuLabel>

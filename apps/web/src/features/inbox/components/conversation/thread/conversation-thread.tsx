@@ -39,6 +39,7 @@ function EarlierMessages({
     <div className="flex flex-col items-center gap-1 pb-6">
       <Button
         disabled={state === "loading"}
+        focusableWhenDisabled
         onClick={loadMore}
         size="sm"
         variant="quiet"

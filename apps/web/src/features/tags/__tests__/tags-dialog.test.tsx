@@ -111,6 +111,20 @@ describe("the tags of a workspace", () => {
     ]);
   });
 
+  it("takes the icon off", async () => {
+    showTags();
+    answer(api.feedback.tags.list, [{ ...tag("t1", "Reports"), icon: "🔥" }]);
+    await userEvent.click(screen.getByRole("button", { name: /Reports/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change icon, current 🔥" })
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove icon" })
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save tag" }));
+    expect(sentTo(UPDATE)).toEqual([expect.objectContaining({ icon: null })]);
+  });
+
   it("asks before it takes a tag off every request", async () => {
     showTags();
     await userEvent.click(screen.getByRole("button", { name: /Reports/ }));

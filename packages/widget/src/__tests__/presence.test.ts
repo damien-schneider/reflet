@@ -122,6 +122,24 @@ describe("the email", () => {
     expect(chat.find("#email")).not.toBeNull();
   });
 
+  it("keeps an address that was typed but not saved", async () => {
+    const chat = await write({
+      "widget/public:setEmail": () => ({ confirmationRequired: false }),
+    });
+    chat.type("#email", "sofia@example.com");
+    chat.widget.close();
+    chat.widget.open();
+    await settle();
+
+    const field = chat.get("#email");
+    expect(field).toHaveProperty("value", "sofia@example.com");
+    chat.get(".email .button").click();
+    await settle();
+    expect(chat.callsTo("public:setEmail")[0]?.args).toMatchObject({
+      email: "sofia@example.com",
+    });
+  });
+
   it("says so when the address was not saved", async () => {
     const chat = await write({
       "widget/public:setEmail": () => {

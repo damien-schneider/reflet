@@ -18,6 +18,27 @@
     --cui-popup-command-heading-text-transform: none;
   }
 
+  /* On a touch screen a row is as high as a thumb needs. */
+  @media (pointer: coarse) {
+    :root[data-theme="reflet"]
+      :where(
+        [data-control-family="popup"][data-popup-part="surface"],
+        [data-control-family="popup"][data-popup-part="list-surface"]
+      ) {
+      --cui-popup-item-min-height: var(--touch-target);
+    }
+  }
+
+  /* The list of a picker gives way when the screen is low, so what is above and
+     below it stays in view and one thing scrolls, not two. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-popup-kind="popover"][data-popup-part="surface"]
+        > [data-popup-kind="command"][data-chrome="embedded"]
+    ) {
+    max-block-size: inherit;
+  }
+
   /* The recipe's own colors, mixed so that a near neutral keeps its hue. */
   :root[data-theme="reflet"]
     :where([data-control-family="popup"][data-popup-part="backdrop"]) {

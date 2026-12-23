@@ -1,3 +1,4 @@
+import { Toaster } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,6 +28,7 @@ import {
 import {
   allSent,
   answer,
+  answerLater,
   answerPart,
   refuse,
   resetConvex,
@@ -80,6 +82,23 @@ describe("a link that works", () => {
     await waitFor(() => expect(currentAddress()).toBe("/dashboard"));
   });
 
+  it("tells somebody who said not now after all that they joined", async () => {
+    const user = userEvent.setup();
+    const finish = answerLater(accept);
+    render(<InvitationPage token={TOKEN} />);
+    render(<Toaster />);
+    await user.click(acceptButton());
+    visit("/dashboard/apex");
+    await finish(toId("organizations", "org1"));
+
+    expect(await screen.findByText("You joined Acme")).toBeVisible();
+    expect(currentAddress()).toBe("/dashboard/apex");
+    expect(remember).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(remember).toHaveBeenCalledWith("org1");
+    expect(currentAddress()).toBe("/dashboard");
+  });
+
   it("stays and says why when joining fails", async () => {
     const user = userEvent.setup();
     refuse(accept);
@@ -89,7 +108,7 @@ describe("a link that works", () => {
     expect(
       await screen.findByText("Couldn’t accept the invitation. Try again.")
     ).toBeVisible();
-    expect(acceptButton()).toBeEnabled();
+    expect(acceptButton()).not.toHaveAttribute("aria-disabled", "true");
     expect(currentAddress()).toBe("/invite/token1");
   });
 

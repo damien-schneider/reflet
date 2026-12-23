@@ -1,3 +1,4 @@
+import { Toaster } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,7 +8,8 @@ import { SaveFoot } from "@/features/surveys/components/editor/start/save-foot";
 import { StartInspector } from "@/features/surveys/components/editor/start/start-inspector";
 import { useSettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
-import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import { announceDeparture } from "@/lib/departure";
+import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
@@ -29,6 +31,8 @@ function Start({ survey: shown }: { survey: FlowSurvey }) {
   );
 }
 
+const saveButton = () => screen.getByRole("button", { name: "Save changes" });
+
 beforeEach(resetConvex);
 
 describe("the start of a survey", () => {
@@ -43,7 +47,7 @@ describe("the start of a survey", () => {
     await user.click(
       screen.getByRole("radio", { name: "When someone is about to leave" })
     );
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(saveButton());
 
     expect(sentTo(update)).toEqual([
       expect.objectContaining({
@@ -62,7 +66,7 @@ describe("the start of a survey", () => {
     expect(screen.getByLabelText("Why you are asking")).toHaveValue(
       "Set by Ada"
     );
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(saveButton());
 
     expect(sentTo(update)).toEqual([
       expect.objectContaining({
@@ -81,13 +85,73 @@ describe("the start of a survey", () => {
     const { rerender } = render(<Start survey={survey} />);
     const words = screen.getByLabelText("Why you are asking");
     await userEvent.type(words, "To learn");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(saveButton());
+    const waiting = screen.getByRole("button", { name: "Saving…" });
+    expect(waiting).toHaveAttribute("aria-disabled", "true");
+    expect(waiting).not.toHaveAttribute("disabled");
     await userEvent.type(words, " more");
     rerender(<Start survey={{ ...survey, description: "To learn" }} />);
     await act(async () => finish());
 
     expect(words).toHaveValue("To learn more");
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    expect(saveButton()).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("says beside the button that it is saved, until the next change", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Start survey={survey} />);
+    const words = screen.getByLabelText("Why you are asking");
+    await user.type(words, "To learn");
+    await user.click(saveButton());
+    rerender(<Start survey={{ ...survey, description: "To learn" }} />);
+
+    expect(screen.getByText("Saved")).toHaveRole("status");
+    expect(saveButton()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Undo changes" })).toBeNull();
+
+    await user.type(words, " more");
+    expect(screen.getByText(/^Not saved yet/)).toHaveRole("status");
+    expect(screen.queryByText("Saved")).toBeNull();
+    expect(saveButton()).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("tells somebody who left that their change was not saved", async () => {
+    let fail: () => void = () => undefined;
+    answer(
+      update,
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = () => reject(new Error("offline"));
+        })
+    );
+    render(<Toaster />);
+    const page = render(<Start survey={survey} />);
+    await userEvent.type(screen.getByLabelText("Why you are asking"), "Why");
+    await userEvent.click(saveButton());
+    announceDeparture("/dashboard/acme/roadmap");
+    page.unmount();
+    fail();
+    expect(
+      await screen.findByText(
+        "“Checkout survey”: Couldn’t save the settings. Try again.",
+        { selector: "h2" }
+      )
+    ).toBeVisible();
+  });
+
+  it("says there why saving failed, and keeps the change", async () => {
+    refuse(update);
+    const user = userEvent.setup();
+    render(<Start survey={survey} />);
+    const words = screen.getByLabelText("Why you are asking");
+    await user.type(words, "To learn");
+    await user.click(saveButton());
+
+    expect(
+      screen.getByText("Couldn’t save the settings. Try again.")
+    ).toHaveRole("status");
+    expect(words).toHaveValue("To learn");
+    expect(saveButton()).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("warns that a limit already reached closes the survey", async () => {

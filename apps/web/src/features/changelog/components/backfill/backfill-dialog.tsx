@@ -126,7 +126,12 @@ export function BackfillDialog({
         </ResponsiveDialogBody>
         <ResponsiveDialogFooter>
           <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
-          <Button disabled={isBusy} onClick={handleStart} variant="solid">
+          <Button
+            disabled={isBusy}
+            focusableWhenDisabled
+            onClick={handleStart}
+            variant="solid"
+          >
             {isBusy ? "Starting…" : "Write the drafts"}
           </Button>
         </ResponsiveDialogFooter>

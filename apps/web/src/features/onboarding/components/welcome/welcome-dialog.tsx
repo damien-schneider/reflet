@@ -48,11 +48,17 @@ function WelcomeFoot({
       <Text as="p" className="me-auto max-sm:w-full" size="label" tone="muted">
         You can change this in Settings.
       </Text>
-      <Button disabled={isFinishing} onClick={onSkip} variant="ghost">
+      <Button
+        disabled={isFinishing}
+        focusableWhenDisabled
+        onClick={onSkip}
+        variant="ghost"
+      >
         Skip for now
       </Button>
       <Button
         disabled={isFinishing || count === 0}
+        focusableWhenDisabled
         onClick={onTurnOn}
         variant="solid"
       >

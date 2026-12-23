@@ -104,6 +104,7 @@ function RevocableAccessRow<TId extends string>({
         aria-busy={isPending || undefined}
         aria-label={`Revoke ${access.label}`}
         disabled={pendingId !== null}
+        focusableWhenDisabled
         onClick={() => onRevoke(access.id)}
         tone="danger"
         variant="ghost"

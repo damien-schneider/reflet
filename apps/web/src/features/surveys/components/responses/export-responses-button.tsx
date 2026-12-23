@@ -87,6 +87,7 @@ export function ExportResponsesButton({
               aria-busy={isExporting}
               aria-label="Export CSV"
               disabled={isExporting}
+              focusableWhenDisabled
               iconOnly
               onClick={exportResponses}
               size="sm"

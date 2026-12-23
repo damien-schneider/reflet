@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every `ChangelogWidget` on a page starts, not only the first one, and none starts after it was removed. The console no longer reports a missing public key.
 - Without a connection or during an outage, the widget and the dialog say what to do next instead of showing the technical error.
 - `FeedbackDialog` no longer moves the page by the width of a scrollbar the page does not have.
+- iPhones and iPads no longer zoom in when a field of `RefletFeedback` gets the focus: the email, the note on a picked element and the note on a screenshot have 16px letters on touch, like the other fields.
 
 ## [0.8.2] - 2026-10-26
 

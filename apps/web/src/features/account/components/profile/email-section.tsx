@@ -86,7 +86,12 @@ export function EmailSection({ email }: { email: string | null | undefined }) {
             {error ? <FieldError match>{error}</FieldError> : null}
           </Field>
           <div className="flex flex-wrap items-center gap-3">
-            <Button disabled={isSending} type="submit" variant="surface">
+            <Button
+              disabled={isSending}
+              focusableWhenDisabled
+              type="submit"
+              variant="surface"
+            >
               {isSending ? (
                 <Spinner data-icon="inline-start" size="xs" />
               ) : null}

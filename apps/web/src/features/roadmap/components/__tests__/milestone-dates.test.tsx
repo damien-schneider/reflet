@@ -89,3 +89,21 @@ it("takes the date off, and leaves alone what a teammate changes", async () => {
     }),
   ]);
 });
+
+it("keeps the form open when a teammate moves the milestone to later", async () => {
+  answer(api.organizations.milestones.list, [
+    makeMilestone("4.2"),
+    makeMilestone("4.3"),
+  ]);
+  const user = openPage();
+  await user.click(screen.getByRole("button", { name: "Change 4.2" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+  const about = screen.getByRole("textbox", { name: /What it is about/ });
+  await user.type(about, "Speed");
+  answer(api.organizations.milestones.list, [
+    makeMilestone("4.2", { timeHorizon: "future" }),
+    makeMilestone("4.3"),
+  ]);
+  expect(about).toBeVisible();
+  expect(about).toHaveValue("Speed");
+});

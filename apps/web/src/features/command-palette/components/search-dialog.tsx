@@ -20,6 +20,8 @@ import { useSearchState } from "@/features/command-palette/hooks/use-search-stat
 import type { SearchRow } from "@/features/command-palette/lib/rows/search-row";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
 import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
+import { useDeparture } from "@/hooks/use-departure";
+import { useFocusReturn } from "@/hooks/use-focus-return";
 import { isModEnter } from "@/lib/mod-enter";
 import type { Person } from "@/lib/person";
 import { personName } from "@/lib/person";
@@ -32,7 +34,7 @@ interface SearchPlace {
 
 /** Roomier than a menu: rows of two lines that are read, not only picked. */
 const ROW_KNOBS =
-  "[--cui-popup-command-heading-padding-block:0.75rem_0.375rem] [--cui-popup-command-heading-padding-inline:0.75rem] [--cui-popup-item-highlight-background:var(--selected)] [--cui-popup-item-padding-block:0.5rem] [--cui-popup-item-padding-inline:0.75rem] [--cui-popup-item-radius:1rem] [--cui-popup-list-max-height:min(60dvh,32rem)] pointer-coarse:[--cui-popup-item-min-height:2.75rem]";
+  "[--cui-popup-command-heading-padding-block:0.75rem_0.375rem] [--cui-popup-command-heading-padding-inline:0.75rem] [--cui-popup-item-highlight-background:var(--selected)] [--cui-popup-item-padding-block:0.5rem] [--cui-popup-item-padding-inline:0.75rem] [--cui-popup-item-radius:1rem] [--cui-popup-list-max-height:min(60dvh,32rem)]";
 
 const hintFor = (
   org: SearchPlace["org"],
@@ -124,6 +126,8 @@ function SearchPanel({
 /** One place to find a request, a person or a page, and to do things. */
 export function SearchDialog(place: SearchPlace) {
   const [isOpen, setIsOpen] = useAtom(commandPaletteOpenAtom);
+  useDeparture(isOpen, () => setIsOpen(false));
+  useFocusReturn(isOpen);
   useSearchShortcut();
 
   return (

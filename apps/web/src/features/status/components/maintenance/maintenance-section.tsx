@@ -17,12 +17,16 @@ import { SectionHead } from "@/components/page/section/section-head";
 import { affectedWords } from "@/components/status/incident/incident-format";
 import { formatUtcRange } from "@/components/status/uptime/uptime-format";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
-import { MaintenanceDialog } from "@/features/status/components/maintenance/maintenance-dialog";
+import {
+  EditMaintenanceDialog,
+  NewMaintenanceDialog,
+} from "@/features/status/components/maintenance/maintenance-dialog";
 import type {
   HealthScope,
   Maintenance,
   Monitor,
 } from "@/features/status/lib/health/health-types";
+import { useOpenRecord } from "@/hooks/use-open-record";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface MaintenanceSectionProps {
@@ -32,11 +36,12 @@ interface MaintenanceSectionProps {
 
 function MaintenanceMenu({
   maintenance,
-  monitors,
-  scope,
-}: MaintenanceSectionProps & { maintenance: Maintenance }) {
+  onEdit,
+}: {
+  maintenance: Maintenance;
+  onEdit: (maintenance: Maintenance) => void;
+}) {
   const cancel = useMutation(api.status.maintenances.cancelMaintenance);
-  const [isEditing, setIsEditing] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const { isActive, title } = maintenance;
 
@@ -62,7 +67,7 @@ function MaintenanceMenu({
           <DotsThree aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setIsEditing(true)}>
+          <DropdownMenuItem onClick={() => onEdit(maintenance)}>
             <PencilSimple aria-hidden="true" />
             Edit
           </DropdownMenuItem>
@@ -76,13 +81,6 @@ function MaintenanceMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <MaintenanceDialog
-        maintenance={maintenance}
-        monitors={monitors}
-        onOpenChange={setIsEditing}
-        open={isEditing}
-        scope={scope}
-      />
       <DestructiveConfirmDialog
         confirmLabel={isActive ? "End now" : "Cancel maintenance"}
         description={
@@ -101,9 +99,12 @@ function MaintenanceMenu({
 
 function MaintenanceItem({
   maintenance,
-  monitors,
-  scope,
-}: MaintenanceSectionProps & { maintenance: Maintenance }) {
+  onEdit,
+}: {
+  maintenance: Maintenance;
+  /** Admins only. */
+  onEdit?: (maintenance: Maintenance) => void;
+}) {
   return (
     <li className="group/window flex flex-col gap-0.75">
       <div className="flex items-start gap-2">
@@ -114,13 +115,9 @@ function MaintenanceItem({
         >
           {maintenance.title}
         </Text>
-        {scope.isAdmin ? (
+        {onEdit ? (
           <span className="-my-0.5 shrink-0 opacity-0 transition-opacity duration-150 group-focus-within/window:opacity-100 group-hover/window:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100">
-            <MaintenanceMenu
-              maintenance={maintenance}
-              monitors={monitors}
-              scope={scope}
-            />
+            <MaintenanceMenu maintenance={maintenance} onEdit={onEdit} />
           </span>
         ) : null}
       </div>
@@ -143,6 +140,7 @@ export function MaintenanceSection({
   const maintenances = useQuery(api.status.maintenances.listMaintenances, {
     organizationId: scope.organizationId,
   });
+  const editing = useOpenRecord(maintenances ?? []);
   return (
     <section aria-labelledby="maintenance" className="flex flex-col gap-2">
       <SectionHead
@@ -167,8 +165,7 @@ export function MaintenanceSection({
             <MaintenanceItem
               key={maintenance._id}
               maintenance={maintenance}
-              monitors={monitors}
-              scope={scope}
+              onEdit={scope.isAdmin ? editing.open : undefined}
             />
           ))}
         </ul>
@@ -177,10 +174,15 @@ export function MaintenanceSection({
           {maintenances ? "Nothing is scheduled." : null}
         </Text>
       )}
-      <MaintenanceDialog
+      <NewMaintenanceDialog
         monitors={monitors}
         onOpenChange={setIsScheduling}
         open={isScheduling}
+        scope={scope}
+      />
+      <EditMaintenanceDialog
+        editing={editing}
+        monitors={monitors}
         scope={scope}
       />
     </section>

@@ -4,7 +4,7 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { PageScrollContext } from "@ctrl-ui/react/ui/page-layout";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import type { KnownPage } from "@/features/not-found/lib/closest-pages";
 import { canonicalOrgHref } from "@/features/organizations/lib/canonical-org-href";
 import { useFinishAction } from "@/features/portal/hooks/use-finish-action";
@@ -94,7 +94,6 @@ function ReadyPortal({
     organizationId: portal.org._id,
   });
   useEarlyAction();
-  useFinishAction(viewer.kind === "person");
   useTrackPages();
   const { org } = portal;
   const hasPicture = org.portal.cover === "image" && org.portal.coverUrl;
@@ -110,6 +109,9 @@ function ReadyPortal({
       >
         Skip to the page
       </a>
+      <Suspense>
+        <FinishAction isSignedIn={viewer.kind === "person"} />
+      </Suspense>
       <PortalCover org={org} />
       <PortalHeader
         hasStatusPage={
@@ -134,6 +136,12 @@ function ReadyPortal({
       ) : null}
     </div>
   );
+}
+
+/** Reads the address, which the server does not know while it builds a page. */
+function FinishAction({ isSignedIn }: { isSignedIn: boolean }) {
+  useFinishAction(isSignedIn);
+  return null;
 }
 
 /** Everything around the pages of one portal, on any address. */

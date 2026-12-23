@@ -58,6 +58,7 @@ function Answers({ answer, canMerge, onAnswer }: AnswersProps) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <Button
         disabled={isBusy}
+        focusableWhenDisabled
         onClick={() => onAnswer("separate")}
         size="md"
         variant="surface"
@@ -81,6 +82,7 @@ function Answers({ answer, canMerge, onAnswer }: AnswersProps) {
       {canMerge ? (
         <Button
           disabled={isBusy}
+          focusableWhenDisabled
           onClick={() => onAnswer("merge")}
           size="md"
           variant="solid"

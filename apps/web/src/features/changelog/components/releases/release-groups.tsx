@@ -139,6 +139,7 @@ export function ReleaseGroups({
             <Button
               className="self-start"
               disabled={isLoadingMore}
+              focusableWhenDisabled
               onClick={onShowMore}
               variant="surface"
             >

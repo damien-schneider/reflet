@@ -79,10 +79,16 @@ interface MilestoneRowProps {
   actions: MilestoneActions | null;
   base: string;
   milestone: BoardMilestone;
+  onEdit: (milestone: BoardMilestone) => void;
 }
 
 /** One milestone: will it make the date? Opens to its requests. */
-export function MilestoneRow({ actions, base, milestone }: MilestoneRowProps) {
+export function MilestoneRow({
+  actions,
+  base,
+  milestone,
+  onEdit,
+}: MilestoneRowProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { emoji, isPublic, name } = milestone;
   return (
@@ -114,7 +120,11 @@ export function MilestoneRow({ actions, base, milestone }: MilestoneRowProps) {
       </RowCell>
       <RowCell className="justify-end max-md:order-1" isControl>
         {actions ? (
-          <MilestoneMenu actions={actions} milestone={milestone} />
+          <MilestoneMenu
+            actions={actions}
+            milestone={milestone}
+            onEdit={onEdit}
+          />
         ) : null}
       </RowCell>
     </DisclosureRow>

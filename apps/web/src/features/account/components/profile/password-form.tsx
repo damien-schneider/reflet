@@ -85,7 +85,12 @@ export function PasswordForm({ onClose }: { onClose: () => void }) {
           register={register("confirmPassword")}
         />
         <div className="flex items-center gap-2">
-          <Button disabled={isChanging} type="submit" variant="solid">
+          <Button
+            disabled={isChanging}
+            focusableWhenDisabled
+            type="submit"
+            variant="solid"
+          >
             {isChanging ? <Spinner data-icon="inline-start" size="xs" /> : null}
             {isChanging ? "Updating…" : "Update password"}
           </Button>

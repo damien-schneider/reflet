@@ -17,13 +17,14 @@ import { CheckIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { ReactElement } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import type { OwnerChoice } from "@/features/feedback/actions/use-assign-owner";
 import type { OwnerOption } from "@/features/feedback/properties/owner-options";
 import { ownerOptions } from "@/features/feedback/properties/owner-options";
 import { useViewerId } from "@/features/feedback/properties/use-viewer-id";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { useFocusReturn } from "@/hooks/use-focus-return";
 
 interface OwnerListProps {
   /** Undefined when several requests with different owners are selected. */
@@ -126,13 +127,16 @@ export function OwnerMenu({
   ...list
 }: OwnerMenuProps) {
   const [isOpenHere, setIsOpenHere] = useState(false);
+  const isOpen = open ?? isOpenHere;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useFocusReturn(isOpen, buttonRef);
   const setIsOpen = (next: boolean) => {
     setIsOpenHere(next);
     onOpenChange?.(next);
   };
   return (
-    <Popover onOpenChange={setIsOpen} open={open ?? isOpenHere}>
-      <PopoverTrigger render={children} />
+    <Popover onOpenChange={setIsOpen} open={isOpen}>
+      <PopoverTrigger ref={buttonRef} render={children} />
       <PopoverContent
         align={align}
         aria-label="Choose an owner"

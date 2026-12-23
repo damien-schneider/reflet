@@ -289,7 +289,7 @@ const requireManaged = async (
 ): Promise<{ actorId: string; monitor: Doc<"statusMonitors"> }> => {
   const monitor = await ctx.db.get(monitorId);
   if (!monitor) {
-    throw goneError("check");
+    throw goneError("monitor");
   }
   const { user } = await requireOrgAdmin(ctx, monitor.organizationId, action);
   return { actorId: user._id, monitor };

@@ -41,8 +41,16 @@ interface MonitorSheetProps extends Omit<MonitorSettingsProps, "monitor"> {
   /** Admins only; everyone else reads. */
   actions?: MonitorActions;
   /** `null` while closed. */
-  monitor: Monitor | null;
+  monitorId: string | null;
+  monitors: readonly Monitor[];
   onClose: () => void;
+}
+
+interface SheetContentProps
+  extends Omit<MonitorSheetProps, "monitorId" | "monitors"> {
+  /** Somebody deleted it while it was open here. */
+  isGone: boolean;
+  monitor: Monitor;
 }
 
 /** "Operational. Checked 2 minutes ago, then every 5 minutes." */
@@ -106,10 +114,11 @@ function SheetActions({
 
 function MonitorSheetContent({
   actions,
+  isGone,
   monitor,
   onClose,
   ...settings
-}: MonitorSheetProps & { monitor: Monitor }) {
+}: SheetContentProps) {
   const state = useMonitorState(monitor);
   return (
     <>
@@ -117,7 +126,11 @@ function MonitorSheetContent({
         <SheetTitle className="[overflow-wrap:anywhere]">
           {monitor.name}
         </SheetTitle>
-        <SheetDescription>{state}</SheetDescription>
+        <SheetDescription>
+          {isGone
+            ? "This monitor no longer exists. Someone may have deleted it."
+            : state}
+        </SheetDescription>
         <Text as="p" className="min-w-0 truncate" size="label" tone="muted">
           <TextLink href={monitor.url} rel="noreferrer" target="_blank">
             {shortAddress(monitor.url)}
@@ -141,7 +154,7 @@ function MonitorSheetContent({
           </section>
         ) : null}
       </SheetBody>
-      {actions ? (
+      {actions && !isGone ? (
         <SheetActions actions={actions} monitor={monitor} onClose={onClose} />
       ) : null}
     </>
@@ -149,12 +162,20 @@ function MonitorSheetContent({
 }
 
 /** One monitor in full: how it answers, why it failed, and how it is checked. */
-export function MonitorSheet({ monitor, onClose, ...rest }: MonitorSheetProps) {
-  // The sheet keeps its content while it slides away.
+export function MonitorSheet({
+  monitorId,
+  monitors,
+  onClose,
+  ...rest
+}: MonitorSheetProps) {
+  const monitor = monitors.find(({ _id }) => _id === monitorId);
+  // The sheet keeps its content while it slides away, and when a teammate
+  // deletes the monitor: what is typed in the settings stays readable.
   const [shown, setShown] = useState(monitor);
-  if (monitor !== null && monitor !== shown) {
+  if (monitor && monitor !== shown) {
     setShown(monitor);
   }
+  const isGone = !monitor && shown?._id === monitorId;
   return (
     <Sheet
       onOpenChange={(open) => {
@@ -162,12 +183,13 @@ export function MonitorSheet({ monitor, onClose, ...rest }: MonitorSheetProps) {
           onClose();
         }
       }}
-      open={monitor !== null}
+      open={monitor !== undefined || isGone}
     >
       <SheetContent className="w-full max-w-lg" showCloseButton>
         {shown ? (
           <MonitorSheetContent
             {...rest}
+            isGone={isGone}
             key={shown._id}
             monitor={shown}
             onClose={onClose}

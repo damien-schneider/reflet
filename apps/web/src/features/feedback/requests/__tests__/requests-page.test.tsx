@@ -124,6 +124,25 @@ describe("all requests", () => {
     expect(linkTo("Export to Notion")).not.toHaveFocus();
   });
 
+  it("is where somebody comes from again, and not the roadmap", () => {
+    const store = createStore();
+    store.set(listVisitAtom, {
+      board: {
+        href: "/dashboard/acme/roadmap",
+        openedId: EXPORT._id,
+        order: [EXPORT._id],
+        seenIds: [EXPORT._id],
+        tops: {},
+      },
+      href: "/dashboard/acme?q=dark",
+      openedId: null,
+      order: [DARK._id],
+    });
+    showRequests(undefined, "owner", store);
+    expect(linkTo("Export to Notion")).not.toHaveFocus();
+    expect(store.get(listVisitAtom).board).toBeUndefined();
+  });
+
   it("keeps the filters in the address, as pills to take off", async () => {
     visit(`/dashboard/acme?status=${PLANNED._id}`);
     showRequests();

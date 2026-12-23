@@ -73,6 +73,8 @@ export interface Notice {
 }
 
 export interface BoardState {
+  /** Comments that are not posted yet, by idea. */
+  comments: Readonly<Record<string, string>>;
   draft: Draft;
   isBrandingHidden: boolean;
   isOpen: boolean;
@@ -93,6 +95,7 @@ export interface BoardState {
 }
 
 export const INITIAL_STATE: BoardState = {
+  comments: {},
   draft: EMPTY_DRAFT,
   isBrandingHidden: true,
   isOpen: false,

@@ -46,6 +46,7 @@ export function AskForm({ draft, onAsk, onCancel, onWrite }: AskFormProps) {
         <Button
           aria-label="Ask the crowd"
           disabled={!draft.trim()}
+          focusableWhenDisabled
           iconOnly
           size="sm"
           tone="primary"

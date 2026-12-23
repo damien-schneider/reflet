@@ -113,7 +113,7 @@ export function SurveyRow({ actions, orgSlug, survey }: SurveyRowProps) {
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
             className="min-w-0 outline-none after:absolute after:inset-0"
-            data-survey-link=""
+            data-survey-link={survey._id}
             href={isUnansweredDraft ? links.edit : links.results}
           >
             <Text

@@ -12,6 +12,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { DotsThree, PencilSimple, Trash } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
+import type { Ref } from "react";
 import { useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import type { ChannelValues } from "@/features/status/components/alerts/channel-form";
@@ -20,6 +21,7 @@ import { ChannelMark } from "@/features/status/components/alerts/channel-mark";
 import { channelLabel } from "@/features/status/lib/health/audience-words";
 import { deliveryWords } from "@/features/status/lib/health/channel-words";
 import type { AlertChannel } from "@/features/status/lib/health/health-types";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 function useSendTest(channel: AlertChannel) {
@@ -78,9 +80,11 @@ export function ChannelSummary({
 function ChannelMenu({
   channel,
   onEdit,
+  triggerRef,
 }: {
   channel: AlertChannel;
   onEdit: () => void;
+  triggerRef?: Ref<HTMLButtonElement>;
 }) {
   const removeChannel = useMutation(
     api.status.alertChannels.removeAlertChannel
@@ -102,6 +106,7 @@ function ChannelMenu({
         <DropdownMenuTrigger
           aria-label={`Actions for ${label}`}
           iconOnly
+          ref={triggerRef}
           variant="ghost"
         >
           <DotsThree aria-hidden="true" />
@@ -133,7 +138,7 @@ export function ChannelRow({ channel }: { channel: AlertChannel }) {
   const updateChannel = useMutation(
     api.status.alertChannels.updateAlertChannel
   );
-  const [isEditing, setIsEditing] = useState(false);
+  const { backRef, close, isEditing, open } = useInlineEditor();
   const sendTest = useSendTest(channel);
 
   const save = async ({ label, url }: ChannelValues) => {
@@ -142,17 +147,13 @@ export function ChannelRow({ channel }: { channel: AlertChannel }) {
       label: label || null,
       url: url || undefined,
     });
-    setIsEditing(false);
+    close();
   };
 
   if (isEditing) {
     return (
       <li className="py-4">
-        <ChannelForm
-          channel={channel}
-          onCancel={() => setIsEditing(false)}
-          onSave={save}
-        />
+        <ChannelForm channel={channel} onCancel={close} onSave={save} />
       </li>
     );
   }
@@ -166,7 +167,7 @@ export function ChannelRow({ channel }: { channel: AlertChannel }) {
       >
         Send test
       </Button>
-      <ChannelMenu channel={channel} onEdit={() => setIsEditing(true)} />
+      <ChannelMenu channel={channel} onEdit={open} triggerRef={backRef} />
     </li>
   );
 }

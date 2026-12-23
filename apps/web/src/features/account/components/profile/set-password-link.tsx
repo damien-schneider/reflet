@@ -35,6 +35,7 @@ export function SetPasswordLink({ email }: { email: string | undefined }) {
     <div className="flex flex-col items-start gap-3">
       <Button
         disabled={isSending || !email}
+        focusableWhenDisabled
         onClick={sendLink}
         variant="surface"
       >

@@ -71,7 +71,7 @@ describe("status incidents", () => {
         severity: "minor",
         title: "Outage",
       })
-    ).rejects.toThrow("This check no longer exists");
+    ).rejects.toThrow("This monitor no longer exists");
   });
 
   test("refuses an oversized title", async () => {

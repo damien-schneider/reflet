@@ -25,6 +25,14 @@ const isSendKey = (
   return event.metaKey || event.ctrlKey || (sendOnEnter && !event.shiftKey);
 };
 
+/** Not one that closed a list, or a word an input method was writing. */
+const isWayOut = ({
+  defaultPrevented,
+  key,
+  nativeEvent,
+}: KeyboardEvent<HTMLElement>): boolean =>
+  key === "Escape" && !(defaultPrevented || nativeEvent.isComposing);
+
 interface ComposerWellProps {
   attachments?: ReactNode;
   /** The send button, when it lives inside the well. */
@@ -38,6 +46,7 @@ interface ComposerWellProps {
   isRoomy: boolean;
   label: string;
   onFiles?: (files: File[]) => void;
+  onLeave: () => void;
   sendOnEnter: boolean;
 }
 
@@ -53,6 +62,7 @@ export function ComposerWell({
   isRoomy,
   label,
   onFiles,
+  onLeave,
   sendOnEnter,
 }: ComposerWellProps) {
   const { getRootProps, isDragActive } = useDropzone({
@@ -96,6 +106,8 @@ export function ComposerWell({
               if (isSendKey(event, sendOnEnter)) {
                 event.preventDefault();
                 field.onSubmit();
+              } else if (isWayOut(event)) {
+                onLeave();
               }
             }}
             placeholder={isDragActive ? "Drop it here" : field.placeholder}

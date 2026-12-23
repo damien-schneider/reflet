@@ -32,7 +32,7 @@ export const PANEL_STYLES = `
 .facts svg { width: 14px; height: 14px; margin-top: 2px; }
 .email-step { display: flex; flex-direction: column; gap: 16px; color: var(--rf-muted); font-size: 13px; line-height: 19px; }
 .email-field .label { color: var(--rf-ink); }
-.email-field .field { color: var(--rf-ink); font-size: 13px; line-height: 20px; }
+:where(.email-field) .field { color: var(--rf-ink); font-size: 13px; line-height: 20px; }
 .email-field .error { margin-top: 6px; }
 .stack { display: flex; flex: none; flex-direction: column; gap: 4px; }
 .error { color: var(--rf-error); font-size: 13px; line-height: 19px; }

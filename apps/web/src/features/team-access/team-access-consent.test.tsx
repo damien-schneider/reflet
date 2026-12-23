@@ -129,7 +129,10 @@ it("keeps the member on the consent with the reason when approval fails", async 
   });
 
   expect(screen.getByRole("alert")).toHaveTextContent("You’re not a member");
-  expect(screen.getByRole("button", { name: "Allow" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Allow" })).not.toHaveAttribute(
+    "aria-disabled",
+    "true"
+  );
   expect(opener.postMessage).not.toHaveBeenCalled();
 });
 

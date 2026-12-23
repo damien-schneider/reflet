@@ -49,6 +49,9 @@ const onOtherTabs: Subscriber = (key, onChange) => {
   return () => window.removeEventListener("storage", listen);
 };
 
+/** What lives in memory, on screen or not. */
+const memories = new Set<() => void>();
+
 /** The atoms of this tab that are on screen. The others read again later. */
 const openAtoms = new Set<() => void>();
 
@@ -90,6 +93,26 @@ export type TabKey = `${typeof TAB_PREFIX}${string}`;
  */
 export const tabAtom = storedAtom<TabKey>(tabStorage, onForgotten);
 
+/**
+ * Like `tabAtom`, for what a reload may lose: files, which cannot be stored,
+ * and forms that warn before the tab closes.
+ */
+export const memoryAtom = <Value>(initial: Value) => {
+  let kept = initial;
+  const forget = () => {
+    kept = initial;
+  };
+  memories.add(forget);
+  return atomWithStorage<Value>("memory", initial, {
+    getItem: () => kept,
+    removeItem: forget,
+    setItem: (_key, value) => {
+      kept = value;
+    },
+    subscribe: (key, onChange) => onForgotten(key, () => onChange(kept)),
+  });
+};
+
 /** Remembered by the browser. A change shows in all its tabs at once. */
 export const browserAtom = storedAtom(browserStorage, onOtherTabs);
 
@@ -103,6 +126,9 @@ const forgetThisTab = () => {
     if (key.startsWith(TAB_PREFIX)) {
       tabStorage.removeItem(key);
     }
+  }
+  for (const forget of memories) {
+    forget();
   }
   for (const readAgain of openAtoms) {
     readAgain();

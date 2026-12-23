@@ -13,6 +13,14 @@ afterEach(() => {
 
 const started = { "widget/public:getConversation": () => ({}) };
 
+/** jsdom has no layout, so a field is as tall as its lines here. */
+const measureLines = () =>
+  vi
+    .spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get")
+    .mockImplementation(function measure(this: HTMLTextAreaElement) {
+      return this.value.split("\n").length * 22 + 18;
+    });
+
 describe("the thread", () => {
   it("shows somebody who never wrote an empty chat, not a spinner", async () => {
     const chat = await mountChat();
@@ -144,6 +152,39 @@ describe("sending", () => {
         url: `${window.location.origin}/`,
       },
     });
+  });
+
+  it("keeps the field as tall as its text, whatever else changes", async () => {
+    measureLines();
+    const chat = await mountChat(started);
+    chat.widget.open();
+    chat.type("#message", "One\nTwo\nThree");
+    expect(chat.get("#message").style.height).toBe("84px");
+
+    // The messages arrive, and draw the panel again.
+    await settle();
+    expect(chat.get("#message").style.height).toBe("84px");
+
+    chat.widget.close();
+    chat.widget.open();
+    expect(chat.get("#message").style.height).toBe("84px");
+
+    chat.press("#message", "Enter");
+    expect(chat.get("#message").style.height).toBe("40px");
+  });
+
+  it("keeps the newest message in sight once the field has grown", async () => {
+    measureLines();
+    const chat = await mountChat(started);
+    chat.widget.open();
+    await settle();
+    const heights: string[] = [];
+    vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(() => {
+      heights.push(chat.get("#message").style.height);
+    });
+
+    chat.type("#message", "One\nTwo");
+    expect(heights).toEqual(["62px"]);
   });
 
   it("keeps a message that failed in the thread, ready to send again", async () => {

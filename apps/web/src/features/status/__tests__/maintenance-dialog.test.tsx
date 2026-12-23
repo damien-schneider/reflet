@@ -9,7 +9,10 @@ import {
   monitorId,
   ORG_ID,
 } from "@/features/status/__tests__/monitor-fixture";
-import { MaintenanceDialog } from "@/features/status/components/maintenance/maintenance-dialog";
+import {
+  EditMaintenanceDialog,
+  NewMaintenanceDialog,
+} from "@/features/status/components/maintenance/maintenance-dialog";
 import type {
   Maintenance,
   Monitor,
@@ -37,23 +40,36 @@ interface Opened {
   monitors?: readonly Monitor[];
 }
 
+const SCOPE = {
+  isAdmin: true,
+  isPublic: true,
+  organizationId: ORG_ID,
+  orgSlug: "acme",
+};
+
 const page = ({
   maintenance,
   monitors = [API, WEBSITE, WIDGET],
-}: Opened = {}) => (
-  <MaintenanceDialog
-    maintenance={maintenance}
-    monitors={monitors}
-    onOpenChange={vi.fn()}
-    open
-    scope={{
-      isAdmin: true,
-      isPublic: true,
-      organizationId: ORG_ID,
-      orgSlug: "acme",
-    }}
-  />
-);
+}: Opened = {}) =>
+  maintenance ? (
+    <EditMaintenanceDialog
+      editing={{
+        isOpen: true,
+        onOpenChange: vi.fn(),
+        open: vi.fn(),
+        record: maintenance,
+      }}
+      monitors={monitors}
+      scope={SCOPE}
+    />
+  ) : (
+    <NewMaintenanceDialog
+      monitors={monitors}
+      onOpenChange={vi.fn()}
+      open
+      scope={SCOPE}
+    />
+  );
 
 /** A page load of its own: only what the tab stored is still there. */
 const open = (opened?: Opened) => {

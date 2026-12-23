@@ -50,7 +50,12 @@ export function BackfillStatus({
             <ProgressIndicator />
           </ProgressTrack>
         </Progress>
-        <Button disabled={isBusy} onClick={cancel} variant="ghost">
+        <Button
+          disabled={isBusy}
+          focusableWhenDisabled
+          onClick={cancel}
+          variant="ghost"
+        >
           Cancel
         </Button>
       </section>
@@ -59,7 +64,12 @@ export function BackfillStatus({
   return (
     <Notice
       action={
-        <Button disabled={isBusy} onClick={dismiss} variant="surface">
+        <Button
+          disabled={isBusy}
+          focusableWhenDisabled
+          onClick={dismiss}
+          variant="surface"
+        >
           Done
         </Button>
       }

@@ -55,7 +55,10 @@ beforeEach(() => {
 
 describe("DialogForm", () => {
   it("keeps its button awake, and says nothing before it is pressed", () => {
-    expect(screen.getByRole("button", { name: "Book" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Book" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(field("Name")).toBeValid();
     expect(screen.getByText("Two people hear about it.")).toBeVisible();
   });

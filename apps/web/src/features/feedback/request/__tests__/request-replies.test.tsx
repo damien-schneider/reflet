@@ -19,7 +19,7 @@ import { reply } from "@/features/feedback/testing/replies";
 import { toId } from "@/lib/convex-helpers";
 import { resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
-import { visit } from "@/testing/fake-navigation";
+import { router, visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
@@ -52,6 +52,28 @@ describe("a reply", () => {
       },
     ]);
     await waitFor(() => expect(replyField()).toHaveValue(""));
+  });
+
+  it("lets go of the keys with Escape, which does not leave the request", async () => {
+    openRequest();
+    await userEvent.keyboard("r");
+    expect(replyField()).toHaveFocus();
+    await userEvent.keyboard("Coming{Control>}{Enter}{/Control}{Escape}");
+    expect(router.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(replyField()).toHaveValue(""));
+    await userEvent.keyboard("s");
+    expect(
+      await screen.findByRole("dialog", { name: "Move to a stage" })
+    ).toBeVisible();
+    expect(replyField()).toHaveValue("");
+  });
+
+  it("is written in the dock that toasts keep clear of", () => {
+    openRequest();
+    const dock = replyField().closest("#reply-dock");
+    expect(dock).toContainElement(
+      screen.getByRole("button", { name: /^Reply$/ })
+    );
   });
 
   it("answers another reply, until you change your mind", async () => {

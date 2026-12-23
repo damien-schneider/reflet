@@ -11,6 +11,8 @@ import { StepBadge } from "@/features/surveys/components/path/survey-step";
 
 interface OutlineRowProps {
   badge: StepBadgeValue | "start";
+  /** Of its place on the map, so the focus finds its way back here. */
+  id: string;
   isSelected: boolean;
   issues?: readonly FlowIssue[];
   label: string;
@@ -25,6 +27,7 @@ const MOVE_KEYS: Record<string, -1 | 1> = { ArrowDown: 1, ArrowUp: -1 };
 
 export function OutlineRow({
   badge,
+  id,
   isSelected,
   issues = [],
   label,
@@ -48,6 +51,7 @@ export function OutlineRow({
         "flex h-10 w-full min-w-0 items-center gap-2.5 rounded-md ps-5 pe-2.5 text-start transition-colors duration-(--duration-fast) motion-reduce:transition-none",
         isSelected ? "bg-selected" : "hover:bg-hover"
       )}
+      data-step-row={id}
       onClick={onSelect}
       onKeyDown={move}
       type="button"

@@ -1,7 +1,6 @@
 "use client";
 
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { useState } from "react";
 import { Message } from "@/components/message/message";
 import { MessageTime } from "@/components/message/message-time";
 import { PostedPictures, PostedText } from "@/components/written/posted-text";
@@ -10,6 +9,7 @@ import { isEdited } from "@/features/feedback/request/thread/replies";
 import { ReplyActions } from "@/features/feedback/request/thread/reply-actions";
 import { ReplyEditor } from "@/features/feedback/request/thread/reply-editor";
 import { portalPerson } from "@/features/portal/lib/portal-person";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
 import { personName } from "@/lib/person";
 
 interface IdeaCommentProps {
@@ -47,7 +47,7 @@ export function IdeaComment({
   onReply,
   workspaceName,
 }: IdeaCommentProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const { backRef, close, isEditing, open } = useInlineEditor();
   const author = portalPerson(comment.author);
   const isTeam = comment.isTeam || comment.isOfficial;
   return (
@@ -55,10 +55,11 @@ export function IdeaComment({
       actions={
         isEditing ? undefined : (
           <ReplyActions
+            editRef={backRef}
             name={personName(author)}
             noun="comment"
             onDelete={comment.canDelete ? onDelete : undefined}
-            onEdit={comment.canEdit ? () => setIsEditing(true) : undefined}
+            onEdit={comment.canEdit ? open : undefined}
             onReply={onReply}
           />
         )
@@ -80,11 +81,7 @@ export function IdeaComment({
       tone={isTeam ? "team" : "customer"}
     >
       {isEditing ? (
-        <ReplyEditor
-          noun="comment"
-          onDone={() => setIsEditing(false)}
-          reply={comment}
-        />
+        <ReplyEditor noun="comment" onDone={close} reply={comment} />
       ) : (
         <CommentWords answers={answers} comment={comment} />
       )}

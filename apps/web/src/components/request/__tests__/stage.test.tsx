@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { StageGlyph } from "@/components/request/stage/stage-glyph";
@@ -81,7 +88,10 @@ describe("StageTrack", () => {
     render(
       <StageTrack currentId="Won’t do" onMove={vi.fn()} stages={STAGES} />
     );
-    expect(screen.getByRole("button", { name: "Reopen" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Reopen" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(screen.queryByText(/ of /)).toBeNull();
   });
 
@@ -125,6 +135,27 @@ describe("StageMenu", () => {
       within(menu).getByRole("option", { name: /Planned.*Current stage/ })
     ).toBeInTheDocument();
     expect(within(menu).getByText("Not started")).toBeInTheDocument();
+  });
+
+  it("leaves the focus on its button after S, not on the first link", async () => {
+    render(
+      <main tabIndex={-1}>
+        <a href="/requests">Back to all requests</a>
+        <StageTrack currentId="Planned" onMove={vi.fn()} stages={STAGES} />
+      </main>
+    );
+    act(() => screen.getByRole("main").focus());
+    await userEvent.keyboard("s");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: "Find a stage" })
+      ).toHaveFocus()
+    );
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(
+      screen.getByRole("button", { name: "Stage: Planned" })
+    ).toHaveFocus();
   });
 
   it("finds a stage by name, says who hears about it, and picks it", async () => {

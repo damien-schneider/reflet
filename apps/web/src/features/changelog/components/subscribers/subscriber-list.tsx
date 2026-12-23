@@ -120,6 +120,7 @@ export function SubscriberList({
         <Button
           className="self-start"
           disabled={status === "LoadingMore"}
+          focusableWhenDisabled
           onClick={() => loadMore(PAGE_SIZE)}
           variant="surface"
         >

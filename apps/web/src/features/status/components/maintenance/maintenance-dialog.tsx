@@ -10,6 +10,7 @@ import { DateTimeField } from "@/components/date/date-time-field";
 import { DialogForm } from "@/components/ui/form/dialog-form";
 import { FormDialog } from "@/components/ui/form/form-dialog";
 import { FormField } from "@/components/ui/form/form-field";
+import { RecordDialog } from "@/components/ui/form/record-dialog";
 import { ServicesField } from "@/features/status/components/incidents/services-field";
 import type { MaintenanceForm } from "@/features/status/components/maintenance/use-maintenance-form";
 import { useMaintenanceForm } from "@/features/status/components/maintenance/use-maintenance-form";
@@ -22,6 +23,7 @@ import type {
   Maintenance,
   Monitor,
 } from "@/features/status/lib/health/health-types";
+import type { OpenRecord } from "@/hooks/use-open-record";
 import { yourTimeLabel } from "@/lib/day-time";
 import { submitOnModEnter } from "@/lib/mod-enter";
 
@@ -112,12 +114,8 @@ function MaintenanceFields({
   );
 }
 
-interface MaintenanceDialogProps {
-  /** Set when an existing window is edited. */
-  maintenance?: Maintenance;
+interface MaintenanceFormProps {
   monitors: readonly Monitor[];
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
   scope: HealthScope;
 }
 
@@ -134,7 +132,9 @@ function MaintenanceDialogForm({
   monitors,
   onDone,
   scope,
-}: Pick<MaintenanceDialogProps, "maintenance" | "monitors" | "scope"> & {
+}: MaintenanceFormProps & {
+  /** Set when an existing window is edited. */
+  maintenance?: Maintenance;
   onDone: () => void;
 }) {
   const form = useMaintenanceForm({ maintenance, monitors, scope });
@@ -158,27 +158,49 @@ function MaintenanceDialogForm({
   );
 }
 
-export function MaintenanceDialog({
-  maintenance,
-  monitors,
+const DESCRIPTION =
+  "Checks that fail while it runs open no incident and don’t lower uptime.";
+
+export function NewMaintenanceDialog({
   onOpenChange,
   open,
-  scope,
-}: MaintenanceDialogProps) {
+  ...form
+}: MaintenanceFormProps & {
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}) {
   return (
     <FormDialog
-      description="Checks that fail while it runs open no incident and don’t lower uptime."
+      description={DESCRIPTION}
       isWide
       onOpenChange={onOpenChange}
       open={open}
-      title={maintenance ? "Edit maintenance" : "Schedule maintenance"}
+      title="Schedule maintenance"
     >
-      <MaintenanceDialogForm
-        maintenance={maintenance}
-        monitors={monitors}
-        onDone={() => onOpenChange(false)}
-        scope={scope}
-      />
+      <MaintenanceDialogForm {...form} onDone={() => onOpenChange(false)} />
     </FormDialog>
+  );
+}
+
+/** A window can end while somebody is still moving its end. */
+export function EditMaintenanceDialog({
+  editing,
+  ...form
+}: MaintenanceFormProps & { editing: OpenRecord<Maintenance> }) {
+  return (
+    <RecordDialog
+      description={DESCRIPTION}
+      isWide
+      opened={editing}
+      title={() => "Edit maintenance"}
+    >
+      {(maintenance) => (
+        <MaintenanceDialogForm
+          {...form}
+          maintenance={maintenance}
+          onDone={() => editing.onOpenChange(false)}
+        />
+      )}
+    </RecordDialog>
   );
 }

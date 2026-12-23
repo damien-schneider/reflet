@@ -1,37 +1,28 @@
 "use client";
 
 import type { ListMenuKind } from "@/features/feedback/requests/list/actions/use-list-menu";
+import {
+  goToRow,
+  rowAround,
+  rowsOnScreen,
+  rowUnderPointer,
+} from "@/features/feedback/requests/list/rows-on-screen";
 import { LIST_SHORTCUTS } from "@/features/feedback/workspace/shortcut-lists";
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
 
-const ROW = "[data-request-id]";
-const LINK = "[data-request-link]";
-
-const linksOnScreen = (): HTMLElement[] =>
-  Array.from(document.querySelectorAll<HTMLElement>(LINK));
-
 /** The row with the focus, or else the one under the pointer. */
 const currentRow = (): HTMLElement | null =>
-  document.activeElement?.closest<HTMLElement>(ROW) ??
-  document.querySelector<HTMLElement>(`${ROW}:hover`);
+  rowAround(document.activeElement) ?? rowUnderPointer();
 
 const step = (by: 1 | -1) => {
-  const links = linksOnScreen();
-  const from = currentRow()?.querySelector<HTMLElement>(LINK);
-  const index = from ? links.indexOf(from) + by : 0;
-  const link = links[Math.min(Math.max(index, 0), links.length - 1)];
-  link?.focus({ preventScroll: true });
-  link?.closest(ROW)?.scrollIntoView({ block: "nearest" });
-};
-
-/** From a bar that is about to go, back to the row somebody worked on. */
-export const focusRow = (id: RequestId): void => {
-  if (!document.activeElement?.closest(ROW)) {
-    document
-      .querySelector<HTMLElement>(`[data-request-id="${id}"] ${LINK}`)
-      ?.focus({ preventScroll: true });
+  const rows = rowsOnScreen();
+  const from = currentRow();
+  const index = from ? rows.indexOf(from) + by : 0;
+  const row = rows[Math.min(Math.max(index, 0), rows.length - 1)];
+  if (row) {
+    goToRow(row);
   }
 };
 

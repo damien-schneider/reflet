@@ -90,6 +90,22 @@ export const answerPart = <Reference extends AnyFunction>(
   value: Answer<Reference, Part<FunctionReturnType<Reference>> | undefined>
 ): void => change(() => answers.set(getFunctionName(reference), value));
 
+/** The next answer of a slow server: it comes when the test calls the result. */
+export const answerLater = <Reference extends AnyFunction>(
+  reference: Reference
+): ((value: FunctionReturnType<Reference>) => Promise<void>) => {
+  let resolve: (value: FunctionReturnType<Reference>) => void = () => undefined;
+  const pending = new Promise<FunctionReturnType<Reference>>((settle) => {
+    resolve = settle;
+  });
+  answer(reference, () => pending);
+  return (value) =>
+    act(async () => {
+      resolve(value);
+      await pending;
+    });
+};
+
 /** Makes every call to a function fail, by default as if the network is gone. */
 export const refuse = (
   reference: AnyFunction,

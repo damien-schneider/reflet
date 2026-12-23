@@ -8,17 +8,19 @@ import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
 const renderHeader = (fields: Partial<InboxConversation>) => {
   const onClose = vi.fn();
   const onReopen = vi.fn();
-  render(
+  const header = (shown: Partial<InboxConversation>) => (
     <ConversationHeader
       assigneeMenu={null}
       card={<p>What we know</p>}
-      conversation={inboxConversation("c1", fields)}
+      conversation={inboxConversation("c1", shown)}
       menu={null}
       onClose={onClose}
       onReopen={onReopen}
     />
   );
-  return { onClose, onReopen };
+  const { rerender } = render(header(fields));
+  const change = (next: Partial<InboxConversation>) => rerender(header(next));
+  return { change, onClose, onReopen };
 };
 
 describe("ConversationHeader", () => {
@@ -38,6 +40,19 @@ describe("ConversationHeader", () => {
     ).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
     expect(onReopen).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the focus where Close turns into Reopen, and back", async () => {
+    const { change } = renderHeader({ status: "open" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Close conversation" })
+    );
+    change({ status: "closed" });
+    expect(screen.getByRole("button", { name: "Reopen" })).toHaveFocus();
+    change({ status: "open" });
+    expect(
+      screen.getByRole("button", { name: "Close conversation" })
+    ).toHaveFocus();
   });
 
   it("names a guest by their email", () => {

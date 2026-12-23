@@ -14,22 +14,24 @@ import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 import { useAcceptInvitation } from "@/features/organizations/hooks/use-accept-invitation";
-import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { authClient } from "@/lib/auth-client";
 
 type Invitation = NonNullable<
   FunctionReturnType<typeof api.organizations.invitations.getByToken>
 >;
 
+interface JoinWorkspaceProps {
+  invitation: Invitation;
+  token: string;
+}
+
 /** Accepting is always a press of its own, also right after signing in. */
-function AcceptActions({ token }: { token: string }) {
+function AcceptActions({ invitation, token }: JoinWorkspaceProps) {
   const router = useRouter();
-  const leaveSignal = useLeaveSignal();
   const { canJoin, error, join, pendingToken } = useAcceptInvitation();
 
   const accept = async () => {
-    const signal = leaveSignal();
-    if ((await join(token)) && !signal.aborted) {
+    if (await join({ ...invitation, token })) {
       router.push("/dashboard");
     }
   };
@@ -38,7 +40,12 @@ function AcceptActions({ token }: { token: string }) {
     <div className="flex flex-col gap-4">
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={!canJoin} onClick={accept} variant="solid">
+        <Button
+          disabled={!canJoin}
+          focusableWhenDisabled
+          onClick={accept}
+          variant="solid"
+        >
           {pendingToken ? <Spinner data-icon="inline-start" size="xs" /> : null}
           Accept invitation
         </Button>
@@ -77,7 +84,12 @@ function SwitchAccount({
         You’re signed in as <strong>{signedInEmail}</strong>. Sign in as{" "}
         <strong>{invitedEmail}</strong> to accept it.
       </Text>
-      <Button disabled={isSwitching} onClick={switchAccount} variant="solid">
+      <Button
+        disabled={isSwitching}
+        focusableWhenDisabled
+        onClick={switchAccount}
+        variant="solid"
+      >
         {isSwitching ? <Spinner data-icon="inline-start" size="xs" /> : null}
         Switch account
       </Button>
@@ -85,13 +97,8 @@ function SwitchAccount({
   );
 }
 
-function JoinActions({
-  invitedEmail,
-  token,
-}: {
-  invitedEmail: string;
-  token: string;
-}) {
+function JoinActions({ invitation, token }: JoinWorkspaceProps) {
+  const invitedEmail = invitation.email;
   const { data: session, isPending } = authClient.useSession();
   const signedInEmail = session?.user.email;
 
@@ -108,20 +115,15 @@ function JoinActions({
     );
   }
   return signedInEmail.toLowerCase() === invitedEmail.toLowerCase() ? (
-    <AcceptActions token={token} />
+    <AcceptActions invitation={invitation} token={token} />
   ) : (
     <SwitchAccount invitedEmail={invitedEmail} signedInEmail={signedInEmail} />
   );
 }
 
 /** "Join Acme", for the person the invitation was sent to. */
-export function JoinWorkspace({
-  invitation: { email, organizationLogo, organizationName, role },
-  token,
-}: {
-  invitation: Invitation;
-  token: string;
-}) {
+export function JoinWorkspace({ invitation, token }: JoinWorkspaceProps) {
+  const { email, organizationLogo, organizationName, role } = invitation;
   return (
     <OutsidePage
       description={
@@ -138,7 +140,7 @@ export function JoinWorkspace({
       }
       title={`Join ${organizationName}`}
     >
-      <JoinActions invitedEmail={email} token={token} />
+      <JoinActions invitation={invitation} token={token} />
     </OutsidePage>
   );
 }

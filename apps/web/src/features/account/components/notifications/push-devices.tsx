@@ -70,6 +70,7 @@ function ThisBrowser({ push }: { push: PushState }) {
       action={
         <Button
           disabled={isUpdating}
+          focusableWhenDisabled
           onClick={toggleThisBrowser}
           variant="surface"
         >
@@ -106,6 +107,7 @@ function DeviceRow({ device }: { device: PushDevice }) {
       <Button
         aria-label={`Remove ${name}`}
         disabled={isRemoving}
+        focusableWhenDisabled
         onClick={remove}
         tone="danger"
         variant="ghost"

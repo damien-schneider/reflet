@@ -1,12 +1,13 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ConvexError } from "convex/values";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDnd } from "@/features/roadmap/components/board/board-dnd";
 import { RoadmapBoard } from "@/features/roadmap/components/board/roadmap-board";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
-import type { BoardRequest } from "@/features/roadmap/lib/board";
+import type { BoardRequest, BoardStage } from "@/features/roadmap/lib/board";
 import { buildLanes } from "@/features/roadmap/lib/board";
 import type { BoardFilters } from "@/features/roadmap/lib/board-filters";
 import { NO_FILTERS } from "@/features/roadmap/lib/board-filters";
@@ -15,7 +16,7 @@ import {
   makeRequest,
 } from "@/features/roadmap/lib/testing/board-fixtures";
 import { toId } from "@/lib/convex-helpers";
-import { resetConvex, sentTo } from "@/testing/fake-convex";
+import { refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
@@ -27,12 +28,16 @@ interface Setup {
   access?: Partial<BoardAccess>;
   filters?: Partial<BoardFilters>;
   requests?: readonly BoardRequest[];
+  stages?: readonly BoardStage[];
 }
 
-const renderBoard = ({ access, filters, requests }: Setup = {}) => {
+const page = ({ access, filters, requests, stages }: Setup = {}) => {
   const cards = requests ?? board.requests;
-  const lanes = buildLanes(board.stages, cards, { ...NO_FILTERS, ...filters });
-  render(
+  const lanes = buildLanes(stages ?? board.stages, cards, {
+    ...NO_FILTERS,
+    ...filters,
+  });
+  return (
     <Provider store={createStore()}>
       <BoardDnd allRequests={cards} lanes={lanes} move={move}>
         <RoadmapBoard
@@ -51,6 +56,10 @@ const renderBoard = ({ access, filters, requests }: Setup = {}) => {
       </BoardDnd>
     </Provider>
   );
+};
+
+const renderBoard = (setup?: Setup) => {
+  render(page(setup));
   return userEvent.setup();
 };
 
@@ -179,6 +188,51 @@ describe("who may do what", () => {
     screen.getByRole("link", { name: "a" }).focus();
     await user.keyboard("3{Shift>}{ArrowRight}{/Shift}");
     expect(move).not.toHaveBeenCalled();
+  });
+});
+
+describe("changing a stage", () => {
+  const openForm = async (item: string) => {
+    const { rerender } = render(page());
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: "Change the Planned stage" })
+    );
+    await user.click(await screen.findByRole("menuitem", { name: item }));
+    const field = await screen.findByRole("textbox", { name: "Name" });
+    await user.type(field, " soon");
+    return {
+      field,
+      teammateDeletes: () =>
+        rerender(page({ stages: [board.backlog, board.done] })),
+      user,
+    };
+  };
+
+  it("keeps what is typed when a teammate deletes the stage", async () => {
+    const { field, teammateDeletes, user } = await openForm(
+      "Rename or change phase"
+    );
+    refuse(
+      api.organizations.status_mutations.update,
+      new ConvexError("This stage no longer exists.")
+    );
+    teammateDeletes();
+    expect(field).toHaveValue("Planned soon");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText("This stage no longer exists.")
+    ).toBeVisible();
+    expect(field).toHaveValue("Planned soon");
+  });
+
+  it("still adds a stage when the one before it is deleted", async () => {
+    const { teammateDeletes, user } = await openForm("Add a stage after");
+    teammateDeletes();
+    await user.click(screen.getByRole("button", { name: "Add stage" }));
+    expect(sentTo(api.organizations.status_mutations.create)).toEqual([
+      expect.objectContaining({ name: "soon", semanticStatus: "planned" }),
+    ]);
   });
 });
 

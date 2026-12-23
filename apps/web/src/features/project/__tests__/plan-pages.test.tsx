@@ -121,7 +121,7 @@ describe("Billing", () => {
     renderInWorkspace(<BillingPage />);
     expect(
       await screen.findByRole("button", { name: "Upgrade to Pro" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
     expect(sentTo(createCheckoutSession)).toHaveLength(1);
   });
 
@@ -153,7 +153,7 @@ describe("Billing", () => {
     expect(screen.getByText(/Nothing was deleted/)).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Fix it on Stripe" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
     expect(upgradeButton()).not.toBeInTheDocument();
   });
 
@@ -163,7 +163,7 @@ describe("Billing", () => {
     expect(screen.queryByText("What Pro adds")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Manage on Stripe" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 });
 

@@ -14,6 +14,7 @@ import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
 import { momentInSentence } from "@/features/feedback/request/head/asked-text";
 import { toPerson } from "@/features/feedback/workspace/request-person";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
 import { useKeptEdits } from "@/hooks/use-kept-edits";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { isModEnter } from "@/lib/mod-enter";
@@ -144,16 +145,15 @@ function DecisionByline({ request }: Pick<DecisionEditorProps, "request">) {
 export function DecisionBlock({
   request,
 }: Pick<DecisionEditorProps, "request">) {
-  const [step, setStep] = useState<"edited" | "editing" | "read">("read");
+  const { backRef, close, isEditing, open } = useInlineEditor();
   const { hasEdits } = useDecisionEdits(request);
   const { decision } = request;
-  const edit = () => setStep("editing");
-  if (step === "editing" || hasEdits) {
+  if (isEditing || hasEdits) {
     return (
       <PaneBlock label="What we decided">
         <DecisionEditor
-          isAskedFor={step === "editing"}
-          onDone={() => setStep("edited")}
+          isAskedFor={isEditing}
+          onDone={close}
           request={request}
         />
       </PaneBlock>
@@ -164,8 +164,8 @@ export function DecisionBlock({
       <PaneBlock label="What we decided">
         <Button
           className="-ml-2 self-start [--cui-button-padding-inline:0.5rem]"
-          onClick={edit}
-          ref={step === "edited" ? takeFocus : undefined}
+          onClick={open}
+          ref={backRef}
           variant="quiet"
         >
           Write down what you decided
@@ -178,8 +178,8 @@ export function DecisionBlock({
       action={
         <Button
           aria-label="Edit what we decided"
-          onClick={edit}
-          ref={step === "edited" ? takeFocus : undefined}
+          onClick={open}
+          ref={backRef}
           size="xs"
           variant="quiet"
         >

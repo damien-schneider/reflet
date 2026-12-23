@@ -15,7 +15,7 @@ import { useGuestSession } from "@/features/support/hooks/use-guest-session";
 import { topicOf } from "@/features/support/lib/customer-words";
 import { ATTACHMENT_ACCEPT } from "@/features/support/lib/draft-files";
 import { useLeaveSignal } from "@/hooks/use-leave-signal";
-import { contactDraftsAtom } from "@/store/portal-drafts";
+import { contactDraftsAtom, contactEmailsAtom } from "@/store/portal-drafts";
 
 export interface SupportTeam {
   _id: Id<"organizations">;
@@ -30,9 +30,11 @@ interface ContactFormProps {
   team: SupportTeam;
 }
 
-function useReplyAddress({ account, team: { slug } }: ContactFormProps) {
+function useReplyAddress({ account, team: { _id, slug } }: ContactFormProps) {
   const guest = useGuestSession(slug);
-  const [typed, setTyped] = useState<string | null>(null);
+  const [{ [_id]: typed = null, ...others }, setEmails] =
+    useAtom(contactEmailsAtom);
+  const setTyped = (email: string) => setEmails({ ...others, [_id]: email });
   const inputRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const known = account ?? guest.guestEmail;
@@ -68,6 +70,11 @@ function useReplyAddress({ account, team: { slug } }: ContactFormProps) {
       value,
     },
     guest,
+    /** They told us now, so next time it is known. */
+    remember: (email: string) => {
+      guest.saveGuestSession(email);
+      setEmails(others);
+    },
     value,
   };
 }
@@ -102,7 +109,7 @@ export function ContactForm(props: ContactFormProps) {
       ...(isGuest ? { guestEmail: email, guestId: guest.ensureGuestId() } : {}),
     });
     if (isGuest) {
-      guest.saveGuestSession(email);
+      address.remember(email);
     }
     files.clear();
     if (!signal.aborted) {

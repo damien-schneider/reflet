@@ -3,7 +3,6 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useRouter } from "next/navigation";
 import { useProjectContext } from "@/features/project/components/project-context";
 import type { GeneralValues } from "@/features/project/lib/general-values";
 import {
@@ -22,19 +21,12 @@ const STALE_KEYS = [
 
 const isDefined = (value: unknown) => value !== undefined;
 
-/** The page they are on now, under the new address of the workspace. */
-const movedAddress = (from: string, to: string): string | null => {
-  const { pathname, search } = window.location;
-  const root = `/dashboard/${from}`;
-  return from !== to && `${pathname}/`.startsWith(`${root}/`)
-    ? `/dashboard/${to}${pathname.slice(root.length)}${search}`
-    : null;
-};
-
-/** Sends the workspace and the clean-up rule, whichever of the two changed. */
+/**
+ * Sends the workspace and the clean-up rule, whichever of the two changed. The
+ * dashboard moves everybody who has it open to a new address by itself.
+ */
 export function useSaveGeneral(saved: GeneralValues) {
-  const { organizationId, orgSlug } = useProjectContext();
-  const router = useRouter();
+  const { organizationId } = useProjectContext();
   const updateWorkspace = useMutation(api.organizations.mutations.update);
   const updateStale = useMutation(api.feedback.stale.updateSettings);
 
@@ -57,12 +49,6 @@ export function useSaveGeneral(saved: GeneralValues) {
       name: name?.trim(),
       slug,
     });
-    if (slug !== undefined) {
-      const moved = movedAddress(orgSlug, slug);
-      if (moved) {
-        router.replace(moved);
-      }
-    }
   };
 
   const saveStale = async (values: GeneralValues) => {

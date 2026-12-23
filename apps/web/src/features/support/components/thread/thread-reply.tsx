@@ -26,6 +26,7 @@ export function ThreadReply({
   const sendMessage = useMutation(api.support.messages.send);
   return (
     <MessageComposer
+      conversationId={conversationId}
       field={{ label: "Reply", placeholder: `Reply to ${recipient}…` }}
       files={files}
       isPage={isPage}

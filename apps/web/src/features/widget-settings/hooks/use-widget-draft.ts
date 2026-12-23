@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Surface } from "@/features/widget-settings/components/options/surface-options";
 import type {
+  DraftTab,
   DraftWorkspace,
   WidgetDraft,
   WidgetInstall,
@@ -52,6 +53,17 @@ const chatDraft = ({
     : null;
 };
 
+/** A tab that is turned off is not in the widget, so there is none to show. */
+const chosenTab = ({
+  surface,
+  values,
+}: WidgetDraftOptions): DraftTab | undefined => {
+  if (surface === "notes" && values.showReleaseNotes) {
+    return "changelog";
+  }
+  return surface === "roadmap" && values.showRoadmap ? "roadmap" : undefined;
+};
+
 /** What the preview shows: the picked surface, with the edits on it. */
 export function useWidgetDraft(options: WidgetDraftOptions) {
   const { facts, surface, values } = options;
@@ -65,6 +77,7 @@ export function useWidgetDraft(options: WidgetDraftOptions) {
     install: isTab ? "script" : install,
     kind: "feedback",
     primaryColor: facts.primaryColor,
+    tab: chosenTab(options),
     workspace: facts.workspace,
   };
   return { draft, setInstall: isTab ? undefined : setInstall };

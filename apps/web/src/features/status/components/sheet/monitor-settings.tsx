@@ -134,6 +134,7 @@ export function MonitorSettings({
           </Button>
           <Button
             disabled={form.isSaving}
+            focusableWhenDisabled
             tone="primary"
             type="submit"
             variant="solid"

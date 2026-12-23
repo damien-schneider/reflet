@@ -27,15 +27,10 @@ export interface CredentialsOptions {
 function useNextPage({ email, onLeave, redirectTo }: CredentialsOptions) {
   const router = useRouter();
   return {
-    /** Signed in. Back skips the form, but not the page behind a dialog. */
+    /** Signed in. Back skips the form. The page behind a dialog stays put. */
     enter: () => {
-      const path = redirectTo ?? FIRST_PAGE;
-      if (onLeave) {
-        onLeave();
-        router.push(path);
-        return;
-      }
-      router.replace(path);
+      onLeave?.();
+      router.replace(redirectTo ?? FIRST_PAGE, { scroll: !onLeave });
     },
     openInbox: () => {
       onLeave?.();

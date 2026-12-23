@@ -36,6 +36,7 @@
       "includes": ["src/**", "app/**", "!src/lib/count-words.ts"]
     },
     "../../packages/config/lint/no-auto-focus.grit",
+    "../../packages/config/lint/no-lost-focus.grit",
     "../../packages/config/lint/no-dead-end-message.grit",
     "../../packages/config/lint/no-own-focus-ring.grit",
     "../../packages/config/lint/toast-punctuation.grit",

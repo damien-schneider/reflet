@@ -69,7 +69,12 @@ export function ConsentActions({
           {isBusy ? <Spinner aria-hidden="true" size="xs" /> : null}
           {isBusy ? busyLabel : allowLabel}
         </Button>
-        <Button disabled={isBusy} onClick={onCancel} variant="ghost">
+        <Button
+          disabled={isBusy}
+          focusableWhenDisabled
+          onClick={onCancel}
+          variant="ghost"
+        >
           Cancel
         </Button>
       </div>

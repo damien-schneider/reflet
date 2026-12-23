@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { useState } from "react";
@@ -117,6 +123,61 @@ describe("Composer", () => {
     render(<Harness hasAttachments onSend={onSend} />);
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(onSend).toHaveBeenCalledWith({ mode: "reply", text: "" });
+  });
+});
+
+/** Sends "Hello" and hands back the moment at which it is stored. */
+const sendSlowly = async () => {
+  let store = () => {};
+  const onSend = () =>
+    new Promise<void>((resolve) => {
+      store = resolve;
+    });
+  render(
+    <>
+      <Harness onSend={onSend} />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+  await userEvent.type(field(), "Hello{Control>}{Enter}{/Control}");
+  return () => act(async () => store());
+};
+
+describe("the way out of the Composer", () => {
+  it("is Escape, and the words stay", async () => {
+    render(<Harness />);
+    await userEvent.type(field(), "Half a sen{Escape}");
+    expect(field()).not.toHaveFocus();
+    expect(field()).toHaveValue("Half a sen");
+  });
+
+  it("holds when the message is stored after it", async () => {
+    const store = await sendSlowly();
+    await userEvent.keyboard("{Escape}");
+    await store();
+    expect(field()).toHaveValue("");
+    expect(field()).not.toHaveFocus();
+  });
+
+  it("holds for people who went on somewhere else", async () => {
+    const store = await sendSlowly();
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    await userEvent.click(elsewhere);
+    await store();
+    expect(field()).toHaveValue("");
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it("is not an Escape that something else has used", () => {
+    render(<Harness value="こん" />);
+    act(() => field().focus());
+    fireEvent.keyDown(field(), { isComposing: true, key: "Escape" });
+    expect(field()).toHaveFocus();
+    const closesList = (event: Event) => event.preventDefault();
+    window.addEventListener("keydown", closesList, { capture: true });
+    fireEvent.keyDown(field(), { key: "Escape" });
+    window.removeEventListener("keydown", closesList, { capture: true });
+    expect(field()).toHaveFocus();
   });
 });
 

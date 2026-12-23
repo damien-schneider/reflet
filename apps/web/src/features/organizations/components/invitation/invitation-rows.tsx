@@ -38,6 +38,7 @@ function InvitationRow({
       <Button
         aria-label={`Accept the invitation to ${name}`}
         disabled={!canJoin}
+        focusableWhenDisabled
         onClick={onJoin}
         variant="surface"
       >
@@ -69,7 +70,7 @@ export function InvitationRows({ invitations, onJoined }: InvitationRowsProps) {
             isJoining={pendingToken === invitation.token}
             key={invitation._id}
             onJoin={async () => {
-              if (await join(invitation.token)) {
+              if (await join(invitation)) {
                 onJoined?.(invitations.length - 1);
               }
             }}

@@ -11,7 +11,6 @@ import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-di
 import { DeliveryList } from "@/features/webhooks/components/delivery-list";
 import { DeliveryStatus } from "@/features/webhooks/components/delivery-status";
 import { WEBHOOK_GRID } from "@/features/webhooks/components/webhook-columns";
-import { WebhookDialog } from "@/features/webhooks/components/webhook-dialog";
 import type { WebhookActions } from "@/features/webhooks/hooks/use-webhook-actions";
 import { summarizeEvents } from "@/features/webhooks/lib/webhook-events";
 import type { Webhook } from "@/features/webhooks/lib/webhook-facts";
@@ -26,15 +25,16 @@ import {
 interface WebhookRowProps {
   actions: WebhookActions;
   isOpen: boolean;
+  onEdit: (webhook: Webhook) => void;
   onOpenChange: (isOpen: boolean) => void;
   webhook: Webhook;
 }
 
 function WebhookDetail({
   actions,
+  onEdit,
   webhook,
 }: Omit<WebhookRowProps, "isOpen" | "onOpenChange">) {
-  const [isEditing, setIsEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const trouble = webhookTrouble(webhook);
   const name = webhookName(webhook);
@@ -51,7 +51,7 @@ function WebhookDetail({
           <PaperPlaneTilt aria-hidden="true" />
           Send test event
         </Button>
-        <Button onClick={() => setIsEditing(true)} variant="ghost">
+        <Button onClick={() => onEdit(webhook)} variant="ghost">
           <PencilSimple aria-hidden="true" />
           Edit
         </Button>
@@ -61,12 +61,6 @@ function WebhookDetail({
         </Button>
       </div>
       <DeliveryList onSendAgain={actions.sendAgain} webhookId={webhook._id} />
-      <WebhookDialog
-        onOpenChange={setIsEditing}
-        onSubmit={(input) => actions.save(webhook._id, input)}
-        open={isEditing}
-        webhook={webhook}
-      />
       <DestructiveConfirmDialog
         confirmLabel="Delete webhook"
         description="The endpoint stops getting events at once, and its deliveries and signing secret are deleted. This can’t be undone."
@@ -82,6 +76,7 @@ function WebhookDetail({
 export function WebhookRow({
   actions,
   isOpen,
+  onEdit,
   onOpenChange,
   webhook,
 }: WebhookRowProps) {
@@ -89,7 +84,9 @@ export function WebhookRow({
   const last = webhook.lastDelivery;
   return (
     <DisclosureRow
-      detail={<WebhookDetail actions={actions} webhook={webhook} />}
+      detail={
+        <WebhookDetail actions={actions} onEdit={onEdit} webhook={webhook} />
+      }
       gridClass={WEBHOOK_GRID}
       isOpen={isOpen}
       onOpenChange={onOpenChange}

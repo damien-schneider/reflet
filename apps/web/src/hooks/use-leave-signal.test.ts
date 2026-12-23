@@ -2,6 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useLeaveSignal } from "@/hooks/use-leave-signal";
+import { announceDeparture } from "@/lib/departure";
 import { visit } from "@/testing/fake-navigation";
 
 const setup = () =>
@@ -30,11 +31,18 @@ describe("useLeaveSignal", () => {
     expect(first.aborted).toBe(true);
   });
 
-  it("says so when somebody went to another page", () => {
+  it("says so when somebody chose another page, which still loads", () => {
+    const { result } = setup();
+    const signal = result.current();
+    announceDeparture("/dashboard/acme/health");
+    expect(signal.aborted).toBe(true);
+  });
+
+  it("says so to a form that was replaced before they left", () => {
     const { result, unmount } = setup();
     const signal = result.current();
-    visit("/dashboard/acme/health");
     unmount();
+    visit("/dashboard/acme/health");
     expect(signal.aborted).toBe(true);
   });
 

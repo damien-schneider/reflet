@@ -26,6 +26,7 @@ export function AddressField({ form }: { form: AddMonitorForm }) {
         />
         <Button
           disabled={draft.url.trim() === "" || test.state === "running"}
+          focusableWhenDisabled
           onClick={runTest}
           size="md"
           type="button"

@@ -194,7 +194,7 @@ describe("Notifications popover", () => {
     expect(within(popover).getByRole("alert")).toHaveTextContent(/try again/i);
     expect(
       within(popover).getByRole("button", { name: "Turn on" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("distinguishes a loading inbox from an empty inbox", async () => {
@@ -226,7 +226,7 @@ describe("Notifications popover", () => {
     expect(allSent()).toEqual([]);
     expect(
       within(popover).getByRole("button", { name: "Turn on" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("restores the prompt when dismissal fails", async () => {
@@ -240,7 +240,7 @@ describe("Notifications popover", () => {
     expect(within(popover).getByRole("alert")).toHaveTextContent(/try again/i);
     expect(
       within(popover).getByRole("button", { name: "Turn on" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   const expectNoPrompt = async () => {

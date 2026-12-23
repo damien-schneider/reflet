@@ -19,14 +19,13 @@ import {
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
 import { DeleteStageDialog } from "@/features/roadmap/components/stages/delete-stage-dialog";
-import { StageFormDialog } from "@/features/roadmap/components/stages/stage-form-dialog";
+import type { StageFormsState } from "@/features/roadmap/components/stages/stage-forms";
 import { useStageActions } from "@/features/roadmap/hooks/use-stage-actions";
 import type { BoardStage } from "@/features/roadmap/lib/board";
 import { shiftStage } from "@/features/roadmap/lib/stage-order";
 
-type OpenDialog = "add" | "delete" | "edit" | null;
-
 interface LaneMenuProps {
+  forms: StageFormsState;
   organizationId: Id<"organizations">;
   requestCount: number;
   stage: BoardStage;
@@ -34,17 +33,18 @@ interface LaneMenuProps {
 }
 
 function LaneMenuItems({
-  onOpen,
+  forms,
+  onDelete,
   onShift,
   stage,
   stages,
-}: Pick<LaneMenuProps, "stage" | "stages"> & {
-  onOpen: (dialog: OpenDialog) => void;
+}: Pick<LaneMenuProps, "forms" | "stage" | "stages"> & {
+  onDelete: () => void;
   onShift: (direction: "left" | "right") => void;
 }) {
   return (
     <DropdownMenuContent align="end">
-      <DropdownMenuItem onClick={() => onOpen("edit")}>
+      <DropdownMenuItem onClick={() => forms.editing.open(stage)}>
         <PencilSimple aria-hidden="true" />
         Rename or change phase
       </DropdownMenuItem>
@@ -60,14 +60,14 @@ function LaneMenuItems({
           Move right
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem onClick={() => onOpen("add")}>
+      <DropdownMenuItem onClick={() => forms.adding.open(stage)}>
         <Plus aria-hidden="true" />
         Add a stage after
       </DropdownMenuItem>
       {stages.length > 1 ? (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => onOpen("delete")} tone="danger">
+          <DropdownMenuItem onClick={onDelete} tone="danger">
             <Trash aria-hidden="true" />
             Delete stage…
           </DropdownMenuItem>
@@ -79,17 +79,14 @@ function LaneMenuItems({
 
 /** Everything an admin can change about one stage. */
 export function LaneMenu({
+  forms,
   organizationId,
   requestCount,
   stage,
   stages,
 }: LaneMenuProps) {
-  const [dialog, setDialog] = useState<OpenDialog>(null);
-  const { add, edit, remove, shift } = useStageActions(organizationId, stages);
-  const dialogProps = (name: OpenDialog) => ({
-    isOpen: dialog === name,
-    onOpenChange: (isOpen: boolean) => setDialog(isOpen ? name : null),
-  });
+  const [isDeleting, setIsDeleting] = useState(false);
+  const { remove, shift } = useStageActions(organizationId, stages);
 
   return (
     <>
@@ -106,30 +103,17 @@ export function LaneMenu({
           }
         />
         <LaneMenuItems
-          onOpen={setDialog}
+          forms={forms}
+          onDelete={() => setIsDeleting(true)}
           onShift={(direction) => shift(stage, direction)}
           stage={stage}
           stages={stages}
         />
       </DropdownMenu>
-      <StageFormDialog
-        {...dialogProps("edit")}
-        initial={{ name: stage.name, semanticStatus: stage.semanticStatus }}
-        onSave={(draft) => edit(stage, draft)}
-        requestCount={requestCount}
-        submitLabel="Save"
-        title={`Change “${stage.name}”`}
-      />
-      <StageFormDialog
-        {...dialogProps("add")}
-        initial={{ name: "", semanticStatus: stage.semanticStatus }}
-        onSave={(draft) => add(draft, stage)}
-        submitLabel="Add stage"
-        title={`Add a stage after “${stage.name}”`}
-      />
       <DeleteStageDialog
-        {...dialogProps("delete")}
+        isOpen={isDeleting}
         onDelete={(moveToStatusId) => remove({ id: stage._id, moveToStatusId })}
+        onOpenChange={setIsDeleting}
         requestCount={requestCount}
         stage={stage}
         stages={stages}

@@ -78,7 +78,7 @@ const FORM_CSS = `
 .powered{margin-top:16px}`;
 
 const DEVICES_CSS = `
-@media (pointer:coarse){.button{min-height:44px}.icon-button{width:44px;height:44px}.field{font-size:16px}}
+@media (pointer:coarse){.button{min-height:44px}.icon-button{width:44px;height:44px}}
 @media (max-width:640px){
 .dialog{inset:auto 0 0;width:auto;max-width:none;max-height:calc(100dvh - 24px);margin:0;padding-bottom:max(20px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
 }

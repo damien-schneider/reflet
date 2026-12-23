@@ -110,12 +110,12 @@ const HALO_STYLES = `
 .capture-halo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--rf-ochre) 16%, transparent), transparent 5%, transparent 95%, color-mix(in srgb, var(--rf-ochre) 16%, transparent)); }
 `;
 
-/** Goes last: a bigger target for a finger, and no zoom when a field gets the focus. */
+/** Goes last: a bigger target for a finger, and room for the bigger letters of a field. */
 const DEVICE_STYLES = `
 @media (pointer: coarse) {
   .icon-btn, .tool { width: 44px; height: 44px; }
   .button { min-height: 44px; }
-  .field { font-size: 16px; line-height: 22px; }
+  .field { line-height: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

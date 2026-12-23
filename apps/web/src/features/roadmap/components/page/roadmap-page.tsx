@@ -63,6 +63,7 @@ function AddToRoadmap({ access, isAdmin, orgSlug }: AddToRoadmapProps) {
       <Button
         aria-keyshortcuts={shortcut}
         disabled={!hasStages}
+        focusableWhenDisabled
         onClick={show}
         variant="solid"
       >

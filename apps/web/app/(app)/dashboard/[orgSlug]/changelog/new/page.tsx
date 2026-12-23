@@ -11,23 +11,33 @@ import {
   ReleaseBar,
   ReleaseSkeleton,
 } from "@/features/changelog/components/editor/release-frame";
-import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import { SavedRelease } from "@/features/changelog/components/editor/saved-release";
+import {
+  changelogLinks,
+  editedReleaseId,
+} from "@/features/changelog/lib/releases/release-links";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 
 /**
  * The first save gives the draft its own address without a page load, so this
- * page stays mounted. Coming back to "new" has to start another draft.
+ * page stays mounted, and coming back to that address opens this page again:
+ * then `savedId` says which draft it is. Coming back to "new" starts another.
  */
-function useDraftNumber(newHref: string): number {
-  const isNew = usePathname() === newHref;
-  const [draft, setDraft] = useState({ hasLeft: false, number: 0 });
+function useDraft(orgSlug: string) {
+  const pathname = usePathname();
+  const isNew = pathname === changelogLinks(orgSlug).new;
+  const [draft, setDraft] = useState(() => ({
+    hasLeft: !isNew,
+    number: 0,
+    savedId: editedReleaseId(orgSlug, pathname),
+  }));
   if (!(isNew || draft.hasLeft)) {
     setDraft({ ...draft, hasLeft: true });
   }
   if (isNew && draft.hasLeft) {
-    setDraft({ hasLeft: false, number: draft.number + 1 });
+    setDraft({ hasLeft: false, number: draft.number + 1, savedId: null });
   }
-  return draft.number;
+  return draft;
 }
 
 interface NewReleaseRouteProps {
@@ -37,9 +47,12 @@ interface NewReleaseRouteProps {
 export default function NewReleaseRoute({ params }: NewReleaseRouteProps) {
   const { orgSlug } = use(params);
   const links = changelogLinks(orgSlug);
-  const draftNumber = useDraftNumber(links.new);
+  const draft = useDraft(orgSlug);
   const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
 
+  if (draft.savedId) {
+    return <SavedRelease orgSlug={orgSlug} releaseId={draft.savedId} />;
+  }
   if (org === undefined) {
     return <ReleaseSkeleton orgSlug={orgSlug} />;
   }
@@ -59,7 +72,7 @@ export default function NewReleaseRoute({ params }: NewReleaseRouteProps) {
   }
   return (
     <Suspense fallback={<ReleaseSkeleton orgSlug={orgSlug} />}>
-      <ReleaseEditor key={draftNumber} org={org} />
+      <ReleaseEditor key={draft.number} org={org} />
     </Suspense>
   );
 }

@@ -274,6 +274,9 @@ describe("editing a request", () => {
     await openEditor();
     await userEvent.keyboard(" and emails{Enter}");
     expect(await screen.findByText("Title changed")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Dark theme for reports" })
+    ).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(sentTo(UPDATE)).toEqual([
       { id: "dark", title: "Dark theme for reports and emails" },
@@ -296,7 +299,7 @@ describe("editing a request", () => {
     await userEvent.click(form.getByRole("button", { name: "Cancel" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "Dark theme for reports" })
-    ).toBeVisible();
+    ).toHaveFocus();
     expect(sentTo(UPDATE)).toEqual([]);
   });
 

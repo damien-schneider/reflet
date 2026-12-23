@@ -32,6 +32,8 @@ interface DraggableCardProps {
   canMove: boolean;
   href: string;
   onMove: (request: BoardRequest, stage: BoardStage) => void;
+  /** Just before the request opens. */
+  onOpen: () => void;
   request: BoardRequest;
   stages: readonly BoardStage[];
 }
@@ -42,6 +44,7 @@ export function DraggableCard({
   canMove,
   href,
   onMove,
+  onOpen,
   request,
   stages,
 }: DraggableCardProps) {
@@ -82,6 +85,7 @@ export function DraggableCard({
             className="outline-none after:absolute after:inset-0 after:rounded-xl"
             draggable={false}
             href={href}
+            onClick={onOpen}
             ref={linkRef}
           >
             {request.title}

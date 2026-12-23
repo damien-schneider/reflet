@@ -8,7 +8,13 @@ import {
   testId,
 } from "@/features/inbox/lib/__tests__/inbox.fixtures";
 import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
-import { allSent, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  allSent,
+  answerLater,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
@@ -90,6 +96,22 @@ describe("ReplyComposer", () => {
     expect(screen.getByRole("textbox")).toHaveValue("Half a sen");
   });
 
+  it("opens the one they were writing, also when there are two", async () => {
+    const first = renderComposer("two-drafts");
+    await userEvent.type(screen.getByRole("textbox"), "For Sofia");
+    await userEvent.keyboard("{Escape}n");
+    await userEvent.type(screen.getByRole("textbox"), "x");
+    first.unmount();
+
+    renderComposer("two-drafts");
+    const note = screen.getByRole("textbox", { name: "Team note" });
+    expect(note).toHaveValue("x");
+    await userEvent.type(note, "{Backspace}Only for us");
+    expect(screen.getByRole("textbox", { name: "Team note" })).toHaveValue(
+      "Only for us"
+    );
+  });
+
   it("sends and closes in one go", async () => {
     const { onClose } = renderComposer("both");
     await userEvent.type(screen.getByRole("textbox"), "Done");
@@ -105,6 +127,17 @@ describe("ReplyComposer", () => {
     await userEvent.type(reply, "Hello{Enter}");
     expect(await screen.findByText(/Your text is still here/)).toBeVisible();
     expect(reply).toHaveValue("Hello");
+  });
+
+  it("lets go of the keys with Escape, also while the reply is sent", async () => {
+    const store = answerLater(send);
+    renderComposer("escape");
+    await userEvent.type(screen.getByRole("textbox"), "Hello{Enter}{Escape}");
+    await store(testId("supportMessages", "sent"));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("textbox")).not.toHaveFocus();
+    await userEvent.keyboard("n");
+    expect(screen.getByRole("textbox", { name: "Team note" })).toHaveValue("");
   });
 
   it("asks to reopen a closed conversation before replying", () => {

@@ -95,6 +95,7 @@ export function DeleteStageDialog({
           <AlertDialogClose>Cancel</AlertDialogClose>
           <Button
             disabled={isDeleting || !destination}
+            focusableWhenDisabled
             onClick={handleDelete}
             tone="danger"
             variant="surface"

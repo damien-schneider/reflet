@@ -111,6 +111,7 @@ export function ProfileSection({ user }: ProfileSectionProps) {
           <Button
             className="self-start"
             disabled={isSaving || !isDirty}
+            focusableWhenDisabled
             type="submit"
             variant="solid"
           >

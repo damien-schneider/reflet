@@ -52,3 +52,72 @@ describe("edits over a record that others change too", () => {
     });
   });
 });
+
+describe("edits of a list of picks", () => {
+  const live = { events: ["asked", "moved"] };
+  const picked = editsAfter(
+    NO_EDITS,
+    { events: ["asked", "moved", "answered"] },
+    live
+  );
+
+  it("keep what a teammate picked or took out meanwhile", () => {
+    const now = { events: ["moved", "linked"] };
+    expect(readEdits(picked, now).values).toEqual({
+      events: ["moved", "linked", "answered"],
+    });
+  });
+
+  it("take a pick back, whoever made it", () => {
+    const now = { events: ["asked", "moved", "linked"] };
+    const edits = editsAfter(picked, { events: ["asked", "answered"] }, now);
+    expect(readEdits(edits, now).values).toEqual({
+      events: ["asked", "answered"],
+    });
+  });
+
+  it("are none when the same are picked in another order", () => {
+    expect(editsAfter(NO_EDITS, { events: ["moved", "asked"] }, live)).toEqual(
+      NO_EDITS
+    );
+  });
+});
+
+describe("edits of records in a record", () => {
+  const chat = { greeting: "Hi", line: "We answer soon" };
+  const live = { chats: { one: chat }, label: "Feedback" };
+  const edits = editsAfter(
+    NO_EDITS,
+    { chats: { one: { ...chat, greeting: "Hello" } } },
+    live
+  );
+
+  it("follow the other fields, and the other records", () => {
+    const now = {
+      chats: { one: { ...chat, line: "Back on Monday" }, two: chat },
+      label: "Feedback",
+    };
+    expect(readEdits(edits, now).values.chats).toEqual({
+      one: { greeting: "Hello", line: "Back on Monday" },
+      two: chat,
+    });
+  });
+
+  it("go with a record that was deleted", () => {
+    const now = { chats: {}, label: "Feedback" };
+    expect(readEdits(edits, now).values).toEqual(now);
+  });
+
+  it("never take a teammate's change for one of their own", () => {
+    const first = { ...live, chats: { one: { ...chat, line: "Monday" } } };
+    const more = editsAfter(
+      edits,
+      { chats: { one: { greeting: "Hello you", line: "Monday" } } },
+      first
+    );
+    const second = { ...live, chats: { one: { ...chat, line: "Tuesday" } } };
+    expect(readEdits(more, second).values.chats).toEqual({
+      one: { greeting: "Hello you", line: "Tuesday" },
+    });
+  });
+});

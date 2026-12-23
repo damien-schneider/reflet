@@ -1,5 +1,6 @@
 import { explainLoadFailure } from "@reflet/widget-core/api/client";
 import { markSeen, readLastSeen } from "@reflet/widget-core/release/read-state";
+import { LOADING } from "./state";
 import type { BoardStore } from "./store";
 
 const ROADMAP_FAILED = "The roadmap didn’t load.";
@@ -33,7 +34,10 @@ export class News {
 
   /** Loaded with the panel, for the mark that says something is new. */
   async loadReleases(): Promise<void> {
-    if (this.store.state.releases.status === "ready") {
+    const { releases } = this.store.state;
+    // LOADING itself means that nobody asked yet. A second answer would come
+    // after the first was read, and take the "New" marks away.
+    if (releases !== LOADING && releases.status !== "failed") {
       return;
     }
     this.store.set({ releases: { status: "loading" } });

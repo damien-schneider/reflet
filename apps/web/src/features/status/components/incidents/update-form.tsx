@@ -160,6 +160,7 @@ export function UpdateForm(props: UpdateFormProps) {
         </Text>
         <Button
           disabled={form.message.trim() === "" || form.isPending}
+          focusableWhenDisabled
           type="submit"
           variant="surface"
         >

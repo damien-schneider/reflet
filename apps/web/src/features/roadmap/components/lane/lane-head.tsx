@@ -11,6 +11,7 @@ import { Plus } from "@phosphor-icons/react";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
 import { LaneMenu } from "@/features/roadmap/components/lane/lane-menu";
+import type { StageFormsState } from "@/features/roadmap/components/stages/stage-forms";
 import { laneListId } from "@/features/roadmap/hooks/use-roadmap-drag";
 import type { Lane } from "@/features/roadmap/lib/board";
 import { wordFor } from "@/lib/count-words";
@@ -20,6 +21,7 @@ interface LaneHeadProps {
   access: BoardAccess;
   /** Gets the focus back once the composer is closed. */
   addRef: React.Ref<HTMLButtonElement>;
+  forms: StageFormsState;
   isAdding: boolean;
   lane: Lane;
   onAdd: () => void;
@@ -28,6 +30,7 @@ interface LaneHeadProps {
 export function LaneHead({
   access,
   addRef,
+  forms,
   isAdding,
   lane,
   onAdd,
@@ -70,6 +73,7 @@ export function LaneHead({
       {access.canManageStages ? (
         <span className="group-focus-within/lane-head:opacity-100 group-hover/lane:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-fine:opacity-0">
           <LaneMenu
+            forms={forms}
             organizationId={access.organizationId}
             requestCount={requests.length + lane.hiddenCount}
             stage={stage}

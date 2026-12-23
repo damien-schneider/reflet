@@ -17,14 +17,15 @@ import { Smiley } from "@phosphor-icons/react";
 import { useState } from "react";
 
 interface EmojiPickerProps {
-  onChange: (emoji: string | undefined) => void;
-  value?: string;
+  /** Null takes the icon off. */
+  onChange: (emoji: string | null) => void;
+  value: string | null;
 }
 
 export function EmojiPicker({ value, onChange }: EmojiPickerProps) {
   const [open, setOpen] = useState(false);
 
-  const choose = (emoji: string | undefined) => {
+  const choose = (emoji: string | null) => {
     onChange(emoji);
     setOpen(false);
   };
@@ -60,7 +61,7 @@ export function EmojiPicker({ value, onChange }: EmojiPickerProps) {
                 {value}
               </Text>
             </Text>
-            <Button onClick={() => choose(undefined)} size="xs" variant="ghost">
+            <Button onClick={() => choose(null)} size="xs" variant="ghost">
               Remove icon
             </Button>
           </PopoverHeader>

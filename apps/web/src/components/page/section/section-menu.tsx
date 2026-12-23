@@ -47,7 +47,6 @@ export function SectionMenu({ current, label, pages }: SectionMenuProps) {
           return (
             <DropdownMenuItem
               aria-current={isCurrent ? "page" : undefined}
-              className="pointer-coarse:min-h-11"
               key={page.href}
               render={<Link href={page.href} />}
             >

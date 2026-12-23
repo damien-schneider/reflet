@@ -48,6 +48,7 @@ function UndoMerge({ merge }: { merge: Merge }) {
     <Button
       aria-label={`Undo merging ${merge.sourceTitle}`}
       disabled={isUndoing}
+      focusableWhenDisabled
       onClick={undo}
       size="xs"
       variant="surface"

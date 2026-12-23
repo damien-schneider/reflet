@@ -1,5 +1,9 @@
 export interface ReportTarget {
-  /** Where it is on the screenshot. Written out so Tailwind finds it. */
+  /**
+   * Where it is on the screenshot. Written out so Tailwind finds it. A small
+   * screen shows the right side only: what is cut off there is hidden, so
+   * nobody tabs to a button they cannot see.
+   */
   area: string;
   component: string;
   /** Middle and half size of the drawn circle, in screenshot pixels. */
@@ -34,7 +38,7 @@ export const REPORT_TARGETS = [
     source: "src/reports/MonthPicker.tsx:21",
   },
   {
-    area: "left-[22.4%] top-[14.6%] h-[10%] w-[22%]",
+    area: "left-[22.4%] top-[14.6%] h-[10%] w-[22%] max-sm:hidden",
     component: "ReportHeader",
     mark: { height: 38, width: 134, x: 364, y: 100 },
     name: "The report title",
@@ -48,7 +52,7 @@ export const REPORT_TARGETS = [
     source: "src/invoices/InvoiceState.tsx:9",
   },
   {
-    area: "left-[1.2%] top-[18%] h-[6.6%] w-[17%]",
+    area: "left-[1.2%] top-[18%] h-[6.6%] w-[17%] max-md:hidden",
     component: "SideNav",
     mark: { height: 27, width: 104, x: 106, y: 109 },
     name: "The Reports link",

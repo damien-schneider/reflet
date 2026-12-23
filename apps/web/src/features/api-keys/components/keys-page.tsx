@@ -71,6 +71,31 @@ function KeyList({
   );
 }
 
+/** Shown once, until it is saved or its key is gone, whoever deleted it. */
+function FreshSecretCard({
+  actions: { dismissSecret, freshSecret },
+  keys,
+}: {
+  actions: KeyActions;
+  keys: readonly WorkspaceKey[] | undefined;
+}) {
+  const isListed = keys?.some(
+    ({ apiKeyId }) => apiKeyId === freshSecret?.apiKeyId
+  );
+  if (!(freshSecret && isListed)) {
+    return null;
+  }
+  return (
+    <SecretOnceCard
+      hint="Put it in REFLET_SECRET_KEY on your server, never in the browser or the repository."
+      key={freshSecret.secret}
+      onDismiss={dismissSecret}
+      secret={freshSecret.secret}
+      title={`Save the secret key for ${freshSecret.name} now`}
+    />
+  );
+}
+
 function AdminKeys() {
   const { organizationId } = useProjectContext();
   const keys = useQuery(api.feedback.api_admin.getApiKeys, { organizationId });
@@ -98,15 +123,7 @@ function AdminKeys() {
       <div
         className={cn("flex flex-col gap-8", keys?.length === 0 && "flex-1")}
       >
-        {actions.freshSecret ? (
-          <SecretOnceCard
-            hint="Put it in REFLET_SECRET_KEY on your server, never in the browser or the repository."
-            key={actions.freshSecret.secret}
-            onDismiss={actions.dismissSecret}
-            secret={actions.freshSecret.secret}
-            title={`Save the secret key for ${actions.freshSecret.name} now`}
-          />
-        ) : null}
+        <FreshSecretCard actions={actions} keys={keys} />
         <KeyList actions={actions} keys={keys} onCreate={startCreating} />
       </div>
       <KeyExplainer />

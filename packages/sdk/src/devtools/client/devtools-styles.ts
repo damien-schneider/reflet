@@ -264,6 +264,5 @@ a.dt-open { color: inherit; text-decoration: none; }
   .dt .icon-btn:not(.dt-hover-actions > .icon-btn) { width: 44px; height: 44px; }
   .dt-hover-actions > .icon-btn::before { content: ""; position: absolute; inset: -8px -2px; }
   .dt-btn, .dt-tab, .dt-menu-item { min-height: 44px; }
-  .dt-field { font-size: 16px; }
 }
 `;

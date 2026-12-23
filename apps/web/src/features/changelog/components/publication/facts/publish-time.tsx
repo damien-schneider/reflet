@@ -40,11 +40,12 @@ export function PublishTime({ editing, milestone }: PublishTimeProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          disabled={publication.isBusy || !choice.isReady}
           render={
             <Button
               aria-label={`Publishes: ${label}`}
               className="-ms-2 max-w-full [--cui-button-padding-inline:0.5rem]"
+              disabled={publication.isBusy || !choice.isReady}
+              focusableWhenDisabled
               variant="ghost"
             >
               <span className="truncate">{label}</span>

@@ -52,7 +52,7 @@ describe("PendingInvitations", () => {
     );
     expect(
       screen.getByRole("button", { name: "Accept the invitation to Beta" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
     expect(currentAddress()).toBe("/dashboard/invitations");
   });
 

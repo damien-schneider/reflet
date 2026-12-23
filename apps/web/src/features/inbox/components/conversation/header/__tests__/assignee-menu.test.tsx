@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AssigneeMenu } from "@/features/inbox/components/conversation/header/assignee-menu";
@@ -62,5 +62,27 @@ describe("AssigneeMenu", () => {
       await screen.findByRole("menuitemradio", { name: "Nobody yet" })
     );
     expect(onAssign).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("leaves the focus on its button after A, not on the first control", async () => {
+    render(
+      <section aria-label="Conversation" tabIndex={-1}>
+        <a href="/inbox">Back to the inbox</a>
+        <AssigneeMenu
+          assignedTo="m1"
+          members={MEMBERS}
+          onAssign={vi.fn()}
+          viewerId="m2"
+        />
+      </section>
+    );
+    act(() => screen.getByRole("region").focus());
+    await userEvent.keyboard("a");
+    await screen.findByRole("menu");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(
+      screen.getByRole("button", { name: "Assigned to Alice Smith" })
+    ).toHaveFocus();
   });
 });

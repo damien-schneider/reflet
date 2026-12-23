@@ -52,9 +52,10 @@ export function CookieConsentBanner() {
       className={cn(
         "bg-popover shadow-floating fixed z-50 flex items-center gap-3 rounded-xl p-2 pl-4 max-md:inset-x-3 max-md:bottom-3 md:bottom-4 md:w-80 md:flex-col md:items-stretch md:p-4",
         "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300",
-        "max-md:in-[body:has(#phone-bar)]:bottom-20",
+        "max-md:[body:has(#comment-dock)_&]:bottom-20 max-lg:[body:has(#phone-bar)_&]:bottom-20",
         isDashboard ? "md:left-18" : "md:left-4"
       )}
+      id="cookie-question"
     >
       <Text as="p" className="flex-1 text-pretty" size="label" tone="muted">
         Allow analytics cookies?{" "}

@@ -9,6 +9,7 @@ import type { BoardAccess } from "@/features/roadmap/components/lane/board-acces
 import { LaneCards } from "@/features/roadmap/components/lane/lane-cards";
 import { LaneComposer } from "@/features/roadmap/components/lane/lane-composer";
 import { LaneHead } from "@/features/roadmap/components/lane/lane-head";
+import type { StageFormsState } from "@/features/roadmap/components/stages/stage-forms";
 import { laneListId } from "@/features/roadmap/hooks/use-roadmap-drag";
 import type { Lane } from "@/features/roadmap/lib/board";
 
@@ -21,10 +22,11 @@ const LANES_THAT_SHRINK = 4;
 
 interface RoadmapLaneProps {
   access: BoardAccess;
+  forms: StageFormsState;
   lane: Lane;
 }
 
-export function RoadmapLane({ access, lane }: RoadmapLaneProps) {
+export function RoadmapLane({ access, forms, lane }: RoadmapLaneProps) {
   const [isAdding, setIsAdding] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const { setNodeRef } = useDroppable({ id: lane.stage._id });
@@ -44,6 +46,7 @@ export function RoadmapLane({ access, lane }: RoadmapLaneProps) {
       <LaneHead
         access={access}
         addRef={addButton}
+        forms={forms}
         isAdding={isAdding}
         lane={lane}
         onAdd={() => setIsAdding(!isAdding)}

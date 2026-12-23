@@ -138,6 +138,7 @@ export function ChannelForm(props: ChannelFormProps) {
         </Button>
         <Button
           disabled={form.isPending}
+          focusableWhenDisabled
           tone="primary"
           type="submit"
           variant="solid"

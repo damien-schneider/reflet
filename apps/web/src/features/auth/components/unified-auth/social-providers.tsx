@@ -70,6 +70,7 @@ export function SocialProviders({ redirectTo }: { redirectTo?: string }) {
         <Button
           className="w-full"
           disabled={pendingId !== null}
+          focusableWhenDisabled
           key={provider.id}
           onClick={() => signInWith(provider)}
           size="lg"

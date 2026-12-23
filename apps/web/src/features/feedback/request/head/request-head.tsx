@@ -3,6 +3,7 @@
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { PushPinIcon } from "@phosphor-icons/react";
 import { publicationState } from "@reflet/backend/convex/feedback/property_values";
+import type { Ref } from "react";
 import { VisibilityMark } from "@/components/request/visibility-mark";
 import { Demand } from "@/components/request/vote/demand";
 import { askedText } from "@/features/feedback/request/head/asked-text";
@@ -33,12 +34,24 @@ function RequestDemand({ request }: { request: RequestDetail }) {
   );
 }
 
+interface RequestHeadProps {
+  request: RequestDetail;
+  /** Where people go on after they changed the words. */
+  titleRef?: Ref<HTMLHeadingElement>;
+}
+
 /** The title, how much it is wanted, and where it came from. */
-export function RequestHead({ request }: { request: RequestDetail }) {
+export function RequestHead({ request, titleRef }: RequestHeadProps) {
   const isTeamOnly = publicationState(request) === "internal";
   return (
     <header className="flex flex-col gap-3">
-      <Heading className="text-balance break-words" level={1} size="heading-1">
+      <Heading
+        className="text-balance break-words"
+        level={1}
+        ref={titleRef}
+        size="heading-1"
+        tabIndex={-1}
+      >
         {request.isPinned ? (
           <>
             <PushPinIcon

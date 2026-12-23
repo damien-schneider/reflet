@@ -37,7 +37,12 @@ export function NoStages({ isAdmin, organizationId }: NoStagesProps) {
     <EmptyState
       action={
         isAdmin ? (
-          <Button disabled={isCreating} onClick={handleCreate} variant="solid">
+          <Button
+            disabled={isCreating}
+            focusableWhenDisabled
+            onClick={handleCreate}
+            variant="solid"
+          >
             {isCreating ? "Setting up…" : "Set up these stages"}
           </Button>
         ) : undefined

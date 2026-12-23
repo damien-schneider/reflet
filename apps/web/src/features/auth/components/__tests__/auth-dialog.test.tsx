@@ -7,9 +7,10 @@ import { AuthDialog } from "@/features/auth/components/auth-dialog";
 import { toId } from "@/lib/convex-helpers";
 import type { PortalAction } from "@/store/portal";
 import {
+  askedActionIdAtom,
   commentDraftsAtom,
   signInForAtom,
-  unfinishedActionAtom,
+  waitingActionAtom,
 } from "@/store/portal";
 import { resetAuthClient } from "@/testing/fake-auth-client";
 import { answer, resetConvex } from "@/testing/fake-convex";
@@ -45,7 +46,7 @@ const comment: PortalAction = { body: "Please.", feedbackId, kind: "comment" };
 /** A visitor has just pressed Post on an idea. */
 const askToSignIn = async () => {
   const store = createStore();
-  store.sub(unfinishedActionAtom, () => undefined);
+  store.sub(waitingActionAtom, () => undefined);
   render(
     <Provider store={store}>
       <AuthDialog />
@@ -55,7 +56,9 @@ const askToSignIn = async () => {
   await screen.findByLabelText("Email");
   return {
     comments: () => store.get(commentDraftsAtom),
-    unfinished: () => store.get(unfinishedActionAtom),
+    /** What the address the sign-in returns to names the comment by. */
+    finishId: store.get(askedActionIdAtom),
+    unfinished: () => store.get(waitingActionAtom),
   };
 };
 
@@ -95,23 +98,34 @@ describe("the sign-in over an idea", () => {
     expect(window.localStorage).toHaveLength(0);
   });
 
-  it("keeps the action for whoever signs in, and the idea in the history", async () => {
-    const { unfinished } = await askToSignIn();
+  it("brings them back to the page as it was, with what they wanted to do", async () => {
+    visit(`${IDEA}?sort=newest`);
+    const { finishId, unfinished } = await askToSignIn();
     await userEvent.type(await enterEmail(), "password{Enter}");
     await isClosed();
     expect(unfinished()).toEqual(comment);
-    expect(router.push).toHaveBeenCalledWith(IDEA);
-    expect(router.replace).not.toHaveBeenCalled();
-    expect(currentAddress()).toBe(IDEA);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(currentAddress()).toBe(`${IDEA}?sort=newest&finish=${finishId}`);
   });
 
   it("does not stay open over the page for a forgotten password", async () => {
-    const { unfinished } = await askToSignIn();
+    const { finishId, unfinished } = await askToSignIn();
     await enterEmail();
-    await userEvent.click(
-      screen.getByRole("link", { name: "Forgot password?" })
+    const forgot = screen.getByRole("link", { name: "Forgot password?" });
+    expect(forgot).toHaveAttribute(
+      "href",
+      expect.stringContaining(encodeURIComponent(`finish=${finishId}`))
     );
+    await userEvent.click(forgot);
     await isClosed();
     expect(unfinished()).toEqual(comment);
+  });
+
+  it("closes and forgets the action when they go back to another page", async () => {
+    const { comments, unfinished } = await askToSignIn();
+    visit("/acme");
+    await isClosed();
+    expect(unfinished()).toBeNull();
+    expect(comments()).toEqual({ [feedbackId]: "Please." });
   });
 });

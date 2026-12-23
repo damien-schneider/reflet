@@ -19,7 +19,7 @@ import { findDocs } from "@/components/docs/search/find-docs";
 import { SearchFoot } from "@/features/command-palette/components/search-foot";
 
 const PANEL_KNOBS =
-  "[--cui-popup-item-highlight-background:var(--selected)] [--cui-popup-item-padding-block:0.5rem] [--cui-popup-item-padding-inline:0.75rem] [--cui-popup-item-radius:0.75rem] [--cui-popup-list-max-height:min(60dvh,30rem)] pointer-coarse:[--cui-popup-item-min-height:2.75rem]";
+  "[--cui-popup-item-highlight-background:var(--selected)] [--cui-popup-item-padding-block:0.5rem] [--cui-popup-item-padding-inline:0.75rem] [--cui-popup-item-radius:0.75rem] [--cui-popup-list-max-height:min(60dvh,30rem)]";
 
 /** Starts empty each time the dialog opens. */
 function DocsSearchPanel({ onClose }: { onClose: () => void }) {

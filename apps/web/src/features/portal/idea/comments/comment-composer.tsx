@@ -67,7 +67,7 @@ export function CommentComposer({
   return (
     <div
       className="bg-background sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-1.5 pt-3 pb-4"
-      id="phone-bar"
+      id="comment-dock"
     >
       {answerTo ? (
         <div className="flex items-center gap-1 ps-4">

@@ -97,6 +97,7 @@ export function InvitationRow({ invitation }: { invitation: Invitation }) {
           <Button
             aria-label={`Resend the invite to ${email}`}
             disabled={isBusy}
+            focusableWhenDisabled
             onClick={resend}
             variant="ghost"
           >
@@ -106,6 +107,7 @@ export function InvitationRow({ invitation }: { invitation: Invitation }) {
         <Button
           aria-label={`Cancel the invite for ${email}`}
           disabled={isBusy}
+          focusableWhenDisabled
           onClick={cancel}
           variant="ghost"
         >

@@ -33,10 +33,10 @@ it("blocks duplicate revokes while pending and lets the member retry a failed re
   render(<DevtoolsConnectionsSection />);
   const button = screen.getByRole("button", { name: "Revoke localhost:3000" });
   fireEvent.click(button);
-  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(button);
   expect(sentTo(revoke)).toHaveLength(1);
   await act(async () => failRevoke(new ConvexError("Connection unavailable")));
   expect(screen.getByRole("alert")).toHaveTextContent("Connection unavailable");
-  expect(button).toBeEnabled();
+  expect(button).not.toHaveAttribute("aria-disabled", "true");
 });

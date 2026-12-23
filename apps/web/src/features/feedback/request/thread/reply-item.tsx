@@ -1,7 +1,6 @@
 "use client";
 
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { useState } from "react";
 import { Message } from "@/components/message/message";
 import { MessageTime } from "@/components/message/message-time";
 import { PostedPictures, PostedText } from "@/components/written/posted-text";
@@ -16,6 +15,7 @@ import { ReplyActions } from "@/features/feedback/request/thread/reply-actions";
 import { ReplyEditor } from "@/features/feedback/request/thread/reply-editor";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { PersonProfileCard } from "@/features/people/person-profile-card";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
 import { personName } from "@/lib/person";
 
 interface ReplyItemProps {
@@ -60,7 +60,7 @@ export function ReplyItem({
   reply,
   workspace,
 }: ReplyItemProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const { backRef, close, isEditing, open } = useInlineEditor();
   const author = replyAuthor(reply);
   const name = personName(author);
   const card =
@@ -79,9 +79,10 @@ export function ReplyItem({
       actions={
         isEditing ? undefined : (
           <ReplyActions
+            editRef={backRef}
             name={name}
             onDelete={reply.canDelete ? onDelete : undefined}
-            onEdit={reply.canEdit ? () => setIsEditing(true) : undefined}
+            onEdit={reply.canEdit ? open : undefined}
             onReply={onReply}
           />
         )
@@ -104,7 +105,7 @@ export function ReplyItem({
       tone={replyTone(reply)}
     >
       {isEditing ? (
-        <ReplyEditor onDone={() => setIsEditing(false)} reply={reply} />
+        <ReplyEditor onDone={close} reply={reply} />
       ) : (
         <ReplyWords answers={answers} reply={reply} />
       )}

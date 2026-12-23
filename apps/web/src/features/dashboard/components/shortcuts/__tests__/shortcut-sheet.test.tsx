@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -80,6 +80,25 @@ describe("the keys of the dashboard", () => {
         within(sheet).getByText("Close conversation")
       )
     );
+  });
+
+  it("give the focus back to the page that had it", async () => {
+    render(
+      <Provider>
+        <main tabIndex={-1}>
+          <a href="/dashboard/acme/feedback">Back to all requests</a>
+        </main>
+        <ShortcutSheet
+          sections={workspaceSections({ isAdmin: true, slug: "acme" })}
+        />
+      </Provider>
+    );
+    act(() => screen.getByRole("main").focus());
+    await userEvent.keyboard("?");
+    await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("main")).toHaveFocus();
   });
 
   it("can be turned off, for people who speak to their computer", async () => {

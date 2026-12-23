@@ -5,6 +5,7 @@ import { useAtom } from "jotai";
 import type { Edits, Fields } from "@/lib/draft-changes";
 import {
   editsAfter,
+  editsSince,
   hasChanges,
   NO_EDITS,
   readEdits,
@@ -29,14 +30,19 @@ export function useKeptEdits<Values extends Fields<Values>>(
   { id, live }: EditedRecord<Values>
 ) {
   const [kept, setKept] = useAtom(keptAtom);
+  const keep = (step: (edits: Edits<Values>) => Edits<Values>) =>
+    setKept(({ [id]: edits = NO_EDITS, ...others }) => {
+      const next = step(edits);
+      return hasChanges(next.to) ? { ...others, [id]: next } : others;
+    });
   return {
     ...readEdits(kept[id] ?? NO_EDITS, live),
     change: (change: Partial<Values>) =>
-      setKept(({ [id]: edits = NO_EDITS, ...others }) => {
-        const next = editsAfter(edits, change, live);
-        return hasChanges(next.to) ? { ...others, [id]: next } : others;
-      }),
+      keep((edits) => editsAfter(edits, change, live)),
     discard: () => setKept(({ [id]: _gone, ...others }) => others),
     hasEdits: id in kept,
+    /** What was typed while `sent` was on its way is not saved yet: keep it. */
+    settle: (sent: Partial<Values>) =>
+      keep((edits) => editsSince(edits, sent, live)),
   };
 }

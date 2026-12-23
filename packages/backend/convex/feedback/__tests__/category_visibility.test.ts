@@ -196,3 +196,24 @@ test("the category editor persists audience and appearance updates preserve ever
     isPublic: false,
   });
 });
+
+test("the category editor takes an icon off, and leaves one alone that it does not mention", async () => {
+  const { t, organizationId } = await seedCategories();
+  const signedIn = t.withIdentity({
+    sessionId: member._id,
+    subject: member._id,
+  });
+  const { create, update } = api.organizations.tag_manager_actions;
+  const id = await signedIn.mutation(create, {
+    color: "red",
+    icon: "🔥",
+    name: "Urgent",
+    organizationId,
+  });
+  const iconOf = async () => (await t.run((ctx) => ctx.db.get(id)))?.icon;
+
+  await signedIn.mutation(update, { id, name: "Hot" });
+  expect(await iconOf()).toBe("🔥");
+  await signedIn.mutation(update, { icon: null, id });
+  expect(await iconOf()).toBeUndefined();
+});

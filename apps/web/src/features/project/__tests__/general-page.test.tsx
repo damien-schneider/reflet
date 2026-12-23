@@ -1,5 +1,5 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import { beforeEach, expect, it, vi } from "vitest";
 import { GeneralPage } from "@/features/project/components/general/general-page";
@@ -8,8 +8,14 @@ import {
   renderInWorkspace,
 } from "@/features/project/testing/render-in-workspace";
 import { aWorkspace } from "@/features/project/testing/workspace-fixture";
-import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
-import { router, visit } from "@/testing/fake-navigation";
+import {
+  answer,
+  answerLater,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
+import { currentAddress, router, visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
@@ -32,7 +38,7 @@ const type = (field: HTMLElement, value: string) =>
 
 it("saves only what changed, and says so", async () => {
   renderInWorkspace(<GeneralPage />);
-  expect(saveButton()).toBeDisabled();
+  expect(saveButton()).toHaveAttribute("aria-disabled", "true");
 
   type(nameField(), " Acme Labs ");
   fireEvent.click(saveButton());
@@ -50,23 +56,16 @@ it("saves only what changed, and says so", async () => {
 });
 
 it("keeps what is typed while a save is on its way", async () => {
-  let finishSaving: (id: typeof ORG_ID) => void = () => undefined;
-  const saving = new Promise<typeof ORG_ID>((resolve) => {
-    finishSaving = resolve;
-  });
-  answer(update, () => saving);
+  const finish = answerLater(update);
   renderInWorkspace(<GeneralPage />);
 
   type(nameField(), "Acme Labs");
   fireEvent.click(saveButton());
   type(nameField(), "Acme Labs Inc");
-  await act(async () => {
-    finishSaving(ORG_ID);
-    await saving;
-  });
+  await finish(ORG_ID);
 
   expect(nameField()).toHaveValue("Acme Labs Inc");
-  expect(saveButton()).toBeEnabled();
+  expect(saveButton()).not.toHaveAttribute("aria-disabled", "true");
   expect(screen.queryByText("Saved")).not.toBeInTheDocument();
 });
 
@@ -84,40 +83,69 @@ it("keeps the edits when the server refuses, and says why in plain words", async
   expect(router.replace).not.toHaveBeenCalled();
 });
 
-it("moves to the new address after saving it", async () => {
+it("sends a new address, with Ctrl and S too", async () => {
   renderInWorkspace(<GeneralPage />);
   type(screen.getByRole("textbox", { name: "Address" }), "Apex Labs");
   fireEvent.keyDown(window, { ctrlKey: true, key: "s" });
 
   await waitFor(() =>
-    expect(router.replace).toHaveBeenCalledWith(
-      "/dashboard/apex-labs/project/general"
-    )
+    expect(sentTo(update)).toEqual([
+      expect.objectContaining({ slug: "apex-labs" }),
+    ])
   );
 });
 
-it("stays on another page of the workspace, at its new address", async () => {
-  let finish = () => {
+/** Saves another name and goes to the roadmap before the answer. */
+const saveAndLeave = () => {
+  renderInWorkspace(<GeneralPage />);
+  type(nameField(), "Acme Labs");
+  fireEvent.click(saveButton());
+  visit("/dashboard/acme/roadmap");
+  expect(screen.queryByText(/aren’t live yet/)).not.toBeInTheDocument();
+};
+
+it("tells somebody who left that the save worked", async () => {
+  const finish = answerLater(update);
+  saveAndLeave();
+  await finish(ORG_ID);
+  expect(await screen.findByText("Your changes are live")).toBeVisible();
+});
+
+it("tells somebody who left that the save failed, with the way back", async () => {
+  let fail = () => {
     // Replaced by the request below.
   };
   answer(
     update,
     () =>
-      new Promise((resolve) => {
-        finish = () => resolve(ORG_ID);
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new Error("offline"));
       })
   );
-  renderInWorkspace(<GeneralPage />);
-  type(screen.getByRole("textbox", { name: "Address" }), "Apex Labs");
-  fireEvent.click(saveButton());
-  visit("/dashboard/acme/roadmap?q=dark");
-  await act(async () => finish());
+  saveAndLeave();
+  fail();
+  expect(await screen.findByText("Your changes aren’t live yet")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+  expect(currentAddress()).toBe("/dashboard/acme/project/general");
+});
 
-  await waitFor(() =>
-    expect(router.replace).toHaveBeenCalledWith(
-      "/dashboard/apex-labs/roadmap?q=dark"
-    )
+it("offers the way back to edits that were never saved", async () => {
+  renderInWorkspace(<GeneralPage />);
+  type(nameField(), "Acme Labs");
+  visit("/dashboard/acme/roadmap");
+  expect(await screen.findByText("Your changes aren’t live yet")).toBeVisible();
+});
+
+it("follows a teammate in a field that was changed and changed back", async () => {
+  renderInWorkspace(<GeneralPage />);
+  type(nameField(), "Acme Labs");
+  type(nameField(), "Acme");
+  answer(
+    api.organizations.queries.getBySlug,
+    aWorkspace({ name: "Acme Studio" })
   );
+  expect(nameField()).toHaveValue("Acme Studio");
+  expect(saveButton()).toHaveAttribute("aria-disabled", "true");
 });
 
 it("does not save a workspace without a name", () => {
@@ -126,7 +154,7 @@ it("does not save a workspace without a name", () => {
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Give the workspace a name."
   );
-  expect(saveButton()).toBeDisabled();
+  expect(saveButton()).toHaveAttribute("aria-disabled", "true");
 });
 
 it("puts everything back with Discard", () => {
@@ -134,7 +162,7 @@ it("puts everything back with Discard", () => {
   type(nameField(), "Apex");
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
   expect(nameField()).toHaveValue("Acme");
-  expect(saveButton()).toBeDisabled();
+  expect(saveButton()).toHaveAttribute("aria-disabled", "true");
 });
 
 it("shows a member the settings and who can change them", () => {

@@ -23,13 +23,18 @@ import { RequestsWaysIn } from "@/features/feedback/requests/head/requests-summa
 import { summaryText } from "@/features/feedback/requests/head/summary-text";
 import { groupRequests } from "@/features/feedback/requests/list/group-requests";
 import { useHeldRows } from "@/features/feedback/requests/list/use-held-rows";
+import { useKeptPlace } from "@/features/feedback/requests/list/use-kept-place";
 import { RequestsList } from "@/features/feedback/requests/requests-list";
 import { FirstRun } from "@/features/feedback/requests/state/first-run";
 import { NoMatch } from "@/features/feedback/requests/state/no-match";
 import { PlanNotice } from "@/features/feedback/requests/state/plan-notice";
 import { useWorkspaceRequests } from "@/features/feedback/requests/use-workspace-requests";
 import { SortingNotice } from "@/features/feedback/sorting/sorting-notice";
-import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import type {
+  RequestRow,
+  RequestWorkspace,
+  Stage,
+} from "@/features/feedback/workspace/types";
 import { WorkspaceGate } from "@/features/feedback/workspace/workspace-gate";
 import { useSingleKey } from "@/hooks/use-single-key";
 
@@ -40,51 +45,100 @@ interface RequestsContentProps {
   workspace: RequestWorkspace;
 }
 
-function RequestsContent({ onNewRequest, workspace }: RequestsContentProps) {
-  const viewerId = useViewerId();
+interface FoundRequestsProps extends RequestsContentProps {
+  /** Those the filters leave. */
+  matches: readonly RequestRow[];
+  narrowing: ReturnType<typeof useRequestFilters>;
+  /** Undefined while they load. */
+  requests: readonly RequestRow[] | undefined;
+  stages: readonly Stage[];
+}
+
+/** The list, or why there is none. */
+function FoundRequests({
+  matches,
+  narrowing: { clear, filters, listHref },
+  onNewRequest,
+  requests,
+  stages,
+  workspace,
+}: FoundRequestsProps) {
   const heldRows = useHeldRows();
-  const { clear, filters, listHref, update } = useRequestFilters();
-  const requests = useWorkspaceRequests(workspace.id, filters.query);
-  const stages =
-    useQuery(api.organizations.statuses.list, {
-      organizationId: workspace.id,
-    }) ?? [];
-  if (requests?.length === 0) {
-    return <FirstRun onNewRequest={onNewRequest} workspace={workspace} />;
+  const { keptPlace, listProps } = useKeptPlace();
+  if (requests === undefined) {
+    return <ListSkeleton label="Loading requests" rows={8} shape="request" />;
   }
-  const matches = (requests ?? []).filter(requestMatcher(filters, viewerId));
-  const isCounted = requests !== undefined && isNarrowed(filters);
+  const { held } = heldRows;
+  const groups = groupRequests(matches, { held, sort: filters.sort });
+  const nothing =
+    requests.length === 0 ? (
+      <FirstRun onNewRequest={onNewRequest} workspace={workspace} />
+    ) : (
+      <NoMatch onClear={clear} query={filters.query} />
+    );
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <RequestControls
-        counts={requests ? audienceCounts(requests, filters, viewerId) : null}
-        filters={filters}
-        onChange={update}
-        onClear={clear}
-        stages={stages}
-        workspace={workspace}
-      />
-      <MatchCount count={isCounted ? matches.length : null} noun="request" />
-      {requests === undefined ? (
-        <ListSkeleton label="Loading requests" rows={8} shape="request" />
-      ) : null}
-      {requests && matches.length === 0 ? (
-        <NoMatch onClear={clear} query={filters.query} />
-      ) : null}
-      {requests && matches.length > 0 ? (
+    <div
+      {...listProps}
+      className="flex flex-1 flex-col gap-6 outline-none"
+      tabIndex={-1}
+    >
+      {matches.length === 0 ? (
+        nothing
+      ) : (
         <RequestsList
           filters={filters}
-          groups={groupRequests(matches, {
-            held: heldRows.held,
-            sort: filters.sort,
-          })}
+          groups={groups}
           heldRows={heldRows}
+          keptPlace={keptPlace}
           listHref={listHref}
           requests={requests}
           stages={stages}
           workspace={workspace}
         />
-      ) : null}
+      )}
+    </div>
+  );
+}
+
+function RequestsContent(props: RequestsContentProps) {
+  const { workspace } = props;
+  const viewerId = useViewerId();
+  const narrowing = useRequestFilters();
+  const { clear, filters, update } = narrowing;
+  const requests = useWorkspaceRequests(workspace.id, filters.query);
+  const stages =
+    useQuery(api.organizations.statuses.list, {
+      organizationId: workspace.id,
+    }) ?? [];
+  const matches = (requests ?? []).filter(requestMatcher(filters, viewerId));
+  const isCounted = requests !== undefined && isNarrowed(filters);
+  return (
+    <div className="flex flex-1 flex-col gap-6">
+      {requests?.length === 0 ? null : (
+        <>
+          <RequestControls
+            counts={
+              requests ? audienceCounts(requests, filters, viewerId) : null
+            }
+            filters={filters}
+            onChange={update}
+            onClear={clear}
+            stages={stages}
+            workspace={workspace}
+          />
+          <MatchCount
+            count={isCounted ? matches.length : null}
+            noun="request"
+          />
+        </>
+      )}
+      <FoundRequests
+        {...props}
+        matches={matches}
+        narrowing={narrowing}
+        requests={requests}
+        stages={stages}
+      />
     </div>
   );
 }

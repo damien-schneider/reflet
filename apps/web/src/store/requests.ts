@@ -14,15 +14,32 @@ type RequestId = Id<"feedback">;
 
 const requestId = z.custom<RequestId>((value) => typeof value === "string");
 
-/** The list as it was left, so a request knows its way back and its neighbours. */
-const listVisit = z.object({
-  /** With its search and filters. Null when nobody came from the list. */
+/** A page of requests as it was left, for the way back from one of them. */
+const leftPage = z.object({
+  /** With its search and filters. Null when nobody came from the page. */
   href: z.string().nullable(),
-  /** The request opened last. The list returns to its row. */
+  /** The request opened last. The page returns to its row or its card. */
   openedId: requestId.nullable(),
   /** In the order they were on screen, for J and K on a request. */
   order: z.array(requestId),
 });
+
+export type LeftPage = z.infer<typeof leftPage>;
+
+const leftBoard = leftPage.extend({
+  /** Opened since. Any other request was reached from somewhere else. */
+  seenIds: z.array(requestId),
+  /** How far down the page and each of its columns were. */
+  tops: z.record(z.string(), z.number()),
+});
+
+export type LeftBoard = z.infer<typeof leftBoard>;
+
+/**
+ * The list as it was left. The roadmap stands next to it, so it takes nothing
+ * from the list, until the list is where somebody comes from again.
+ */
+const listVisit = leftPage.extend({ board: leftBoard.optional() });
 
 type ListVisit = z.infer<typeof listVisit>;
 

@@ -161,6 +161,22 @@ describe("a draft", () => {
     expect(title()).toHaveValue("");
   });
 
+  it("stays when the dialog is closed, and goes with Cancel", async () => {
+    const onOpenChange = showDialog();
+    await userEvent.type(title(), "Dark mode");
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledOnce();
+    cleanup();
+
+    showDialog();
+    expect(title()).toHaveValue("Dark mode");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    cleanup();
+
+    showDialog();
+    expect(title()).toHaveValue("");
+  });
+
   it("is forgotten once it is sent", async () => {
     showDialog();
     await userEvent.type(title(), "Dark mode{Enter}");

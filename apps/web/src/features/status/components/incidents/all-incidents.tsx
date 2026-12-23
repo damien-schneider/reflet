@@ -100,6 +100,7 @@ export function AllIncidents({ scope }: { scope: HealthScope }) {
           <Button
             className="self-center"
             disabled={list.status === "LoadingMore"}
+            focusableWhenDisabled
             onClick={() => list.loadMore(PAGE_SIZE)}
             variant="surface"
           >

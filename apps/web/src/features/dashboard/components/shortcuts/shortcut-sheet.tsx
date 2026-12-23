@@ -16,6 +16,8 @@ import { SingleKeySwitch } from "@/features/dashboard/components/shortcuts/singl
 import { useGoKeys } from "@/features/dashboard/hooks/use-go-keys";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
 import { shortcutGroups } from "@/features/dashboard/lib/navigation/shortcut-groups";
+import { useDeparture } from "@/hooks/use-departure";
+import { useFocusReturn } from "@/hooks/use-focus-return";
 import { useModifierKeyLabel } from "@/hooks/use-modifier-key-label";
 import { shortcutSheetOpenAtom } from "@/store/dashboard-atoms";
 import { pageShortcutsAtom } from "@/store/page-shortcuts";
@@ -27,6 +29,8 @@ interface ShortcutSheetProps {
 /** "?" anywhere: every key, with those of the open page first. */
 export function ShortcutSheet({ sections }: ShortcutSheetProps) {
   const [isOpen, setIsOpen] = useAtom(shortcutSheetOpenAtom);
+  useDeparture(isOpen, () => setIsOpen(false));
+  useFocusReturn(isOpen);
   const pageGroups = useAtomValue(pageShortcutsAtom);
   const modifier = useModifierKeyLabel();
   const listRef = useRef<HTMLDivElement>(null);

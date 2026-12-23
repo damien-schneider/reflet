@@ -2,7 +2,12 @@ import { createStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { TabKey } from "@/store/tab-atom";
-import { forgetPerson, tabAtom, WAITING_ACTION_KEY } from "@/store/tab-atom";
+import {
+  forgetPerson,
+  memoryAtom,
+  tabAtom,
+  WAITING_ACTION_KEY,
+} from "@/store/tab-atom";
 
 const words = z.string();
 
@@ -29,6 +34,21 @@ describe("forgetting a person", () => {
     forgetPerson();
     expect(keysIn(window.sessionStorage)).toEqual([]);
     expect(draft()).toBe("");
+  });
+
+  it("empties what lives in memory, also for a page that is not open", () => {
+    const filesAtom = memoryAtom<readonly string[]>([]);
+    const store = createStore();
+    const closePage = store.sub(filesAtom, () => undefined);
+    store.set(filesAtom, ["contract.pdf"]);
+    forgetPerson();
+    expect(store.get(filesAtom)).toEqual([]);
+
+    store.set(filesAtom, ["invoice.pdf"]);
+    closePage();
+    forgetPerson();
+    store.sub(filesAtom, () => undefined);
+    expect(store.get(filesAtom)).toEqual([]);
   });
 
   it("removes the action that waits for a sign-in", () => {

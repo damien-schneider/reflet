@@ -90,7 +90,12 @@ function TagEditor({ onDone, tag, tags, workspace }: TagEditorProps) {
         <Button onClick={onDone} variant="surface">
           Back
         </Button>
-        <Button disabled={form.isSaving} type="submit" variant="solid">
+        <Button
+          disabled={form.isSaving}
+          focusableWhenDisabled
+          type="submit"
+          variant="solid"
+        >
           {form.isSaving ? <Spinner size="xs" /> : null}
           {tag ? "Save tag" : "Add tag"}
         </Button>

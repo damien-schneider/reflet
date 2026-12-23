@@ -65,7 +65,12 @@ export function ForwardingForm({
             value={edit ?? current ?? ""}
           />
           {isUnchanged ? null : (
-            <Button disabled={isBusy} type="submit" variant="surface">
+            <Button
+              disabled={isBusy}
+              focusableWhenDisabled
+              type="submit"
+              variant="surface"
+            >
               {isBusy ? "Saving…" : "Save"}
             </Button>
           )}

@@ -19,6 +19,13 @@ vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const { deleteMonitor, updateMonitor } = api.status.monitors;
 
+const SCOPE = {
+  isAdmin: true,
+  isPublic: true,
+  organizationId: ORG_ID,
+  orgSlug: "acme",
+};
+
 beforeEach(() => {
   resetConvex();
   pretendLayout();
@@ -61,6 +68,28 @@ describe("the settings of a monitor", () => {
   });
 });
 
+describe("a monitor that a teammate deletes", () => {
+  const section = (monitors: Monitor[]) => (
+    <MonitorsSection monitors={monitors} onOpenDay={vi.fn()} scope={SCOPE} />
+  );
+
+  it("says so, and keeps what is typed in its settings", async () => {
+    const other = aMonitor({ id: "other", name: "Website" });
+    const { rerender } = render(section([aMonitor(), other]));
+    const name = await screen.findByLabelText("Name");
+    await userEvent.type(name, " of reports");
+    rerender(section([other]));
+    expect(screen.getByText(/^This monitor no longer exists/)).toBeVisible();
+    expect(name).toHaveValue("API of reports");
+    expect(screen.queryByRole("button", { name: "Delete monitor" })).toBeNull();
+  });
+
+  it("has no sheet under an old link", () => {
+    render(section([aMonitor({ id: "other", name: "Website" })]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("deleting a monitor from its sheet", () => {
   const deleteIt = async () => {
     let finish: () => void = () => undefined;
@@ -72,12 +101,7 @@ describe("deleting a monitor from its sheet", () => {
       <MonitorsSection
         monitors={[aMonitor(), aMonitor({ id: "other", name: "Website" })]}
         onOpenDay={vi.fn()}
-        scope={{
-          isAdmin: true,
-          isPublic: true,
-          organizationId: ORG_ID,
-          orgSlug: "acme",
-        }}
+        scope={SCOPE}
       />
     );
     await userEvent.click(

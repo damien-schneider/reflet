@@ -2,7 +2,7 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Eye, PencilSimple } from "@phosphor-icons/react";
-import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
+import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { useSearchParams } from "next/navigation";
 import { DetailPage } from "@/components/page/detail-page";
@@ -14,6 +14,7 @@ import {
   WritingPane,
 } from "@/features/changelog/components/editor/writing-pane";
 import { PublicationPane } from "@/features/changelog/components/publication/publication-pane";
+import { useCreatedRelease } from "@/features/changelog/hooks/editor/use-created-release";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import { useReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import {
@@ -21,7 +22,6 @@ import {
   showPreview,
 } from "@/features/changelog/lib/editor/preview-view";
 import { releaseCrumb } from "@/features/changelog/lib/editor/release-text";
-import { editReleaseHref } from "@/features/changelog/lib/releases/release-links";
 
 /** The title is on the page again only after the preview closed. */
 const focusTitle = () => {
@@ -70,12 +70,7 @@ export function ReleaseEditor({ org, release }: ReleaseEditorProps) {
   const view = previewFrom(new URLSearchParams(useSearchParams()));
   const editing = useReleaseEditing({
     initialRelease: release,
-    onCreated: (id: Id<"releases">) =>
-      window.history.replaceState(
-        null,
-        "",
-        `${editReleaseHref(org.slug, id)}${window.location.search}`
-      ),
+    onCreated: useCreatedRelease(org.slug),
     onTitleMissing: focusTitle,
     org,
   });

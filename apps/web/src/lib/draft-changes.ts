@@ -1,5 +1,13 @@
+/** Texts that are picked, not ordered: every pick is an edit of its own. */
+const isPicks = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
 const isSameValue = (first: unknown, second: unknown): boolean =>
-  Object.is(first, second) || JSON.stringify(first) === JSON.stringify(second);
+  isPicks(first) && isPicks(second)
+    ? first.length === second.length &&
+      first.every((pick) => second.includes(pick))
+    : Object.is(first, second) ||
+      JSON.stringify(first) === JSON.stringify(second);
 
 const isKeyOf = <Values extends object>(
   values: Values,
@@ -58,35 +66,89 @@ export interface Edits<Values extends object> {
 
 export const NO_EDITS = { from: {}, to: {} } as const;
 
-const withoutUntouched = <Values extends object>(
+/** Records in a record, such as the live chats of a workspace. */
+const isGroup = <Value>(value: Value): value is object & Value =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Picks come from fields of the same kind, so what is left of them is too. */
+const isLike = <Value>(picks: unknown, _like: Value): picks is Value =>
+  isPicks(picks);
+
+const mergedPicks = (
+  before: readonly string[],
+  after: readonly string[],
+  now: readonly string[]
+): string[] => [
+  ...now.filter((pick) => after.includes(pick) || !before.includes(pick)),
+  ...after.filter((pick) => !(before.includes(pick) || now.includes(pick))),
+];
+
+interface Reading<Value> {
+  /** Compare with this to know what somebody changed. */
+  opened: Value;
+  values: Value;
+}
+
+/** One field that was touched, over what the record says now. */
+function readField<Value>(before: Value, after: Value, now: Value) {
+  if (isPicks(before) && isPicks(after) && isPicks(now)) {
+    const picks: unknown = mergedPicks(before, after, now);
+    return { opened: now, values: isLike(picks, now) ? picks : after };
+  }
+  return isGroup(before) && isGroup(after) && isGroup(now)
+    ? readEdits({ from: before, to: after }, now)
+    : { opened: before, values: after };
+}
+
+/** The record as it is, with the edits on top. */
+export function readEdits<Values extends object>(
   { from, to }: Edits<Values>,
   live: Values
+): Reading<Values> {
+  const reading = { opened: { ...live }, values: { ...live } };
+  for (const key of Object.keys(live)) {
+    if (!isKeyOf(live, key)) {
+      continue;
+    }
+    const before = from[key];
+    const after = to[key];
+    if (
+      before !== undefined &&
+      after !== undefined &&
+      !isSameValue(before, after)
+    ) {
+      const field = readField(before, after, live[key]);
+      reading.opened[key] = field.opened;
+      reading.values[key] = field.values;
+    }
+  }
+  return reading;
+}
+
+const editsBetween = <Values extends object>(
+  opened: Values,
+  values: Values
 ): Edits<Values> => {
-  const opened = { ...live, ...from };
-  const touched = changesFrom(opened, to);
+  const touched = changesFrom(opened, values);
   return { from: sameFields(opened, touched), to: touched };
 };
 
 /** The edits after one more. A field that is typed back follows the record again. */
 export const editsAfter = <Values extends object>(
-  { from, to }: Edits<Values>,
+  edits: Edits<Values>,
   change: Partial<Values>,
   live: Values
-): Edits<Values> => withoutUntouched({ from, to: { ...to, ...change } }, live);
+): Edits<Values> => {
+  const { opened, values } = readEdits(edits, live);
+  return editsBetween(opened, { ...values, ...change });
+};
 
 /** The edits after `sent` was saved: only what was typed since is still one. */
 export const editsSince = <Values extends object>(
-  { from, to }: Edits<Values>,
+  edits: Edits<Values>,
   sent: Partial<Values>,
   live: Values
-): Edits<Values> => withoutUntouched({ from: { ...from, ...sent }, to }, live);
-
-/** The record as it is, with the edits on top. */
-export const readEdits = <Values extends object>(
-  { from, to }: Edits<Values>,
-  live: Values
-) => ({
-  /** Compare with this to know what somebody changed. */
-  opened: { ...live, ...from },
-  values: { ...live, ...to },
-});
+): Edits<Values> => {
+  const { opened, values } = readEdits(edits, live);
+  return editsBetween({ ...opened, ...sent }, values);
+};

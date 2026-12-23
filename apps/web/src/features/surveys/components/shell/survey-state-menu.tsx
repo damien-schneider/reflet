@@ -67,7 +67,11 @@ export function SurveyStateMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button aria-label={`Survey state: ${label}`} variant="ghost">
+            <Button
+              aria-label={`Survey state: ${label}`}
+              data-survey-state=""
+              variant="ghost"
+            >
               <SurveyDot tone={tone} />
               <span className="max-[22.5rem]:hidden">{label}</span>
               <CaretDown aria-hidden="true" />

@@ -42,6 +42,7 @@ export function QuestionRows({ filter, model, selection }: QuestionRowsProps) {
   const renderRow = ({ id, name, number }: RowItem) => (
     <OutlineRow
       badge={number}
+      id={id}
       isSelected={selection?.kind === "question" && selection.questionId === id}
       issues={model.issuesByQuestion.get(id)}
       label={name}

@@ -21,6 +21,22 @@ interface ProposedTextProps {
   releaseId: Id<"releases">;
 }
 
+/** One answer at a time: the text is replaced or it stays. */
+function useAnswer() {
+  const [isBusy, setIsBusy] = useState(false);
+  const answer = (action: () => Promise<unknown>) =>
+    withPending(setIsBusy, async () => {
+      try {
+        await action();
+      } catch (error) {
+        toast.error(
+          convexErrorMessage(error, "Couldn’t write the text. Try again.")
+        );
+      }
+    });
+  return { answer, isBusy };
+}
+
 /** A text by AI or from GitHub, next to words of your own. You choose. */
 export function ProposedText({
   current,
@@ -32,22 +48,11 @@ export function ProposedText({
   });
   const applyDraft = useMutation(api.changelog.release_drafts.applyDraft);
   const dismissDraft = useMutation(api.changelog.release_drafts.dismissDraft);
-  const [isBusy, setIsBusy] = useState(false);
+  const { answer, isBusy } = useAnswer();
 
   if (!draft) {
     return null;
   }
-
-  const answer = (action: () => Promise<unknown>) =>
-    withPending(setIsBusy, async () => {
-      try {
-        await action();
-      } catch (error) {
-        toast.error(
-          convexErrorMessage(error, "Couldn’t write the text. Try again.")
-        );
-      }
-    });
 
   const handleApply = () => {
     onApply();
@@ -82,11 +87,17 @@ export function ProposedText({
         proposed={draft.description}
       />
       <div className="flex flex-wrap gap-2">
-        <Button disabled={isBusy} onClick={handleApply} variant="surface">
+        <Button
+          disabled={isBusy}
+          focusableWhenDisabled
+          onClick={handleApply}
+          variant="surface"
+        >
           Use this version
         </Button>
         <Button
           disabled={isBusy}
+          focusableWhenDisabled
           onClick={() => answer(() => dismissDraft({ draftId: draft._id }))}
           variant="ghost"
         >

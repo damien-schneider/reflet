@@ -2,13 +2,18 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
 import { z } from "zod";
 import type { FilePreview } from "@/lib/file-preview";
-import { tabAtom } from "@/store/tab-atom";
+import { memoryAtom, tabAtom } from "@/store/tab-atom";
 
 /**
  * A reply and a note are two drafts, so words meant for the team can never be
  * sitting in the reply when somebody presses Enter.
  */
-const conversationDraft = z.object({ note: z.string(), reply: z.string() });
+const conversationDraft = z.object({
+  /** The one that was open last. */
+  mode: z.enum(["note", "reply"]).default("reply"),
+  note: z.string(),
+  reply: z.string(),
+});
 const newEmailDraft = z.object({
   body: z.string(),
   subject: z.string(),
@@ -18,12 +23,13 @@ const savedDrafts = z.object({
   conversations: z.record(z.string(), conversationDraft),
 });
 
-export type DraftKind = keyof z.infer<typeof conversationDraft>;
+type ConversationDraft = z.infer<typeof conversationDraft>;
+type DraftKind = ConversationDraft["mode"];
 export type NewEmailDraft = z.infer<typeof newEmailDraft>;
 type SavedDrafts = z.infer<typeof savedDrafts>;
 
 export const EMPTY_EMAIL: NewEmailDraft = { body: "", subject: "", to: "" };
-const NO_DRAFT = { note: "", reply: "" };
+const NO_DRAFT: ConversationDraft = { mode: "reply", note: "", reply: "" };
 
 const savedDraftsAtom = tabAtom<SavedDrafts>(
   "reflet:inbox-drafts",
@@ -47,7 +53,7 @@ export const writeDraftAtom = atom(
     const { [draft.conversationId]: current = NO_DRAFT, ...others } = get(
       conversationDraftsAtom
     );
-    const next = { ...current, [draft.kind]: draft.text };
+    const next = { ...current, [draft.kind]: draft.text, mode: draft.kind };
     set(savedDraftsAtom, {
       conversations:
         next.note || next.reply
@@ -98,7 +104,9 @@ export interface DraftFile {
 }
 
 /** Files on unsent replies, by conversation. A file cannot survive a reload. */
-export const draftFilesAtom = atom<Readonly<Record<string, DraftFile[]>>>({});
+export const draftFilesAtom = memoryAtom<Readonly<Record<string, DraftFile[]>>>(
+  {}
+);
 
 /** Marked unread on purpose: looking at it does not count as reading it. */
 export const heldUnreadAtom = atom<string | null>(null);

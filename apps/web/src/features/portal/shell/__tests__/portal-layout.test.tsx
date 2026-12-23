@@ -12,6 +12,7 @@ import { authDialogOpenAtom } from "@/store/auth";
 import { answer, resetConvex, setAuth } from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/features/portal-settings/hooks/use-previewed-org", () => ({
   usePreviewedOrg: (org: unknown) => org,
 }));

@@ -83,7 +83,8 @@ export function MonitorsSection({
       <MonitorSheet
         {...settings}
         actions={scope.isAdmin ? actions : undefined}
-        monitor={monitors.find((monitor) => monitor._id === monitorId) ?? null}
+        monitorId={monitorId}
+        monitors={monitors}
         onClose={() => showMonitor(null)}
       />
     </section>

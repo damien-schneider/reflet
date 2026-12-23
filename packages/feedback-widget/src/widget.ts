@@ -7,6 +7,7 @@ import { createHost } from "@reflet/widget-core/dom/host";
 import { html } from "@reflet/widget-core/dom/markup";
 import { ModalFocus } from "@reflet/widget-core/dom/modal-focus";
 import { patch } from "@reflet/widget-core/dom/patch";
+import { fitToText } from "@reflet/widget-core/text/field-height";
 import { FeedbackApi } from "./api/feedback-api";
 import { Board } from "./board/board";
 import type { Tab } from "./board/state";
@@ -217,6 +218,7 @@ export class RefletFeedbackWidget {
         ? renderPanel({ config: this.config, options, state })
         : html`${!this.isInline && renderLauncher(options)}`
     );
+    fitToText(this.host.view);
     this.moveFocus();
   }
 

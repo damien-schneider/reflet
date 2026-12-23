@@ -154,6 +154,26 @@ describe("sharing an idea", () => {
     expect(details(root)?.value).toBe("Trains have no network.");
   });
 
+  it("never takes the cursor out of the details for a suggestion", async () => {
+    stubBoard({
+      "/api/v1/feedback/similar": () =>
+        Response.json([{ _id: "fb_7", title: "Work offline", voteCount: 9 }]),
+    });
+    const { root } = await write();
+    const field = details(root);
+    field?.focus();
+
+    await vi.waitFor(() =>
+      expect(root.querySelector(".similar")).not.toBeNull()
+    );
+    expect(root.activeElement).toBe(field);
+    expect(details(root)).toBe(field);
+
+    typeInto(title(root), "App");
+    expect(root.querySelector(".similar")).toBeNull();
+    expect(root.activeElement).toBe(field);
+  });
+
   it("suggests the same idea before it is written twice", async () => {
     stubBoard({
       "/api/v1/feedback/item": () =>

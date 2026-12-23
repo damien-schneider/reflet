@@ -8,6 +8,7 @@ import {
   CREATE_FAILURE,
   useCreateWorkspace,
 } from "@/features/organizations/hooks/use-create-workspace";
+import { useDeparture } from "@/hooks/use-departure";
 import { createWorkspaceOpenAtom } from "@/store/dashboard-atoms";
 
 function NewWorkspaceForm({
@@ -34,6 +35,7 @@ function NewWorkspaceForm({
 /** Opened from the workspace menu, from search and from the list of workspaces. */
 export function CreateWorkspaceDialog() {
   const [isOpen, setIsOpen] = useAtom(createWorkspaceOpenAtom);
+  useDeparture(isOpen, () => setIsOpen(false));
   return (
     <FormDialog
       description="One for each product. It has its own requests, roadmap, changelog and team."

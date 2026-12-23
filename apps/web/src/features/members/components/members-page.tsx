@@ -19,12 +19,14 @@ import { MemberRow } from "@/features/members/components/member-row";
 import type { Member } from "@/features/members/lib/member-access";
 import { byRole } from "@/features/members/lib/member-access";
 import { memberPerson } from "@/features/members/lib/member-person";
+import { isWorkspacePage } from "@/features/organizations/lib/workspace-page";
 import { useProjectContext } from "@/features/project/components/project-context";
 import {
   SettingsPage,
   SettingsSection,
 } from "@/features/project/components/settings-page";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { chosenAddress } from "@/lib/departure";
 import { personName } from "@/lib/person";
 
 const SUMMARY = "Everyone who can open this workspace, and what they can do.";
@@ -51,7 +53,7 @@ function LeaveDialog({
   onClose: () => void;
   viewerId: string | undefined;
 }) {
-  const { organizationId } = useProjectContext();
+  const { organizationId, orgSlug } = useProjectContext();
   const router = useRouter();
   const remove = useMutation(api.organizations.members.remove);
   if (!member) {
@@ -63,10 +65,12 @@ function LeaveDialog({
   const handleConfirm = async () => {
     try {
       await remove({ memberId: member._id, organizationId });
-      if (isSelf) {
+      if (!isSelf) {
+        toast.success(`${name} can no longer open this workspace`);
+      } else if (isWorkspacePage(chosenAddress().pathname, orgSlug)) {
         router.replace("/dashboard");
       } else {
-        toast.success(`${name} can no longer open this workspace`);
+        toast.success("You left the workspace");
       }
     } catch (error) {
       toast.error(

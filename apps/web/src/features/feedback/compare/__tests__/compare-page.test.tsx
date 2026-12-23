@@ -144,7 +144,7 @@ describe("two requests that read alike", () => {
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Merge requests" })
-      ).toBeEnabled()
+      ).not.toHaveAttribute("aria-disabled", "true")
     );
     expect(currentAddress()).toBe(ADDRESS);
   });
@@ -183,7 +183,9 @@ describe("the pairs for a member", () => {
     showCompare([pair("p1")], "member");
     expect(screen.getByText("Only admins can merge requests.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Merge requests" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Keep separate" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Keep separate" })
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 });
 

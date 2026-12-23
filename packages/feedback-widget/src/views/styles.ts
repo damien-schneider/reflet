@@ -62,12 +62,11 @@ const IDEA = `
 .reply-main{flex:1;min-width:0}
 .reply-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:2px 0 4px;font-size:15px;line-height:22px}
 .reply-head strong{font-weight:500}
-.team{color:var(--rf-olive-text);font-size:13px}
-.idea-page .error{margin-top:6px}`;
+.team{color:var(--rf-olive-text);font-size:13px}`;
 
 const COMPOSE = `
 .form{display:flex;flex-direction:column;gap:16px;padding:2px 0}
-.form .error{margin-top:6px}
+.error{margin-top:6px}
 .similar{display:grid;gap:4px}
 .similar-idea{display:flex;align-items:center;gap:12px;width:100%;border-radius:12px}
 .similar-action{display:block;font-weight:500;line-height:20px}
@@ -95,9 +94,9 @@ const ROADMAP = `
 .lane-item .note{flex:none}
 .lane li{margin-left:-8px}`;
 
-/** Fingers need room, and iOS zooms into any field with smaller letters. */
+/** Fingers need room. */
 const TOUCH = `
-@media (pointer:coarse){.tab{min-height:40px}.lane-item{min-height:44px}.search{font-size:16px}.tools{min-height:44px}.sort select{min-height:44px}}`;
+@media (pointer:coarse){.tab{min-height:40px}.lane-item,.tools,.sort select{min-height:44px}}`;
 
 export const BOARD_CSS =
   LAUNCHER_CSS +

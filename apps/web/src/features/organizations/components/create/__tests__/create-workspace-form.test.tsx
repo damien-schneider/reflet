@@ -16,6 +16,7 @@ import { CreateWorkspaceForm } from "@/features/organizations/components/create/
 import { toId } from "@/lib/convex-helpers";
 import {
   answer,
+  answerLater,
   answerPart,
   refuse,
   resetConvex,
@@ -68,26 +69,42 @@ describe("CreateWorkspaceForm", () => {
   });
 
   it("leaves somebody where they went meanwhile, with a way to it", async () => {
-    let finish = () => {
-      // Replaced by the request below.
-    };
-    answer(
-      create,
-      () =>
-        new Promise((resolve) => {
-          finish = () => resolve({ id: ORG_ID, slug: "acme" });
-        })
-    );
+    const finish = answerLater(create);
     render(<Toaster />);
     const page = render(<CreateWorkspaceForm onCreated={vi.fn()} />);
     await userEvent.type(field(), "Acme{Enter}");
     visit("/dashboard/account");
     page.unmount();
-    finish();
+    await finish({ id: ORG_ID, slug: "acme" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Open" }));
     expect(currentAddress()).toBe("/dashboard/acme/start");
     expect(router.push).toHaveBeenCalledOnce();
+  });
+
+  it("does not call the name taken once it is theirs", async () => {
+    const { forName } = api.organizations.address;
+    const finish = answerLater(create);
+    answerPart(forName, { isTaken: false, slug: "acme" });
+    render(<CreateWorkspaceForm onCreated={vi.fn()} />);
+    await userEvent.type(field(), "Acme");
+    expect(await screen.findByText(/reflet.app\/acme/)).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    answerPart(forName, { isTaken: true, slug: "acme-2" });
+    expect(screen.queryByText(/That name is in use/)).not.toBeInTheDocument();
+    await finish({ id: ORG_ID, slug: "acme" });
+  });
+
+  it("does not say so either when it was sent before the lookup", async () => {
+    const finish = answerLater(create);
+    render(<CreateWorkspaceForm onCreated={vi.fn()} />);
+    await userEvent.type(field(), "Acme{Enter}");
+    answerPart(api.organizations.address.forName, {
+      isTaken: true,
+      slug: "acme-2",
+    });
+    await expect(screen.findByText(/That name is in use/)).rejects.toThrow();
+    await finish({ id: ORG_ID, slug: "acme" });
   });
 
   it("keeps the name and says so when it fails", async () => {
@@ -100,6 +117,6 @@ describe("CreateWorkspaceForm", () => {
     expect(field()).toHaveValue("Acme");
     expect(
       screen.getByRole("button", { name: "Create workspace" })
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 });

@@ -52,7 +52,12 @@ export function FirstRequestStep({ first, org }: FirstRequestStepProps) {
               value={title}
             />
           </div>
-          <Button disabled={isAdding} type="submit" variant="solid">
+          <Button
+            disabled={isAdding}
+            focusableWhenDisabled
+            type="submit"
+            variant="solid"
+          >
             {isAdding ? <Spinner data-icon="inline-start" size="xs" /> : null}
             Add request
           </Button>

@@ -90,6 +90,47 @@ describe("patch", () => {
     expect(root.textContent).toBe(after ? "SupportMayaHello" : "SupportHello");
   });
 
+  const write = (rows: ("details" | "similar" | "title")[]) =>
+    html`<form>${rows.map((row) =>
+      row === "similar"
+        ? html`<div class="similar">Did you mean this?</div>`
+        : html`<div><label>${row}</label><textarea id="${row}"></textarea></div>`
+    )}</form>`;
+
+  it.each([
+    [
+      "a row of the same kind comes above it",
+      write(["title", "details"]),
+      write(["title", "similar", "details"]),
+    ],
+    [
+      "a row of the same kind above it goes",
+      write(["title", "similar", "details"]),
+      write(["title", "details"]),
+    ],
+    [
+      "it moves up",
+      write(["title", "similar", "details"]),
+      write(["details", "title", "similar"]),
+    ],
+    ["it moves down", write(["details", "title"]), write(["title", "details"])],
+  ])("never takes the focus from a field when %s", (_, before, after) => {
+    const root = show(before);
+    const field = root.querySelector<HTMLTextAreaElement>("#details");
+    field?.focus();
+
+    patch(root, after);
+
+    const rows = [...root.querySelectorAll("form > div")];
+    expect(document.activeElement).toBe(field);
+    expect(root.querySelector("#details")).toBe(field);
+    expect(rows.map(({ textContent }) => textContent)).toEqual(
+      [...show(after).querySelectorAll("form > div")].map(
+        ({ textContent }) => textContent
+      )
+    );
+  });
+
   it("puts elements in their new order", () => {
     const list = (keys: string[]) =>
       html`${keys.map((key) => html`<li data-key="${key}">${key}</li>`)}`;

@@ -29,7 +29,12 @@ export function PublishButton({
     });
 
   return (
-    <Button disabled={isBlocked || isPending} onClick={publish} variant="solid">
+    <Button
+      disabled={isBlocked || isPending}
+      focusableWhenDisabled
+      onClick={publish}
+      variant="solid"
+    >
       {survey.status === "draft" ? "Publish" : "Resume"}
     </Button>
   );

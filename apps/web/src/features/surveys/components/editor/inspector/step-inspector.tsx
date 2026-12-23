@@ -4,7 +4,8 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { FieldSet } from "@ctrl-ui/react/ui/field";
 import { Heading } from "@ctrl-ui/react/ui/typography";
 import { ArrowLeft, Lightning, X } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
+import { useRef } from "react";
 import { ScrollPane } from "@/components/page/pane/scroll-pane";
 import { EndingInspector } from "@/features/surveys/components/editor/inspector/ending-inspector";
 import { QuestionInspector } from "@/features/surveys/components/editor/inspector/question-inspector";
@@ -17,6 +18,7 @@ import type { StepDeletion } from "@/features/surveys/hooks/editor/steps/use-del
 import type { SettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
 import { nodeIdOf } from "@/features/surveys/lib/flow/map/elements";
 import type { FlowModel } from "@/features/surveys/lib/flow/model";
+import { useFocusHeir } from "@/hooks/use-focus-heir";
 import type { FlowStepRef } from "@/store/surveys";
 
 interface StepInspectorProps {
@@ -103,8 +105,12 @@ function InspectorHead({
   model,
   onClose,
   step,
+  titleRef,
   view,
-}: StepInspectorProps & { view: InspectorView }) {
+}: StepInspectorProps & {
+  titleRef: Ref<HTMLHeadingElement>;
+  view: InspectorView;
+}) {
   return (
     <div className="flex h-14 w-full items-center gap-2.5 ps-5 pe-3 max-lg:ps-3">
       {isPage ? (
@@ -119,7 +125,14 @@ function InspectorHead({
         </Button>
       ) : null}
       <InspectorBadge badge={view.badge} />
-      <Heading className="min-w-0 flex-1" level={2} size="heading-4">
+      <Heading
+        className="min-w-0 flex-1"
+        data-step-head=""
+        level={2}
+        ref={titleRef}
+        size="heading-4"
+        tabIndex={-1}
+      >
         {view.title}
       </Heading>
       {model.survey.canEdit && step.kind !== "start" ? (
@@ -143,14 +156,23 @@ function InspectorHead({
 export function StepInspector(props: StepInspectorProps) {
   const { model, settings, step } = props;
   const view = viewOf(props);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // "Undo changes" goes away with the whole foot.
+  const place = useFocusHeir(() => titleRef.current);
   if (!view) {
     return null;
   }
   return (
     <ScrollPane
-      bar={<InspectorHead {...props} view={view} />}
+      bar={<InspectorHead {...props} titleRef={titleRef} view={view} />}
       contentClassName="px-5 pt-16 pb-10"
-      footer={step.kind === "start" ? <SaveFoot settings={settings} /> : null}
+      footer={
+        step.kind === "start" ? (
+          <div className="contents" {...place}>
+            <SaveFoot settings={settings} />
+          </div>
+        ) : null
+      }
       key={nodeIdOf(step)}
     >
       <FieldSet className="min-w-0" disabled={!model.survey.canEdit}>

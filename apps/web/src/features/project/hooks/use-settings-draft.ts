@@ -1,18 +1,25 @@
 "use client";
 
+import { toast } from "@ctrl-ui/react/ui/toast";
 import type { PrimitiveAtom } from "jotai";
-import { useAtom } from "jotai";
+import { useStore } from "jotai";
 import { useState } from "react";
+import { useWayBack } from "@/features/project/hooks/use-leave-guard";
+import type { KeptEdits } from "@/hooks/use-kept-edits";
+import { useKeptEdits } from "@/hooks/use-kept-edits";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import type { Fields } from "@/lib/draft-changes";
 import { changesFrom, hasChanges } from "@/lib/draft-changes";
-import type { DraftsByWorkspace } from "@/store/settings-drafts";
 
 type SaveStatus = "failed" | "idle" | "saved" | "saving";
 
 const SAVE_FAILED = "Couldn’t save. Your changes are still here. Try again.";
 
 interface SettingsDraftOptions<Values extends object> {
-  drafts: PrimitiveAtom<DraftsByWorkspace<Values>>;
+  drafts: PrimitiveAtom<KeptEdits<Values>>;
+  /** What is edited here, for somebody on another page, e.g. "Portal changes". */
+  name: string;
   /** Sends what changed. A rejection keeps the edits on the page. */
   onSave: (changes: Partial<Values>) => Promise<unknown>;
   organizationId: string;
@@ -24,6 +31,7 @@ export interface SettingsDraft<Values extends object> {
   /** Why the last save failed, in a sentence a person can use. */
   error: string | null;
   isDirty: boolean;
+  name: string;
   save: () => Promise<void>;
   set: (edits: Partial<Values>) => void;
   status: SaveStatus;
@@ -32,51 +40,59 @@ export interface SettingsDraft<Values extends object> {
 }
 
 /** One page, one save: edits pile up until "Save changes" sends them together. */
-export function useSettingsDraft<Values extends object>({
+export function useSettingsDraft<Values extends Fields<Values>>({
   drafts,
+  name,
   onSave,
   organizationId,
   saved,
 }: SettingsDraftOptions<Values>): SettingsDraft<Values> {
-  const [allDrafts, setAllDrafts] = useAtom(drafts);
+  const store = useStore();
+  const leaveSignal = useLeaveSignal();
+  const offerWayBack = useWayBack(name);
+  const edits = useKeptEdits(drafts, { id: organizationId, live: saved });
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const changes = changesFrom(saved, allDrafts[organizationId] ?? {});
+  const changes = changesFrom(saved, edits.values);
   const isDirty = hasChanges(changes);
 
-  const set = (edits: Partial<Values>) => {
-    setAllDrafts((all) => ({
-      ...all,
-      [organizationId]: { ...all[organizationId], ...edits },
-    }));
+  const startOver = () => {
     setStatus("idle");
     setError(null);
   };
 
+  const set = (change: Partial<Values>) => {
+    edits.change(change);
+    startOver();
+  };
+
   const discard = () => {
-    setAllDrafts((all) => ({ ...all, [organizationId]: {} }));
-    setStatus("idle");
-    setError(null);
+    edits.discard();
+    startOver();
   };
 
   const save = async () => {
     if (!isDirty || status === "saving") {
       return;
     }
+    const signal = leaveSignal();
     setStatus("saving");
     setError(null);
     try {
       await onSave(changes);
-      // What was typed while this was on its way is not saved yet: keep it.
-      const sent = { ...saved, ...changes };
-      setAllDrafts((all) => ({
-        ...all,
-        [organizationId]: changesFrom(sent, all[organizationId] ?? {}),
-      }));
+      edits.settle(changes);
       setStatus((current) => (current === "saving" ? "saved" : current));
+      const isAllSaved = !(organizationId in store.get(drafts));
+      if (signal.aborted && isAllSaved) {
+        toast.success(`${name} are live`);
+      }
     } catch (saveError) {
-      setError(convexErrorMessage(saveError, SAVE_FAILED));
+      const reason = convexErrorMessage(saveError, SAVE_FAILED);
+      setError(reason);
       setStatus("failed");
+      if (signal.aborted) {
+        offerWayBack(reason);
+      }
     }
   };
 
@@ -84,9 +100,10 @@ export function useSettingsDraft<Values extends object>({
     discard,
     error,
     isDirty,
+    name,
     save,
     set,
     status,
-    values: { ...saved, ...changes },
+    values: edits.values,
   };
 }

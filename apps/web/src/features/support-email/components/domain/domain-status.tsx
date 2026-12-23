@@ -33,6 +33,7 @@ function CheckAgain({ domain, organizationId }: DomainStatusProps) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button
           disabled={isBusy}
+          focusableWhenDisabled
           onClick={() => run(() => checkDomain({ organizationId }))}
           size="sm"
           variant="surface"

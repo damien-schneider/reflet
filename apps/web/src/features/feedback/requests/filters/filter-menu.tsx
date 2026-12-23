@@ -69,7 +69,7 @@ function TagFilter({ filters, onChange, tags }: FilterMenuProps) {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>Tag</DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-80 max-w-72 overflow-y-auto">
+      <DropdownMenuSubContent className="max-h-[min(20rem,var(--available-height))] max-w-72">
         {tags.map((tag) => (
           <DropdownMenuCheckboxItem
             checked={picked.has(tag._id)}
@@ -98,7 +98,7 @@ function OwnerFilter({ filters, members, onChange }: FilterMenuProps) {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>Owner</DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-80 max-w-72 overflow-y-auto">
+      <DropdownMenuSubContent className="max-h-[min(20rem,var(--available-height))] max-w-72">
         <DropdownMenuRadioGroup
           onValueChange={(owner: unknown) =>
             onChange({

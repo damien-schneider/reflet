@@ -82,6 +82,7 @@ export const ANNOTATOR_STYLES = `
   .swatch { width: 40px; height: 44px; }
   .swatch svg { width: 18px; height: 18px; }
   .done-btn { width: 44px; height: 44px; }
+  .element-note textarea { height: 48px; }
   .color-popover { --rf-color-width: 232px; padding-left: 16px; }
   .color-slider-control, .color-spectrum { height: 44px; }
   .color-spectrum { width: 44px; }

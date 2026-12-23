@@ -11,16 +11,18 @@ import {
   PencilSimpleIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export function ReplyAction({
   children,
   label,
   onClick,
+  ref,
 }: {
   children: ReactNode;
   label: string;
   onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <Tooltip>
@@ -30,6 +32,7 @@ export function ReplyAction({
             aria-label={label}
             iconOnly
             onClick={onClick}
+            ref={ref}
             size="xs"
             variant="quiet"
           />
@@ -43,6 +46,8 @@ export function ReplyAction({
 }
 
 interface ReplyActionsProps {
+  /** Where focus goes when the edit is done. */
+  editRef?: Ref<HTMLButtonElement>;
   name: string;
   /** What the page calls it. The portal says "comment". */
   noun?: "comment" | "reply";
@@ -52,6 +57,7 @@ interface ReplyActionsProps {
 }
 
 export function ReplyActions({
+  editRef,
   name,
   noun = "reply",
   onDelete,
@@ -64,7 +70,7 @@ export function ReplyActions({
         <ArrowBendUpLeftIcon aria-hidden="true" />
       </ReplyAction>
       {onEdit ? (
-        <ReplyAction label={`Edit this ${noun}`} onClick={onEdit}>
+        <ReplyAction label={`Edit this ${noun}`} onClick={onEdit} ref={editRef}>
           <PencilSimpleIcon aria-hidden="true" />
         </ReplyAction>
       ) : null}

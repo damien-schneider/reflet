@@ -39,7 +39,7 @@ it("keeps a reply and a note apart, per conversation", async () => {
     text: "Angry",
   });
   expect(store.get(drafts.conversationDraftsAtom)).toEqual({
-    sofia: { note: "Angry", reply: "Hello" },
+    sofia: { mode: "note", note: "Angry", reply: "Hello" },
   });
 });
 

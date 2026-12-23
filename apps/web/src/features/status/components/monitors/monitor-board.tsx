@@ -41,6 +41,7 @@ function GroupMoveButtons({ groups, index, label, onMove }: GroupMoveProps) {
       <Button
         aria-label={`Move ${label} up`}
         disabled={!canMoveGroup(groups, index, -1)}
+        focusableWhenDisabled
         iconOnly
         onClick={() => onMove(-1)}
         size="xs"
@@ -51,6 +52,7 @@ function GroupMoveButtons({ groups, index, label, onMove }: GroupMoveProps) {
       <Button
         aria-label={`Move ${label} down`}
         disabled={!canMoveGroup(groups, index, 1)}
+        focusableWhenDisabled
         iconOnly
         onClick={() => onMove(1)}
         size="xs"

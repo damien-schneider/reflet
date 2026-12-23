@@ -310,6 +310,57 @@ describe("an open idea", () => {
     await vi.waitFor(() => expect(field()?.value).toBe(""));
   });
 
+  it("keeps a comment that was typed but not posted", async () => {
+    stubBoard({
+      "/api/v1/feedback/comment": () => Response.json({ commentId: "c1" }),
+    });
+    const { root, widget } = await openBoard();
+    const field = () => root.querySelector("textarea");
+    const openIdea = async () => {
+      root.querySelector<HTMLButtonElement>(".idea-open")?.click();
+      await vi.waitFor(() => expect(field()).not.toBeNull());
+    };
+    await openIdea();
+    typeInto(field(), "Yes please");
+
+    widget.close();
+    widget.open();
+    expect(field()?.value).toBe("Yes please");
+
+    button(root, "Back").click();
+    await openIdea();
+    expect(field()?.value).toBe("Yes please");
+
+    submit(root);
+    await vi.waitFor(() => expect(field()?.value).toBe(""));
+    button(root, "Back").click();
+    await openIdea();
+    expect(field()?.value).toBe("");
+  });
+
+  it("makes the comment field as tall as its text", async () => {
+    vi.spyOn(
+      HTMLTextAreaElement.prototype,
+      "scrollHeight",
+      "get"
+    ).mockImplementation(function measure(this: HTMLTextAreaElement) {
+      return this.value.split("\n").length * 22 + 18;
+    });
+    stubBoard({
+      "/api/v1/feedback/comment": () => Response.json({ commentId: "c1" }),
+    });
+    const { root } = await openBoard();
+    root.querySelector<HTMLButtonElement>(".idea-open")?.click();
+    const field = () => root.querySelector("textarea");
+    await vi.waitFor(() => expect(field()).not.toBeNull());
+
+    typeInto(field(), "One\nTwo\nThree");
+    expect(field()?.style.height).toBe("84px");
+
+    submit(root);
+    await vi.waitFor(() => expect(field()?.style.height).toBe("40px"));
+  });
+
   it("goes back to the idea it came from", async () => {
     stubBoard();
     const { root } = await openBoard();

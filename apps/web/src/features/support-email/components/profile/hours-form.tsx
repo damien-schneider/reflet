@@ -65,7 +65,13 @@ export function HoursForm({ onSave, saved }: HoursFormProps) {
         )}
       </Field>
       {isUnchanged ? null : (
-        <Button disabled={isBusy} size="sm" type="submit" variant="surface">
+        <Button
+          disabled={isBusy}
+          focusableWhenDisabled
+          size="sm"
+          type="submit"
+          variant="surface"
+        >
           {isBusy ? "Saving…" : "Save"}
         </Button>
       )}

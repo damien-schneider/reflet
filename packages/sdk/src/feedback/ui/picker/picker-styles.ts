@@ -38,7 +38,7 @@ export const PICKER_STYLES = `
 .picker-note-target { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--rf-ink); font-size: 12px; line-height: 18px; white-space: nowrap; }
 .picker-note-target svg { color: var(--rf-ochre); }
 .picker-note-target :is(code, span) { color: var(--rf-muted); opacity: 1; }
-.picker-note .field { min-height: 60px; max-height: min(160px, 30dvh); padding: 8px 12px; font-size: 13px; line-height: 19px; }
+:where(.picker-note) .field { min-height: 60px; max-height: min(160px, 30dvh); padding: 8px 12px; font-size: 13px; line-height: 19px; }
 @supports (field-sizing: content) { .picker-note .field { field-sizing: content; } }
 .picker-note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .picker-note .button { gap: 6px; min-height: 32px; padding: 5px 12px; border-radius: 10px; font-size: 13px; }

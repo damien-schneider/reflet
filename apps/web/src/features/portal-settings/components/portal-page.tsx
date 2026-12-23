@@ -44,6 +44,7 @@ function PortalEditor({
   const { isAdmin, organizationId, orgSlug } = useProjectContext();
   const draft = useSettingsDraft({
     drafts: portalDraftsAtom,
+    name: "Portal changes",
     onSave: useSavePortal(),
     organizationId,
     saved,
@@ -58,7 +59,6 @@ function PortalEditor({
               <SaveActions
                 canSave={canSavePortal(draft.values, isPro)}
                 draft={draft}
-                name="Portal changes"
               />
             ) : null
           }

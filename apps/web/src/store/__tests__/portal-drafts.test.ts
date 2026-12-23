@@ -14,17 +14,20 @@ const loadPage = async () => {
   const store = createStore();
   store.sub(drafts.ideaDraftsAtom, () => undefined);
   store.sub(drafts.contactDraftsAtom, () => undefined);
-  store.sub(portal.unfinishedActionAtom, () => undefined);
+  store.sub(portal.waitingActionAtom, () => undefined);
   return {
-    ask: (feedbackId: Id<"feedback">, body: string) =>
-      store.set(portal.signInForAtom, { body, feedbackId, kind: "comment" }),
+    /** Answers with what the address the sign-in returns to names it by. */
+    ask: (feedbackId: Id<"feedback">, body: string): string => {
+      store.set(portal.signInForAtom, { body, feedbackId, kind: "comment" });
+      return store.get(portal.askedActionIdAtom) ?? "nothing";
+    },
     cancel: () => store.set(portal.cancelWaitingActionAtom),
     comments: () => store.get(portal.commentDraftsAtom),
     drafts,
     portal,
     store,
-    take: () => store.set(portal.unfinishedActionAtom),
-    waiting: () => store.get(portal.unfinishedActionAtom),
+    take: (id: string) => store.set(portal.waitingActionAtom, id),
+    waiting: () => store.get(portal.waitingActionAtom),
     write: (id: Id<"feedback">, text: string) =>
       store.set(portal.commentDraftsAtom, { id, text }),
   };
@@ -79,34 +82,59 @@ describe("a comment that waits for a sign-in", () => {
   it("is there in the tab the verification link opens", async () => {
     const { ask, write } = await loadPage();
     write(idea, "Yes, please");
-    ask(idea, "Yes, please");
+    const id = ask(idea, "Yes, please");
 
     const tab = await openOtherTab();
-    expect(tab.waiting()).toEqual({
+    expect(tab.take(id)).toEqual({
       body: "Yes, please",
       feedbackId: idea,
       kind: "comment",
     });
     expect(tab.comments()).toEqual({ [idea]: "Yes, please" });
+    expect(tab.take(id)).toBeNull();
+    expect(keysOfBrowser()).toEqual([]);
+  });
+
+  it("shows only in the tab it was written in", async () => {
+    const { ask } = await loadPage();
+    ask(idea, "Yes, please");
+
+    const reloaded = await loadPage();
+    expect(reloaded.comments()).toEqual({ [idea]: "Yes, please" });
+
+    const tab = await openOtherTab();
+    expect(tab.waiting()).toBeNull();
+    expect(tab.comments()).toEqual({});
+  });
+
+  it("does not go out with a sign-in it was not for", async () => {
+    const { ask } = await loadPage();
+    const id = ask(idea, "Yes, please");
+
+    const tab = await openOtherTab();
+    expect(tab.take("another sign-in")).toBeNull();
+    const own = tab.ask(other, "Mine");
+    expect(tab.take(own)).toMatchObject({ body: "Mine", feedbackId: other });
+    expect(tab.take(id)).toMatchObject({ body: "Yes, please" });
   });
 
   it("is gone when the link came too late, words and all", async () => {
     const { ask } = await loadPage();
-    ask(idea, "Yes, please");
+    const id = ask(idea, "Yes, please");
 
     waitTooLong();
     const tab = await openOtherTab();
-    expect(tab.waiting()).toBeNull();
+    expect(tab.take(id)).toBeNull();
     expect(tab.comments()).toEqual({});
     expect(keysOfBrowser()).toEqual([]);
   });
 
-  it("is not posted from a page that was open for longer than that", async () => {
+  it("goes back into its box when this page was open for longer than that", async () => {
     const { ask, comments, take } = await loadPage();
-    ask(idea, "Yes, please");
+    const id = ask(idea, "Yes, please");
     waitTooLong();
-    expect(take()).toBeNull();
-    expect(comments()).toEqual({});
+    expect(take(id)).toBeNull();
+    expect(comments()).toEqual({ [idea]: "Yes, please" });
     expect(keysOfBrowser()).toEqual([]);
   });
 
@@ -126,10 +154,10 @@ describe("a comment that waits for a sign-in", () => {
   it("joins the other drafts of the tab, also where no box is open", async () => {
     const before = await loadPage();
     before.write(other, "Half a thought");
-    before.ask(idea, "Yes, please");
+    const id = before.ask(idea, "Yes, please");
 
     const after = await loadPage();
-    expect(after.take()).toMatchObject({ feedbackId: idea });
+    expect(after.take(id)).toMatchObject({ feedbackId: idea });
     expect((await loadPage()).comments()).toEqual({
       [idea]: "Yes, please",
       [other]: "Half a thought",
@@ -142,6 +170,7 @@ describe("a comment that waits for a sign-in", () => {
     write(idea, "Yes, please!");
     expect(waiting()).toBeNull();
     expect(comments()).toEqual({ [idea]: "Yes, please!" });
+    expect(keysOfBrowser()).toEqual([]);
   });
 
   it("goes back into its box when they ask for something else", async () => {

@@ -55,7 +55,7 @@ const renderCommentForm = (open: OpenIdea, view: PanelView): Markup | null => {
       ? null
       : html`<div class="well notice"><p>${SIGN_IN_TO_COMMENT}</p>${signInLink(view)}</div>`;
   }
-  return html`<form data-form="comment"><div class="composer"><textarea class="field" id="comment" rows="1" maxlength="${LONGEST_COMMENT}" placeholder="Add a comment" aria-label="Add a comment" ${open.postError && html`aria-invalid="true" aria-describedby="comment-error"`}></textarea><button class="button" type="submit" ${open.isPosting && "disabled"}>${open.isPosting ? "Posting" : "Post"}</button></div>${open.postError && html`<p class="error" id="comment-error" role="alert">${open.postError}</p>`}</form>`;
+  return html`<form data-form="comment"><div class="composer"><textarea class="field" id="comment" rows="1" data-field="comment" maxlength="${LONGEST_COMMENT}" placeholder="Add a comment" aria-label="Add a comment" ${open.postError && html`aria-invalid="true" aria-describedby="comment-error"`}>${view.state.comments[open.id]}</textarea><button class="button" type="submit" ${open.isPosting && "disabled"}>${open.isPosting ? "Posting" : "Post"}</button></div>${open.postError && html`<p class="error" id="comment-error" role="alert">${open.postError}</p>`}</form>`;
 };
 
 const renderComments = (open: OpenIdea, view: PanelView): Markup => {

@@ -24,16 +24,13 @@ import { useMinute } from "@/hooks/use-minute";
 import { isModEnter } from "@/lib/mod-enter";
 import { personFirstName } from "@/lib/person";
 
-/** Cmd or Ctrl + Shift + Enter sends and closes in one go. Escape steps out. */
+/** Cmd or Ctrl + Shift + Enter sends and closes in one go. */
 function useComposerKeys() {
   const closesAfterRef = useRef(false);
   return {
     closesAfterRef,
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => {
       closesAfterRef.current = isModEnter(event) && event.shiftKey;
-      if (event.key === "Escape" && event.target instanceof HTMLElement) {
-        event.target.blur();
-      }
     },
   };
 }

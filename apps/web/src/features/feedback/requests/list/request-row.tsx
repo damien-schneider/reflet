@@ -54,7 +54,6 @@ function RowTitle({ actions, request }: RowPartProps) {
           data-request-link=""
           href={requestHref(actions.workspace.slug, request._id)}
           onClick={() => actions.rememberVisit(request._id)}
-          ref={actions.openedId === request._id ? actions.returnTo : undefined}
         >
           <Text
             as="span"
@@ -69,14 +68,15 @@ function RowTitle({ actions, request }: RowPartProps) {
       {similarTo ? (
         <SimilarFlag
           className="relative z-1 min-w-24"
-          onCompare={() =>
+          onCompare={() => {
+            actions.rememberVisit(request._id);
             router.push(
               compareHref(actions.workspace.slug, {
                 firstId: request._id,
                 secondId: similarTo.feedbackId,
               })
-            )
-          }
+            );
+          }}
           title={similarTo.title}
         />
       ) : null}

@@ -20,9 +20,7 @@ import {
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import { StageMenu } from "@/components/request/stage/stage-menu";
-import { useChangeAudience } from "@/features/feedback/actions/use-change-audience";
 import { useChangeTags } from "@/features/feedback/actions/use-change-tags";
-import { useTrashRequests } from "@/features/feedback/actions/use-trash-request";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
 import { TagMenu } from "@/features/feedback/properties/tag-menu";
 import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
@@ -90,8 +88,6 @@ function AdminActions({ actions, requests }: SelectionBarProps) {
 
 function MoreActions({ actions, requests }: SelectionBarProps) {
   const router = useRouter();
-  const changeAudience = useChangeAudience();
-  const trash = useTrashRequests();
   const [first, second] = requests;
   const { isAdmin, slug } = actions.workspace;
   const canCompare = requests.length === 2 && first && second;
@@ -110,11 +106,12 @@ function MoreActions({ actions, requests }: SelectionBarProps) {
       <DropdownMenuContent align="end" side="top">
         {canCompare ? (
           <DropdownMenuItem
-            onClick={() =>
+            onClick={() => {
+              actions.rememberVisit(first._id);
               router.push(
                 compareHref(slug, { firstId: first._id, secondId: second._id })
-              )
-            }
+              );
+            }}
           >
             <GitMergeIcon aria-hidden="true" />
             Compare these two
@@ -123,13 +120,13 @@ function MoreActions({ actions, requests }: SelectionBarProps) {
         {isAdmin ? (
           <>
             <DropdownMenuItem
-              onClick={() => changeAudience(requests, "approved")}
+              onClick={() => actions.changeAudience(requests, "approved")}
             >
               <GlobeSimpleIcon aria-hidden="true" />
               Show to everyone
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => changeAudience(requests, "internal")}
+              onClick={() => actions.changeAudience(requests, "internal")}
             >
               <LockSimpleIcon aria-hidden="true" />
               Show to the team only
@@ -137,8 +134,8 @@ function MoreActions({ actions, requests }: SelectionBarProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={async () => {
-                if (await trash(requests.map(({ _id }) => _id))) {
-                  actions.clearSelection();
+                if (await actions.trash(requests)) {
+                  actions.deselect(requests);
                 }
               }}
               tone="danger"

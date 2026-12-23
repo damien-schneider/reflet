@@ -7,7 +7,12 @@ import type { Ref } from "react";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
 import { RoadmapLane } from "@/features/roadmap/components/lane/roadmap-lane";
 import { AddStage } from "@/features/roadmap/components/stages/add-stage";
+import {
+  StageForms,
+  useStageForms,
+} from "@/features/roadmap/components/stages/stage-forms";
 import { useBoardKeys } from "@/features/roadmap/hooks/use-board-keys";
+import { useReturnToCard } from "@/features/roadmap/hooks/use-card-visits";
 import type { Lane } from "@/features/roadmap/lib/board";
 import { liftedRequestIdAtom } from "@/store/roadmap";
 
@@ -24,7 +29,9 @@ export function RoadmapBoard({
   viewportRef,
 }: RoadmapBoardProps) {
   const isDragging = useAtomValue(liftedRequestIdAtom) !== null;
+  const forms = useStageForms(access.stages);
   const handleKeyDown = useBoardKeys(lanes, access.move, access.canMove);
+  useReturnToCard();
 
   return (
     <ScrollArea
@@ -43,13 +50,21 @@ export function RoadmapBoard({
       viewportRef={viewportRef}
     >
       {lanes.map((lane) => (
-        <RoadmapLane access={access} key={lane.stage._id} lane={lane} />
+        <RoadmapLane
+          access={access}
+          forms={forms}
+          key={lane.stage._id}
+          lane={lane}
+        />
       ))}
       {access.canManageStages ? (
-        <AddStage
-          organizationId={access.organizationId}
-          stages={access.stages}
-        />
+        <>
+          <AddStage
+            organizationId={access.organizationId}
+            stages={access.stages}
+          />
+          <StageForms access={access} forms={forms} lanes={lanes} />
+        </>
       ) : null}
     </ScrollArea>
   );

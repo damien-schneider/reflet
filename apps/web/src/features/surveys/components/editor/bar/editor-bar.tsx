@@ -5,7 +5,7 @@ import { DropdownMenuItem } from "@ctrl-ui/react/ui/dropdown-menu";
 import { ChartBar, Export, Eye } from "@phosphor-icons/react";
 import { useAtom, useSetAtom } from "jotai";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMinWidth } from "@/components/page/pane/use-min-width";
 import { TopBar } from "@/components/page/top-bar";
 import { pageLink } from "@/features/dashboard/lib/navigation/page-names";
@@ -20,6 +20,7 @@ import { SurveyStateMenu } from "@/features/surveys/components/shell/survey-stat
 import { blockingIssues } from "@/features/surveys/lib/flow/locate-issues";
 import type { FlowModel } from "@/features/surveys/lib/flow/model";
 import { surveyLinks } from "@/features/surveys/lib/survey-links";
+import { useFocusHeir } from "@/hooks/use-focus-heir";
 import { flowPreviewOpenAtom } from "@/store/surveys";
 
 interface EditorBarProps {
@@ -34,6 +35,7 @@ function PreviewToggle({ isDisabled }: { isDisabled: boolean }) {
       aria-label="Preview"
       aria-pressed={isOpen}
       disabled={isDisabled}
+      focusableWhenDisabled
       onClick={() => setIsOpen(!isOpen)}
       variant="ghost"
     >
@@ -119,6 +121,13 @@ function SurveyActions(props: EditorBarProps) {
 
 export function EditorBar({ model, orgSlug }: EditorBarProps) {
   const hasRoom = useMinWidth("sm");
+  const actionsRef = useRef<HTMLDivElement>(null);
+  // "Publish" goes away once the state beside it says Live.
+  const place = useFocusHeir(
+    () =>
+      actionsRef.current?.querySelector<HTMLElement>("[data-survey-state]") ??
+      null
+  );
   const { survey } = model;
   const links = surveyLinks(orgSlug, survey._id);
   const list = pageLink(orgSlug, "/surveys");
@@ -127,7 +136,7 @@ export function EditorBar({ model, orgSlug }: EditorBarProps) {
   return (
     <TopBar
       actions={
-        <>
+        <div className="contents" ref={actionsRef} {...place}>
           {survey.canEdit ? (
             <IssuesPopover issues={blockingIssues(model)} />
           ) : null}
@@ -139,7 +148,7 @@ export function EditorBar({ model, orgSlug }: EditorBarProps) {
               survey={survey}
             />
           ) : null}
-        </>
+        </div>
       }
       back={
         survey.responseCount > 0

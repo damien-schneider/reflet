@@ -51,10 +51,16 @@ export class IdeaReader {
     }
   }
 
+  /** Keeps a comment that is not posted yet, for when its idea is drawn again. */
+  write(text: string, id = this.store.state.open?.id ?? ""): void {
+    const { comments } = this.store.state;
+    this.store.set({ comments: { ...comments, [id]: text } });
+  }
+
   /** Resolves true once the comment is posted, so the field can be emptied. */
-  async comment(text: string): Promise<boolean> {
-    const { open } = this.store.state;
-    const body = text.trim();
+  async comment(): Promise<boolean> {
+    const { comments, open } = this.store.state;
+    const body = open && comments[open.id]?.trim();
     if (!(open && body) || open.isPosting) {
       return false;
     }
@@ -71,6 +77,7 @@ export class IdeaReader {
       });
       return false;
     }
+    this.write("", id);
     const idea = this.store.findIdea(id);
     this.store.changeIdea(id, { commentCount: (idea?.commentCount ?? 0) + 1 });
     await this.loadComments(id);

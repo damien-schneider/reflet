@@ -3,6 +3,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { CalendarCheck, PaperPlaneTilt } from "@phosphor-icons/react";
+import type { Ref } from "react";
 import { useState } from "react";
 import { PickTimeDialog } from "@/features/changelog/components/publication/facts/pick-time-dialog";
 import { PaneFooter } from "@/features/changelog/components/publication/pane-footer";
@@ -15,6 +16,12 @@ type Editing = Pick<
   ReleaseEditing,
   "choice" | "publication" | "reach" | "text"
 >;
+
+interface PublishFooterProps {
+  editing: Editing;
+  /** The second button: the first one publishes. */
+  quietRef: Ref<HTMLButtonElement>;
+}
 
 function ScheduledLine({ at }: { at: number }) {
   const isLate = isMissed({ scheduledPublishAt: at });
@@ -34,7 +41,11 @@ function ScheduledLine({ at }: { at: number }) {
 }
 
 /** It has a day. Nothing left to do but wait, change it, or go earlier. */
-function ScheduledFooter({ at, editing }: { at: number; editing: Editing }) {
+function ScheduledFooter({
+  at,
+  editing,
+  quietRef,
+}: PublishFooterProps & { at: number }) {
   const { choice, publication } = editing;
   const isWaiting = publication.isBusy || !choice.isReady;
   const isLate = isMissed({ scheduledPublishAt: at });
@@ -43,6 +54,7 @@ function ScheduledFooter({ at, editing }: { at: number; editing: Editing }) {
       <Button
         className="w-full"
         disabled={isWaiting}
+        focusableWhenDisabled
         onClick={() => publication.publish(choice.announcement)}
         size="lg"
         variant={isLate ? "solid" : "surface"}
@@ -52,7 +64,9 @@ function ScheduledFooter({ at, editing }: { at: number; editing: Editing }) {
       <Button
         className="self-center"
         disabled={isWaiting}
+        focusableWhenDisabled
         onClick={() => publication.cancelSchedule(at, choice.announcement)}
+        ref={quietRef}
         variant="quiet"
       >
         Cancel the schedule
@@ -61,7 +75,7 @@ function ScheduledFooter({ at, editing }: { at: number; editing: Editing }) {
   );
 }
 
-function DraftFooter({ editing }: { editing: Editing }) {
+function DraftFooter({ editing, quietRef }: PublishFooterProps) {
   const { choice, publication } = editing;
   const isWaiting = publication.isBusy || !choice.isReady;
   const [isPicking, setIsPicking] = useState(false);
@@ -70,6 +84,7 @@ function DraftFooter({ editing }: { editing: Editing }) {
       <Button
         className="w-full"
         disabled={isWaiting}
+        focusableWhenDisabled
         onClick={() => publication.publish(choice.announcement)}
         size="lg"
         variant="solid"
@@ -80,7 +95,9 @@ function DraftFooter({ editing }: { editing: Editing }) {
       <Button
         className="self-center"
         disabled={isWaiting}
+        focusableWhenDisabled
         onClick={() => publication.whenTitled(() => setIsPicking(true))}
+        ref={quietRef}
         variant="quiet"
       >
         Pick a day instead
@@ -95,7 +112,7 @@ function DraftFooter({ editing }: { editing: Editing }) {
 }
 
 /** One clear way forward, one quiet way around it. */
-export function PublishFooter({ editing }: { editing: Editing }) {
+export function PublishFooter({ editing, quietRef }: PublishFooterProps) {
   const { choice, reach, text } = editing;
   const scheduledAt = text.release?.scheduledPublishAt;
 
@@ -108,9 +125,13 @@ export function PublishFooter({ editing }: { editing: Editing }) {
         </Text>
       ) : null}
       {scheduledAt === undefined ? (
-        <DraftFooter editing={editing} />
+        <DraftFooter editing={editing} quietRef={quietRef} />
       ) : (
-        <ScheduledFooter at={scheduledAt} editing={editing} />
+        <ScheduledFooter
+          at={scheduledAt}
+          editing={editing}
+          quietRef={quietRef}
+        />
       )}
     </PaneFooter>
   );

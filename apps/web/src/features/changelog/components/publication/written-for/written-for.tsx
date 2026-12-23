@@ -63,6 +63,7 @@ function FindRequests({
     <Button
       className="[--cui-button-padding-inline:0.5rem]"
       disabled={matches.isMatching}
+      focusableWhenDisabled
       onClick={() => matches.find(description)}
       variant="quiet"
     >

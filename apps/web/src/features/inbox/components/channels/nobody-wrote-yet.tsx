@@ -17,6 +17,7 @@ export function NobodyWroteYet({
         action={
           <Button
             disabled={isSaving}
+            focusableWhenDisabled
             onClick={() => turn(true)}
             variant="solid"
           >

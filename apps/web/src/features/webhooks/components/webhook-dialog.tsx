@@ -4,11 +4,13 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { DialogForm } from "@/components/ui/form/dialog-form";
 import { FormDialog } from "@/components/ui/form/form-dialog";
 import { FormField } from "@/components/ui/form/form-field";
+import { RecordDialog } from "@/components/ui/form/record-dialog";
 import { EventPicker } from "@/features/webhooks/components/event-picker";
 import type { WebhookInput } from "@/features/webhooks/hooks/use-webhook-actions";
 import { ALL_EVENTS } from "@/features/webhooks/lib/webhook-events";
 import type { Webhook } from "@/features/webhooks/lib/webhook-facts";
 import { useEdits } from "@/hooks/use-edits";
+import type { OpenRecord } from "@/hooks/use-open-record";
 
 const NEW_WEBHOOK: WebhookInput = {
   description: "",
@@ -78,40 +80,66 @@ function WebhookForm({
   );
 }
 
-interface WebhookDialogProps {
+const DESCRIPTION =
+  "Reflet sends a signed POST to this address when one of the events happens.";
+
+interface NewWebhookDialogProps {
   onOpenChange: (isOpen: boolean) => void;
   onSubmit: (input: WebhookInput) => Promise<void>;
   open: boolean;
-  /** The one to edit. Without it the dialog makes a new one. */
-  webhook?: Webhook;
 }
 
-export function WebhookDialog({
+export function NewWebhookDialog({
   onOpenChange,
   onSubmit,
   open,
-  webhook,
-}: WebhookDialogProps) {
-  const initial = webhook
-    ? {
-        description: webhook.description ?? "",
-        events: webhook.events,
-        url: webhook.url,
-      }
-    : NEW_WEBHOOK;
+}: NewWebhookDialogProps) {
   return (
     <FormDialog
-      description="Reflet sends a signed POST to this address when one of the events happens."
+      description={DESCRIPTION}
       onOpenChange={onOpenChange}
       open={open}
-      title={webhook ? "Edit webhook" : "New webhook"}
+      title="New webhook"
     >
       <WebhookForm
-        initial={initial}
+        initial={NEW_WEBHOOK}
         onDone={() => onOpenChange(false)}
         onSubmit={onSubmit}
-        submitLabel={webhook ? "Save webhook" : "Create webhook"}
+        submitLabel="Create webhook"
       />
     </FormDialog>
+  );
+}
+
+const inputOf = ({ description, events, url }: Webhook): WebhookInput => ({
+  description: description ?? "",
+  events,
+  url,
+});
+
+interface EditWebhookDialogProps {
+  editing: OpenRecord<Webhook>;
+  onSubmit: (webhookId: Webhook["_id"], input: WebhookInput) => Promise<void>;
+}
+
+export function EditWebhookDialog({
+  editing,
+  onSubmit,
+}: EditWebhookDialogProps) {
+  return (
+    <RecordDialog
+      description={DESCRIPTION}
+      opened={editing}
+      title={() => "Edit webhook"}
+    >
+      {(webhook) => (
+        <WebhookForm
+          initial={inputOf(webhook)}
+          onDone={() => editing.onOpenChange(false)}
+          onSubmit={(input) => onSubmit(webhook._id, input)}
+          submitLabel="Save webhook"
+        />
+      )}
+    </RecordDialog>
   );
 }

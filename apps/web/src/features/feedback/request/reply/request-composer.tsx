@@ -77,7 +77,7 @@ export function RequestComposer({
   };
 
   return (
-    <div>
+    <div id="reply-dock">
       {draft.replyTo ? (
         <AnsweringLine
           name={draft.replyTo.name}

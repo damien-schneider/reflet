@@ -100,6 +100,7 @@ export function StageNavigator({
       <Button
         aria-label="Previous stage"
         disabled={first <= 0}
+        focusableWhenDisabled
         iconOnly
         onClick={() => onSelect(ids[first - 1])}
         variant="ghost"
@@ -109,6 +110,7 @@ export function StageNavigator({
       <Button
         aria-label="Next stage"
         disabled={last === lanes.length - 1}
+        focusableWhenDisabled
         iconOnly
         onClick={() => onSelect(ids[first + 1])}
         variant="ghost"

@@ -73,6 +73,7 @@ function PutAwayButton({
   return (
     <Button
       disabled={isPending}
+      focusableWhenDisabled
       onClick={putAway}
       variant={isComplete ? "solid" : "ghost"}
     >

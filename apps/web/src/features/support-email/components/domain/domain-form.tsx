@@ -79,6 +79,7 @@ export function DomainForm({
       />
       <Button
         disabled={isBusy || !domain.trim() || !fromLocalPart.trim()}
+        focusableWhenDisabled
         size="sm"
         type="submit"
         variant="surface"

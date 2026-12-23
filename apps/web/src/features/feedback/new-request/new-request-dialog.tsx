@@ -142,10 +142,14 @@ function NewRequestForm({
       </ResponsiveDialogBody>
       <ResponsiveDialogFooter>
         <TeamOnlyChoice request={request} />
-        <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
+        {/* Closing any other way keeps the words for later. */}
+        <ResponsiveDialogClose onClick={request.discard}>
+          Cancel
+        </ResponsiveDialogClose>
         <Button
           aria-keyshortcuts="Meta+Enter Control+Enter"
           disabled={isSaving}
+          focusableWhenDisabled
           type="submit"
           variant="solid"
         >

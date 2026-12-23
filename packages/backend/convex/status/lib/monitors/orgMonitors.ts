@@ -24,7 +24,7 @@ export const parseOwnMonitorIds = async (
   for (const monitorId of uniqueIds) {
     const monitor = await ctx.db.get(monitorId);
     if (monitor?.organizationId !== organizationId) {
-      throw goneError("check");
+      throw goneError("monitor");
     }
   }
   return uniqueIds;

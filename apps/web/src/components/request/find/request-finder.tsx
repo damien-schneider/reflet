@@ -77,10 +77,7 @@ export function RequestFinder({
   return (
     <Command
       chrome={hasCard ? "standalone" : "embedded"}
-      className={cn(
-        "pointer-coarse:[--cui-popup-item-min-height:2.75rem]",
-        hasCard && "[--cui-popup-shadow:var(--shadow-raised)]"
-      )}
+      className={cn(hasCard && "[--cui-popup-shadow:var(--shadow-raised)]")}
       label="Find a request"
       shouldFilter={false}
       {...command}

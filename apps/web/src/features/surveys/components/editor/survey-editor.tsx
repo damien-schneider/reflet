@@ -16,6 +16,7 @@ import { StepsOutline } from "@/features/surveys/components/editor/outline/steps
 import { PreviewRun } from "@/features/surveys/components/editor/preview/preview-run";
 import type { StepDeletion } from "@/features/surveys/hooks/editor/steps/use-delete-step";
 import { useDeleteStep } from "@/features/surveys/hooks/editor/steps/use-delete-step";
+import { useFocusFollowsStep } from "@/features/surveys/hooks/editor/use-focus-follows-step";
 import { useSettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
 import {
   useSelectedStep,
@@ -86,11 +87,15 @@ export function SurveyEditor({ orgSlug, survey }: SurveyEditorProps) {
   const selection = selected && isStillThere(model, selected) ? selected : null;
   const hasCanvas = useMinWidth("lg");
   const [isPreviewOpen, setIsPreviewOpen] = useAtom(flowPreviewOpenAtom);
+  const follow = useFocusFollowsStep({ isPreviewOpen, model, selection });
 
   return (
-    <div className="bg-background flex min-h-0 min-w-0 flex-1 flex-col">
+    <div
+      className="bg-background flex min-h-0 min-w-0 flex-1 flex-col"
+      {...follow}
+    >
       <h1 className="sr-only">Edit {survey.title}</h1>
-      <div className="border-line shrink-0 border-b">
+      <div className="border-line relative shrink-0 border-b">
         <EditorBar model={model} orgSlug={orgSlug} />
       </div>
       <ReactFlowProvider>
