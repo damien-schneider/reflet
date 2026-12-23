@@ -50,7 +50,7 @@ export const READ_ENDPOINTS: readonly EndpointEntry[] = [
 export const WRITE_ENDPOINTS: readonly EndpointEntry[] = [
   [
     "POST /feedback/create",
-    "`title` (100 characters) and `description` (10,000). Optional `tagId`, `context`, and `internal` with a secret key. Returns 201 `{ feedbackId, isApproved: false }`.",
+    "`title` (100 characters) and `description` (10,000). Optional `tagId`, `context`, `contactEmail`, which only your team sees, and `internal` with a secret key. Returns 201 `{ feedbackId, isApproved: false }`.",
   ],
   [
     "POST /feedback/vote",

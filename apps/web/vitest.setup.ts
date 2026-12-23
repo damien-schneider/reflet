@@ -11,4 +11,8 @@ vi.mock("next/font/local", () => ({
   default: () => ({ className: "", style: { fontFamily: "TestFont" } }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // What one test typed is not a sentence that the next one goes on with.
+  window.dispatchEvent(new Event("pointerdown"));
+});

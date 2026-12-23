@@ -4,7 +4,12 @@ import { useAtom } from "jotai";
 import type { IdeaDraft } from "@/store/portal-drafts";
 import { EMPTY_IDEA, ideaDraftsAtom } from "@/store/portal-drafts";
 
-export type ChangeDraft = (change: Partial<IdeaDraft>) => void;
+type DraftChange = Partial<IdeaDraft>;
+
+/** A function gets the draft as it is by then, which matters after waiting. */
+export type ChangeDraft = (
+  change: DraftChange | ((draft: IdeaDraft) => DraftChange)
+) => void;
 
 /** What somebody has written so far, kept while they read other ideas. */
 export function useIdeaDraft(
@@ -18,7 +23,11 @@ export function useIdeaDraft(
     }));
   return [
     drafts[organizationId] ?? EMPTY_IDEA,
-    (change) => put((draft) => ({ ...draft, ...change })),
+    (change) =>
+      put((draft) => ({
+        ...draft,
+        ...(typeof change === "function" ? change(draft) : change),
+      })),
     // The address stays: a second idea comes from the same person.
     () => put(({ email }) => ({ ...EMPTY_IDEA, email })),
   ];

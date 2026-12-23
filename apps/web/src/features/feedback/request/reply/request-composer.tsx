@@ -56,7 +56,7 @@ export function RequestComposer({
   request,
   ...replyDraft
 }: RequestComposerProps) {
-  const { drafts, setMode, write } = replyDraft;
+  const { drafts, keepMode, setMode, write } = replyDraft;
   const { mode } = drafts;
   const draft = drafts[mode];
   const create = useMutation(api.feedback.comments.create);
@@ -98,7 +98,10 @@ export function RequestComposer({
         onModeChange={setMode}
         onSend={send}
         onSuggest={onSuggest}
-        onValueChange={(text) => write(mode, () => ({ text }))}
+        onValueChange={(text) => {
+          keepMode();
+          write(mode, () => ({ text }));
+        }}
         placeholder={
           recipientName || mode === "note"
             ? undefined

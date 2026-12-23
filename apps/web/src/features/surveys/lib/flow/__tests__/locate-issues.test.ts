@@ -4,7 +4,10 @@ import {
   aSurvey,
 } from "@/features/surveys/__tests__/survey-fixture";
 import { withMoved } from "@/features/surveys/lib/flow/editing/order";
-import { blockingIssues } from "@/features/surveys/lib/flow/locate-issues";
+import {
+  blockingIssues,
+  startIssues,
+} from "@/features/surveys/lib/flow/locate-issues";
 import { buildFlowModel } from "@/features/surveys/lib/flow/model";
 
 describe("blockingIssues", () => {
@@ -43,6 +46,21 @@ describe("blockingIssues", () => {
   it("says what an empty survey needs", () => {
     const [issue] = blockingIssues(buildFlowModel(aSurvey([]), undefined));
     expect(issue).toMatchObject({ place: null, step: null });
+  });
+});
+
+describe("startIssues", () => {
+  it("leads to the start, but for the title, which is written in the bar", () => {
+    expect(
+      startIssues({ sampleRate: "Too high.", title: "Give it a title." })
+    ).toEqual([
+      expect.objectContaining({
+        message: "Too high.",
+        place: "Start",
+        step: { kind: "start" },
+      }),
+      expect.objectContaining({ place: null, step: null }),
+    ]);
   });
 });
 

@@ -4,10 +4,10 @@ import { api } from "../../../_generated/api";
 import type { Doc } from "../../../_generated/dataModel";
 import { voteMilestoneTitle } from "../../../notifications/told_words";
 import { seedFeedback } from "../../../test.fixtures";
-import { CUSTOMER, MEMBER, setupWorkspace } from "../workspace.fixtures";
+import { ADMIN, CUSTOMER, MEMBER, setupWorkspace } from "../workspace.fixtures";
 
 const setup = async (counters: Partial<Doc<"feedback">>) => {
-  const { member, organizationId, outsider, t } = await setupWorkspace();
+  const { organizationId, t, ...people } = await setupWorkspace();
   const feedbackId = await t.run((ctx) =>
     seedFeedback(ctx, organizationId, {
       authorId: CUSTOMER._id,
@@ -18,14 +18,14 @@ const setup = async (counters: Partial<Doc<"feedback">>) => {
     })
   );
   const vote = (
-    voter: typeof member,
+    voter: typeof people.member,
     voteType: "downvote" | "upvote" = "upvote"
   ) => voter.mutation(api.feedback.votes.toggle, { feedbackId, voteType });
   const told = () =>
     t.run(async (ctx) =>
       (await ctx.db.query("notifications").collect()).map(({ title }) => title)
     );
-  return { feedbackId, member, outsider, t, told, vote };
+  return { ...people, feedbackId, t, told, vote };
 };
 
 const reached = (votes: number) => voteMilestoneTitle(votes);
@@ -66,6 +66,38 @@ describe("the vote milestone notification", () => {
     await vote(member, "downvote");
 
     expect(await told()).toEqual([]);
+  });
+
+  test("keeps the new title of a request that went private from its author", async () => {
+    const { admin, customer, feedbackId, member, t, told, vote } = await setup({
+      voteCount: 9,
+    });
+    await admin.mutation(api.feedback.publication.setState, {
+      feedbackId,
+      state: "internal",
+    });
+    await t.run((ctx) =>
+      ctx.db.patch(feedbackId, { title: "Security hole in exports" })
+    );
+    expect(
+      await customer.query(api.feedback.queries.get, { id: feedbackId })
+    ).toBeNull();
+
+    await vote(member);
+
+    expect(await told()).toEqual([]);
+  });
+
+  test("still reaches a teammate who asked for something private", async () => {
+    const { member, told, vote } = await setup({
+      authorId: ADMIN._id,
+      isInternal: true,
+      voteCount: 9,
+    });
+
+    await vote(member);
+
+    expect(await told()).toEqual([reached(10)]);
   });
 
   test("is not missed when a vote against becomes a vote for", async () => {

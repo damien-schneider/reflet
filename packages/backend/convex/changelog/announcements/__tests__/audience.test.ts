@@ -62,7 +62,7 @@ describe("who a release is announced to", () => {
       subscribers: 2,
       subscribersBlockedBy: null,
       total: 4,
-      unreachable: { noVerifiedEmail: 1, turnedOff: 0 },
+      unreachable: { cannotOpen: 0, noVerifiedEmail: 1, turnedOff: 0 },
     });
     expect(await org.sentEmails()).toHaveLength(4);
   });

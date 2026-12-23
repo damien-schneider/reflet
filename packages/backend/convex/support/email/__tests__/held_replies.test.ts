@@ -11,6 +11,7 @@ import { setupTest } from "../../../test.helpers";
 
 const ADMIN = { _id: "user_admin", email: "team@acme.test", name: "Sam" };
 const GUEST_EMAIL = "jane@example.com";
+const RIGHT_EMAIL = "jane.doe@example.com";
 const DELIVER_ADMIN_REPLY = "support/email/render:deliverAdminReply";
 
 beforeEach(() => {
@@ -58,16 +59,24 @@ const setup = async () => {
     (await t.run((ctx) => scheduledFunctionNames(ctx))).filter(
       (name) => name === DELIVER_ADMIN_REPLY
     ).length;
-  const confirm = async () => {
-    const token = await t.run(
-      async (ctx) =>
-        (await ctx.db.query("supportContacts").unique())?.verificationToken
+  const confirm = async (email = GUEST_EMAIL) => {
+    const contacts = await t.run((ctx) =>
+      ctx.db.query("supportContacts").collect()
     );
+    const contact = contacts.find((known) => known.email === email);
     await t.mutation(api.support.email.contacts.confirmContact, {
-      token: token ?? "",
+      token: contact?.verificationToken ?? "",
     });
   };
-  return { confirm, conversationId, deliveries, replyTooEarly, t };
+  return {
+    admin,
+    confirm,
+    conversationId,
+    deliveries,
+    organizationId,
+    replyTooEarly,
+    t,
+  };
 };
 
 test("confirming the address sends the reply that waited for it", async () => {
@@ -104,3 +113,43 @@ test("without a reply there is nothing to send", async () => {
 
   expect(await deliveries()).toBe(0);
 });
+
+test.each([
+  { isKnown: false, name: "confirmed later" },
+  { isKnown: true, name: "already confirmed" },
+])(
+  "a corrected address that is $name gets the last reply",
+  async ({ isKnown }) => {
+    const { admin, confirm, conversationId, organizationId, replyTooEarly, t } =
+      await setup();
+    const messageId = await replyTooEarly();
+    if (isKnown) {
+      await t.mutation(api.support.conversations.create, {
+        guestEmail: RIGHT_EMAIL,
+        guestId: "0b7a9c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d",
+        initialMessage: "Another question",
+        organizationId,
+      });
+      await confirm(RIGHT_EMAIL);
+    }
+
+    expect(
+      await admin.mutation(api.support.inbox.contact.changeGuestEmail, {
+        conversationId,
+        email: RIGHT_EMAIL,
+      })
+    ).toEqual({ confirmationRequired: !isKnown, retriesLastReply: true });
+    if (!isKnown) {
+      await confirm(RIGHT_EMAIL);
+    }
+
+    await t.action(internal.support.email.render.deliverAdminReply, {
+      messageId,
+    });
+    const reply = await t.run((ctx) => ctx.db.get(messageId));
+    expect(reply?.outboundEmail).toMatchObject({
+      mode: "notice",
+      status: "sent",
+    });
+  }
+);

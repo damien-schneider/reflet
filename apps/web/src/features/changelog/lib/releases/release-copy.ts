@@ -39,11 +39,18 @@ export interface ReleaseLine {
   text: string;
 }
 
+export interface Readers {
+  /** Whether customers can open the changelog. */
+  isPublic: boolean;
+  subscribers: SubscriberCount;
+}
+
 function scheduledLine(
   release: ReleaseRow & { scheduledPublishAt: number },
-  subscribers: SubscriberCount | null,
+  readers: Readers | null,
   now: number
 ): ReleaseLine {
+  const subscribers = readers?.subscribers;
   const when = nearMomentLabel(release.scheduledPublishAt, now);
   if (isMissed(release, now)) {
     return {
@@ -56,11 +63,15 @@ function scheduledLine(
   }
   const { emailSubscribers = true, notifyVoters = true } =
     release.announcement ?? {};
+  const requesters =
+    readers?.isPublic === false
+      ? "everyone on your team who asked"
+      : "everyone who asked";
   const audience = [
     emailSubscribers && subscribers && subscribers.subscriberCount > 0
       ? peopleText(subscribers.subscriberCount, subscribers.isPartial)
       : null,
-    notifyVoters && release.requestCount > 0 ? "everyone who asked" : null,
+    notifyVoters && release.requestCount > 0 ? requesters : null,
   ].filter((part) => part !== null);
   return {
     text:
@@ -109,7 +120,7 @@ function publishedLine({
 /** The one line under the title of a release. */
 export function releaseLine(
   release: ReleaseRow,
-  subscribers: SubscriberCount | null,
+  readers: Readers | null,
   now = Date.now()
 ): ReleaseLine {
   if (release.publishedAt !== undefined) {
@@ -118,7 +129,7 @@ export function releaseLine(
   const { scheduledPublishAt } = release;
   return scheduledPublishAt === undefined
     ? draftLine(release)
-    : scheduledLine({ ...release, scheduledPublishAt }, subscribers, now);
+    : scheduledLine({ ...release, scheduledPublishAt }, readers, now);
 }
 
 export interface ReleaseGroups {
@@ -135,12 +146,6 @@ export const groupReleases = ({
   published,
   scheduled: unpublished.filter((row) => row.scheduledPublishAt !== undefined),
 });
-
-interface Readers {
-  /** Whether customers can open the changelog. */
-  isPublic: boolean;
-  subscribers: SubscriberCount;
-}
 
 const readersSentence = ({ isPublic, subscribers }: Readers): string => {
   const { emailsEnabled, isPartial, subscriberCount } = subscribers;

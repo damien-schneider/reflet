@@ -317,6 +317,11 @@ export const emailSubscribers = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
+    // The workspace can turn private while the pages of subscribers go out.
+    const organization = await ctx.db.get(args.organizationId);
+    if (!organization?.isPublic) {
+      return null;
+    }
     const page = await ctx.db
       .query("statusSubscribers")
       .withIndex("by_organization", (q) =>

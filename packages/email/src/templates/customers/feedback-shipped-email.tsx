@@ -22,6 +22,7 @@ interface FeedbackShippedEmailProps extends CustomerBrandProps {
   releaseTitle?: string;
   releaseUrl?: string;
   releaseVersion?: string;
+  /** Empty when they asked for something they cannot open. */
   requests?: ShippedRequest[];
   unsubscribeUrl?: string;
 }
@@ -58,19 +59,20 @@ export function FeedbackShippedEmail({
   requests = EXAMPLE_REQUESTS,
   unsubscribeUrl = "https://example.com/unsubscribe",
 }: FeedbackShippedEmailProps) {
+  const titles = requests.map((request) => request.title).join(", ");
   return (
     <CustomerLayout
       hideBranding={hideBranding}
       organizationLogo={organizationLogo}
       organizationName={organizationName}
-      preview={`Shipped: ${requests.map((request) => request.title).join(", ")}`}
+      preview={`Shipped: ${titles || releaseTitle}`}
       reason={`You get this email because you asked ${organizationName} for this, voted for it or follow it.`}
       unsubscribeUrl={unsubscribeUrl}
     >
       <EmailHeading>What you asked for shipped</EmailHeading>
-      <RequestList requests={requests} />
+      {requests.length > 0 ? <RequestList requests={requests} /> : null}
       <EmailText>
-        {requests.length === 1 ? "It is" : "They are"} part of{" "}
+        {requests.length > 1 ? "They are" : "It is"} part of{" "}
         <EmailStrong>
           {releaseTitle}
           {releaseVersion ? ` (${releaseVersion})` : ""}

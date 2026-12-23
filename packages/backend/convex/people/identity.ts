@@ -106,7 +106,11 @@ const fromRequest = async (
     return fromExternalUser(externalUser);
   }
   if (!authorId) {
-    return { isEmailConfirmed: false, unsignedRequest: feedback };
+    return {
+      email: feedback.contactEmail,
+      isEmailConfirmed: false,
+      unsignedRequest: feedback,
+    };
   }
   if (authorId.startsWith(ANONYMOUS_PREFIX)) {
     return { ...fromAnonymousId(authorId), unsignedRequest: feedback };

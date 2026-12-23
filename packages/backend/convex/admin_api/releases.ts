@@ -1,5 +1,4 @@
-import { ConvexError, v } from "convex/values";
-import { internal } from "../_generated/api";
+import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import {
   assertVersionAvailable,
@@ -9,9 +8,8 @@ import {
 } from "../changelog/release_lifecycle";
 import { requireLinkable } from "../roadmap/linkable";
 import { API_ACTOR_ID } from "../shared/actors";
-import { apiError } from "../shared/api_errors";
 import { MAX_CHANGELOG_VERSION_LENGTH } from "../shared/constants";
-import { feedbackStatus, validateInputLength } from "../shared/validators";
+import { validateInputLength } from "../shared/validators";
 import { linkedRequest } from "./linked_request";
 import { requireOwned } from "./owned_record";
 
@@ -296,88 +294,6 @@ export const linkReleaseFeedback = internalMutation({
     } else if (existing) {
       await ctx.db.delete(existing._id);
     }
-
-    return { success: true };
-  },
-  returns: v.object({ success: v.boolean() }),
-});
-
-export const scheduleRelease = internalMutation({
-  args: {
-    feedbackStatus: v.optional(feedbackStatus),
-    organizationId: v.id("organizations"),
-    releaseId: v.id("releases"),
-    scheduledPublishAt: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const release = await requireOwned(ctx, "releases", {
-      id: args.releaseId,
-      organizationId: args.organizationId,
-    });
-    if (release.publishedAt) {
-      throw apiError("conflict", "Release is already published");
-    }
-    if (args.scheduledPublishAt <= Date.now()) {
-      throw new ConvexError("Scheduled time must be in the future");
-    }
-
-    // Cancel existing schedule if any
-    if (release.scheduledJobId) {
-      try {
-        await ctx.scheduler.cancel(release.scheduledJobId);
-      } catch {
-        // Job may have already completed
-      }
-    }
-
-    const jobId = await ctx.scheduler.runAt(
-      args.scheduledPublishAt,
-      internal.changelog.scheduling.executeScheduledPublish,
-      { releaseId: args.releaseId }
-    );
-
-    await ctx.db.patch(args.releaseId, {
-      announcement: undefined,
-      scheduledFeedbackStatus: args.feedbackStatus,
-      scheduledJobId: jobId,
-      scheduledPublishAt: args.scheduledPublishAt,
-      updatedAt: Date.now(),
-    });
-
-    return { success: true };
-  },
-  returns: v.object({ success: v.boolean() }),
-});
-
-export const cancelScheduledRelease = internalMutation({
-  args: {
-    organizationId: v.id("organizations"),
-    releaseId: v.id("releases"),
-  },
-  handler: async (ctx, args) => {
-    const release = await requireOwned(ctx, "releases", {
-      id: args.releaseId,
-      organizationId: args.organizationId,
-    });
-    if (!release.scheduledPublishAt) {
-      throw apiError("conflict", "Release is not scheduled");
-    }
-
-    if (release.scheduledJobId) {
-      try {
-        await ctx.scheduler.cancel(release.scheduledJobId);
-      } catch {
-        // Job may have already completed
-      }
-    }
-
-    await ctx.db.patch(args.releaseId, {
-      scheduledBy: undefined,
-      scheduledFeedbackStatus: undefined,
-      scheduledJobId: undefined,
-      scheduledPublishAt: undefined,
-      updatedAt: Date.now(),
-    });
 
     return { success: true };
   },

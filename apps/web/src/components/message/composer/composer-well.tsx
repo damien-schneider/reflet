@@ -7,6 +7,9 @@ import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 const NO_FILES: readonly File[] = [];
 
+/** `disabled` drops the focus, and what people type on goes to the page. */
+const LOOKS_DISABLED = { "aria-disabled": true, "data-disabled": "" } as const;
+
 export interface ComposerField {
   disabled: boolean;
   onChange: (value: string) => void;
@@ -100,7 +103,6 @@ export function ComposerWell({
               isRoomy ? "min-h-31.5" : "min-h-10"
             )}
             data-focus-ring="none"
-            disabled={isDisabled}
             onChange={(event) => field.onChange(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (isSendKey(event, sendOnEnter)) {
@@ -115,6 +117,7 @@ export function ComposerWell({
             ref={inputRef}
             rows={1}
             value={field.value}
+            {...(isDisabled && LOOKS_DISABLED)}
           />
         )}
         {attachments ? <div className="pt-1 pb-2">{attachments}</div> : null}

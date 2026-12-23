@@ -56,7 +56,7 @@ export function NewEmailPane({
       {status === undefined ? (
         <NewEmailSkeleton />
       ) : (
-        <NewEmailForm onStarted={onStarted} organizationId={organization._id} />
+        <NewEmailForm onStarted={onStarted} organization={organization} />
       )}
     </ScrollPane>
   );

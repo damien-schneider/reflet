@@ -30,6 +30,7 @@ export const directionOf = (
 
 const STAY_REASONS: Record<Comparison["suggestion"]["because"], string> = {
   age: "Asked first",
+  public: "Everyone sees it",
   stage: "Further along",
   votes: "More votes",
 };

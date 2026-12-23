@@ -19,12 +19,12 @@ import {
   loadContinuation,
   loadContributedEvidence,
   loadHistory,
+  shapeHandoffFor,
   shapeProposalList,
 } from "./continuity";
 import {
   loadSessionCapture,
   shapeEvidence,
-  shapeHandoff,
   shapeMarks,
   shapeSegments,
 } from "./detail";
@@ -167,9 +167,11 @@ export const detail = internalQuery({
       evidence: await Promise.all(
         evidence.map((item) => shapeEvidence(ctx, item))
       ),
-      handoffs: handoffs
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .map(shapeHandoff),
+      handoffs: await Promise.all(
+        handoffs
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((handoff) => shapeHandoffFor(ctx, { actor, handoff }))
+      ),
       history,
       marks: shapeMarks(events),
       proposals: proposalViews,

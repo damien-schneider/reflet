@@ -11,14 +11,14 @@ import { useDraftSelection } from "@/features/changelog/hooks/releases/use-draft
 import type { ReleaseActions } from "@/features/changelog/hooks/releases/use-release-actions";
 import type {
   ReleaseGroups as Groups,
+  Readers,
   ReleaseRow as Release,
-  SubscriberCount,
 } from "@/features/changelog/lib/releases/release-copy";
 
 interface SharedProps {
   actions: ReleaseActions | null;
   orgSlug: string;
-  subscribers: SubscriberCount | null;
+  readers: Readers | null;
 }
 
 interface RowsProps extends SharedProps {

@@ -7,6 +7,7 @@ import {
   PRIORITY_LABELS,
   publicationState,
 } from "@reflet/backend/convex/feedback/property_values";
+import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import {
   AUDIENCE_CHOICES,
   AUDIENCE_LABELS,
@@ -91,7 +92,14 @@ function AudienceRow({ isAdmin, request }: RowProps) {
   return (
     <ChoiceRow
       choices={AUDIENCE_CHOICES.map((value) => ({
-        label: AUDIENCE_LABELS[value],
+        label:
+          value === "approved" ? (
+            <WithRepliesGoingPublic requests={[request]}>
+              {AUDIENCE_LABELS[value]}
+            </WithRepliesGoingPublic>
+          ) : (
+            AUDIENCE_LABELS[value]
+          ),
         value,
       }))}
       isAdmin={isAdmin}

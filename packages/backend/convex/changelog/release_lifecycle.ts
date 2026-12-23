@@ -16,7 +16,7 @@ export interface PublishReleaseOptions {
   actorId: string;
   /** Off for backfilled history: nobody hears about it, whatever the choices. */
   announce: boolean;
-  /** Who hears about a live release. Left out, everybody the workspace usually tells. */
+  /** Who hears about a live release. Left out, what was chosen for it before. */
   announcement?: Announcement;
   /** Phase the linked requests move to. Wins over `announcement.moveRequestsTo`. */
   feedbackStatus?: FeedbackStatusValue;
@@ -33,7 +33,7 @@ const CLEARED_SCHEDULE = {
   scheduledPublishAt: undefined,
 } as const;
 
-async function cancelPendingScheduledPublish(
+export async function cancelPendingScheduledPublish(
   ctx: MutationCtx,
   release: Doc<"releases">
 ): Promise<void> {
@@ -56,7 +56,9 @@ export async function publishRelease(
     throw new ConvexError("This release is published already.");
   }
   const announcement = options.announce
-    ? (options.announcement ?? (await usualAnnouncement(ctx, release)))
+    ? (options.announcement ??
+      release.announcement ??
+      (await usualAnnouncement(ctx, release)))
     : undefined;
   await cancelPendingScheduledPublish(ctx, release);
   await ctx.db.patch(release._id, {

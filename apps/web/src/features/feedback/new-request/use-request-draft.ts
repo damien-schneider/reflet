@@ -15,7 +15,7 @@ import { titleProblem } from "@/features/feedback/workspace/fields/request-title
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { withPending } from "@/lib/with-pending";
-import type { DraftPlace } from "@/store/requests";
+import type { DraftPlace, DraftRest } from "@/store/requests";
 import { newRequestsAtom } from "@/store/requests";
 
 interface RequestDraftOptions {
@@ -31,10 +31,14 @@ export interface RequestDraft {
   discard: () => void;
   draft: NewRequestDraft;
   /** Ends the draft with `work`. Null when it failed: the words stay then. */
-  finish: (work: () => Promise<RequestId>) => Promise<RequestId | null>;
+  finish: (
+    work: () => Promise<RequestId>,
+    rest?: DraftRest
+  ) => Promise<RequestId | null>;
   isSaving: boolean;
   problem: string | null;
-  send: () => Promise<RequestId | null>;
+  /** Nothing stays of the draft unless `rest` says so. */
+  send: (rest?: DraftRest) => Promise<RequestId | null>;
 }
 
 /** A request while it is written, in the dialog or in a lane of the board. */
@@ -52,14 +56,14 @@ export function useRequestDraft({
 
   const discard = () => changeDraft({ change: null, place });
 
-  const finish: RequestDraft["finish"] = async (work) => {
+  const finish: RequestDraft["finish"] = async (work, rest = () => null) => {
     if (isSaving) {
       return null;
     }
     setProblem(null);
     try {
       const requestId = await withPending(setIsSaving, work);
-      discard();
+      changeDraft({ change: rest, place });
       return requestId;
     } catch (error) {
       setProblem(
@@ -69,13 +73,13 @@ export function useRequestDraft({
     }
   };
 
-  const send = async () => {
+  const send: RequestDraft["send"] = async (rest) => {
     const issue = titleProblem(draft.title);
     if (issue) {
       setProblem(issue);
       return null;
     }
-    return await finish(() => create(createArgs(organizationId, draft)));
+    return await finish(() => create(createArgs(organizationId, draft)), rest);
   };
 
   const change = (next: Partial<NewRequestDraft>) => {

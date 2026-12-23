@@ -22,7 +22,7 @@ const audience = (fields: Partial<Audience> = {}): Audience => ({
   subscribers: 218,
   subscribersBlockedBy: null,
   total: 235,
-  unreachable: { noVerifiedEmail: 0, turnedOff: 0 },
+  unreachable: { cannotOpen: 0, noVerifiedEmail: 0, turnedOff: 0 },
   ...fields,
 });
 
@@ -41,7 +41,7 @@ const shipped = {
 
 describe("the switches of a release", () => {
   it("names how many people each email reaches", () => {
-    expect(subscribersConsequence(audience())).toEqual({
+    expect(subscribersConsequence(audience(), true)).toEqual({
       sub: "Includes 12 of the people who asked",
       title: "Email 218 changelog subscribers",
     });
@@ -55,24 +55,47 @@ describe("the switches of a release", () => {
 
   it("never sounds exact when the count is not", () => {
     expect(
-      subscribersConsequence(audience({ isPartial: true, subscribers: 3000 }))
-        .title
+      subscribersConsequence(
+        audience({ isPartial: true, subscribers: 3000 }),
+        true
+      ).title
     ).toBe("Email 3,000+ changelog subscribers");
   });
 
   it("offers Pro where the plan is in the way", () => {
     expect(
-      subscribersConsequence(audience({ subscribersBlockedBy: "plan" }))
+      subscribersConsequence(audience({ subscribersBlockedBy: "plan" }), true)
         .blockedBy
     ).toBe("plan");
   });
 
   it("says who cannot be reached", () => {
     const { sub } = requestersConsequence(
-      audience({ unreachable: { noVerifiedEmail: 3, turnedOff: 1 } })
+      audience({
+        unreachable: { cannotOpen: 0, noVerifiedEmail: 3, turnedOff: 1 },
+      })
     );
     expect(sub).toContain("3 more left no verified address.");
     expect(sub).toContain("1 turned these emails off.");
+  });
+
+  it("promises emails to nobody outside a private workspace", () => {
+    const alone = audience({
+      requesters: 0,
+      requestersBlockedBy: "nobody_reachable",
+      subscribers: 0,
+      subscribersBlockedBy: "no_subscribers",
+      unreachable: { cannotOpen: 3, noVerifiedEmail: 0, turnedOff: 0 },
+    });
+    expect(subscribersConsequence(alone, false).sub).toBe(
+      "Nobody on your team subscribed yet, and your workspace is private."
+    );
+    expect(subscribersConsequence(audience(), false).sub).toBe(
+      "Only your team, because your workspace is private"
+    );
+    expect(requestersConsequence(alone).sub).toBe(
+      "3 people can’t open your private workspace."
+    );
   });
 
   it("does not promise the same emails twice", () => {

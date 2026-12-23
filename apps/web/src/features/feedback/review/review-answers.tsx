@@ -3,12 +3,15 @@
 import type { ButtonProps } from "@ctrl-ui/react/ui/button";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Kbd } from "@ctrl-ui/react/ui/kbd";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import type { ReviewAnswer } from "@/features/feedback/review/use-review-answers";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useSingleKey } from "@/hooks/use-single-key";
 
 interface ReviewAnswersProps {
   onAnswer: (answer: ReviewAnswer) => void;
+  /** What goes public with it, besides the request itself. */
+  replies: string | null;
 }
 
 /** One key press is one answer, even when the key is held down. */
@@ -26,7 +29,11 @@ interface AnswerButtonProps
 }
 
 /** The letter takes the color of its button, so it reads on the dark one too. */
-function AnswerButton({ children, letter, ...button }: AnswerButtonProps) {
+export function AnswerButton({
+  children,
+  letter,
+  ...button
+}: AnswerButtonProps) {
   const key = useSingleKey(letter);
   return (
     <Button aria-keyshortcuts={key?.toLowerCase()} size="md" {...button}>
@@ -43,7 +50,7 @@ function AnswerButton({ children, letter, ...button }: AnswerButtonProps) {
 }
 
 /** Reject on one side, the two that keep it on the other. */
-export function ReviewAnswers({ onAnswer }: ReviewAnswersProps) {
+export function ReviewAnswers({ onAnswer, replies }: ReviewAnswersProps) {
   const approve = () => onAnswer("approved");
   const keepPrivate = () => onAnswer("internal");
   const reject = () => onAnswer("rejected");
@@ -53,17 +60,24 @@ export function ReviewAnswers({ onAnswer }: ReviewAnswersProps) {
     r: once(reject),
   });
   return (
-    <div className="border-line flex items-center gap-2 border-t px-3 py-3 sm:px-4">
-      <AnswerButton letter="R" onClick={reject} variant="ghost">
-        Reject
-      </AnswerButton>
-      <span className="flex-1" />
-      <AnswerButton letter="P" onClick={keepPrivate} variant="surface">
-        Keep private
-      </AnswerButton>
-      <AnswerButton letter="A" onClick={approve} variant="solid">
-        Approve
-      </AnswerButton>
+    <div className="border-line flex flex-col gap-2 border-t px-3 py-3 sm:px-4">
+      {replies ? (
+        <Text as="p" className="mx-2 text-end text-pretty" size="label">
+          {replies}
+        </Text>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <AnswerButton letter="R" onClick={reject} variant="ghost">
+          Reject
+        </AnswerButton>
+        <span className="flex-1" />
+        <AnswerButton letter="P" onClick={keepPrivate} variant="surface">
+          Keep private
+        </AnswerButton>
+        <AnswerButton letter="A" onClick={approve} variant="solid">
+          Approve
+        </AnswerButton>
+      </div>
     </div>
   );
 }

@@ -196,7 +196,7 @@ it("blocks replies and says why when the conversation is closed", () => {
   );
   const reply = screen.getByRole("textbox", { name: "Reply" });
 
-  expect(reply).toBeDisabled();
+  expect(reply).toHaveAttribute("readonly");
   expect(reply).toHaveAttribute(
     "placeholder",
     "Reopen this conversation to reply"

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `create()` takes a `contactEmail`: where the team can answer somebody without an account. Only the team sees it.
 - Reflet Live: `openLiveWindow(url, { shellPath })` opens the Live window in the native dial shell at `shellPath` on macOS when that file exists, and in a Chrome/Edge app window otherwise. reflet-cli ships the shell (`reflet-live-shell`, a 1.5 MB universal macOS binary).
 - `RefletFeedback` follows Settings → Widgets: position, launcher, label, color, screenshots, who can post, and on or off. It asks once when it mounts and keeps its defaults when the answer does not come. A prop you pass wins over the setting; a widget turned off in the settings stays off.
 - `RefletFeedback` after sending: what went with the report, and who can reply to which address. Screenshots that did not upload have their own step with a retry.
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `RefletFeedback` and `FeedbackDialog`: the email an anonymous reporter leaves is no longer part of the description, which the public board shows. The team still sees it on the request.
 - `comment()` and `useAddComment` are typed as what the API answers, `{ id }`. The old type promised a `commentId` that was never there.
 - `FeedbackButton` with `asChild` also calls the `onClick` of your own button.
 - Every `ChangelogWidget` on a page starts, not only the first one, and none starts after it was removed. The console no longer reports a missing public key.

@@ -9,6 +9,7 @@ import { registerEndpoints } from "./endpoint";
 import {
   bool,
   num,
+  optionalBool,
   optionalChoice,
   optionalInt,
   optionalTagColor,
@@ -182,13 +183,19 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
   },
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
-      ctx.runMutation(internal.admin_api.releases.scheduleRelease, {
+      ctx.runMutation(internal.admin_api.release_schedule.scheduleRelease, {
+        emailSubscribers: optionalBool(
+          body.emailSubscribers,
+          "emailSubscribers"
+        ),
         feedbackStatus: optionalChoice(
           body.feedbackStatus,
           "feedbackStatus",
           FEEDBACK_STATUS_VALUES
         ),
+        notifyVoters: optionalBool(body.notifyVoters, "notifyVoters"),
         organizationId,
+        pushToGithub: optionalBool(body.pushToGithub, "pushToGithub"),
         releaseId: await bodyId(ctx, body, "releaseId"),
         scheduledPublishAt: requireEpochMs(
           body.scheduledPublishAt,
@@ -201,10 +208,13 @@ const RELEASE_ENDPOINTS: ApiEndpoint[] = [
   },
   {
     handler: adminPost(async (ctx, { organizationId }, body) =>
-      ctx.runMutation(internal.admin_api.releases.cancelScheduledRelease, {
-        organizationId,
-        releaseId: await bodyId(ctx, body, "releaseId"),
-      })
+      ctx.runMutation(
+        internal.admin_api.release_schedule.cancelScheduledRelease,
+        {
+          organizationId,
+          releaseId: await bodyId(ctx, body, "releaseId"),
+        }
+      )
     ),
     method: "POST",
     path: "/api/v1/admin/release/cancel-schedule",

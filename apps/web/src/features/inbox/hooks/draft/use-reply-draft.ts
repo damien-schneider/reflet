@@ -8,21 +8,26 @@ import { conversationDraftsAtom, writeDraftAtom } from "@/store/inbox-drafts";
 export function useReplyDraft(conversationId: ConversationId) {
   const draft = useAtomValue(conversationDraftsAtom)[conversationId];
   const writeDraft = useSetAtom(writeDraftAtom);
-  /** Emptying a note must not turn what is typed next into a reply. */
+  /**
+   * What opened stays open until the person says so. What is stored changes
+   * under them: a note is emptied once it is saved, a suggestion comes late.
+   */
   const [chosen, setChosen] = useState<ComposerMode | null>(null);
+  if (chosen === null && draft) {
+    setChosen(draft.mode);
+  }
   const mode = chosen ?? draft?.mode ?? "reply";
 
   return {
     mode,
     setMode: (next: ComposerMode) => {
       setChosen(next);
-      writeDraft({ conversationId, kind: next, text: draft?.[next] ?? "" });
+      writeDraft({ conversationId, kind: next });
     },
-    /** What is stored is emptied by then, also when the other one is open. */
-    setValue: (text: string) => {
-      setChosen((open) => open ?? mode);
-      writeDraft({ conversationId, kind: mode, text });
-    },
+    setValue: (text: string) =>
+      writeDraft({ conversationId, kind: mode, text }),
     value: draft?.[mode] ?? "",
   };
 }
+
+export type ReplyDraft = ReturnType<typeof useReplyDraft>;

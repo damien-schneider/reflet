@@ -122,14 +122,17 @@ async function buildChosenBrief(
     proposals,
     session,
   });
-  const brief = buildSessionBrief(
-    await loadBriefInput(ctx, {
-      chosenEvidenceIds: evidenceIds,
-      proposals,
-      session,
-    })
-  );
-  return { brief, evidenceIds, proposals };
+  const input = await loadBriefInput(ctx, {
+    chosenEvidenceIds: evidenceIds,
+    proposals,
+    session,
+  });
+  return {
+    brief: buildSessionBrief(input),
+    evidenceIds,
+    otherSessionIds: input.continuedIn.map((other) => other.session._id),
+    proposals,
+  };
 }
 
 export const preview = internalQuery({
@@ -161,10 +164,8 @@ export const create = internalMutation({
     if (replayed) {
       return await handoffResponse(ctx, replayed);
     }
-    const { brief, evidenceIds, proposals } = await buildChosenBrief(ctx, {
-      ...args,
-      session,
-    });
+    const { brief, evidenceIds, otherSessionIds, proposals } =
+      await buildChosenBrief(ctx, { ...args, session });
     const now = Date.now();
     const handoffId = await ctx.db.insert("sessionHandoffs", {
       authorId: args.actor.userId,
@@ -175,6 +176,7 @@ export const create = internalMutation({
       evidenceIds,
       files: brief.files,
       organizationId: session.organizationId,
+      otherSessionIds,
       proposals: proposals.map((proposal) => ({
         need: proposal.need,
         proposalId: proposal._id,

@@ -1,6 +1,6 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -85,6 +85,26 @@ describe("two requests that read alike", () => {
       "1 vote moves in. 1 person voted on both and counts once."
     );
     expect(outcome).toHaveTextContent("Its 2 replies don’t move.");
+  });
+
+  it("says which one people outside the team cannot see", async () => {
+    const waiting = card("night", {
+      publication: "pending",
+      title: NIGHT.title,
+    });
+    showCompare([pair("p1", [waiting, DARK])]);
+    const cardOf = (name: string) =>
+      within(screen.getByRole("article", { name }));
+    const moves = cardOf(`Merges in: ${NIGHT.title}`);
+    expect(moves.getByText("Waiting for approval")).toBeVisible();
+    const stays = cardOf(`Stays: ${DARK.title}`);
+    expect(stays.queryByText("Waiting for approval")).toBeNull();
+    const outcome = screen.getByRole("region", { name: "After merging" });
+    expect(outcome).not.toHaveTextContent("waits for approval");
+    await press("Swap");
+    expect(outcome).toHaveTextContent(
+      "It still waits for approval, so only your team can open it until then."
+    );
   });
 
   it("merges, moves on to the next pair and can be taken back", async () => {

@@ -35,8 +35,13 @@ export interface SettingsForm {
   issues: SettingsIssues;
   notice: SaveNotice;
   reset: () => void;
-  save: () => Promise<void>;
+  /** Resolves to whether what the form says is stored. */
+  save: () => Promise<boolean>;
 }
+
+const isStored = (draft: SettingsDraft, survey: SettingsSurvey): boolean =>
+  JSON.stringify(settingsToUpdate(draft, survey)) ===
+  JSON.stringify(settingsToUpdate(toSettingsDraft(survey), survey));
 
 /** Edits made elsewhere, such as the title in the bar, show up here too. */
 export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
@@ -45,15 +50,11 @@ export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const baseline = toSettingsDraft(survey);
-  const edits = useEdits(baseline);
+  const edits = useEdits(toSettingsDraft(survey));
   const draft = edits.values;
   const issues = settingsIssues(draft);
   const hasIssues = Object.keys(issues).length > 0;
-  const isDirty =
-    hasIssues ||
-    JSON.stringify(settingsToUpdate(draft, survey)) !==
-      JSON.stringify(settingsToUpdate(baseline, survey));
+  const isDirty = hasIssues || !isStored(draft, survey);
 
   const startOver = () => {
     setIsSaved(false);
@@ -62,15 +63,16 @@ export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
 
   const save = async () => {
     if (hasIssues || !isDirty) {
-      return;
+      return !hasIssues;
     }
     startOver();
     const signal = leaveSignal();
-    await withPending(setIsSaving, async () => {
+    return await withPending(setIsSaving, async () => {
       try {
         await updateSurvey(settingsToUpdate(draft, survey));
         edits.settle(draft);
         setIsSaved(true);
+        return true;
       } catch (failure) {
         const reason = convexErrorMessage(
           failure,
@@ -80,6 +82,7 @@ export function useSettingsForm(survey: SettingsFormSurvey): SettingsForm {
         if (signal.aborted) {
           toast.error(`“${survey.title}”: ${reason}`);
         }
+        return false;
       }
     });
   };

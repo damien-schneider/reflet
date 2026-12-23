@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { ReplyCount } from "@/components/request/reply-count";
 import { StageIcon } from "@/components/request/stage/stage-icon";
+import { VisibilityMark } from "@/components/request/visibility-mark";
 import { LiftMark } from "@/components/request/vote/lift-mark";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import {
@@ -21,14 +22,29 @@ interface CompareCardProps {
   stays: boolean;
 }
 
-function CardRole({ note, stays }: Pick<CompareCardProps, "note" | "stays">) {
+/** Whether people outside the team can open it. Nothing when they can. */
+function AudienceMark({ request }: Pick<CompareCardProps, "request">) {
+  switch (request.publication) {
+    case "internal":
+      return <VisibilityMark visibility="team_only" />;
+    case "pending":
+      return <VisibilityMark visibility="waiting_approval" />;
+    default:
+      return null;
+  }
+}
+
+function CardRole({ note, request, stays }: Omit<CompareCardProps, "slug">) {
   const RoleIcon = stays ? CheckIcon : GitMergeIcon;
   return (
-    <div className="text-muted-foreground flex items-center gap-1.5">
-      <RoleIcon aria-hidden="true" className="size-3.5" />
-      <Text as="span" size="caption" tone="muted" weight="medium">
-        {stays ? "Stays" : "Merges in"}
-      </Text>
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="flex items-center gap-1.5">
+        <RoleIcon aria-hidden="true" className="size-3.5" />
+        <Text as="span" size="caption" tone="muted" weight="medium">
+          {stays ? "Stays" : "Merges in"}
+        </Text>
+      </span>
+      <AudienceMark request={request} />
       {note ? (
         <Text as="span" className="ms-auto" size="caption" tone="muted">
           {note}
@@ -72,7 +88,7 @@ export function CompareCard({ note, request, slug, stays }: CompareCardProps) {
           : "border-line md:slide-in-from-right-6"
       )}
     >
-      <CardRole note={note} stays={stays} />
+      <CardRole note={note} request={request} stays={stays} />
       <div className="flex items-start justify-between gap-3">
         <Heading className="min-w-0 text-balance break-words" level={2}>
           <Link

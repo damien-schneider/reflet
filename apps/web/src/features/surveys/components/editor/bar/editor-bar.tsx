@@ -17,15 +17,29 @@ import {
   ShareDialog,
 } from "@/features/surveys/components/share/share-dialog";
 import { SurveyStateMenu } from "@/features/surveys/components/shell/survey-state-menu";
-import { blockingIssues } from "@/features/surveys/lib/flow/locate-issues";
+import type { SettingsForm } from "@/features/surveys/hooks/editor/use-settings-form";
+import { useSelectStep } from "@/features/surveys/hooks/editor/use-step-selection";
+import type { BeforeLive } from "@/features/surveys/hooks/survey/use-survey-actions";
+import {
+  blockingIssues,
+  startIssues,
+} from "@/features/surveys/lib/flow/locate-issues";
 import type { FlowModel } from "@/features/surveys/lib/flow/model";
 import { surveyLinks } from "@/features/surveys/lib/survey-links";
 import { useFocusHeir } from "@/hooks/use-focus-heir";
 import { flowPreviewOpenAtom } from "@/store/surveys";
 
-interface EditorBarProps {
+interface SurveyBarProps {
   model: FlowModel;
   orgSlug: string;
+}
+
+interface EditorBarProps extends SurveyBarProps {
+  settings: Pick<SettingsForm, "issues" | "save">;
+}
+
+interface SurveyActionsProps extends SurveyBarProps {
+  beforeLive: BeforeLive;
 }
 
 function PreviewToggle({ isDisabled }: { isDisabled: boolean }) {
@@ -45,7 +59,7 @@ function PreviewToggle({ isDisabled }: { isDisabled: boolean }) {
   );
 }
 
-function ResultsLink({ model, orgSlug }: EditorBarProps) {
+function ResultsLink({ model, orgSlug }: SurveyBarProps) {
   const { _id, responseCount } = model.survey;
   return responseCount > 0 ? (
     <ButtonLink
@@ -58,13 +72,14 @@ function ResultsLink({ model, orgSlug }: EditorBarProps) {
 }
 
 /** On a phone the state menu also holds what the bar has no room for. */
-function PhoneStateMenu({ model, orgSlug }: EditorBarProps) {
+function PhoneStateMenu({ beforeLive, model, orgSlug }: SurveyActionsProps) {
   const { survey } = model;
   const [isSharing, setIsSharing] = useState(false);
   const showPreview = useSetAtom(flowPreviewOpenAtom);
   return (
     <>
       <SurveyStateMenu
+        beforeLive={beforeLive}
         moreItems={
           <>
             <DropdownMenuItem
@@ -103,8 +118,8 @@ function PhoneStateMenu({ model, orgSlug }: EditorBarProps) {
 }
 
 /** What everybody finds at the end of the bar, in the order of the results. */
-function SurveyActions(props: EditorBarProps) {
-  const { model, orgSlug } = props;
+function SurveyActions(props: SurveyActionsProps) {
+  const { beforeLive, model, orgSlug } = props;
   const hasRoom = useMinWidth("sm");
   if (!hasRoom && model.survey.canEdit) {
     return <PhoneStateMenu {...props} />;
@@ -112,14 +127,32 @@ function SurveyActions(props: EditorBarProps) {
   return (
     <>
       <PreviewToggle isDisabled={model.questions.length === 0} />
-      {hasRoom ? <ResultsLink {...props} /> : null}
-      <SurveyStateMenu orgSlug={orgSlug} survey={model.survey} />
+      {hasRoom ? <ResultsLink model={model} orgSlug={orgSlug} /> : null}
+      <SurveyStateMenu
+        beforeLive={beforeLive}
+        orgSlug={orgSlug}
+        survey={model.survey}
+      />
       <ShareButton survey={model.survey} />
     </>
   );
 }
 
-export function EditorBar({ model, orgSlug }: EditorBarProps) {
+/** When a survey shows is saved on purpose, but the page already says it. */
+function useBeforeLive(save: SettingsForm["save"]): BeforeLive {
+  const selectStep = useSelectStep();
+  return async () => {
+    const isStored = await save();
+    if (!isStored) {
+      // The reason is written under these settings.
+      selectStep({ kind: "start" }, { reveal: true });
+    }
+    return isStored;
+  };
+}
+
+export function EditorBar({ model, orgSlug, settings }: EditorBarProps) {
+  const beforeLive = useBeforeLive(settings.save);
   const hasRoom = useMinWidth("sm");
   const actionsRef = useRef<HTMLDivElement>(null);
   // "Publish" goes away once the state beside it says Live.
@@ -129,6 +162,7 @@ export function EditorBar({ model, orgSlug }: EditorBarProps) {
       null
   );
   const { survey } = model;
+  const mistakes = startIssues(settings.issues);
   const links = surveyLinks(orgSlug, survey._id);
   const list = pageLink(orgSlug, "/surveys");
   const title = survey.title.trim() || "Untitled survey";
@@ -138,12 +172,17 @@ export function EditorBar({ model, orgSlug }: EditorBarProps) {
       actions={
         <div className="contents" ref={actionsRef} {...place}>
           {survey.canEdit ? (
-            <IssuesPopover issues={blockingIssues(model)} />
+            <IssuesPopover issues={[...mistakes, ...blockingIssues(model)]} />
           ) : null}
-          <SurveyActions model={model} orgSlug={orgSlug} />
+          <SurveyActions
+            beforeLive={beforeLive}
+            model={model}
+            orgSlug={orgSlug}
+          />
           {survey.canEdit ? (
             <PublishButton
-              isBlocked={model.hasBlockingIssues}
+              beforeLive={beforeLive}
+              isBlocked={model.hasBlockingIssues || mistakes.length > 0}
               orgSlug={orgSlug}
               survey={survey}
             />

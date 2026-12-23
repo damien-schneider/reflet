@@ -142,6 +142,31 @@ describe("a new request", () => {
   });
 });
 
+describe("who can see a new request", () => {
+  it("cannot change while it saves, and can once that failed", async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    answer(
+      CREATE,
+      () =>
+        new Promise((_, reject) => {
+          fail = reject;
+        })
+    );
+    showDialog();
+    await userEvent.type(title(), "Drop the Acme deal{Enter}");
+    const teamOnly = screen.getByRole("switch", {
+      name: "Only your team sees it",
+    });
+    await userEvent.click(teamOnly);
+    expect(teamOnly).not.toBeChecked();
+
+    act(() => fail(new Error("offline")));
+    await screen.findByRole("alert");
+    await userEvent.click(teamOnly);
+    expect(teamOnly).toBeChecked();
+  });
+});
+
 describe("a draft", () => {
   it("is still there after a reload", async () => {
     showDialog();

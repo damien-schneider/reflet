@@ -90,13 +90,9 @@ export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
   });
   const issue = problem ?? titleTooLong(draft.title);
 
-  /** The next one is most likely for the same eyes. */
-  const add = async () => {
-    const { isTeamOnly } = draft;
-    if (await send()) {
-      change({ isTeamOnly });
-    }
-  };
+  /** Only the words that were sent go: the next one may be started by then. */
+  const add = () =>
+    send(({ title }) => ({ title: title === draft.title ? "" : title }));
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") {

@@ -9,6 +9,7 @@ import {
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { EyeIcon } from "@phosphor-icons/react";
 import { publicationState } from "@reflet/backend/convex/feedback/property_values";
+import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import {
   AUDIENCE_CHOICES,
   AUDIENCE_LABELS,
@@ -31,7 +32,13 @@ function AudienceChoices({ request }: { request: RequestDetail }) {
     >
       {AUDIENCE_CHOICES.map((choice) => (
         <DropdownMenuRadioItem closeOnClick key={choice} value={choice}>
-          {AUDIENCE_LABELS[choice]}
+          {choice === "approved" ? (
+            <WithRepliesGoingPublic requests={[request]}>
+              {AUDIENCE_LABELS[choice]}
+            </WithRepliesGoingPublic>
+          ) : (
+            AUDIENCE_LABELS[choice]
+          )}
         </DropdownMenuRadioItem>
       ))}
     </DropdownMenuRadioGroup>

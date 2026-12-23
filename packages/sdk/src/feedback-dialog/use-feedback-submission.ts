@@ -24,10 +24,8 @@ async function createFeedback(
 ): Promise<CreateFeedbackResponse> {
   const isKnown = Boolean(sender.user || sender.userToken);
   return await new Reflet(sender).create({
-    description: feedbackDescription(
-      draft.description,
-      isKnown ? null : draft.email
-    ),
+    contactEmail: isKnown ? undefined : draft.email.trim() || undefined,
+    description: feedbackDescription(draft.description),
     title: draft.title.trim(),
   });
 }

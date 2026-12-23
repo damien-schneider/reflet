@@ -137,7 +137,10 @@ describe("after sending", () => {
     expect(
       widget().getByText("Acme can write to marc@example.com")
     ).toBeDefined();
-    expect(reports[0]?.description).toContain("Contact: marc@example.com");
+    expect(reports[0]).toMatchObject({
+      contactEmail: "marc@example.com",
+      description: "Export does nothing",
+    });
     expect(onSubmit).toHaveBeenCalledWith({ feedbackId: "fb_1" });
     expect(onClose).not.toHaveBeenCalled();
 

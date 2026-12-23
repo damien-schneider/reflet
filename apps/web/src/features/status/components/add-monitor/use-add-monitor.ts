@@ -1,22 +1,21 @@
 "use client";
 
-import { toast } from "@ctrl-ui/react/ui/toast";
-import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useProblems } from "@/components/ui/form/use-problems";
 import type { MonitorTest } from "@/features/status/components/add-monitor/use-monitor-test";
-import { useMonitorTest } from "@/features/status/components/add-monitor/use-monitor-test";
+import {
+  asksTheSame,
+  useMonitorTest,
+} from "@/features/status/components/add-monitor/use-monitor-test";
+import { useSaveMonitor } from "@/features/status/components/add-monitor/use-save-monitor";
 import type { MonitorDraft } from "@/features/status/lib/health/monitor-draft";
 import {
   NEW_MONITOR_DRAFT,
   nameProblemOf,
-  newMonitorFromDraft,
   suggestSlowThreshold,
 } from "@/features/status/lib/health/monitor-draft";
 import { useLeaveSignal } from "@/hooks/use-leave-signal";
-import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface AddMonitorOptions {
   /** Whether the dialog around it is open. */
@@ -25,11 +24,19 @@ interface AddMonitorOptions {
   organizationId: Id<"organizations">;
 }
 
-const isGoodAnswer = (test: MonitorTest) =>
-  test.state === "answered" && test.result.isUp;
-
 export const hasFailed = (test: MonitorTest): boolean =>
   test.state === "answered" && !test.result.isUp;
+
+/** The form as it is now, also for whoever waited for an answer meanwhile. */
+function useLiveDraft() {
+  const [draft, setDraft] = useState(NEW_MONITOR_DRAFT);
+  const latestRef = useRef(draft);
+  const write = (next: MonitorDraft) => {
+    latestRef.current = next;
+    setDraft(next);
+  };
+  return { draft, readDraft: () => latestRef.current, write };
+}
 
 /**
  * One button, two steps in one press: the address is asked first, and saved
@@ -42,11 +49,10 @@ export function useAddMonitor({
   organizationId,
 }: AddMonitorOptions) {
   const leaveSignal = useLeaveSignal(isOpen);
-  const createMonitor = useMutation(api.status.monitors.createMonitor);
+  const { isSaving, save } = useSaveMonitor(organizationId);
   const { run, testOf } = useMonitorTest(organizationId);
-  const [draft, setDraft] = useState(NEW_MONITOR_DRAFT);
-  const [hasPickedSlow, setHasPickedSlow] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const { draft, readDraft, write } = useLiveDraft();
+  const hasPickedSlowRef = useRef(false);
   const { errors, isReady } = useProblems({
     name: nameProblemOf(draft),
     url: draft.url.trim() ? null : "Enter the address to check.",
@@ -55,44 +61,38 @@ export function useAddMonitor({
 
   const change = (next: Partial<MonitorDraft>) => {
     if (next.slowAboveMs !== undefined) {
-      setHasPickedSlow(true);
+      hasPickedSlowRef.current = true;
     }
-    setDraft((current) => ({ ...current, ...next }));
+    write({ ...readDraft(), ...next });
   };
 
-  /** The first answer suggests what "slow" means here, unless it was chosen. */
-  const withSlowThreshold = (tested: MonitorTest): MonitorDraft => {
-    const measured =
-      tested.state === "answered" && tested.result.isUp
-        ? tested.result.responseTimeMs
-        : null;
-    return hasPickedSlow || measured === null
-      ? draft
-      : { ...draft, slowAboveMs: suggestSlowThreshold(measured) };
-  };
-
-  const runTest = async () => {
+  /** Whether the address answered well, and is still the one in the form. */
+  const runTest = async (): Promise<boolean> => {
     const tested = await run(draft);
-    setDraft((current) => ({
-      ...current,
-      slowAboveMs: withSlowThreshold(tested).slowAboveMs,
-    }));
-    return tested;
+    const isGood =
+      asksTheSame(draft, readDraft()) &&
+      tested.state === "answered" &&
+      tested.result.isUp;
+    if (!isGood) {
+      return false;
+    }
+    // The first answer suggests what "slow" means here, unless it was chosen.
+    const { responseTimeMs } = tested.result;
+    if (!hasPickedSlowRef.current && responseTimeMs !== null) {
+      write({
+        ...readDraft(),
+        slowAboveMs: suggestSlowThreshold(responseTimeMs),
+      });
+    }
+    return true;
   };
 
-  const save = async (toSave: MonitorDraft) => {
-    setIsSaving(true);
-    try {
-      await createMonitor({ ...newMonitorFromDraft(toSave), organizationId });
-      setDraft(NEW_MONITOR_DRAFT);
-      setHasPickedSlow(false);
+  const add = async () => {
+    if (await save(readDraft)) {
+      write(NEW_MONITOR_DRAFT);
+      hasPickedSlowRef.current = false;
       onAdded();
-    } catch (error) {
-      toast.error(
-        convexErrorMessage(error, "Couldn’t add the monitor. Try again.")
-      );
     }
-    setIsSaving(false);
   };
 
   const submit = async () => {
@@ -100,13 +100,13 @@ export function useAddMonitor({
       return;
     }
     if (test.state === "answered" || test.state === "unknown") {
-      await save(draft);
+      await add();
       return;
     }
     const signal = leaveSignal();
-    const tested = await runTest();
-    if (isGoodAnswer(tested) && !signal.aborted) {
-      await save(withSlowThreshold(tested));
+    const isGood = await runTest();
+    if (isGood && !signal.aborted && nameProblemOf(readDraft()) === null) {
+      await add();
     }
   };
 

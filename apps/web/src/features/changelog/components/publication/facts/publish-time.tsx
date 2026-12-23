@@ -56,9 +56,7 @@ export function PublishTime({ editing, milestone }: PublishTimeProps) {
         <DropdownMenuContent align="start">
           {scheduledAt === undefined ? null : (
             <DropdownMenuItem
-              onClick={() =>
-                publication.cancelSchedule(scheduledAt, choice.announcement)
-              }
+              onClick={() => publication.cancelSchedule(scheduledAt)}
             >
               {ON_PRESS}
             </DropdownMenuItem>

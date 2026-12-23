@@ -14,16 +14,17 @@ const onStarted = vi.fn();
 let slug = "";
 let run = 0;
 
-const renderForm = (account: string | null) =>
-  render(
-    <Provider>
-      <ContactForm
-        account={account}
-        onStarted={onStarted}
-        team={{ _id: toId("organizations", "org_1"), name: "Acme", slug }}
-      />
-    </Provider>
-  );
+const formFor = (account: string | null) => (
+  <Provider>
+    <ContactForm
+      account={account}
+      onStarted={onStarted}
+      team={{ _id: toId("organizations", "org_1"), name: "Acme", slug }}
+    />
+  </Provider>
+);
+
+const renderForm = (account: string | null) => render(formFor(account));
 
 const message = () => screen.getByRole("textbox", { name: "Message" });
 const send = () =>
@@ -106,6 +107,26 @@ describe("the first message to a team", () => {
     await send();
     await waitFor(() => expect(sentTo(create)).toHaveLength(1));
     expect(sentTo(create)[0]).not.toHaveProperty("guestId");
+  });
+
+  it("shows the address of the account once somebody signs in", async () => {
+    const { rerender } = renderForm(null);
+    const address = screen.getByRole("textbox", { name: "Reply to" });
+    await userEvent.type(address, "maya.priv");
+    await userEvent.type(message(), "Hello.");
+    await send();
+    const problem = "Enter your email so the team can reply.";
+    expect(screen.getByText(problem)).toBeInTheDocument();
+
+    rerender(formFor("maya@acme.example"));
+    expect(address).toHaveValue("maya@acme.example");
+    expect(address).toHaveAttribute("readonly");
+    expect(address).toBeValid();
+    expect(screen.queryByText(problem)).toBeNull();
+    expect(screen.queryByText(/We send a link to confirm it/)).toBeNull();
+    await send();
+    await waitFor(() => expect(sentTo(create)).toHaveLength(1));
+    expect(sentTo(create)[0]).not.toHaveProperty("guestEmail");
   });
 
   it("keeps the words when sending fails", async () => {

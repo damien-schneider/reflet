@@ -2,7 +2,11 @@
 
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { BellIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import {
+  BellIcon,
+  ClockCounterClockwiseIcon,
+  EyeSlashIcon,
+} from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
@@ -11,6 +15,7 @@ import { votesText } from "@/components/request/vote/format-count";
 import { LiftArrow } from "@/components/request/vote/lift-arrow";
 import type { MergeDirection } from "@/features/feedback/compare/pair/merge-direction";
 import {
+  audienceLine,
   followersLine,
   historyLine,
   votesLine,
@@ -57,6 +62,7 @@ export function MergeOutcome({ moves, stays }: MergeDirection) {
     sourceFeedbackId: moves._id,
     targetFeedbackId: stays._id,
   });
+  const audience = audienceLine(stays);
   const iconClass = "size-4";
   return (
     <section
@@ -86,6 +92,13 @@ export function MergeOutcome({ moves, stays }: MergeDirection) {
         ) : null}
       </div>
       <ul className="flex flex-col gap-2.5">
+        {audience ? (
+          <OutcomeRow
+            icon={<EyeSlashIcon aria-hidden="true" className={iconClass} />}
+          >
+            <OutcomeText text={audience} />
+          </OutcomeRow>
+        ) : null}
         <OutcomeRow icon={<LiftArrow className={iconClass} isVoted={false} />}>
           <OutcomeText text={preview ? votesLine(preview) : undefined} />
         </OutcomeRow>

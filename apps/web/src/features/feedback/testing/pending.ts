@@ -11,6 +11,7 @@ export const pending = (
   _id: toId("feedback", id),
   askedFrom: "portal",
   author: customer(),
+  commentCount: 0,
   createdAt: NOW - DAY,
   description: "Reports are blinding at night.",
   excerpt: "Reports are blinding at night.",

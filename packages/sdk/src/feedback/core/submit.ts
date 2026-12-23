@@ -50,17 +50,6 @@ export function deriveTitle(message: string): string {
   return `${(lastSpace > 0 ? clipped.slice(0, lastSpace) : clipped).trimEnd()}…`;
 }
 
-export function buildDescription(params: {
-  email?: string;
-  isAnonymous: boolean;
-  message: string;
-}): string {
-  const { email, isAnonymous, message } = params;
-  const contact = isAnonymous && email ? `\n\n---\nContact: ${email}` : "";
-
-  return `${message.trim()}${contact}`;
-}
-
 export async function attachPreparedScreenshots(
   transport: FeedbackTransport,
   result: SubmitResult
@@ -81,10 +70,12 @@ async function createReportWithScreenshots(
   submission: WidgetSubmission,
   pendingScreenshots: PendingScreenshot[]
 ) {
+  const { context, email, isAnonymous, message } = submission;
   const { feedbackId } = await transport.create({
-    context: submission.context,
-    description: buildDescription(submission),
-    title: deriveTitle(submission.message),
+    contactEmail: (isAnonymous && email) || undefined,
+    context,
+    description: message.trim(),
+    title: deriveTitle(message),
   });
   return attachPreparedScreenshots(transport, {
     feedbackId,

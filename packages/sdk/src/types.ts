@@ -192,6 +192,8 @@ export interface FeedbackContext extends PageContext {
 }
 
 export interface CreateFeedbackParams {
+  /** Where the team can answer somebody without an account. Only the team sees it. */
+  contactEmail?: string;
   context?: FeedbackContext;
   description: string;
   title: string;

@@ -4,6 +4,7 @@ import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { publicationState } from "@reflet/backend/convex/feedback/property_values";
 import Link from "next/link";
 import { Notice } from "@/components/state/notice";
+import { repliesOnApproval } from "@/features/feedback/actions/replies-going-public";
 import { useChangeAudience } from "@/features/feedback/actions/use-change-audience";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import type {
@@ -15,6 +16,14 @@ interface RequestNoticesProps {
   request: RequestDetail;
   workspace: RequestWorkspace;
 }
+
+const waitingText = (request: RequestDetail): string =>
+  [
+    "Waiting for approval. Only your team sees it until then.",
+    repliesOnApproval(request),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 /** What somebody has to know before anything else on the page. */
 export function RequestNotices({ request, workspace }: RequestNoticesProps) {
@@ -53,7 +62,7 @@ export function RequestNotices({ request, workspace }: RequestNoticesProps) {
       }
     >
       {workspace.isAdmin
-        ? "Waiting for approval. Only your team sees it until then."
+        ? waitingText(request)
         : "Waiting for an admin to approve it. Only your team sees it."}
     </Notice>
   );

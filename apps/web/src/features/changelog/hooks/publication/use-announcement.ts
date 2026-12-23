@@ -1,34 +1,52 @@
 "use client";
 
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
+import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { Announcement } from "@reflet/backend/convex/changelog/tableFields";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
-import type { Publication } from "@/features/changelog/hooks/publication/use-publication";
 import { usualAnnouncement } from "@/features/changelog/lib/editor/announcement";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 interface UseAnnouncementOptions {
-  changeAnnouncement: Publication["changeAnnouncement"];
   org: MemberOrganization;
   release: Doc<"releases"> | undefined;
+  releaseId: Id<"releases"> | null;
+}
+
+/** The switch moves at once, and goes back when the server refuses. */
+function useChooseAnnouncement() {
+  return useMutation(
+    api.changelog.scheduling.chooseAnnouncement
+  ).withOptimisticUpdate((store, { announcement, id }) => {
+    const release = store.getQuery(api.changelog.queries.get, { id });
+    if (release) {
+      store.setQuery(
+        api.changelog.queries.get,
+        { id },
+        { ...release, announcement }
+      );
+    }
+  });
 }
 
 /** The switches of "When you publish". */
 export function useAnnouncement({
-  changeAnnouncement,
   org,
   release,
+  releaseId,
 }: UseAnnouncementOptions) {
+  const chooseAnnouncement = useChooseAnnouncement();
   const stages = useQuery(api.organizations.statuses.list, {
     organizationId: org._id,
   });
   const connection = useQuery(api.integrations.github.queries.getConnection, {
     organizationId: org._id,
   });
+  /** Only for a release that is not stored yet: from then on the server has it. */
   const [choice, setChoice] = useState<Partial<Announcement>>({});
-  const scheduledAt = release?.scheduledPublishAt;
   const repository = release?.syncedFromGithub
     ? undefined
     : connection?.repositoryFullName;
@@ -37,18 +55,26 @@ export function useAnnouncement({
     pushToGithub: org.changelogSettings?.pushToGithubOnPublish === true,
     stages: stages ?? [],
   });
-  const chosen = { ...usual, ...release?.announcement, ...choice };
+  const chosen = release?.announcement ?? { ...usual, ...choice };
   const announcement: Announcement = {
     ...chosen,
     pushToGithub: chosen.pushToGithub && repository !== undefined,
   };
 
-  /** A scheduled release keeps every choice at once, a draft on publish. */
   const change = async (next: Partial<Announcement>) => {
-    setChoice((current) => ({ ...current, ...next }));
-    if (scheduledAt !== undefined) {
-      await changeAnnouncement(scheduledAt, { ...announcement, ...next });
-      setChoice({});
+    if (!releaseId) {
+      setChoice((current) => ({ ...current, ...next }));
+      return;
+    }
+    try {
+      await chooseAnnouncement({
+        announcement: { ...announcement, ...next },
+        id: releaseId,
+      });
+    } catch (error) {
+      toast.error(
+        convexErrorMessage(error, "Couldn’t save that choice. Try again.")
+      );
     }
   };
 

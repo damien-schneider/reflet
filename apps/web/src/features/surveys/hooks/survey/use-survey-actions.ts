@@ -22,8 +22,14 @@ export interface SurveyActions {
   remove: (survey: SurveyRef) => Promise<boolean>;
 }
 
+/** Stores what is on screen before people see it. False stops there. */
+export type BeforeLive = () => Promise<boolean>;
+
 /** Everything an admin can do to a survey as a whole, from the list or its own pages. */
-export function useSurveyActions(orgSlug: string): SurveyActions {
+export function useSurveyActions(
+  orgSlug: string,
+  beforeLive?: BeforeLive
+): SurveyActions {
   const router = useRouter();
   const updateStatus = useMutation(api.surveys.mutations.updateStatus);
   const deleteSurvey = useMutation(api.surveys.mutations.deleteSurvey);
@@ -33,6 +39,9 @@ export function useSurveyActions(orgSlug: string): SurveyActions {
     changeStatus: async (survey, target) => {
       const surveyId = survey._id;
       const previous = survey.status;
+      if (target === "active" && beforeLive && !(await beforeLive())) {
+        return false;
+      }
       try {
         await updateStatus({ status: target, surveyId });
       } catch (error) {

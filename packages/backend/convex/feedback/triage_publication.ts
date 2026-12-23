@@ -3,12 +3,14 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { settleNewFeedbackAlert } from "../notifications/new_feedback";
 import { afterApproval } from "./after_create";
+import { firstReplyAt, teamIdsOf } from "./first_answer";
 import { isPublicationUpToTeam, publicationState } from "./property_values";
 
 function describeDecision(options: {
   canModerate: boolean;
   withhold: boolean;
   isApproved: boolean;
+  isHeldForReply: boolean;
   feedback: Doc<"feedback">;
 }) {
   if (!options.canModerate) {
@@ -20,7 +22,22 @@ function describeDecision(options: {
   if (options.isApproved) {
     return "Automatically approved under the project publication policy";
   }
+  if (options.isHeldForReply) {
+    return "Left pending; the team replied to it, and those replies would go public with it";
+  }
   return "Kept pending; the project requires human publication approval";
+}
+
+/** Members write on a waiting request while only their team can read it. */
+async function hasTeamReply(
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">
+): Promise<boolean> {
+  if (feedback.commentCount === 0) {
+    return false;
+  }
+  const teamIds = await teamIdsOf(ctx, feedback.organizationId);
+  return (await firstReplyAt(ctx, feedback, teamIds)) !== undefined;
 }
 
 export async function decidePublication(
@@ -33,14 +50,19 @@ export async function decidePublication(
     !feedback.isInternal &&
     !isPublicationUpToTeam(feedback);
   const organization = await ctx.db.get(feedback.organizationId);
+  const mayPublish =
+    canModerate &&
+    !(options.withhold || organization?.feedbackSettings?.requireApproval);
+  const isHeldForReply = mayPublish && (await hasTeamReply(ctx, feedback));
   const isApproved = canModerate
-    ? !(options.withhold || organization?.feedbackSettings?.requireApproval)
+    ? mayPublish && !isHeldForReply
     : feedback.isApproved;
   return {
     decision: describeDecision({
       canModerate,
       feedback,
       isApproved,
+      isHeldForReply,
       withhold: options.withhold,
     }),
     isApproved,

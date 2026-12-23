@@ -4,10 +4,9 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { isGloballySuppressed } from "../../email/suppression";
 import { participantKey } from "../../feedback/voting/participant";
-import type { Reach } from "../../notifications/team_alerts";
 import { subscriberAddress } from "../subscribers/addresses";
-import type { Asker } from "./reachability";
-import { reachAsker } from "./reachability";
+import type { Asker, AskerReach } from "./reachability";
+import { mayReadChangelog, reachAsker } from "./reachability";
 
 const PAGE_SIZE = 100;
 
@@ -53,7 +52,11 @@ export const audiencePage = v.object({
   unreachable: v.array(
     v.object({
       person: v.string(),
-      why: v.union(v.literal("no_verified_email"), v.literal("turned_off")),
+      why: v.union(
+        v.literal("cannot_open"),
+        v.literal("no_verified_email"),
+        v.literal("turned_off")
+      ),
     })
   ),
 });
@@ -157,13 +160,16 @@ const readCandidates = async (
 /** A confirmed subscriber's address, unless it asked not to be emailed. */
 const subscriberMember = async (
   ctx: QueryCtx,
+  organization: Doc<"organizations">,
   subscriber: Doc<"changelogSubscribers">
 ): Promise<AudienceMember | null> => {
   if (subscriber.confirmationToken ?? subscriber.unsubscribedAt) {
     return null;
   }
   const email = await subscriberAddress(ctx, subscriber);
-  return email && !(await isGloballySuppressed(ctx, email))
+  return email &&
+    (await mayReadChangelog(ctx, organization, email)) &&
+    !(await isGloballySuppressed(ctx, email))
     ? {
         email,
         reason: "subscriber",
@@ -177,33 +183,29 @@ export type AudienceReader = (cursor: AudienceCursor) => Promise<AudiencePage>;
 /** Looks each person up once, however many requests they voted on. */
 const createReachLookup = (
   ctx: QueryCtx,
-  organizationId: Id<"organizations">
-): ((person: string, asker: Asker) => Promise<Reach | null>) => {
-  const known = new Map<string, Promise<Reach | null>>();
+  organization: Doc<"organizations">
+): ((person: string, asker: Asker) => Promise<AskerReach | null>) => {
+  const known = new Map<string, Promise<AskerReach | null>>();
   return (person, asker) => {
-    const found = known.get(person) ?? reachAsker(ctx, organizationId, asker);
+    const found = known.get(person) ?? reachAsker(ctx, organization, asker);
     known.set(person, found);
     return found;
   };
 };
 
-/**
- * Reads who a release is announced to, a page at a time. Counting before a
- * publish and sending after it both go through here, so the numbers agree.
- */
-export const createAudienceReader = (
+/** Puts one person on the page: with an address, or with why there is none. */
+const createPageWriter = (
   ctx: QueryCtx,
-  request: AudienceRequest
-): AudienceReader => {
-  const sources = sourcesOf(request);
-  const reach = createReachLookup(ctx, request.organizationId);
-  const addCandidate = async (
+  organization: Doc<"organizations">
+) => {
+  const reach = createReachLookup(ctx, organization);
+  return async (
     page: AudiencePage,
     source: Source,
     { asker, subscriber }: Candidate
   ): Promise<void> => {
     if (subscriber) {
-      const member = await subscriberMember(ctx, subscriber);
+      const member = await subscriberMember(ctx, organization, subscriber);
       page.members.push(...(member ? [member] : []));
       return;
     }
@@ -218,6 +220,22 @@ export const createAudienceReader = (
       page.unreachable.push({ person, why: answer.unreachable });
     }
   };
+};
+
+/**
+ * Reads who a release is announced to, a page at a time. Counting before a
+ * publish and sending after it both go through here, so the numbers agree.
+ */
+export const createAudienceReader = async (
+  ctx: QueryCtx,
+  request: AudienceRequest
+): Promise<AudienceReader> => {
+  const organization = await ctx.db.get(request.organizationId);
+  if (!organization) {
+    return () => Promise.resolve({ members: [], next: null, unreachable: [] });
+  }
+  const sources = sourcesOf(request);
+  const addCandidate = createPageWriter(ctx, organization);
 
   return async (cursor) => {
     const page: AudiencePage = { members: [], next: null, unreachable: [] };

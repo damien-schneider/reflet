@@ -16,6 +16,7 @@ import type * as admin_api_members from "../admin_api/members.js";
 import type * as admin_api_milestones from "../admin_api/milestones.js";
 import type * as admin_api_organization from "../admin_api/organization.js";
 import type * as admin_api_owned_record from "../admin_api/owned_record.js";
+import type * as admin_api_release_schedule from "../admin_api/release_schedule.js";
 import type * as admin_api_releases from "../admin_api/releases.js";
 import type * as admin_api_screenshots from "../admin_api/screenshots.js";
 import type * as admin_api_statuses from "../admin_api/statuses.js";
@@ -164,6 +165,7 @@ import type * as feedback_archive_feedback from "../feedback/archive_feedback.js
 import type * as feedback_auto_tagging from "../feedback/auto_tagging.js";
 import type * as feedback_auto_tagging_actions from "../feedback/auto_tagging_actions.js";
 import type * as feedback_auto_tagging_jobs from "../feedback/auto_tagging_jobs.js";
+import type * as feedback_backfill_contact_emails from "../feedback/backfill/contact_emails.js";
 import type * as feedback_backfill_request_counters from "../feedback/backfill/request_counters.js";
 import type * as feedback_categories_audience from "../feedback/categories/audience.js";
 import type * as feedback_categories_visibility from "../feedback/categories/visibility.js";
@@ -173,6 +175,7 @@ import type * as feedback_comments from "../feedback/comments.js";
 import type * as feedback_creation_announce from "../feedback/creation/announce.js";
 import type * as feedback_creation_asker from "../feedback/creation/asker.js";
 import type * as feedback_creation_author_change from "../feedback/creation/author_change.js";
+import type * as feedback_creation_contact_email from "../feedback/creation/contact_email.js";
 import type * as feedback_creation_create_request from "../feedback/creation/create_request.js";
 import type * as feedback_decision from "../feedback/decision.js";
 import type * as feedback_detail_history from "../feedback/detail/history.js";
@@ -620,6 +623,7 @@ declare const fullApi: ApiFromModules<{
   "admin_api/milestones": typeof admin_api_milestones;
   "admin_api/organization": typeof admin_api_organization;
   "admin_api/owned_record": typeof admin_api_owned_record;
+  "admin_api/release_schedule": typeof admin_api_release_schedule;
   "admin_api/releases": typeof admin_api_releases;
   "admin_api/screenshots": typeof admin_api_screenshots;
   "admin_api/statuses": typeof admin_api_statuses;
@@ -768,6 +772,7 @@ declare const fullApi: ApiFromModules<{
   "feedback/auto_tagging": typeof feedback_auto_tagging;
   "feedback/auto_tagging_actions": typeof feedback_auto_tagging_actions;
   "feedback/auto_tagging_jobs": typeof feedback_auto_tagging_jobs;
+  "feedback/backfill/contact_emails": typeof feedback_backfill_contact_emails;
   "feedback/backfill/request_counters": typeof feedback_backfill_request_counters;
   "feedback/categories/audience": typeof feedback_categories_audience;
   "feedback/categories/visibility": typeof feedback_categories_visibility;
@@ -777,6 +782,7 @@ declare const fullApi: ApiFromModules<{
   "feedback/creation/announce": typeof feedback_creation_announce;
   "feedback/creation/asker": typeof feedback_creation_asker;
   "feedback/creation/author_change": typeof feedback_creation_author_change;
+  "feedback/creation/contact_email": typeof feedback_creation_contact_email;
   "feedback/creation/create_request": typeof feedback_creation_create_request;
   "feedback/decision": typeof feedback_decision;
   "feedback/detail/history": typeof feedback_detail_history;

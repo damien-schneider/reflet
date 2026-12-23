@@ -20,6 +20,7 @@ import {
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import { StageMenu } from "@/components/request/stage/stage-menu";
+import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import { useChangeTags } from "@/features/feedback/actions/use-change-tags";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
 import { TagMenu } from "@/features/feedback/properties/tag-menu";
@@ -123,7 +124,9 @@ function MoreActions({ actions, requests }: SelectionBarProps) {
               onClick={() => actions.changeAudience(requests, "approved")}
             >
               <GlobeSimpleIcon aria-hidden="true" />
-              Show to everyone
+              <WithRepliesGoingPublic requests={requests}>
+                Show to everyone
+              </WithRepliesGoingPublic>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => actions.changeAudience(requests, "internal")}

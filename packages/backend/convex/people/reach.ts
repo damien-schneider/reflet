@@ -4,11 +4,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
+import type { Asker } from "../changelog/announcements/reachability";
 import { reachAsker } from "../changelog/announcements/reachability";
 import { resolveCustomerDelivery } from "../support/email/delivery_policy";
 import type { PersonIdentity } from "./identity";
 
 const releaseReach = v.union(
+  /** The workspace is private and they are not on its team. */
+  v.literal("cannot_open"),
   v.literal("emailed"),
   v.literal("no_verified_email"),
   v.literal("not_on_plan"),
@@ -46,22 +49,29 @@ const releaseReachOf = async (
   if (!PLAN_LIMITS[await getOrgTier(ctx, organizationId)].releaseEmails) {
     return "not_on_plan";
   }
+  const organization = await ctx.db.get(organizationId);
   const { account, externalUser } = identity;
-  const reaches = await Promise.all([
-    account ? reachAsker(ctx, organizationId, { userId: account._id }) : null,
-    externalUser
-      ? reachAsker(ctx, organizationId, { externalUserId: externalUser._id })
-      : null,
-  ]);
+  const askers: Asker[] = [
+    ...(account ? [{ userId: account._id }] : []),
+    ...(externalUser ? [{ externalUserId: externalUser._id }] : []),
+  ];
+  const reaches = organization
+    ? await Promise.all(
+        askers.map((asker) => reachAsker(ctx, organization, asker))
+      )
+    : [];
   if (reaches.some((reach) => reach && "email" in reach)) {
     return "emailed";
   }
-  return reaches.some(
-    (reach) =>
-      reach && "unreachable" in reach && reach.unreachable === "turned_off"
-  )
-    ? "turned_off"
-    : "no_verified_email";
+  const reasons = reaches.flatMap((reach) =>
+    reach && "unreachable" in reach ? [reach.unreachable] : []
+  );
+  if (reasons.includes("turned_off")) {
+    return "turned_off";
+  }
+  const isOutside =
+    reasons.length > 0 && reasons.every((reason) => reason === "cannot_open");
+  return isOutside ? "cannot_open" : "no_verified_email";
 };
 
 const replyReachOf = async (

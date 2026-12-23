@@ -12,7 +12,10 @@ import { announcementValidator } from "./tableFields";
 
 const MISSED_RELEASES_PER_RUN = 50;
 
-/** Admins. `announcement` is applied when the release goes out, not now. */
+/**
+ * Admins. `announcement` is applied when the release goes out, not now. Without
+ * it only the day changes: what was chosen before stays.
+ */
 export const schedulePublish = mutation({
   args: {
     announcement: v.optional(announcementValidator),
@@ -43,9 +46,16 @@ export const schedulePublish = mutation({
       { releaseId: args.id }
     );
     await ctx.db.patch(args.id, {
-      announcement: args.announcement,
+      ...(args.announcement
+        ? {
+            announcement: args.announcement,
+            scheduledFeedbackStatus: args.feedbackStatus,
+          }
+        : {
+            scheduledFeedbackStatus:
+              args.feedbackStatus ?? release.scheduledFeedbackStatus,
+          }),
       scheduledBy: user._id,
-      scheduledFeedbackStatus: args.feedbackStatus,
       scheduledJobId,
       scheduledPublishAt: args.scheduledPublishAt,
       updatedAt: Date.now(),
@@ -53,6 +63,29 @@ export const schedulePublish = mutation({
     return args.id;
   },
   returns: v.id("releases"),
+});
+
+/** Admins. Who will hear about a release that is not online yet. */
+export const chooseAnnouncement = mutation({
+  args: { announcement: announcementValidator, id: v.id("releases") },
+  handler: async (ctx, args) => {
+    const { release } = await requireReleaseAdmin(
+      ctx,
+      args.id,
+      "choose who hears about releases"
+    );
+    if (release.publishedAt) {
+      throw new ConvexError("This release is online already.");
+    }
+    await requireOwnStage(ctx, release, args.announcement);
+    await ctx.db.patch(release._id, {
+      announcement: args.announcement,
+      scheduledFeedbackStatus: undefined,
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+  returns: v.null(),
 });
 
 export const cancelScheduledPublish = mutation({
@@ -89,7 +122,6 @@ const publishScheduled = async (
   await publishRelease(ctx, release, {
     actorId: release.scheduledBy ?? SYSTEM_ACTOR_ID,
     announce: true,
-    announcement: release.announcement,
     feedbackStatus: release.scheduledFeedbackStatus,
     publishedAt: Date.now(),
   });

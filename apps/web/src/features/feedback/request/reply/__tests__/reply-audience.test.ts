@@ -35,11 +35,17 @@ describe("the line under the reply field", () => {
     );
   });
 
-  it("says when nobody outside can read it", () => {
+  it("says when it goes public while nobody outside can read it", () => {
     expect(replyAudience(detail({ publication: "pending" }), reach())).toEqual({
       channel: "team",
-      text: "Only your team sees this request.",
+      text: "Goes public once this request is approved.",
     });
+    expect(replyAudience(detail({ publication: "internal" }), reach())).toEqual(
+      {
+        channel: "team",
+        text: "Goes public if this request is shown to everyone.",
+      }
+    );
   });
 
   it("says nothing while it is not known", () => {

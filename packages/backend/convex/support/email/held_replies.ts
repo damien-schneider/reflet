@@ -2,6 +2,7 @@ import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { normalizeEmail } from "../../email/suppression";
+import { ensureThreadToken } from "../thread_tokens";
 import type { SupportReplyDelivery } from "./message_email";
 import { describeReplyDelivery } from "./message_email";
 
@@ -37,6 +38,8 @@ export const resendLastReply = async (
   if (!(delivery && shouldSend(delivery))) {
     return false;
   }
+  // A corrected address ended the link that the first try had.
+  await ensureThreadToken(ctx, conversationId);
   await ctx.scheduler.runAfter(
     0,
     internal.support.email.render.deliverAdminReply,

@@ -23,6 +23,7 @@ const notToldOfMove = v.union(
 
 /** Why the author gets no email when the request ships. */
 const notEmailed = v.union(
+  v.literal("cannot_open"),
   v.literal("nobody"),
   v.literal("no_verified_email"),
   v.literal("plan"),
@@ -60,10 +61,13 @@ const whyAuthorIsNotEmailed = async (
   if (!isAnnounced(feedback)) {
     return "team_only";
   }
-  const reach = await reachAsker(ctx, feedback.organizationId, {
-    externalUserId: feedback.externalUserId,
-    userId: feedback.authorId,
-  });
+  const organization = await ctx.db.get(feedback.organizationId);
+  const reach =
+    organization &&
+    (await reachAsker(ctx, organization, {
+      externalUserId: feedback.externalUserId,
+      userId: feedback.authorId,
+    }));
   if (!reach) {
     return "nobody";
   }

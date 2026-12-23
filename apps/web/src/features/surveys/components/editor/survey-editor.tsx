@@ -96,7 +96,7 @@ export function SurveyEditor({ orgSlug, survey }: SurveyEditorProps) {
     >
       <h1 className="sr-only">Edit {survey.title}</h1>
       <div className="border-line relative shrink-0 border-b">
-        <EditorBar model={model} orgSlug={orgSlug} />
+        <EditorBar model={model} orgSlug={orgSlug} settings={settings} />
       </div>
       <ReactFlowProvider>
         <EditorPanes

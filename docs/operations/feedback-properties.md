@@ -27,6 +27,7 @@ Requests from the portal, the widgets and the API start unapproved and schedule 
 
 - A junk probability of at least `0.5` holds the submission pending and recommends rejection. Triage does not archive or delete it.
 - Otherwise, the organization's `feedbackSettings.requireApproval` determines whether it stays pending or is approved.
+- A submission the team replied to while it waited stays pending under either policy: approving it also makes those replies public, so a teammate decides. Notes do not count.
 - If triage fails, including when `OPENROUTER_API_KEY` is missing, the same approval policy applies without the junk verdict. Missing AI configuration alone does not force every submission to remain pending.
 
 Admins and owners can change publication. Explicit rejection uses the existing soft-delete path, so the item moves to Trash. Restoration clears the deletion fields, not the rejected publication state; change publication after restoring if the item should become public. Secret-key API reads can include pending feedback and expose its `publication` state. The admin API changes it through `POST /api/v1/admin/feedback/publication`.

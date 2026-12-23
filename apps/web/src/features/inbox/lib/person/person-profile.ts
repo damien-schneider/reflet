@@ -79,6 +79,8 @@ export const repliesReach = ({
   replies ? REPLIES[replies.reason] : undefined;
 
 const RELEASES = {
+  cannot_open:
+    "Your workspace is private, so only your team hears about releases.",
   emailed: "They get an email when something they asked for ships.",
   no_verified_email: "No confirmed email, so no news about releases.",
   not_on_plan: "Emails about releases are part of a paid plan.",

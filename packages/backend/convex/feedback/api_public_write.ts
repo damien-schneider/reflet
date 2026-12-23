@@ -11,6 +11,7 @@ import {
 } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
 import { scheduleAfterCreate } from "./after_create";
+import { reportWords } from "./creation/contact_email";
 import { isFeedbackPubliclyVisible } from "./public_projection";
 import { statusFieldsFor } from "./status_target";
 import { enforceFeedbackLimit, refusalForOutsider } from "./submission_limits";
@@ -51,6 +52,7 @@ async function requireActionableFeedback(
 
 const createFeedbackArgs = {
   authorId: v.optional(v.string()),
+  contactEmail: v.optional(v.string()),
   context: v.optional(feedbackContextValidator),
   description: v.string(),
   externalUserId: v.optional(v.id("externalUsers")),
@@ -153,6 +155,7 @@ export async function insertOrganizationFeedback(
   const feedbackId = await ctx.db.insert("feedback", {
     authorId: args.authorId,
     commentCount: 0,
+    contactEmail: args.contactEmail,
     context: args.context,
     createdAt: now,
     description: args.description,
@@ -203,7 +206,10 @@ export const createFeedbackByOrganization = internalMutation({
       organizationId,
       hasPrivateAccess ? "team" : "outsider"
     );
-    return await insertOrganizationFeedback(ctx, args);
+    return await insertOrganizationFeedback(ctx, {
+      ...args,
+      ...reportWords(args),
+    });
   },
   returns: v.object({ feedbackId: v.id("feedback"), isApproved: v.boolean() }),
 });

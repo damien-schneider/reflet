@@ -130,8 +130,10 @@ export const getAudienceRequest = internalQuery({
 
 export const readAudiencePage = internalQuery({
   args: { ...audienceRequestFields, cursor: audienceCursor },
-  handler: async (ctx, { cursor, ...request }) =>
-    await createAudienceReader(ctx, request)(cursor),
+  handler: async (ctx, { cursor, ...request }) => {
+    const readPage = await createAudienceReader(ctx, request);
+    return await readPage(cursor);
+  },
   returns: audiencePage,
 });
 

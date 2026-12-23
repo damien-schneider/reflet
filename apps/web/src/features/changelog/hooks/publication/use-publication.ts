@@ -26,19 +26,16 @@ type Attempt = (
   problem: string
 ) => Promise<void>;
 
-/** For choices that must not grey out the buttons around them. */
-const attemptQuietly: Attempt = async (action, problem) => {
-  try {
-    await action();
-  } catch (error) {
-    toast.error(convexErrorMessage(error, problem));
-  }
-};
-
 function useAttempt() {
   const [isBusy, setIsBusy] = useState(false);
   const attempt: Attempt = (action, problem) =>
-    withPending(setIsBusy, () => attemptQuietly(action, problem));
+    withPending(setIsBusy, async () => {
+      try {
+        await action();
+      } catch (error) {
+        toast.error(convexErrorMessage(error, problem));
+      }
+    });
   return { attempt, isBusy };
 }
 
@@ -74,47 +71,38 @@ function useSchedule(
     api.changelog.scheduling.cancelScheduledPublish
   );
 
-  const setDay = async (
-    scheduledPublishAt: number,
-    announcement: Announcement
-  ) =>
-    schedulePublish({
-      announcement,
-      id: await saveRelease(),
-      scheduledPublishAt,
-    });
+  /** The day alone: who hears about it stays as somebody chose it since. */
+  const bringBackDay = (id: Id<"releases">, scheduledPublishAt: number) =>
+    schedulePublish({ id, scheduledPublishAt });
 
   /** Rejects when the server refuses, so a form can say why. */
   const setSchedule = async ({ announcement, from, to }: Schedule) => {
-    const id = await setDay(to, announcement);
+    const id = await schedulePublish({
+      announcement,
+      id: await saveRelease(),
+      scheduledPublishAt: to,
+    });
     if (from === undefined) {
       capture("release_scheduled", { has_version: hasVersion });
     }
     showUndoToast({
       message: `${from === undefined ? "Goes online on" : "Moved to"} ${nearMomentLabel(to)}`,
       onUndo: () =>
-        from === undefined
-          ? cancelScheduled({ id })
-          : setDay(from, announcement),
+        from === undefined ? cancelScheduled({ id }) : bringBackDay(id, from),
     });
   };
 
   return {
-    cancelSchedule: (at: number, announcement: Announcement) =>
+    cancelSchedule: (at: number) =>
       attempt(async () => {
         if (releaseId) {
           await cancelScheduled({ id: releaseId });
           showUndoToast({
             message: "The schedule is off. It is a draft again.",
-            onUndo: () => setDay(at, announcement),
+            onUndo: () => bringBackDay(releaseId, at),
           });
         }
       }, "Couldn’t cancel the schedule. Try again."),
-    changeAnnouncement: (at: number, announcement: Announcement) =>
-      attemptQuietly(
-        () => setDay(at, announcement),
-        "Couldn’t save that choice. Try again."
-      ),
     schedule: (next: Schedule) =>
       attempt(
         () => setSchedule(next),

@@ -107,11 +107,10 @@ describe("a schedule", () => {
       result.current.schedule({ announcement, from: 500, to: JAN_8 })
     );
     expect(await undo()).toBe("Moved to Jan 8, 2020 at 9:00 am");
-    expect(
-      sentTo(schedulePublish).map(
-        ({ scheduledPublishAt }) => scheduledPublishAt
-      )
-    ).toEqual([JAN_8, 500]);
+    expect(sentTo(schedulePublish)).toEqual([
+      { announcement, id: releaseId, scheduledPublishAt: JAN_8 },
+      { id: releaseId, scheduledPublishAt: 500 },
+    ]);
     expect(sentTo(cancelScheduledPublish)).toEqual([]);
   });
 
@@ -136,13 +135,13 @@ describe("a schedule", () => {
     expect(showUndoToast).not.toHaveBeenCalled();
   });
 
-  it("comes back the way it was when somebody undoes the cancel", async () => {
+  it("only gets its day back when somebody undoes the cancel", async () => {
     const result = renderPublication();
-    await act(() => result.current.cancelSchedule(500, announcement));
+    await act(() => result.current.cancelSchedule(500));
     expect(sentTo(cancelScheduledPublish)).toEqual([{ id: releaseId }]);
     await undo();
     expect(sentTo(schedulePublish)).toEqual([
-      { announcement, id: releaseId, scheduledPublishAt: 500 },
+      { id: releaseId, scheduledPublishAt: 500 },
     ]);
   });
 });

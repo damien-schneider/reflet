@@ -47,11 +47,7 @@ export function useReleaseEditing({
     releaseId,
     saveRelease,
   });
-  const choice = useAnnouncement({
-    changeAnnouncement: publication.changeAnnouncement,
-    org,
-    release,
-  });
+  const choice = useAnnouncement({ org, release, releaseId });
   const reach = useReach(organizationId, releaseId);
   const writtenFor = useWrittenFor({ releaseId, saveRelease });
   const matches = useRequestMatches({

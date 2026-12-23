@@ -23,7 +23,13 @@ export const replyAudience = (
   reach: RequestReach | null | undefined
 ): ComposerAudience | undefined => {
   if (request.publication !== "approved") {
-    return { channel: "team", text: "Only your team sees this request." };
+    return {
+      channel: "team",
+      text:
+        request.publication === "pending"
+          ? "Goes public once this request is approved."
+          : "Goes public if this request is shown to everyone.",
+    };
   }
   if (!reach) {
     return undefined;

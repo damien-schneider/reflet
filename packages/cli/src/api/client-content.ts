@@ -5,6 +5,7 @@ import type {
   MilestoneListItem,
   ReleaseDetailResponse,
   ReleaseListResponse,
+  ScheduledReleaseResponse,
   StatusResponse,
   SuccessResponse,
   TagResponse,
@@ -103,11 +104,15 @@ export class ContentApi extends FeedbackApi {
     });
   }
 
+  /** What is left out stays as it was chosen before. */
   scheduleRelease(params: {
     releaseId: string;
     scheduledPublishAt: number;
+    emailSubscribers?: boolean;
     feedbackStatus?: string;
-  }): Promise<SuccessResponse> {
+    notifyVoters?: boolean;
+    pushToGithub?: boolean;
+  }): Promise<ScheduledReleaseResponse> {
     return this.request("POST", "/api/v1/admin/release/schedule", params);
   }
 

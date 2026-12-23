@@ -100,6 +100,7 @@ export function ReleasesPage({ isAdmin, org }: ReleasesPageProps) {
     api.changelog.subscriptions.getAnnouncementAudience,
     { organizationId: org._id }
   );
+  const readers = subscribers ? { isPublic: org.isPublic, subscribers } : null;
   const actions = useReleaseActions();
   const groups = list ? groupReleases(list) : null;
   const isEmpty = list?.published.length === 0 && list.unpublished.length === 0;
@@ -109,11 +110,7 @@ export function ReleasesPage({ isAdmin, org }: ReleasesPageProps) {
       actions={
         isAdmin ? <PageActions org={org} subscribers={subscribers} /> : null
       }
-      summary={
-        groups && subscribers
-          ? releasesSentence({ isPublic: org.isPublic, subscribers }, groups)
-          : null
-      }
+      summary={groups && readers ? releasesSentence(readers, groups) : null}
       title={PAGE_NAMES["/changelog"]}
     >
       <div className="flex flex-1 flex-col gap-5">
@@ -138,7 +135,7 @@ export function ReleasesPage({ isAdmin, org }: ReleasesPageProps) {
             isPublic={org.isPublic}
             onShowMore={showMore}
             orgSlug={org.slug}
-            subscribers={subscribers ?? null}
+            readers={readers}
           />
         ) : null}
       </div>

@@ -34,14 +34,16 @@ interface SubscribersSheetProps {
   subscribers: SubscriberCount;
 }
 
-function audienceSentence({
-  emailsEnabled,
-  isPartial,
-  subscriberCount,
-}: SubscriberCount): string {
+function audienceSentence(
+  { emailsEnabled, isPartial, subscriberCount }: SubscriberCount,
+  isPublic: boolean
+): string {
   const people = peopleText(subscriberCount, isPartial);
   if (!emailsEnabled) {
     return `${people} subscribed. They get nothing yet: release emails need Pro.`;
+  }
+  if (!isPublic) {
+    return "Only people on your team get an email when a release goes out.";
   }
   return subscriberCount === 0
     ? "Everyone here gets an email when a release goes out."
@@ -116,7 +118,9 @@ export function SubscribersSheet({
       >
         <SheetHeader>
           <SheetTitle>Subscribers</SheetTitle>
-          <SheetDescription>{audienceSentence(subscribers)}</SheetDescription>
+          <SheetDescription>
+            {audienceSentence(subscribers, contents.isPublic)}
+          </SheetDescription>
         </SheetHeader>
         <SheetBody>
           <div

@@ -1,7 +1,11 @@
 "use client";
 
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import { EyeSlashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  EyeSlashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PostedPictures, PostedText } from "@/components/written/posted-text";
@@ -18,33 +22,53 @@ import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { PersonSheetBoundary } from "@/features/people/person-sheet";
 
 interface ReviewCardProps {
-  /** The three answers, for whoever may give them. */
+  /** The three answers, for whoever may give them, or the way on. */
   answers: ReactNode;
+  /** Somebody else answered it while it was on screen. */
+  isAnswered: boolean;
   request: PendingRequest;
   workspace: RequestWorkspace;
 }
 
 type RequestPartProps = Pick<ReviewCardProps, "request" | "workspace">;
 
+function Strip({ children, icon }: { children: ReactNode; icon: ReactNode }) {
+  return (
+    <div className="bg-well border-line flex items-start gap-2 rounded-t-xl border-b px-5 py-2.5 sm:px-6">
+      <span className="flex h-lh shrink-0 items-center">{icon}</span>
+      <Text as="p" size="label" tone="muted">
+        {children}
+      </Text>
+    </div>
+  );
+}
+
 function HeldBecause({ request, workspace }: RequestPartProps) {
   const isSpam = looksLikeSpam(request);
   const Icon = isSpam ? WarningCircleIcon : EyeSlashIcon;
   return (
-    <div className="bg-well border-line flex items-start gap-2 rounded-t-xl border-b px-5 py-2.5 sm:px-6">
-      <span className="flex h-lh shrink-0 items-center">
+    <Strip
+      icon={
         <Icon
           aria-hidden="true"
           className={
             isSpam ? "text-warning-text size-4" : "text-muted-foreground size-4"
           }
         />
-      </span>
-      <Text as="p" size="label" tone="muted">
-        <span className="sr-only">Why it waits: </span>
-        {reviewReason(request, workspace.approvesFirst)}
-        {isVague(request) ? " It may be too vague to act on." : null}
-      </Text>
-    </div>
+      }
+    >
+      <span className="sr-only">Why it waits: </span>
+      {reviewReason(request, workspace.approvesFirst)}
+      {isVague(request) ? " It may be too vague to act on." : null}
+    </Strip>
+  );
+}
+
+function AnsweredMeanwhile() {
+  return (
+    <Strip icon={<CheckCircleIcon aria-hidden="true" className="size-4" />}>
+      It was answered while you read it, so it no longer waits.
+    </Strip>
   );
 }
 
@@ -80,13 +104,22 @@ function AskedWords({ request, workspace }: RequestPartProps) {
 }
 
 /** One request, why it waits, and what can be done with it. */
-export function ReviewCard({ answers, request, workspace }: ReviewCardProps) {
+export function ReviewCard({
+  answers,
+  isAnswered,
+  request,
+  workspace,
+}: ReviewCardProps) {
   return (
     <article
       aria-label={request.title}
       className="bg-card shadow-raised flex flex-col rounded-xl"
     >
-      <HeldBecause request={request} workspace={workspace} />
+      {isAnswered ? (
+        <AnsweredMeanwhile />
+      ) : (
+        <HeldBecause request={request} workspace={workspace} />
+      )}
       <div className="flex min-h-56 flex-col gap-3.5 px-5 py-5 sm:px-6 sm:py-6">
         <AskedWords request={request} workspace={workspace} />
       </div>

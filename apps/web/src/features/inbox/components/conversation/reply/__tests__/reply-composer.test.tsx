@@ -1,13 +1,9 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ReplyComposer } from "@/features/inbox/components/conversation/reply/reply-composer";
-import {
-  inboxConversation,
-  testId,
-} from "@/features/inbox/lib/__tests__/inbox.fixtures";
-import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
+import { renderComposer } from "@/features/inbox/components/conversation/reply/__tests__/reply-composer.fixtures";
+import { testId } from "@/features/inbox/lib/__tests__/inbox.fixtures";
 import {
   allSent,
   answerLater,
@@ -20,28 +16,6 @@ vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const { send } = api.support.messages;
 const { add: addNote } = api.support.notes.mutations;
-const ORG = testId("organizations", "org");
-
-const renderComposer = (
-  id: string,
-  fields: Partial<InboxConversation> = {}
-) => {
-  const onClose = vi.fn();
-  const view = render(
-    <ReplyComposer
-      conversation={inboxConversation(id, {
-        user: { email: "sofia@northwind.com", name: "Sofia Klein" },
-        ...fields,
-      })}
-      key={id}
-      onClose={onClose}
-      onSent={vi.fn()}
-      organizationId={ORG}
-    />
-  );
-  return { ...view, onClose };
-};
-
 beforeEach(() => {
   resetConvex();
 });
@@ -171,11 +145,28 @@ describe("ReplyComposer", () => {
     ]);
   });
 
-  it("asks to reopen a closed conversation before replying", () => {
+  it("keeps a note a note when the one before it is stored after you came back", async () => {
+    const store = answerLater(addNote);
+    const first = renderComposer("note-back");
+    await userEvent.keyboard("n");
+    await userEvent.keyboard("Ask Theo{Enter}");
+    first.unmount();
+    renderComposer("note-back");
+    await userEvent.click(screen.getByRole("textbox", { name: "Team note" }));
+    await store(testId("supportNotes", "note"));
+    await userEvent.keyboard("Give her nothing{Enter}");
+    expect(sentTo(send)).toEqual([]);
+    expect(sentTo(addNote).at(-1)?.body).toBe("Give her nothing");
+  });
+
+  it("asks to reopen a closed conversation before replying", async () => {
     renderComposer("closed", { status: "closed" });
-    expect(
-      screen.getByText("Reopen this conversation to reply.")
-    ).toBeVisible();
-    expect(screen.getByRole("textbox")).toBeDisabled();
+    const reply = screen.getByRole("textbox");
+    expect(reply).toHaveAccessibleDescription(
+      "Reopen this conversation to reply."
+    );
+    await userEvent.type(reply, "Hello{Enter}");
+    expect(reply).toHaveValue("");
+    expect(allSent()).toEqual([]);
   });
 });

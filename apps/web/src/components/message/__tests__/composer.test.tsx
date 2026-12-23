@@ -32,6 +32,8 @@ function Harness({ onSend = () => Promise.resolve(), ...props }: HarnessProps) {
   );
 }
 
+const CLOSED = "Reopen the conversation to reply.";
+
 const field = () => screen.getByRole("textbox", { name: "Message" });
 
 describe("Composer", () => {
@@ -111,12 +113,28 @@ describe("Composer", () => {
     expect(onSend).toHaveBeenCalledWith({ mode: "note", text: "Renews soon" });
   });
 
-  it("explains why nobody can write", () => {
-    render(<Harness disabledReason="Reopen the conversation to reply." />);
-    expect(field()).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Reopen the conversation to reply."
-    );
+  it("explains why nobody can write", async () => {
+    const onSend = vi.fn(() => Promise.resolve());
+    render(<Harness disabledReason={CLOSED} onSend={onSend} sendOnEnter />);
+    expect(field()).toHaveAttribute("aria-disabled", "true");
+    expect(field()).toHaveAccessibleDescription(CLOSED);
+    await userEvent.type(field(), "Hello{Enter}");
+    expect(field()).toHaveValue("");
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("keeps the cursor and the words when it is closed while they type", async () => {
+    const { rerender } = render(<Harness />);
+    await userEvent.type(field(), "Tha");
+    rerender(<Harness disabledReason={CLOSED} />);
+    // A browser takes the focus from a disabled field, and jsdom does not.
+    expect(field()).toBeEnabled();
+    await userEvent.keyboard("nk you");
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("Tha");
+    rerender(<Harness />);
+    await userEvent.keyboard("nk you");
+    expect(field()).toHaveValue("Thank you");
   });
 
   it("sends files without text", async () => {

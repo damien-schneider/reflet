@@ -97,6 +97,11 @@ const appliedLines = (field: IntentionField): string[] => {
   ];
 };
 
+const CONTINUED_IN = "Continued in session";
+
+export const quotesOtherSessions = (brief: string): boolean =>
+  brief.includes(`\n${CONTINUED_IN} "`);
+
 const contributionBlock = (
   contribution: Doc<"sessionContributions">,
   source: BriefSource
@@ -107,7 +112,7 @@ const contributionBlock = (
   }
   const quotes = quotesFrom(source, contribution.segmentIds);
   return [
-    `Continued in session "${singleLine(source.session.title)}" (recorded ${formatRecordedAt(source.session.startedAt)}), accepted into revision ${latest.revision}:`,
+    `${CONTINUED_IN} "${singleLine(source.session.title)}" (recorded ${formatRecordedAt(source.session.startedAt)}), accepted into revision ${latest.revision}:`,
     ...contribution.applied.flatMap(({ fields }) =>
       fields.flatMap(appliedLines)
     ),

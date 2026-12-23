@@ -101,7 +101,7 @@ const RELEASE_ENDPOINTS: readonly EndpointEntry[] = [
   ["POST /release/update", "`releaseId` and the fields to change."],
   [
     "POST /release/publish",
-    "`releaseId`. Publishes and tells the people who follow it.",
+    "`releaseId`. Publishes and tells the people chosen for this release. When nobody chose, that is everybody who subscribed or asked for what is in it.",
   ],
   ["POST /release/unpublish", "`releaseId`."],
   ["POST /release/delete", "`releaseId`."],
@@ -111,7 +111,7 @@ const RELEASE_ENDPOINTS: readonly EndpointEntry[] = [
   ],
   [
     "POST /release/schedule",
-    "`releaseId`, `scheduledPublishAt`, optional `feedbackStatus` to give the linked requests on that day.",
+    "`releaseId`, `scheduledPublishAt`, optional `feedbackStatus` to give the linked requests on that day. `emailSubscribers`, `notifyVoters` and `pushToGithub` take `true` or `false`. What you leave out stays as it was chosen before, also when you only move the day. Returns `scheduledPublishAt` and `willTell`: the three switches and `emailCount`, how many people get an email.",
   ],
   ["POST /release/cancel-schedule", "`releaseId`."],
 ];

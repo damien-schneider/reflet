@@ -237,4 +237,43 @@ test.describe("Inbox", () => {
     await first.context().close();
     await second.context().close();
   });
+
+  test("keeps you in the conversation that a teammate closes while you type", async ({
+    browser,
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const slug = await openWorkspaceForMessages(page);
+    const first = await newGuest(browser, slug, {
+      email: "first@example.com",
+      message: INVOICE,
+    });
+    const second = await newGuest(browser, slug, {
+      email: "second@example.com",
+      message: `${SLOW_EXPORT}.`,
+    });
+    await rowOf(page, INVOICE).click();
+    await expect(messageOf(page, INVOICE)).toBeVisible(SLOW);
+    const reply = page.getByRole("textbox", { name: "Reply" });
+    await reply.click();
+    await page.keyboard.type("Tha");
+
+    // Another tab of the same account stands in for the teammate.
+    const teammate = await page.context().newPage();
+    await teammate.goto(page.url());
+    await teammate
+      .getByRole("button", { exact: true, name: "Close conversation" })
+      .click();
+    await expect(
+      page.getByText("Reopen this conversation to reply.")
+    ).toBeVisible(SLOW);
+
+    // K, U and R would open the other conversation and write to that person.
+    await page.keyboard.type("nk you for your patience", { delay: 50 });
+    await expect(reply).toBeFocused();
+    await expect(reply).toHaveValue("Tha");
+    await expect(rowOf(page, INVOICE)).toHaveAttribute("aria-current", "true");
+    await first.context().close();
+    await second.context().close();
+  });
 });

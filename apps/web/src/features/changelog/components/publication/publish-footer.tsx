@@ -65,7 +65,7 @@ function ScheduledFooter({
         className="self-center"
         disabled={isWaiting}
         focusableWhenDisabled
-        onClick={() => publication.cancelSchedule(at, choice.announcement)}
+        onClick={() => publication.cancelSchedule(at)}
         ref={quietRef}
         variant="quiet"
       >

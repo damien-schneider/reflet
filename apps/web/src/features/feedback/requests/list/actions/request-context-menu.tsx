@@ -12,6 +12,7 @@ import { publicationState } from "@reflet/backend/convex/feedback/property_value
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
+import { WithRepliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import { usePinRequest } from "@/features/feedback/actions/use-pin-request";
 import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import {
@@ -40,7 +41,13 @@ function AdminItems({ actions, request }: MenuItemsProps) {
           actions.changeAudience([request], isPublic ? "internal" : "approved")
         }
       >
-        {isPublic ? "Show to the team only" : "Show to everyone"}
+        {isPublic ? (
+          "Show to the team only"
+        ) : (
+          <WithRepliesGoingPublic requests={[request]}>
+            Show to everyone
+          </WithRepliesGoingPublic>
+        )}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={() => actions.trash([request])} tone="danger">

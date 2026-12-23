@@ -101,7 +101,7 @@ export function WhenYouPublish({ editing }: { editing: Editing }) {
         <ul aria-labelledby={HEADING_ID} className="flex flex-col gap-3.5">
           <ConsequenceRow
             billingHref={billingHref}
-            consequence={subscribersConsequence(reach)}
+            consequence={subscribersConsequence(reach, org.isPublic)}
             icon={EnvelopeSimple}
             isOn={announcement.emailSubscribers}
             onToggle={(emailSubscribers) => change({ emailSubscribers })}

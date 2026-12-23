@@ -125,9 +125,14 @@ const savedNewRequestsAtom = tabAtom<Readonly<Record<string, NewRequestDraft>>>(
 /** The workspace, or the lane of the board for one written straight in it. */
 export type DraftPlace = Id<"organizations"> | Id<"organizationStatuses">;
 
+/** Null once it is sent. */
+type DraftChange = Partial<NewRequestDraft> | null;
+
+/** What stays of a draft that was sent, from how it reads by then. */
+export type DraftRest = (current: NewRequestDraft) => DraftChange;
+
 interface NewRequestChange {
-  /** Null once it is sent. */
-  change: Partial<NewRequestDraft> | null;
+  change: DraftChange | DraftRest;
   place: DraftPlace;
 }
 
@@ -137,9 +142,10 @@ export const newRequestsAtom = atom(
   (get, set, { change, place }: NewRequestChange) => {
     const { [place]: current = NEW_REQUEST, ...others } =
       get(savedNewRequestsAtom);
+    const next = typeof change === "function" ? change(current) : change;
     set(
       savedNewRequestsAtom,
-      change ? { ...others, [place]: { ...current, ...change } } : others
+      next ? { ...others, [place]: { ...current, ...next } } : others
     );
   }
 );

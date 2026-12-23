@@ -37,8 +37,8 @@ function useReplyAddress({ account, team: { _id, slug } }: ContactFormProps) {
   const setTyped = (email: string) => setEmails({ ...others, [_id]: email });
   const inputRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const known = account ?? guest.guestEmail;
-  const value = typed ?? known ?? "";
+  // The team writes back to an account, whatever was typed before signing in.
+  const value = account ?? typed ?? guest.guestEmail ?? "";
   return {
     /** False when there is nowhere to write back to yet. */
     check: () => {
@@ -54,7 +54,8 @@ function useReplyAddress({ account, team: { _id, slug } }: ContactFormProps) {
     },
     field: {
       inputRef,
-      isSettled: account === undefined || (known !== null && typed === null),
+      isSettled:
+        account !== null || (guest.guestEmail !== null && typed === null),
       onChange: (email: string) => {
         setProblem(null);
         setTyped(email);
@@ -66,7 +67,7 @@ function useReplyAddress({ account, team: { _id, slug } }: ContactFormProps) {
               inputRef.current?.focus();
             }
           : undefined,
-      problem,
+      problem: account === null ? problem : null,
       value,
     },
     guest,

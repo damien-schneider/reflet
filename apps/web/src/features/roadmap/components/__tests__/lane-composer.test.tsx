@@ -7,7 +7,12 @@ import { card } from "@/features/feedback/testing/requests";
 import { LaneComposer } from "@/features/roadmap/components/lane/lane-composer";
 import { makeBoard } from "@/features/roadmap/lib/testing/board-fixtures";
 import { toId } from "@/lib/convex-helpers";
-import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  answer,
+  answerLater,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
@@ -62,6 +67,30 @@ describe("writing requests down in a lane", () => {
       )
     );
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps what somebody changes for the next one while it saves", async () => {
+    const finish = answerLater(CREATE);
+    showComposer();
+    await userEvent.type(title(), "Dark mode{Enter}");
+    const teamOnly = screen.getByRole("switch", { name: "Team only" });
+    await userEvent.click(teamOnly);
+    await userEvent.clear(title());
+    await userEvent.type(title(), "Drop the Acme deal");
+    await finish(toId("feedback", "new-one"));
+    expect(teamOnly).toBeChecked();
+    expect(title()).toHaveValue("Drop the Acme deal");
+
+    answer(CREATE, toId("feedback", "another-one"));
+    await userEvent.type(title(), "{Enter}");
+    expect(sentTo(CREATE)).toEqual([
+      expect.objectContaining({ isInternal: undefined, title: "Dark mode" }),
+      expect.objectContaining({
+        isInternal: true,
+        title: "Drop the Acme deal",
+      }),
+    ]);
+    expect(title()).toHaveValue("");
   });
 
   it("asks for words before it sends", async () => {

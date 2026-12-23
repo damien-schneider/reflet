@@ -38,7 +38,7 @@ const sendLetter = async (
     releaseVersion: release.version,
     unsubscribeUrl: `${process.env.SITE_URL ?? ""}/subscriptions/unsubscribe?list=changelog&token=${token}`,
   };
-  const asked = letter.requests.length > 0;
+  const { asked } = letter;
   return await deliverUnlessSuppressed(
     ctx,
     asked

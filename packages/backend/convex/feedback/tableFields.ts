@@ -154,6 +154,8 @@ export const feedbackTables = {
         v.literal("very_complex")
       )
     ),
+    // Left by somebody without an account. Only the team may see it.
+    contactEmail: v.optional(v.string()),
     context: v.optional(feedbackContextValidator),
     createdAt: v.number(),
     /** A day without a time, see shared/calendar_day. */

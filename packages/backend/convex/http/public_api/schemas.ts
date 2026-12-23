@@ -59,6 +59,7 @@ const feedbackContextSchema = z.object({
 });
 
 export const createFeedbackSchema = z.object({
+  contactEmail: z.string().optional(),
   context: feedbackContextSchema.optional(),
   description: z.string().optional(),
   internal: z.boolean().optional(),

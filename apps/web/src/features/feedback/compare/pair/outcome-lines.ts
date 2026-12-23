@@ -43,6 +43,18 @@ export const followersLine = (count: number): string => {
   return `${countOf(count, "more person follows", "more people follow")} it.`;
 };
 
+/** Votes and followers move along, also to a request they cannot open. */
+export const audienceLine = ({
+  publication,
+}: Pick<RequestCard, "publication">): string | null => {
+  if (publication === "pending") {
+    return "It still waits for approval, so only your team can open it until then.";
+  }
+  return publication === "internal"
+    ? "It is for the team only, so nobody else who voted or follows can open it."
+    : null;
+};
+
 /** What stays behind, and where to find it. */
 export const historyLine = (
   { author }: Pick<RequestCard, "author">,

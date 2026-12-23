@@ -160,6 +160,27 @@ describe("comparing two requests", () => {
     ).toMatchObject({ suggestion: { because: "votes", stays: dark } });
   });
 
+  test("suggests the public one, however far the other one is", async () => {
+    const { admin, dark, request } = await setup();
+    const popular = { status: "in_progress", voteCount: 40 } as const;
+    const waiting = await request({ ...popular, isApproved: false });
+    const teamOnly = await request({ ...popular, isInternal: true });
+    for (const hidden of [waiting, teamOnly]) {
+      expect(
+        await admin.query(api.duplicates.compare.get, {
+          firstId: hidden,
+          secondId: dark,
+        })
+      ).toMatchObject({ suggestion: { because: "public", stays: dark } });
+    }
+    expect(
+      await admin.query(api.duplicates.compare.get, {
+        firstId: waiting,
+        secondId: await request({ isInternal: true, voteCount: 2 }),
+      })
+    ).toMatchObject({ suggestion: { because: "stage", stays: waiting } });
+  });
+
   test("never mixes workspaces and is only for members", async () => {
     const { admin, customer, dark, foreign, night, outsider } = await setup();
     const ids = { firstId: dark, secondId: night };

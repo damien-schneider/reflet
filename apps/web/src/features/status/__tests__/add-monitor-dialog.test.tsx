@@ -1,14 +1,20 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { monitorId, ORG_ID } from "@/features/status/__tests__/monitor-fixture";
 import { AddMonitorDialog } from "@/features/status/components/add-monitor/add-monitor-dialog";
-import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  answer,
+  answerLater,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
-const { createMonitor } = api.status.monitors;
+const { createMonitor, updateMonitor } = api.status.monitors;
 const { testMonitor } = api.status.monitorTest;
 const GOOD = {
   failureReason: null,
@@ -68,17 +74,109 @@ describe("AddMonitorDialog", () => {
   });
 
   it("adds nothing when it is closed while the address is asked", async () => {
-    let arrive: () => void = () => undefined;
-    const tested = new Promise<typeof GOOD>((resolve) => {
-      arrive = () => resolve(GOOD);
-    });
-    answer(testMonitor, () => tested);
+    const arrive = answerLater(testMonitor);
     const { close, user } = setup();
     await user.type(address(), "api.example.com");
     await user.click(screen.getByRole("button", { name: "Add monitor" }));
     close();
-    await act(async () => arrive());
+    await arrive(GOOD);
     expect(sentTo(createMonitor)).toEqual([]);
+  });
+
+  it("saves what the form says once the address has answered", async () => {
+    const arrive = answerLater(testMonitor);
+    const { onOpenChange, user } = setup();
+    const isPublic = screen.getByRole("switch", {
+      name: "Show on the public page",
+    });
+    await user.type(address(), "admin.example.com");
+    await user.type(screen.getByLabelText("Name"), "Admin");
+    await user.click(isPublic);
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await user.click(isPublic);
+    await user.type(screen.getByLabelText("Name"), " panel");
+    await arrive(GOOD);
+
+    expect(sentTo(createMonitor)).toEqual([
+      expect.objectContaining({
+        degradedResponseTimeMs: 500,
+        isPublic: false,
+        name: "Admin panel",
+      }),
+    ]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps a slow limit picked while the address was asked", async () => {
+    const arrive = answerLater(testMonitor);
+    const { user } = setup();
+    await user.type(address(), "api.example.com");
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await user.click(screen.getByRole("button", { name: "How it is checked" }));
+    await user.click(screen.getByRole("combobox", { name: "Call it slow" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Over 5 seconds" })
+    );
+    await arrive(GOOD);
+
+    expect(sentTo(createMonitor)).toEqual([
+      expect.objectContaining({ degradedResponseTimeMs: 5000 }),
+    ]);
+  });
+
+  it("sends on what was changed while the monitor was being stored", async () => {
+    const store = answerLater(createMonitor);
+    const { onOpenChange, user } = setup();
+    await user.type(address(), "admin.example.com");
+    await user.type(screen.getByLabelText("Name"), "Admin panel");
+    const isPublic = screen.getByRole("switch", {
+      name: "Show on the public page",
+    });
+    await user.click(isPublic);
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await waitFor(() => expect(sentTo(createMonitor)).toHaveLength(1));
+    await user.click(isPublic);
+    await store(monitorId("new"));
+
+    expect(sentTo(updateMonitor)).toEqual([
+      { isPublic: false, monitorId: monitorId("new") },
+    ]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("does not add a public monitor whose name was taken away meanwhile", async () => {
+    const arrive = answerLater(testMonitor);
+    const { user } = setup();
+    await user.type(address(), "api.example.com");
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await user.click(
+      screen.getByRole("switch", { name: "Show on the public page" })
+    );
+    await arrive(GOOD);
+
+    expect(sentTo(createMonitor)).toEqual([]);
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+      /such as Website/
+    );
+  });
+
+  it("waits for another press when the address changed while it was asked", async () => {
+    const arrive = answerLater(testMonitor);
+    const { user } = setup();
+    await user.type(address(), "api.example.com");
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await user.type(address(), "/v2");
+    await arrive(GOOD);
+    expect(sentTo(createMonitor)).toEqual([]);
+    expect(address()).toHaveValue("api.example.com/v2");
+
+    answer(testMonitor, GOOD);
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await waitFor(() =>
+      expect(sentTo(createMonitor)).toEqual([
+        expect.objectContaining({ url: "https://api.example.com/v2" }),
+      ])
+    );
   });
 
   it("says why it failed and leaves the choice to the person", async () => {

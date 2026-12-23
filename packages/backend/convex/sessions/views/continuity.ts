@@ -2,6 +2,8 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import type { SessionActor } from "../access";
 import { canReadSession } from "../access";
+import { quotesOtherSessions } from "../brief/intention_section";
+import { BRIEF_HIDDEN } from "../constants";
 import { contextDescriptions, labelledText } from "../formatters";
 import {
   contributionsToIntention,
@@ -15,6 +17,7 @@ import {
   loadSessionEvents,
   loadSessionEvidence,
   shapeEvidence,
+  shapeHandoff,
   shapeProposal,
 } from "./detail";
 import {
@@ -50,6 +53,37 @@ export async function shapeProposalList(
       })
     )
   );
+}
+
+async function canReadBrief(
+  ctx: QueryCtx,
+  options: { actor: SessionActor; handoff: Doc<"sessionHandoffs"> }
+): Promise<boolean> {
+  const { actor, handoff } = options;
+  if (handoff.authorId === actor.userId) {
+    return true;
+  }
+  if (!handoff.otherSessionIds) {
+    return !quotesOtherSessions(handoff.brief);
+  }
+  const sessions = await Promise.all(
+    handoff.otherSessionIds.map((id) => ctx.db.get(id))
+  );
+  return sessions.every(
+    (session) => session !== null && canReadSession(session, actor)
+  );
+}
+
+/** Sharing a session does not share the others that its briefs quote. */
+export async function shapeHandoffFor(
+  ctx: QueryCtx,
+  options: { actor: SessionActor; handoff: Doc<"sessionHandoffs"> }
+) {
+  const shaped = shapeHandoff(options.handoff);
+  // A sentence in its place, because installed SDKs refuse a session without it.
+  return (await canReadBrief(ctx, options))
+    ? shaped
+    : { ...shaped, brief: BRIEF_HIDDEN, evidenceIds: [] };
 }
 
 const MAX_HISTORY_QUOTES = 6;

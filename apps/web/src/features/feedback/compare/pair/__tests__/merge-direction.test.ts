@@ -6,6 +6,7 @@ import {
   stayReason,
 } from "@/features/feedback/compare/pair/merge-direction";
 import {
+  audienceLine,
   followersLine,
   historyLine,
   votesLine,
@@ -39,6 +40,11 @@ describe("which request stays", () => {
 
   it("comes with a reason", () => {
     expect(stayReason(comparison())).toBe("More votes");
+    expect(
+      stayReason(
+        comparison({ suggestion: { because: "public", stays: DARK._id } })
+      )
+    ).toBe("Everyone sees it");
   });
 });
 
@@ -73,6 +79,16 @@ describe("what merging does, in words", () => {
   it("does not hide votes against", () => {
     expect(votesLine({ movingAgainst: 2, movingFor: 5, overlap: 0 })).toBe(
       "5 for and 2 against move in."
+    );
+  });
+
+  it("says who can open the one that stays, unless everyone can", () => {
+    expect(audienceLine(card("a"))).toBeNull();
+    expect(audienceLine(card("a", { publication: "pending" }))).toBe(
+      "It still waits for approval, so only your team can open it until then."
+    );
+    expect(audienceLine(card("a", { publication: "internal" }))).toBe(
+      "It is for the team only, so nobody else who voted or follows can open it."
     );
   });
 

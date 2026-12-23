@@ -1,16 +1,36 @@
 "use client";
 
 import { useAtom } from "jotai";
-import type { RequestId } from "@/features/feedback/workspace/types";
+import { useState } from "react";
+import type { RequestDetail } from "@/features/feedback/workspace/types";
 import type { ReplyDrafts, ReplyWords } from "@/store/requests";
 import { NO_DRAFTS, replyDraftsAtom } from "@/store/requests";
 
 export type ReplyMode = ReplyDrafts["mode"];
 
-/** Each request keeps its own reply and note, also while another one is open. */
-export function useReplyDraft(requestId: RequestId) {
+/** Whom it answers does not count: only words and pictures can be lost. */
+export const isBlank = ({ files, text }: ReplyWords): boolean =>
+  files.length === 0 && text.trim() === "";
+
+/**
+ * Each request keeps its own reply and note. One that outsiders cannot open
+ * starts on the note, and stays there when a teammate approves it meanwhile.
+ */
+export function useReplyDraft({
+  _id: requestId,
+  publication,
+}: Pick<RequestDetail, "_id" | "publication">) {
   const [saved, setSaved] = useAtom(replyDraftsAtom);
-  const drafts = saved[requestId] ?? NO_DRAFTS;
+  const [isUntouchedNote, setIsUntouchedNote] = useState(
+    publication !== "approved"
+  );
+  const kept = saved[requestId] ?? NO_DRAFTS;
+  if (isUntouchedNote && !(isBlank(kept.note) && isBlank(kept.reply))) {
+    setIsUntouchedNote(false);
+  }
+  const drafts: ReplyDrafts = isUntouchedNote
+    ? { ...kept, mode: "note" }
+    : kept;
   const update = (next: (current: ReplyDrafts) => ReplyDrafts) =>
     setSaved((current) => ({
       ...current,
@@ -27,9 +47,20 @@ export function useReplyDraft(requestId: RequestId) {
       [mode]: { ...current[mode], ...words(current[mode]) },
     }));
 
+  const setMode = (mode: ReplyMode) => {
+    setIsUntouchedNote(false);
+    update((current) => ({ ...current, mode }));
+  };
+
   return {
     drafts,
-    setMode: (mode: ReplyMode) => update((current) => ({ ...current, mode })),
+    /** Call it before writing, so the draft on screen stays the open one. */
+    keepMode: () => {
+      if (isUntouchedNote) {
+        setMode("note");
+      }
+    },
+    setMode,
     write,
   };
 }

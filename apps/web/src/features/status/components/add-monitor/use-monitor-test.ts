@@ -29,6 +29,9 @@ const testFrom = (result: ProbeResult | null): MonitorTest =>
 /** What was asked, so an answer to an older question is never shown. */
 const keyOf = (draft: MonitorDraft) => JSON.stringify(probeFromDraft(draft));
 
+export const asksTheSame = (a: MonitorDraft, b: MonitorDraft): boolean =>
+  keyOf(a) === keyOf(b);
+
 /** Asks the address once, from the same place the real checks run. */
 export function useMonitorTest(organizationId: Id<"organizations">) {
   const testMonitor = useAction(api.status.monitorTest.testMonitor);

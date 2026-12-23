@@ -17,6 +17,7 @@ import { useState } from "react";
 import { DeleteSurveyDialog } from "@/features/surveys/components/shell/delete-survey-dialog";
 import { SurveyDot } from "@/features/surveys/components/shell/survey-dot";
 import { SurveyMenuItems } from "@/features/surveys/components/shell/survey-menu-items";
+import type { BeforeLive } from "@/features/surveys/hooks/survey/use-survey-actions";
 import { useSurveyActions } from "@/features/surveys/hooks/survey/use-survey-actions";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import { surveyLinks } from "@/features/surveys/lib/survey-links";
@@ -25,6 +26,7 @@ import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { useMinute } from "@/hooks/use-minute";
 
 interface SurveyStateMenuProps {
+  beforeLive?: BeforeLive;
   /** What the bar has no room for on a phone. */
   moreItems?: ReactNode;
   orgSlug: string;
@@ -33,12 +35,13 @@ interface SurveyStateMenuProps {
 
 /** "● Live": what state the survey is in, and the way to another one. */
 export function SurveyStateMenu({
+  beforeLive,
   moreItems,
   orgSlug,
   survey,
 }: SurveyStateMenuProps) {
   const router = useRouter();
-  const actions = useSurveyActions(orgSlug);
+  const actions = useSurveyActions(orgSlug, beforeLive);
   const leaveSignal = useLeaveSignal();
   const [confirmsDelete, setConfirmsDelete] = useState(false);
   const { label, line, tone } = statusDisplay(survey, useMinute() ?? 0);

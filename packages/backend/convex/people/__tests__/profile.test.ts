@@ -259,6 +259,20 @@ describe("a visitor nobody vouches for", () => {
     });
   });
 
+  test("an address left in the widget is theirs, unconfirmed", async () => {
+    const people = await setupPeople();
+    const feedbackId = await people.seedRequest({
+      contactEmail: "eve@example.com",
+    });
+    await people.seedRequest({ contactEmail: "eve@example.com" });
+    expect(await people.profileFor({ feedbackId })).toMatchObject({
+      email: "eve@example.com",
+      isEmailConfirmed: false,
+      kind: "visitor",
+      requests: { count: 1, latest: [{ id: feedbackId }] },
+    });
+  });
+
   test("an address left on the portal groups its requests, unconfirmed", async () => {
     const people = await setupPeople();
     const authorId = "anonymous:eve@example.com";

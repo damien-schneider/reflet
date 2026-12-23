@@ -90,4 +90,29 @@ describe("scheduling a release", () => {
       "scheduledPublishAt is required, as a time in epoch milliseconds"
     );
   });
+
+  test("passes on who hears about it, and refuses a switch it cannot read", async () => {
+    const { call, ids } = await setup();
+    const schedule = (switches: Record<string, unknown>) =>
+      call("/api/v1/admin/release/schedule", {
+        releaseId: ids.releaseId,
+        scheduledPublishAt: Date.now() + 1_000_000,
+        ...switches,
+      });
+
+    const said = {
+      emailSubscribers: false,
+      notifyVoters: false,
+      pushToGithub: true,
+    };
+    expect((await schedule(said)).body.willTell).toEqual({
+      ...said,
+      emailCount: 0,
+      isPartial: false,
+    });
+
+    const refused = await schedule({ notifyVoters: "false" });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toBe("notifyVoters must be true or false");
+  });
 });

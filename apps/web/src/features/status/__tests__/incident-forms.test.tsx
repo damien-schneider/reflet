@@ -11,7 +11,10 @@ import {
 } from "@/features/status/__tests__/monitor-fixture";
 import { ReportIncidentDialog } from "@/features/status/components/incidents/report-incident-dialog";
 import { UpdateForm } from "@/features/status/components/incidents/update-form";
-import type { Monitor } from "@/features/status/lib/health/health-types";
+import type {
+  Incident,
+  Monitor,
+} from "@/features/status/lib/health/health-types";
 import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 
@@ -204,6 +207,51 @@ describe("UpdateForm", () => {
 
     open();
     expect(field()).toHaveValue("");
+  });
+
+  it("posts the stage it was written for when a teammate moves the incident", async () => {
+    const user = userEvent.setup();
+    const store = createStore();
+    const at = (status: Incident["status"]) => (
+      <Provider store={store}>
+        <UpdateForm audience={audience} incident={anIncident({ status })} />
+      </Provider>
+    );
+    const { rerender } = render(at("investigating"));
+    const field = screen.getByLabelText("Update on Reports are slow");
+    await user.type(field, "Found the cause.");
+    rerender(at("monitoring"));
+    expect(screen.getByRole("button", { name: "Identified" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.type(field, " Reports still fail.");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    await waitFor(() => expect(field).toHaveValue(""));
+    expect(sentTo(postIncidentUpdate)).toEqual([
+      expect.objectContaining({
+        message: "Found the cause. Reports still fail.",
+        status: "identified",
+      }),
+    ]);
+    expect(screen.getByRole("button", { name: "Resolved" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("keeps a picked stage when the words are written again", async () => {
+    const user = userEvent.setup();
+    renderPage(<UpdateForm audience={audience} incident={anIncident()} />);
+    const field = screen.getByLabelText("Update on Reports are slow");
+    await user.click(screen.getByRole("button", { name: "Monitoring" }));
+    await user.type(field, "The fix");
+    await user.clear(field);
+    expect(screen.getByRole("button", { name: "Monitoring" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
   });
 
   it("keeps the text when posting fails", async () => {

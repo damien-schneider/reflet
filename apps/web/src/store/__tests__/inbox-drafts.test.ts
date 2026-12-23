@@ -55,6 +55,41 @@ it("opens with what was written last, not with what was emptied", async () => {
   });
 });
 
+it("fills in a reply they asked for, and leaves the note the open one", async () => {
+  const { drafts, store } = await loadTab();
+  const ask = () => store.set(drafts.awaitReplyAtom, "sofia");
+  const write = (kind: "note" | "reply", text: string) =>
+    store.set(drafts.writeDraftAtom, { conversationId: "sofia", kind, text });
+  const fill = (text: string) =>
+    store.set(drafts.fillReplyAtom, { conversationId: "sofia", text });
+
+  write("reply", "Hel");
+  ask();
+  write("note", "Angry");
+  expect(fill("Hello Sofia")).toBe("Hel");
+  expect(store.get(drafts.conversationDraftsAtom)).toEqual({
+    sofia: { mode: "note", note: "Angry", reply: "Hello Sofia" },
+  });
+  expect(fill("Nobody asked")).toBeNull();
+});
+
+it("never fills in a reply that somebody wrote or sent meanwhile", async () => {
+  const { drafts, store } = await loadTab();
+  const write = (text: string) =>
+    store.set(drafts.writeDraftAtom, {
+      conversationId: "sofia",
+      kind: "reply",
+      text,
+    });
+  store.set(drafts.awaitReplyAtom, "sofia");
+  write("Done");
+  write("");
+  expect(
+    store.set(drafts.fillReplyAtom, { conversationId: "sofia", text: "Hello" })
+  ).toBeNull();
+  expect(store.get(drafts.conversationDraftsAtom)).toEqual({});
+});
+
 it("survives a reload and forgets a draft that was emptied", async () => {
   const before = await loadTab();
   const write = (text: string) =>

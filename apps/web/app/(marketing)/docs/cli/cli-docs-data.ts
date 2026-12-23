@@ -89,7 +89,7 @@ export const COMMAND_GROUPS = [
     actions:
       "list, get, create, update, publish, unpublish, delete, link, schedule, cancel-schedule",
     description:
-      "Releases. `schedule` needs `--at`, and `--feedback-status` moves the linked requests. `link` takes the release, the request, and `link` or `unlink`.",
+      "Releases. `schedule` needs `--at`, and `--feedback-status` moves the linked requests. `--email-subscribers`, `--notify-voters` and `--push-to-github` take `true` or `false`; what you leave out stays as it was chosen, and the answer says who will be told. `link` takes the release, the request, and `link` or `unlink`.",
     resource: "release",
   },
   {

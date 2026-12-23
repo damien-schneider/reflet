@@ -78,6 +78,13 @@ function useUpdateForm({ audience, incident }: UpdateFormProps) {
     change({ message: untouched ? suggested : message, stage: next });
   };
 
+  /** Words are written for the stage that shows, wherever others move it. */
+  const setMessage = (next: string) =>
+    change({
+      message: next,
+      stage: next.trim() === "" ? draft.stage : stage,
+    });
+
   const submit = () => {
     if (message.trim() === "" || isPending) {
       return;
@@ -108,7 +115,7 @@ function useUpdateForm({ audience, incident }: UpdateFormProps) {
     isPending,
     message,
     pickStage,
-    setMessage: (next: string) => change({ message: next }),
+    setMessage,
     stage,
     submit,
   };

@@ -184,13 +184,22 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
     },
     schedule: {
       args: "<releaseId>",
-      flags: ["at", "feedback-status"],
+      flags: [
+        "at",
+        "feedback-status",
+        "email-subscribers",
+        "notify-voters",
+        "push-to-github",
+      ],
       run: (c, p, f) =>
         c.scheduleRelease({
+          emailSubscribers: bool(f["email-subscribers"]),
           feedbackStatus: optionalChoice(
             f["feedback-status"],
             FEEDBACK_STATUSES
           ),
+          notifyVoters: bool(f["notify-voters"]),
+          pushToGithub: bool(f["push-to-github"]),
           releaseId: arg(p, 0, "releaseId"),
           scheduledPublishAt: timestamp(req(f.at, "at")) ?? 0,
         }),

@@ -49,6 +49,18 @@ test("release emails follow the plan and the person’s own choice", async () =>
   ).toMatchObject({ releases: { byEmail: false, reason: "turned_off" } });
 });
 
+test("people outside the team hear nothing about a private workspace", async () => {
+  const people = await setupPeople({ pro: true });
+  await people.seedRequest({ authorId: CUSTOMER._id });
+  await people.t.run((ctx) =>
+    ctx.db.patch(people.organizationId, { isPublic: false })
+  );
+  expect((await people.profileFor(CUSTOMER_REF))?.reach.releases).toEqual({
+    byEmail: false,
+    reason: "cannot_open",
+  });
+});
+
 test("an address nobody confirmed is not a choice against emails", async () => {
   const t = setupTest({ authUsers: [{ ...CUSTOMER, emailVerified: false }] });
   expect(

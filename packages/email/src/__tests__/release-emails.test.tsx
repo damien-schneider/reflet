@@ -47,6 +47,21 @@ describe("the shipped request email", () => {
     expect(html).not.toContain("feedback/1");
   });
 
+  it("names the release when it may name no request", async () => {
+    const html = await render(
+      <FeedbackShippedEmail
+        organizationName="Acme"
+        releaseTitle="Night shift"
+        requests={[]}
+      />
+    );
+
+    expect(html).toContain("What you asked for shipped");
+    expect(html).toContain("Shipped: Night shift");
+    expect(html).toMatch(/It is(<!-- -->)? part of/);
+    expect(html).not.toContain("<ul");
+  });
+
   it("counts the requests it has no room to list", async () => {
     const text = await render(
       <FeedbackShippedEmail organizationName="Acme" requests={requests} />,

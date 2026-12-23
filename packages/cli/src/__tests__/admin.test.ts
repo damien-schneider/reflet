@@ -173,6 +173,30 @@ describe("runAdmin", () => {
     });
   });
 
+  it("says who hears about a scheduled release, and only when asked to", async () => {
+    await runAdmin([
+      "release",
+      "schedule",
+      "r1",
+      "--at",
+      "1800000000000",
+      "--email-subscribers",
+      "false",
+      "--notify-voters",
+      "false",
+      "--push-to-github",
+      "true",
+    ]);
+
+    expect(lastRequest().body).toEqual({
+      emailSubscribers: false,
+      notifyVoters: false,
+      pushToGithub: true,
+      releaseId: "r1",
+      scheduledPublishAt: 1_800_000_000_000,
+    });
+  });
+
   it.each(["America/New_York", "Europe/Paris", "Asia/Tokyo"])(
     "sends a day without its time, from a terminal in %s",
     async (zone) => {

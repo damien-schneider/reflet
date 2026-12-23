@@ -23,6 +23,7 @@ const bar = (overrides: Partial<FlowSurvey> = {}) => (
       undefined
     )}
     orgSlug="acme"
+    settings={{ issues: {}, save: async () => true }}
   />
 );
 

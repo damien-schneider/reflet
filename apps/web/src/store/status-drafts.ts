@@ -18,7 +18,7 @@ const incidentDraft = z.object({
 });
 const updateDraft = z.object({
   message: z.string(),
-  /** Null until somebody picks one: then the next stage is suggested. */
+  /** Null until somebody writes or picks one: then the next stage is suggested. */
   stage: z
     .enum(["investigating", "identified", "monitoring", "resolved"])
     .nullable(),

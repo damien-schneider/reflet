@@ -34,7 +34,7 @@ export const subscribersOnly = ({
     subscribersBlockedBy:
       planBlock ?? (subscriberCount === 0 ? "no_subscribers" : null),
     total: subscriberCount,
-    unreachable: { noVerifiedEmail: 0, turnedOff: 0 },
+    unreachable: { cannotOpen: 0, noVerifiedEmail: 0, turnedOff: 0 },
   };
 };
 
@@ -76,9 +76,29 @@ const alreadySent = ({ notifiedAt }: Audience): string =>
 
 const PLAN_NOTE = "Release emails need Pro.";
 
+const subscribersNote = (
+  { inBoth, isPartial, subscribers }: Audience,
+  isPublic: boolean
+): string => {
+  if (!isPublic) {
+    return subscribers === 0
+      ? "Nobody on your team subscribed yet, and your workspace is private."
+      : "Only your team, because your workspace is private";
+  }
+  if (subscribers === 0) {
+    return "Nobody subscribed yet.";
+  }
+  return inBoth > 0
+    ? `Includes ${countText({ count: inBoth, isPartial })} of the people who asked`
+    : "Everyone who subscribed on your changelog";
+};
+
 /** "Email 218 changelog subscribers" */
-export function subscribersConsequence(audience: Audience): Consequence {
-  const { inBoth, isPartial, subscribers, subscribersBlockedBy } = audience;
+export function subscribersConsequence(
+  audience: Audience,
+  isPublic: boolean
+): Consequence {
+  const { isPartial, subscribers, subscribersBlockedBy } = audience;
   const title =
     subscribers === 0
       ? "Email your changelog subscribers"
@@ -89,23 +109,14 @@ export function subscribersConsequence(audience: Audience): Consequence {
   if (subscribersBlockedBy === "already_sent") {
     return { blockedBy: "nothing_to_do", sub: alreadySent(audience), title };
   }
-  if (subscribersBlockedBy === "no_subscribers") {
-    return {
-      blockedBy: "nothing_to_do",
-      sub: "Nobody subscribed yet.",
-      title,
-    };
-  }
-  return {
-    sub:
-      inBoth > 0
-        ? `Includes ${countText({ count: inBoth, isPartial })} of the people who asked`
-        : "Everyone who subscribed on your changelog",
-    title,
-  };
+  const sub = subscribersNote(audience, isPublic);
+  return subscribersBlockedBy === "no_subscribers"
+    ? { blockedBy: "nothing_to_do", sub, title }
+    : { sub, title };
 }
 
 const unreachableNote = ({
+  cannotOpen,
   noVerifiedEmail,
   turnedOff,
 }: Audience["unreachable"]) =>
@@ -114,6 +125,9 @@ const unreachableNote = ({
       ? `${countText(noVerifiedEmail)} more left no verified address.`
       : null,
     turnedOff > 0 ? `${countText(turnedOff)} turned these emails off.` : null,
+    cannotOpen > 0
+      ? `${countOf(cannotOpen, "person", "people")} can’t open your private workspace.`
+      : null,
   ]
     .filter((note) => note !== null)
     .join(" ");

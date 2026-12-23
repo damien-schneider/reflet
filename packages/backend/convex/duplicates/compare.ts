@@ -19,6 +19,7 @@ const MAX_SCANNED = 40;
 /** Why the suggested request should stay. */
 export const stayReason = v.union(
   v.literal("age"),
+  v.literal("public"),
   v.literal("stage"),
   v.literal("votes")
 );

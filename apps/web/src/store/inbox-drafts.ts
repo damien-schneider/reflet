@@ -42,30 +42,81 @@ export const conversationDraftsAtom = atom(
   (get) => get(savedDraftsAtom).conversations
 );
 
+/** Conversations whose reply nobody changed since they asked for a suggestion. */
+const awaitingRepliesAtom = atom<readonly string[]>([]);
+
+interface DraftEdit {
+  conversationId: string;
+  edit: (draft: ConversationDraft) => ConversationDraft;
+}
+
+/** Answers with the draft as it was. One without words is forgotten. */
+const editDraftAtom = atom(
+  null,
+  (get, set, { conversationId, edit }: DraftEdit): ConversationDraft => {
+    const { [conversationId]: current = NO_DRAFT, ...others } = get(
+      conversationDraftsAtom
+    );
+    const next = edit(current);
+    set(savedDraftsAtom, {
+      conversations:
+        next.note || next.reply
+          ? { ...others, [conversationId]: next }
+          : others,
+    });
+    if (next.reply !== current.reply) {
+      set(awaitingRepliesAtom, (ids) =>
+        ids.filter((id) => id !== conversationId)
+      );
+    }
+    return current;
+  }
+);
+
+interface DraftChange {
+  conversationId: string;
+  kind: DraftKind;
+  /** Left out, the words stay and only become the ones that open next time. */
+  text?: string;
+}
+
 /** Answers with the text it replaced, for an undo. */
 export const writeDraftAtom = atom(
+  null,
+  (_get, set, { conversationId, kind, text }: DraftChange): string => {
+    const before = set(editDraftAtom, {
+      conversationId,
+      edit: (draft) => {
+        const words = text ?? draft[kind];
+        return { ...draft, [kind]: words, mode: words ? kind : draft.mode };
+      },
+    });
+    return before[kind];
+  }
+);
+
+/** Somebody asked for a reply. It may be filled in until they write in it. */
+export const awaitReplyAtom = atom(null, (_get, set, conversationId: string) =>
+  set(awaitingRepliesAtom, (ids) => [...ids, conversationId])
+);
+
+/**
+ * Fills in the reply they asked for. A note that is open stays the open one.
+ * Answers with the text it replaced, or null when they wrote in it meanwhile.
+ */
+export const fillReplyAtom = atom(
   null,
   (
     get,
     set,
-    draft: { conversationId: string; kind: DraftKind; text: string }
-  ): string => {
-    const { [draft.conversationId]: current = NO_DRAFT, ...others } = get(
-      conversationDraftsAtom
-    );
-    const next = {
-      ...current,
-      [draft.kind]: draft.text,
-      mode: draft.text ? draft.kind : current.mode,
-    };
-    set(savedDraftsAtom, {
-      conversations:
-        next.note || next.reply
-          ? { ...others, [draft.conversationId]: next }
-          : others,
-    });
-    return current[draft.kind];
-  }
+    { conversationId, text }: { conversationId: string; text: string }
+  ): string | null =>
+    get(awaitingRepliesAtom).includes(conversationId)
+      ? set(editDraftAtom, {
+          conversationId,
+          edit: (draft) => ({ ...draft, reply: text }),
+        }).reply
+      : null
 );
 
 const savedEmailsAtom = tabAtom<Readonly<Record<string, NewEmailDraft>>>(

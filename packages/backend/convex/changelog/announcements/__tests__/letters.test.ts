@@ -1,8 +1,12 @@
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../_generated/api";
+import type { Doc } from "../../../_generated/dataModel";
+import { seedFeedback } from "../../../test.fixtures";
 import {
+  ADMIN,
   lettersTo,
+  MEMBER,
   setupRelease,
   startFakeEmailProvider,
   stopFakeEmailProvider,
@@ -71,19 +75,53 @@ describe("a release email", () => {
     );
   });
 
-  test("does not link a request people outside the team cannot open", async () => {
+  test.each([
+    ["waits for approval", { isApproved: false }],
+    ["was turned down", { publicationRejectedAt: 1 }],
+  ])(
+    "names a request that %s to the team alone",
+    async (_how, held: Partial<Doc<"feedback">>) => {
+      const org = await setupRelease();
+      await org.vote({ userId: VOTER._id });
+      await org.vote({ userId: MEMBER._id });
+      await org.t.run((ctx) => ctx.db.patch(org.feedbackId, held));
+
+      await org.publish();
+      await org.letEmailsLeave();
+
+      const [toCustomer] = lettersTo(VOTER.email);
+      const [toMember] = lettersTo(MEMBER.email);
+      expect(toCustomer?.subject).toBe(
+        "What you asked for shipped: Night shift"
+      );
+      expect(toCustomer?.html).not.toContain("Dark mode");
+      expect(toCustomer?.html).not.toContain(org.feedbackId);
+      expect(toMember?.text).toContain("Dark mode");
+      expect(toMember?.html).not.toContain(org.feedbackId);
+    }
+  );
+
+  test("keeps the words of a held request from the voters it got in a merge", async () => {
     const org = await setupRelease();
     await org.vote({ userId: VOTER._id });
-    await org.t.run((ctx) =>
-      ctx.db.patch(org.feedbackId, { isApproved: false })
+    const heldId = await org.t.run((ctx) =>
+      seedFeedback(ctx, org.organizationId, {
+        isApproved: false,
+        title: "Unreviewed words",
+      })
     );
+    await org.as(ADMIN).mutation(api.duplicates.merge.mergeFeedback, {
+      sourceFeedbackId: org.feedbackId,
+      targetFeedbackId: heldId,
+    });
 
     await org.publish();
     await org.letEmailsLeave();
 
     const [letter] = lettersTo(VOTER.email);
-    expect(letter?.text).toContain("Dark mode");
-    expect(letter?.html).not.toContain(org.feedbackId);
+    expect(letter?.subject).toBe("What you asked for shipped: Night shift");
+    expect(letter?.html).not.toContain("Unreviewed words");
+    expect(letter?.text).not.toContain("Unreviewed words");
   });
 
   test.each([

@@ -7,6 +7,7 @@ import { nonUserActorName } from "../../shared/actors";
 import { goneError } from "../../shared/gone";
 import { settledFirstAnswer } from "../first_answer";
 import { feedbackNotificationUrl } from "../notification_url";
+import { mayHearAbout } from "../public_projection";
 import type { Participant } from "./participant";
 import type { VoteType } from "./vote_counts";
 import { countsWith, storedVotes, voteCountsOf } from "./vote_counts";
@@ -55,7 +56,7 @@ async function notifyVoteMilestone(
     authorId &&
     !authorId.startsWith("anonymous:") &&
     nonUserActorName(authorId) === undefined;
-  if (!reachesPerson) {
+  if (!(reachesPerson && (await mayHearAbout(ctx, feedback, authorId)))) {
     return;
   }
   const message = feedback.title;

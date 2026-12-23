@@ -61,6 +61,7 @@ const moveLine = ({ name, reach }: HearsInput): HearsLine => {
 };
 
 const NOT_EMAILED = {
+  cannot_open: (who: string) => `${who} can’t open your private workspace.`,
   no_verified_email: (who: string) => `${who} has no confirmed email.`,
   nobody: () => "",
   plan: () => "",

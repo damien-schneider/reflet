@@ -16,6 +16,13 @@ describe("how a request was sorted", () => {
         "Held pending for publication review; JEV suggests rejection"
       )
     ).toBe("It waits for approval, because it reads like spam or a test.");
+    expect(
+      audienceReason(
+        "Left pending; the team replied to it, and those replies would go public with it"
+      )
+    ).toBe(
+      "It waits for approval, because your team replied to it and those replies go public too."
+    );
     expect(audienceReason("Something new")).toBeNull();
     expect(audienceReason(undefined)).toBeNull();
   });

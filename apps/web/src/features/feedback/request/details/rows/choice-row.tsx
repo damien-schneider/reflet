@@ -7,13 +7,14 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
+import type { ReactNode } from "react";
 import {
   DetailRow,
   ValueButton,
 } from "@/features/feedback/request/details/detail-row";
 
 interface Choice<Value extends string> {
-  label: string;
+  label: ReactNode;
   value: Value;
 }
 

@@ -30,7 +30,7 @@ export function useReleaseActions() {
   return {
     cancelSchedule: (release: ReleaseRow) =>
       attempt(async () => {
-        const { announcement, id, scheduledPublishAt } = release;
+        const { id, scheduledPublishAt } = release;
         await cancelScheduled({ id });
         const message = `${releaseName(release.title)} is a draft again.`;
         if (scheduledPublishAt === undefined) {
@@ -39,8 +39,7 @@ export function useReleaseActions() {
         }
         showUndoToast({
           message,
-          onUndo: () =>
-            schedulePublish({ announcement, id, scheduledPublishAt }),
+          onUndo: () => schedulePublish({ id, scheduledPublishAt }),
         });
       }, "Couldn’t cancel the schedule. Try again."),
     remove: ({ id }: ReleaseRow) =>

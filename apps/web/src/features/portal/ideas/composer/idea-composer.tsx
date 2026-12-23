@@ -8,8 +8,7 @@ import { PencilSimpleLineIcon } from "@phosphor-icons/react";
 import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useSearchParams } from "next/navigation";
 import type { KeyboardEvent, RefObject } from "react";
-import { useEffect, useId, useRef, useState } from "react";
-import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
+import { useEffect, useId, useRef } from "react";
 import { PostedNote } from "@/features/portal/ideas/composer/after-posting";
 import { BARE_FIELD } from "@/features/portal/ideas/composer/bare-field";
 import { firstCheck } from "@/features/portal/ideas/composer/first-check";
@@ -20,6 +19,7 @@ import {
   isStarted,
   useIdeaDraft,
 } from "@/features/portal/ideas/composer/use-idea-draft";
+import { useIdeaPictures } from "@/features/portal/ideas/composer/use-idea-pictures";
 import { usePostIdea } from "@/features/portal/ideas/composer/use-post-idea";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
@@ -31,6 +31,7 @@ interface TitleRowProps {
   describedBy: string;
   inputRef: RefObject<HTMLInputElement | null>;
   isPosting: boolean;
+  isUploading: boolean;
   onChange: (title: string) => void;
   onNext: () => void;
   problem: string | null;
@@ -38,13 +39,16 @@ interface TitleRowProps {
   title: string;
 }
 
-function PostButton({ isPosting }: Pick<TitleRowProps, "isPosting">) {
+function PostButton({
+  isPosting,
+  isUploading,
+}: Pick<TitleRowProps, "isPosting" | "isUploading">) {
   return (
     <Button
       aria-busy={isPosting || undefined}
       aria-keyshortcuts="Meta+Enter Control+Enter"
       className="shrink-0 [--cui-button-height:2.5rem]"
-      disabled={isPosting}
+      disabled={isPosting || isUploading}
       focusableWhenDisabled
       size="lg"
       type="submit"
@@ -94,7 +98,10 @@ function TitleRow(props: TitleRowProps) {
           ref={inputRef}
           value={props.title}
         />
-        <PostButton isPosting={props.isPosting} />
+        <PostButton
+          isPosting={props.isPosting}
+          isUploading={props.isUploading}
+        />
       </div>
       {problem ? (
         <div className="ps-11 pb-2.5">
@@ -141,29 +148,19 @@ function ComposerFoot({
   );
 }
 
-const usePictures = (files: readonly string[], change: ChangeDraft) => {
-  const [problem, setProblem] = useState<string | null>(null);
-  const { isUploading, uploadImage } = useImageUpload({
-    onError: setProblem,
-  });
-  const add = async (picked: File[]) => {
-    setProblem(null);
-    const uploaded = await Promise.all(picked.map(uploadImage));
-    change({ files: [...files, ...uploaded.filter((url) => url !== null)] });
-  };
-  return { add, isUploading, problem };
-};
-
 function useComposer(portal: Portal, viewer: PortalViewer) {
   const details = useRef<HTMLTextAreaElement>(null);
   const email = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const refs = { details, email, title };
   const [draft, change, clear] = useIdeaDraft(portal.org._id);
-  const pictures = usePictures(draft.files, change);
+  const pictures = useIdeaPictures(portal.org._id, change);
   const idea = usePostIdea({
     onInvalid: (field) => refs[field].current?.focus(),
-    onPosted: clear,
+    onPosted: () => {
+      clear();
+      pictures.forget();
+    },
     portal,
     viewer,
   });
@@ -209,6 +206,7 @@ export function IdeaComposer({
           describedBy={footId}
           inputRef={refs.title}
           isPosting={idea.isPosting}
+          isUploading={pictures.isUploading}
           onChange={(title) => edit({ title })}
           onNext={isOpen ? () => refs.details.current?.focus() : send}
           problem={problemOf("title")}

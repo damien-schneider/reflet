@@ -30,7 +30,8 @@ export const isTeamAnswer = (
   (comment.isOfficial ||
     (comment.authorId !== undefined && teamIds.has(comment.authorId)));
 
-async function firstReplyAt(
+/** When the team first replied in public. Notes do not count. */
+export async function firstReplyAt(
   ctx: QueryCtx,
   feedback: Doc<"feedback">,
   teamIds: ReadonlySet<string>

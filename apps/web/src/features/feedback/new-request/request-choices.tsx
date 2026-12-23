@@ -140,7 +140,12 @@ export function RequestChoices(props: ChoiceProps) {
   );
 }
 
-export function TeamOnlyChoice({ request }: Pick<ChoiceProps, "request">) {
+/** Set once it is sent: changing it by then would not reach the request. */
+export function TeamOnlyChoice({
+  request,
+}: {
+  request: Pick<NewRequest, "change" | "draft" | "isSaving">;
+}) {
   const id = useId();
   return (
     <span className="flex items-center gap-2.5 max-sm:order-last max-sm:pb-1 sm:me-auto">
@@ -148,6 +153,7 @@ export function TeamOnlyChoice({ request }: Pick<ChoiceProps, "request">) {
         checked={request.draft.isTeamOnly}
         id={id}
         onCheckedChange={(isTeamOnly) => request.change({ isTeamOnly })}
+        readOnly={request.isSaving}
       />
       <Label htmlFor={id}>
         <Text as="span" size="label" tone="muted">

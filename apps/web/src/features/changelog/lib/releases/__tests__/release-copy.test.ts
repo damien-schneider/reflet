@@ -27,11 +27,12 @@ const row = (fields: Partial<ReleaseRow> = {}): ReleaseRow => ({
 });
 
 const people = { emailsEnabled: true, isPartial: false, subscriberCount: 218 };
+const readers = { isPublic: true, subscribers: people };
 
 const textOf = (
   fields: Partial<ReleaseRow>,
-  subscribers: Parameters<typeof releaseLine>[1] = people
-) => releaseLine(row(fields), subscribers, NOW).text;
+  heard: Parameters<typeof releaseLine>[1] = readers
+) => releaseLine(row(fields), heard, NOW).text;
 
 describe("the line under a draft", () => {
   it("says what is missing", () => {
@@ -56,6 +57,17 @@ describe("the line under a scheduled release", () => {
     );
   });
 
+  it("names the team alone in a private workspace", () => {
+    expect(
+      textOf(
+        { requestCount: 2, scheduledPublishAt: TOMORROW },
+        { isPublic: false, subscribers: { ...people, subscriberCount: 4 } }
+      )
+    ).toBe(
+      "The email goes to 4 people and everyone on your team who asked on Jan 8 at 9:00 am."
+    );
+  });
+
   it("respects the switches it was scheduled with", () => {
     const announcement = {
       emailSubscribers: false,
@@ -72,7 +84,7 @@ describe("the line under a scheduled release", () => {
     expect(
       textOf(
         { scheduledPublishAt: TOMORROW },
-        { ...people, emailsEnabled: false }
+        { isPublic: true, subscribers: { ...people, emailsEnabled: false } }
       )
     ).toContain("Release emails need Pro.");
   });
@@ -80,7 +92,7 @@ describe("the line under a scheduled release", () => {
   it("warns when the moment passed without a publish", () => {
     const late = row({ scheduledPublishAt: NOW - 3_600_000 });
     expect(isMissed(late, NOW)).toBe(true);
-    expect(releaseLine(late, people, NOW).isWarning).toBe(true);
+    expect(releaseLine(late, readers, NOW).isWarning).toBe(true);
   });
 });
 
@@ -92,7 +104,7 @@ describe("the line under a published release", () => {
 
   it("warns about a release GitHub did not take", () => {
     expect(
-      releaseLine(row({ githubPushStatus: "failed", publishedAt: 1 }), people)
+      releaseLine(row({ githubPushStatus: "failed", publishedAt: 1 }), readers)
         .isWarning
     ).toBe(true);
   });
@@ -113,13 +125,9 @@ describe("the page", () => {
   });
 
   it("starts with who listens and what is next", () => {
-    expect(
-      releasesSentence(
-        { isPublic: true, subscribers: people },
-        groupReleases(list),
-        NOW
-      )
-    ).toBe("218 people get release emails. The next one goes out Jan 8.");
+    expect(releasesSentence(readers, groupReleases(list), NOW)).toBe(
+      "218 people get release emails. The next one goes out Jan 8."
+    );
   });
 
   it("never promises readers outside a private workspace", () => {

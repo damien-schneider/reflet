@@ -10,6 +10,7 @@ import { releaseExcerpt } from "../release_text";
 import { publicReleaseUrl } from "../releases/public_url";
 import type { ReleaseRecipient } from "./audience";
 import { releaseRecipient } from "./audience";
+import { isTeamAddress, mayReadChangelog } from "./reachability";
 
 const EXCERPT_LENGTH = 300;
 
@@ -20,8 +21,10 @@ const letterRequest = v.object({
 });
 
 const letter = v.object({
+  /** They asked for something in it, and not only subscribed. */
+  asked: v.boolean(),
   email: v.string(),
-  /** What this person asked for. Empty for somebody who only subscribed. */
+  /** What they asked for, without the requests they cannot open. */
   requests: v.array(letterRequest),
   unsubscribeToken: v.string(),
 });
@@ -65,24 +68,36 @@ const contactToken = async (
   return token;
 };
 
+/** A merge can move somebody’s vote to a request they were never shown. */
 const createRequestReader = (
   ctx: MutationCtx,
   organization: Doc<"organizations">
 ) => {
-  const known = new Map<Id<"feedback">, LetterRequest | null>();
-  return async (requestId: Id<"feedback">): Promise<LetterRequest[]> => {
-    let request = known.get(requestId);
-    if (request === undefined) {
-      const feedback = await ctx.db.get(requestId);
-      request = feedback && {
-        title: feedback.title,
-        url: isFeedbackPubliclyVisible(organization, feedback)
-          ? `${orgPublicBaseUrl(organization)}/feedback/${feedback._id}`
-          : null,
-      };
+  const known = new Map<Id<"feedback">, Doc<"feedback"> | null>();
+  const isPublic = (request: Doc<"feedback">): boolean =>
+    isFeedbackPubliclyVisible(organization, request);
+
+  return async ({
+    email,
+    requestIds,
+  }: ReleaseRecipient): Promise<LetterRequest[]> => {
+    const requests: Doc<"feedback">[] = [];
+    for (const requestId of requestIds) {
+      const request = known.get(requestId) ?? (await ctx.db.get(requestId));
       known.set(requestId, request);
+      requests.push(...(request ? [request] : []));
     }
-    return request ? [request] : [];
+    const opensAll =
+      requests.every(isPublic) ||
+      (await isTeamAddress(ctx, organization._id, email));
+    return requests
+      .filter((request) => opensAll || isPublic(request))
+      .map((request) => ({
+        title: request.title,
+        url: isPublic(request)
+          ? `${orgPublicBaseUrl(organization)}/feedback/${request._id}`
+          : null,
+      }));
   };
 };
 
@@ -99,27 +114,27 @@ export const prepare = internalMutation({
     if (!(release && organization)) {
       return null;
     }
-    const readRequest = createRequestReader(ctx, organization);
+    const readRequests = createRequestReader(ctx, organization);
     const writeLetter = async (
       recipient: ReleaseRecipient
     ): Promise<Infer<typeof letter>> => {
-      const requests: LetterRequest[] = [];
-      for (const requestId of recipient.requestIds) {
-        requests.push(...(await readRequest(requestId)));
-      }
-      const isSubscriberOnly = recipient.requestIds.length === 0;
+      const asked = recipient.requestIds.length > 0;
       return {
+        asked,
         email: recipient.email,
-        requests,
+        requests: await readRequests(recipient),
         unsubscribeToken:
-          isSubscriberOnly && recipient.subscriberToken
+          !asked && recipient.subscriberToken
             ? recipient.subscriberToken
             : await contactToken(ctx, organization._id, recipient.email),
       };
     };
     const letters: Infer<typeof letter>[] = [];
     for (const recipient of args.recipients) {
-      letters.push(await writeLetter(recipient));
+      // The workspace can turn private while the batches leave.
+      if (await mayReadChangelog(ctx, organization, recipient.email)) {
+        letters.push(await writeLetter(recipient));
+      }
     }
     return {
       brand: await customerBrandOf(ctx, organization),

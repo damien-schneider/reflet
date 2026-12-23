@@ -5,6 +5,79 @@ import { describe, expect, it, vi } from "vitest";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { singleKeysAtom } from "@/store/page-shortcuts";
 
+/** Far from the keys that other tests really press. */
+let clock = 1_000_000;
+
+/** Presses a key so many milliseconds after the last one. */
+const pressAfter = (
+  wait: number,
+  key: string,
+  target: Element = document.body
+) => {
+  clock += wait;
+  const event = new KeyboardEvent("keydown", { bubbles: true, key });
+  Object.defineProperty(event, "timeStamp", { value: clock });
+  target.dispatchEvent(event);
+};
+
+describe("a sentence whose field goes away", () => {
+  const typeInField = () => {
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    field.focus();
+    pressAfter(5000, "t", field);
+    return field;
+  };
+
+  const listen = () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ e: handler, j: handler }));
+    return handler;
+  };
+
+  it("does not go on as shortcuts, until there is a pause", () => {
+    const handler = listen();
+    typeInField().remove();
+    for (const key of ["h", "e", "j", "e"]) {
+      pressAfter(400, key);
+    }
+    expect(handler).not.toHaveBeenCalled();
+    pressAfter(1500, "e");
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it.each(["Escape", "Enter", "Tab"])(
+    "ends with %s, so the next key is a shortcut at once",
+    (key) => {
+      const handler = listen();
+      const field = typeInField();
+      pressAfter(50, key, field);
+      field.remove();
+      pressAfter(50, "j");
+      expect(handler).toHaveBeenCalledOnce();
+    }
+  );
+
+  it("ends with a click", () => {
+    const handler = listen();
+    typeInField().remove();
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    pressAfter(50, "j");
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("is not started by a letter in a menu", () => {
+    const handler = listen();
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    document.body.append(menu);
+    pressAfter(5000, "p", menu);
+    menu.remove();
+    pressAfter(50, "j");
+    expect(handler).toHaveBeenCalledOnce();
+  });
+});
+
 describe("useKeyboardShortcuts", () => {
   it("calls handler when registered key is pressed", () => {
     const handler = vi.fn();

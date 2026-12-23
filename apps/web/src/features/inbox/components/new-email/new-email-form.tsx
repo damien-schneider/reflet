@@ -2,15 +2,22 @@
 
 import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { MAX_SUPPORT_SUBJECT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useAtom } from "jotai";
-import { useId } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useRef } from "react";
 import { Composer } from "@/components/message/composer/composer";
-import type { ConversationId } from "@/features/inbox/lib/inbox-types";
+import { isLookingAtNewEmail } from "@/features/inbox/hooks/use-inbox-location";
+import { inboxQuery } from "@/features/inbox/lib/inbox-location";
+import type {
+  ConversationId,
+  InboxTeam,
+} from "@/features/inbox/lib/inbox-types";
 import { isRateLimitedError } from "@/lib/convex-error-message";
 import { takeFocus } from "@/lib/take-focus";
 import type { NewEmailDraft } from "@/store/inbox-drafts";
@@ -25,16 +32,43 @@ const missingPart = ({ subject, to }: NewEmailDraft): string | null => {
 
 interface NewEmailFormProps {
   onStarted: (id: ConversationId) => void;
-  organizationId: Id<"organizations">;
+  organization: InboxTeam["organization"];
 }
 
-/** The draft waits in its workspace until it is sent, wherever people go. */
-export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
-  const id = useId();
+/** Opens the conversation, unless they went on to something else meanwhile. */
+function useStarted({ onStarted, organization }: NewEmailFormProps) {
+  const router = useRouter();
+  const formRef = useRef<HTMLDivElement>(null);
+  return {
+    formRef,
+    started: (conversationId: ConversationId, to: string) => {
+      if (formRef.current && isLookingAtNewEmail()) {
+        onStarted(conversationId);
+        return;
+      }
+      const href = `/dashboard/${organization.slug}/inbox${inboxQuery({ conversationId })}`;
+      toast.success(`Email to ${to} sent`, {
+        actionProps: { children: "Open", onClick: () => router.push(href) },
+      });
+    },
+  };
+}
+
+/** It waits in its workspace until it is sent, wherever people go. */
+function useEmailDraft(organizationId: Id<"organizations">) {
   const [emails, writeEmail] = useAtom(newEmailsAtom);
-  const draft = emails[organizationId] ?? EMPTY_EMAIL;
-  const change = (part: Partial<NewEmailDraft> | null) =>
-    writeEmail({ change: part, organizationId });
+  return {
+    change: (part: Partial<NewEmailDraft> | null) =>
+      writeEmail({ change: part, organizationId }),
+    draft: emails[organizationId] ?? EMPTY_EMAIL,
+  };
+}
+
+export function NewEmailForm(props: NewEmailFormProps) {
+  const organizationId = props.organization._id;
+  const id = useId();
+  const { formRef, started } = useStarted(props);
+  const { change, draft } = useEmailDraft(organizationId);
   const start = useMutation(api.support.email.compose.startEmailConversation);
 
   const send = async (body: string) => {
@@ -50,7 +84,7 @@ export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
         to: draft.to,
       });
       change(null);
-      onStarted(conversationId);
+      started(conversationId, draft.to.trim());
     } catch (error) {
       throw isRateLimitedError(error)
         ? new ConvexError(
@@ -61,7 +95,7 @@ export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" ref={formRef}>
       <Field>
         <FieldLabel htmlFor={`${id}-to`}>To</FieldLabel>
         <Input

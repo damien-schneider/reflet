@@ -10,8 +10,8 @@ import { EmailCountdown } from "@/features/changelog/components/releases/email-c
 import { ReleaseMenu } from "@/features/changelog/components/releases/release-menu";
 import type { ReleaseActions } from "@/features/changelog/hooks/releases/use-release-actions";
 import type {
+  Readers,
   ReleaseRow as Release,
-  SubscriberCount,
 } from "@/features/changelog/lib/releases/release-copy";
 import {
   isUntitled,
@@ -30,10 +30,10 @@ interface RowSelection {
 interface ReleaseRowProps {
   actions: ReleaseActions | null;
   orgSlug: string;
+  readers: Readers | null;
   release: Release;
   /** Set while drafts are picked: a checkbox takes the place of the mark. */
   selection?: RowSelection;
-  subscribers: SubscriberCount | null;
 }
 
 function OriginMark({ origin }: Pick<Release, "origin">) {
@@ -49,10 +49,10 @@ function OriginMark({ origin }: Pick<Release, "origin">) {
 function RowLine({
   actions,
   release,
-  subscribers,
-}: Pick<ReleaseRowProps, "actions" | "release" | "subscribers">) {
+  readers,
+}: Pick<ReleaseRowProps, "actions" | "readers" | "release">) {
   const { announcesAt } = release;
-  const { isWarning, text } = releaseLine(release, subscribers);
+  const { isWarning, text } = releaseLine(release, readers);
   const line = (
     <Text
       as="p"
@@ -127,9 +127,9 @@ const dateOf = ({
 export function ReleaseRow({
   actions,
   orgSlug,
+  readers,
   release,
   selection,
-  subscribers,
 }: ReleaseRowProps) {
   const { author } = release;
   const isOpenable = actions !== null && release.publishedAt === undefined;
@@ -151,11 +151,7 @@ export function ReleaseRow({
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <RowTitle orgSlug={orgSlug} release={release} />
-        <RowLine
-          actions={actions}
-          release={release}
-          subscribers={subscribers}
-        />
+        <RowLine actions={actions} readers={readers} release={release} />
         <Text as="span" className="sm:hidden" size="label" tone="muted">
           {dateOf(release)}
         </Text>

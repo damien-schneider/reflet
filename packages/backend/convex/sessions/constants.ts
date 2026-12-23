@@ -128,6 +128,8 @@ export const REVISION_CONFLICT =
 export const INTENTION_DELETED = "This intention was deleted.";
 export const SHARE_CONSENT_REQUIRED =
   "This intention is shared with your team. Confirm that these passages can be shared too.";
+export const BRIEF_HIDDEN =
+  "This brief quotes a session you can’t open. Only its author can read it.";
 export const CONTRIBUTION_REMOVED =
   "These changes were removed from the intention.";
 export const INTENTION_UNAVAILABLE =

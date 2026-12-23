@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import schema from "../../schema";
-import { applyRecordedTriage } from "../../test.fixtures";
+import { applyRecordedTriage, seedFeedback } from "../../test.fixtures";
 import { modules } from "../../test.helpers";
 import { collectPendingReview } from "../review";
 
@@ -57,6 +57,22 @@ describe("Feedback review queue", () => {
       async (ctx) => await collectPendingReview(ctx, organizationId)
     );
     expect(queued.map((item) => item._id)).toEqual([junkId]);
+  });
+
+  test("says how many replies go public with a request", async () => {
+    const { organizationId, t } = await seedOrganization();
+    await t.run((ctx) =>
+      seedFeedback(ctx, organizationId, {
+        commentCount: 2,
+        isApproved: false,
+        noteCount: 1,
+      })
+    );
+
+    const [queued] = await t.run((ctx) =>
+      collectPendingReview(ctx, organizationId)
+    );
+    expect(queued?.commentCount).toBe(2);
   });
 
   test("pending review is not readable by anonymous visitors", async () => {

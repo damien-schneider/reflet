@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { publicationState } from "../feedback/property_values";
 import { LIFECYCLE_RANK } from "../organizations/status_definitions";
 import type { FeedbackStatusValue } from "../shared/validators";
 
@@ -48,16 +49,21 @@ export async function pairBetween(
 const progressOf = (status: FeedbackStatusValue): number =>
   status === "closed" ? -1 : LIFECYCLE_RANK[status];
 
-export type StayReason = "age" | "stage" | "votes";
+export type StayReason = "age" | "public" | "stage" | "votes";
 
 /**
- * Which of two requests should stay: the one whose work is further along, then
- * the one more people want, then the older one.
+ * Which of two requests should stay: the one everybody can open, then the one
+ * whose work is further along, then the one more people want, then the older
+ * one. Votes move along, so the people behind them must be able to follow.
  */
 export function staying(
   a: Doc<"feedback">,
   b: Doc<"feedback">
 ): { because: StayReason; stays: Doc<"feedback"> } {
+  const isPublicA = publicationState(a) === "approved";
+  if (isPublicA !== (publicationState(b) === "approved")) {
+    return { because: "public", stays: isPublicA ? a : b };
+  }
   const progress = progressOf(a.status) - progressOf(b.status);
   if (progress !== 0) {
     return { because: "stage", stays: progress > 0 ? a : b };

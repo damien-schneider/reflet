@@ -43,7 +43,6 @@ function useInboxWorkspace({ organization, viewerId }: InboxTeam) {
   const actions = useConversationActions({
     groups: list.groups,
     navigation,
-    openId: list.openId,
   });
   useOpenFirst({ isSearching: query !== "", list, navigation });
 

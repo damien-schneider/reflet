@@ -3,11 +3,9 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { query } from "../../_generated/server";
-import { getOrgTier } from "../../billing/org_subscription";
-import { PLAN_LIMITS } from "../../billing/plan_limits";
 import { isOrgMemberViewer } from "../../shared/access";
 import type { AudienceCount } from "./audience_count";
-import { countAudience } from "./audience_count";
+import { countAudience, whyNoEmailLeaves } from "./audience_count";
 import { announcedRequestIds } from "./linked_requests";
 
 const MAX_REPORTED_EMAILS = 4000;
@@ -51,6 +49,8 @@ const releaseAudience = v.object({
   total: v.number(),
   /** People who asked and get no email. */
   unreachable: v.object({
+    /** The workspace is private and they are not on its team. */
+    cannotOpen: v.number(),
     noVerifiedEmail: v.number(),
     turnedOff: v.number(),
   }),
@@ -64,17 +64,6 @@ const memberRelease = async (
   return release && (await isOrgMemberViewer(ctx, release.organizationId))
     ? release
     : null;
-};
-
-const blockedBeforeCounting = async (
-  ctx: QueryCtx,
-  release: Doc<"releases">
-): Promise<"already_sent" | "plan" | null> => {
-  if (release.notifiedAt !== undefined) {
-    return "already_sent";
-  }
-  const tier = await getOrgTier(ctx, release.organizationId);
-  return PLAN_LIMITS[tier].releaseEmails ? null : "plan";
 };
 
 const whyNoRequester = (
@@ -103,7 +92,7 @@ export const getAudience = query({
       organizationId: release.organizationId,
       requestIds,
     });
-    const blockedBy = await blockedBeforeCounting(ctx, release);
+    const blockedBy = await whyNoEmailLeaves(ctx, release);
     const { author, follower, voter } = count.byReason;
     return {
       byReason: { author, follower, voter },
@@ -120,6 +109,7 @@ export const getAudience = query({
         (count.subscribers === 0 ? ("no_subscribers" as const) : null),
       total: count.total,
       unreachable: {
+        cannotOpen: count.unreachable.cannot_open,
         noVerifiedEmail: count.unreachable.no_verified_email,
         turnedOff: count.unreachable.turned_off,
       },

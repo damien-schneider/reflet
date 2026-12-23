@@ -35,6 +35,8 @@ const pendingRequest = v.object({
   askedFrom: requestOrigin,
   attachments,
   author: personValidator,
+  /** The replies that go public with it. Notes stay with the team. */
+  commentCount: v.number(),
   createdAt: v.number(),
   description: v.string(),
   excerpt: v.string(),
@@ -77,6 +79,7 @@ export const collectPendingReview = async (
       askedFrom: originOf(feedback, teamIds),
       attachments: feedback.attachments,
       author: await people.authorOf(feedback),
+      commentCount: feedback.commentCount,
       createdAt: feedback.createdAt,
       description: feedback.description,
       excerpt: excerptOf(feedback.description),

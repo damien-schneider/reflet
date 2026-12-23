@@ -26,6 +26,11 @@ export const run = internalMutation({
     );
     await ctx.scheduler.runAfter(
       0,
+      internal.feedback.backfill.contact_emails.run,
+      {}
+    );
+    await ctx.scheduler.runAfter(
+      0,
       internal.feedback.backfill.request_counters.run,
       {}
     );

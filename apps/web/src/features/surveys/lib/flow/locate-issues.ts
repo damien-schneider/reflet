@@ -1,5 +1,6 @@
 import { stepName } from "@/features/surveys/lib/flow/map/elements";
 import type { FlowModel } from "@/features/surveys/lib/flow/model";
+import type { SettingsIssues } from "@/features/surveys/lib/settings/settings-draft";
 import type { FlowStepRef } from "@/store/surveys";
 
 export interface LocatedIssue {
@@ -29,3 +30,13 @@ export const blockingIssues = ({
           : null,
       };
     });
+
+/** Mistakes in when and to whom it shows. The title is written in the bar. */
+export const startIssues = (issues: SettingsIssues): LocatedIssue[] =>
+  Object.entries(issues).map(([field, message]) => ({
+    key: `start:${field}`,
+    message,
+    ...(field === "title"
+      ? { place: null, step: null }
+      : { place: "Start", step: { kind: "start" } }),
+  }));

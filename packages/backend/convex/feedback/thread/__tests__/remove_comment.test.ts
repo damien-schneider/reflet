@@ -48,7 +48,7 @@ describe("a customer deletes their own comment", () => {
   test("the answers to it stay, its words, name and files do not", async () => {
     const { admin, customer, feedbackId, inTheApi, read, remove, say, t } =
       await setup();
-    const question = await say(customer, "My phone number is 555");
+    const question = await say(customer, "My phone number is private");
     await t.run((ctx) =>
       ctx.db.patch(question, { attachments: ["https://files.test/me.png"] })
     );
@@ -82,7 +82,7 @@ describe("a customer deletes their own comment", () => {
       },
     ]);
     const stored = await t.run((ctx) => ctx.db.get(question));
-    expect(JSON.stringify(stored)).not.toMatch(/555|me\.png|user_customer/);
+    expect(JSON.stringify(stored)).not.toMatch(/phone|me\.png|user_customer/);
     const request = await requestDoc(t, feedbackId);
     expect(request.commentCount).toBe(1);
     expect(request.firstAnsweredAt).toBeDefined();

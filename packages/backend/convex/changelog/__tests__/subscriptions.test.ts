@@ -16,13 +16,14 @@ const setup = async (authUsers: AuthTestUser[] = []) => {
   const t = setupTest({ authUsers });
   const organizationId = await t.run((ctx) => seedOrganization(ctx));
   const recipients = async () => {
-    const page = await t.run((ctx) =>
-      createAudienceReader(ctx, {
+    const page = await t.run(async (ctx) => {
+      const readPage = await createAudienceReader(ctx, {
         emailSubscribers: true,
         organizationId,
         requestIds: [],
-      })(AUDIENCE_START)
-    );
+      });
+      return await readPage(AUDIENCE_START);
+    });
     return page.members;
   };
   const notifiedEmails = async () => [

@@ -27,8 +27,11 @@ export const requestDocFields = {
   _id: v.id("feedback"),
 };
 
+/** The address a reporter left is on the page of the request, not in lists. */
+const { contactEmail, ...rowDocFields } = requestDocFields;
+
 export const requestRow = v.object({
-  ...requestDocFields,
+  ...rowDocFields,
   askedFrom: v.union(requestOrigin, v.null()),
   assignee: v.union(teammateValidator, v.null()),
   author: personValidator,
@@ -74,8 +77,8 @@ const lightContext = (
 const projectRow = (
   feedback: Doc<"feedback">,
   isMember: boolean
-): Doc<"feedback"> => {
-  const projected = projectFeedbackFor(feedback, isMember);
+): Omit<Doc<"feedback">, "contactEmail"> => {
+  const { contactEmail, ...projected } = projectFeedbackFor(feedback, isMember);
   return isMember
     ? { ...projected, context: lightContext(projected.context) }
     : projected;

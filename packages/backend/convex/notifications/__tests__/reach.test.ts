@@ -53,6 +53,18 @@ describe("who hears about a request", () => {
     });
   });
 
+  test("an author outside a private workspace hears nothing", async () => {
+    const { edit, reachFor } = await setup({
+      organization: { isPublic: false },
+    });
+    await edit({ authorId: VOTER._id });
+
+    expect((await reachFor())?.author).toMatchObject({
+      whyNoReleaseEmail: "cannot_open",
+      whyNoStageNotification: "cannot_open",
+    });
+  });
+
   test("says why an author is not told", async () => {
     const { edit, externalUser, reachFor } = await setup();
 

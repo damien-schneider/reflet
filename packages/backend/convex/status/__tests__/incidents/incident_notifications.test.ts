@@ -162,6 +162,25 @@ describe("status incident notifications", () => {
     ]);
   });
 
+  test("a workspace that turns private while the emails are on their way emails nobody", async () => {
+    const {
+      declareIncident,
+      deliverNotifications,
+      emailedSubscribers,
+      organizationId,
+      publicMonitorId,
+      t,
+    } = await setup();
+
+    await declareIncident([publicMonitorId]);
+    vi.runOnlyPendingTimers();
+    await t.finishInProgressScheduledFunctions();
+    await t.run((ctx) => ctx.db.patch(organizationId, { isPublic: false }));
+    await deliverNotifications();
+
+    expect(await emailedSubscribers()).toEqual([]);
+  });
+
   test("an incident on private monitors only emails nobody but still alerts the other admins", async () => {
     const {
       declareIncident,

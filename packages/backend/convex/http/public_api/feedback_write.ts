@@ -88,7 +88,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
         return body.response;
       }
 
-      const { title, description, context } = body.data;
+      const { contactEmail, title, description, context } = body.data;
       const isInternal =
         "devtoolsTokenId" in auth.credential || body.data.internal === true;
       if (isInternal && !auth.hasPrivateAccess) {
@@ -113,6 +113,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
         internal.feedback.api_public_write.createFeedbackByOrganization,
         {
           authorId: auth.memberUserId,
+          contactEmail,
           context,
           description,
           externalUserId: auth.externalUserId ?? auth.unverifiedExternalUserId,

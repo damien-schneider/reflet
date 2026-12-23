@@ -19,7 +19,7 @@ interface PendingFile extends Attachment {
 }
 
 /** Pictures on a reply. They go up at once and wait on the draft. */
-export function useReplyFiles({ drafts, write }: ReplyDraftState) {
+export function useReplyFiles({ drafts, keepMode, write }: ReplyDraftState) {
   const { mode } = drafts;
   const { files: ready } = drafts[mode];
   const [pending, setPending] = useState<readonly PendingFile[]>([]);
@@ -51,6 +51,7 @@ export function useReplyFiles({ drafts, write }: ReplyDraftState) {
 
   const waiting = pending.filter((file) => file.mode === mode);
   const addFiles = (files: File[]) => {
+    keepMode();
     const room = MAX_FILES - ready.length - waiting.length;
     if (files.length > room) {
       toast.error(`A reply holds up to ${MAX_FILES} pictures.`);

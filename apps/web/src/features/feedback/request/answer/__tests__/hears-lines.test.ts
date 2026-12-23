@@ -54,6 +54,16 @@ describe("who hears about it", () => {
     );
   });
 
+  it("says that a private workspace emails nobody outside", () => {
+    const [, email] = textsOf({
+      author: { whyNoReleaseEmail: "cannot_open" },
+      followers: 0,
+    });
+    expect(email).toBe(
+      "Nobody by email yet. Ada can’t open your private workspace."
+    );
+  });
+
   it("does not promise an email the plan does not send", () => {
     const [, email] = textsOf({
       author: { whyNoReleaseEmail: "plan" },

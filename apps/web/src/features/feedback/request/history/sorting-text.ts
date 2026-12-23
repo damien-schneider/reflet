@@ -26,6 +26,10 @@ const AUDIENCE_REASONS = [
     starts: "Kept pending",
     text: "It waits for approval. Your workspace asks for that on every request.",
   },
+  {
+    starts: "Left pending",
+    text: "It waits for approval, because your team replied to it and those replies go public too.",
+  },
 ] as const;
 
 export const audienceReason = (decision: string | undefined): string | null =>

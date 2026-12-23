@@ -64,12 +64,22 @@ describe("the feedback dialog’s form", () => {
 
     expect(sentFeedback()).toEqual([
       expect.objectContaining({
-        description: "The CSV has no rows\n\n---\nContact: ada@example.com",
+        contactEmail: "ada@example.com",
+        description: "The CSV has no rows",
         title: "Export is empty",
       }),
     ]);
     expect(onSubmit).toHaveBeenCalledWith({ feedbackId: "feedback_1" });
     expect(dialog().getByText("Feedback sent")).toBeTruthy();
+  });
+
+  it("leaves the address out when the email field is empty", async () => {
+    openDialog();
+    type("Feedback title", "Export");
+    await submit();
+    expect(sentFeedback()).toEqual([
+      { description: "No additional details provided.", title: "Export" },
+    ]);
   });
 
   it("does not ask an identified user for an email", () => {

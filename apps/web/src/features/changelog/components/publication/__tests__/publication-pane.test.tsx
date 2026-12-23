@@ -1,3 +1,4 @@
+import { Toaster } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
@@ -7,7 +8,13 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicationPane } from "@/features/changelog/components/publication/publication-pane";
 import { useReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import { toId } from "@/lib/convex-helpers";
-import { answer, answerLater, resetConvex } from "@/testing/fake-convex";
+import {
+  answer,
+  answerLater,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 import { visit } from "@/testing/fake-navigation";
 
@@ -17,6 +24,8 @@ vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 const DAY_MS = 86_400_000;
 const { get } = api.changelog.queries;
+const { cancelScheduledPublish, chooseAnnouncement, schedulePublish } =
+  api.changelog.scheduling;
 
 const ORG: MemberOrganization = {
   _creationTime: 0,
@@ -116,5 +125,118 @@ describe("the focus after a release changes", () => {
     await userEvent.click(button("Undo"));
     answer(get, release());
     await waitFor(() => expect(button("Pick a day instead")).toHaveFocus());
+  });
+});
+
+describe("who hears about a release", () => {
+  const everybody = {
+    emailSubscribers: true,
+    moveRequestsTo: null,
+    notifyVoters: true,
+    pushToGithub: false,
+  };
+  const emails = () =>
+    screen.getByRole("switch", { name: "Email 218 changelog subscribers" });
+
+  /** The pane beside a server that keeps what it is sent, as the real one. */
+  const openStoredPane = (fields: Partial<Doc<"releases">>) => {
+    let stored = release(fields);
+    const keep = (next: Partial<Doc<"releases">>) => {
+      stored = { ...stored, ...next };
+      answer(get, stored);
+    };
+    answer(api.changelog.announcements.queries.getAudience, {
+      byReason: { author: 0, follower: 0, voter: 0 },
+      inBoth: 0,
+      isPartial: false,
+      linkedRequestCount: 0,
+      notifiedAt: null,
+      requesters: 0,
+      requestersBlockedBy: "no_requests",
+      subscribers: 218,
+      subscribersBlockedBy: null,
+      total: 218,
+      unreachable: { cannotOpen: 0, noVerifiedEmail: 0, turnedOff: 0 },
+    });
+    answer(chooseAnnouncement, ({ announcement }) => {
+      keep({ announcement });
+      return null;
+    });
+    answer(cancelScheduledPublish, ({ id }) => {
+      keep({ scheduledPublishAt: undefined });
+      return id;
+    });
+    answer(schedulePublish, ({ announcement, id, scheduledPublishAt }) => {
+      keep({ scheduledPublishAt, ...(announcement ? { announcement } : {}) });
+      return id;
+    });
+    answer(get, stored);
+    render(
+      <>
+        <Pane initialRelease={stored} />
+        <Toaster />
+      </>
+    );
+    return () => stored;
+  };
+
+  it("stays the way somebody left it when a cancelled day comes back", async () => {
+    const day = Date.now() + DAY_MS;
+    const stored = openStoredPane({
+      announcement: everybody,
+      scheduledPublishAt: day,
+    });
+    await userEvent.click(button("Cancel the schedule"));
+    await userEvent.click(emails());
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    await waitFor(() => expect(stored().scheduledPublishAt).toBe(day));
+    expect(stored().announcement?.emailSubscribers).toBe(false);
+    expect(emails()).not.toBeChecked();
+    expect(screen.getByText("Nobody gets an email.")).toBeVisible();
+  });
+
+  it("stays the way somebody left it when a move is undone", async () => {
+    const day = Date.now() + 3 * DAY_MS;
+    const stored = openStoredPane({
+      announcement: everybody,
+      scheduledPublishAt: day,
+    });
+    await userEvent.click(screen.getByRole("button", { name: /^Publishes:/ }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /^Tomorrow/ })
+    );
+    await waitFor(() => expect(stored().scheduledPublishAt).not.toBe(day));
+    await userEvent.click(emails());
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    await waitFor(() => expect(stored().scheduledPublishAt).toBe(day));
+    expect(stored().announcement?.emailSubscribers).toBe(false);
+    expect(emails()).not.toBeChecked();
+  });
+
+  it("is kept for a draft too, and goes along when it gets a day", async () => {
+    const stored = openStoredPane({});
+    await userEvent.click(emails());
+    expect(sentTo(chooseAnnouncement)).toEqual([
+      {
+        announcement: { ...everybody, emailSubscribers: false },
+        id: stored()._id,
+      },
+    ]);
+    expect(emails()).not.toBeChecked();
+  });
+
+  it("goes back and says so when the choice is not kept", async () => {
+    openStoredPane({ announcement: everybody });
+    refuse(chooseAnnouncement);
+    await userEvent.click(emails());
+
+    expect(
+      await screen.findByText("Couldn’t save that choice. Try again.", {
+        selector: "h2",
+      })
+    ).toBeVisible();
+    expect(emails()).toBeChecked();
   });
 });

@@ -15,6 +15,17 @@ export function bool(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
+/** A switch somebody means to turn off must not be read as left out. */
+export function optionalBool(
+  value: unknown,
+  fieldName: string
+): boolean | undefined {
+  if (value === undefined || value === null || typeof value === "boolean") {
+    return value ?? undefined;
+  }
+  throw new ConvexError(`${fieldName} must be true or false`);
+}
+
 export function strArr(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) {
     return;

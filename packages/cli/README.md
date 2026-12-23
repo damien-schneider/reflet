@@ -34,7 +34,7 @@ npx reflet-cli feedback claim-next --as my-agent --json
 
 Login validates the key and saves `~/.reflet/config.json` with mode `0600`. The interactive prompt is not masked. In automation, supply `REFLET_API_KEY` through a secret store instead; it takes precedence over the stored key. `REFLET_API_URL` (or `login --api-url`, which is stored) points at a self-hosted backend origin, without `/api/v1`.
 
-Commands can mutate feedback, create GitHub issues, invite members and publish releases. `claim-next` is a write and moves an item to `in_progress`. `feedback comment` posts an official comment on behalf of the organization. JSON is automatic when piped; use `--json` interactively to retain pagination fields.
+Commands can mutate feedback, create GitHub issues, invite members and publish releases. `release schedule` keeps who will hear about the release unless you pass `--email-subscribers`, `--notify-voters` or `--push-to-github` with `true` or `false`, and answers with who will be told. `claim-next` is a write and moves an item to `in_progress`. `feedback comment` posts an official comment on behalf of the organization. JSON is automatic when piped; use `--json` interactively to retain pagination fields.
 
 ## Install agent instructions
 

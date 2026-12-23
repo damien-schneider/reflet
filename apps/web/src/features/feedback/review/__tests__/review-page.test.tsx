@@ -92,11 +92,30 @@ describe("the review", () => {
   });
 
   it("brings the request back when the server refuses", async () => {
-    showReview();
+    showReview([DARK]);
     refuse(SET_STATE);
     await userEvent.click(screen.getByRole("button", { name: /^Approve$/ }));
     await waitFor(() => isAsking("Dark theme for reports"));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("offers the way back to it when another one is on screen by then", async () => {
+    showReview();
+    refuse(SET_STATE);
+    await userEvent.click(screen.getByRole("button", { name: /^Approve$/ }));
+    /** A failure is read out on its own, so its toast is hidden from readers. */
+    const goBack = await screen.findByRole("button", {
+      hidden: true,
+      name: "Show it",
+    });
+    expect(
+      screen.getAllByText(
+        "Couldn’t save your answer to “Dark theme for reports”. Try again."
+      )
+    ).not.toHaveLength(0);
+    isAsking("Export to Notion");
+    await userEvent.click(goBack);
+    isAsking("Dark theme for reports");
   });
 });
 
@@ -147,7 +166,6 @@ describe("approving everything at once", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Approve 2, leave the spam" })
     );
-    await waitFor(() => isAsking("Export to Notion"));
     /** The toast itself, and the live region that reads it out. */
     expect(
       await screen.findAllByText(
@@ -155,6 +173,10 @@ describe("approving everything at once", () => {
       )
     ).not.toHaveLength(0);
     expect(await screen.findByText("Approved 1 request")).toBeInTheDocument();
+    isAsking("BUY FOLLOWERS");
+    expect(
+      screen.getByRole("link", { name: /^Export to Notion/ })
+    ).toBeVisible();
   });
 });
 

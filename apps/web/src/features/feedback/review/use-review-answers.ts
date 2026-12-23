@@ -35,13 +35,13 @@ const settleAll = async (
 };
 
 interface ReviewAnswersOptions {
-  /** Shows a request again after its answer was taken back or failed. */
+  /** Puts a request on screen again, when somebody asks for that. */
   onReturn: (requestId: RequestId) => void;
 }
 
 /**
- * Answers take a request off the screen at once. It comes back when the server
- * refuses, or on Undo.
+ * Answers take a request off the screen at once. When the server refuses it
+ * waits again, and another one may be on screen by then, so that one stays.
  */
 export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
   const setState = useMutation(api.feedback.publication.setState);
@@ -71,9 +71,12 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
       await setState({ feedbackId: _id, state });
     } catch (error) {
       show([_id]);
-      onReturn(_id);
       toast.error(
-        convexErrorMessage(error, "Couldn’t save your answer. Try again.")
+        convexErrorMessage(
+          error,
+          `Couldn’t save your answer to “${title}”. Try again.`
+        ),
+        { actionProps: { children: "Show it", onClick: () => onReturn(_id) } }
       );
       return;
     }
