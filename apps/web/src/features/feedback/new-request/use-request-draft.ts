@@ -25,6 +25,12 @@ interface RequestDraftOptions {
   startStage?: DraftStage;
 }
 
+export interface SentDraft {
+  /** The place holds other words by now, for the next request. */
+  hasNext: boolean;
+  requestId: RequestId;
+}
+
 export interface RequestDraft {
   change: (change: Partial<NewRequestDraft>) => void;
   /** Forgets the words, once they are not needed any more. */
@@ -34,11 +40,11 @@ export interface RequestDraft {
   finish: (
     work: () => Promise<RequestId>,
     rest?: DraftRest
-  ) => Promise<RequestId | null>;
+  ) => Promise<SentDraft | null>;
   isSaving: boolean;
   problem: string | null;
-  /** Nothing stays of the draft unless `rest` says so. */
-  send: (rest?: DraftRest) => Promise<RequestId | null>;
+  /** A draft that changed meanwhile is the next one, unless `rest` says more. */
+  send: (rest?: DraftRest) => Promise<SentDraft | null>;
 }
 
 /** A request while it is written, in the dialog or in a lane of the board. */
@@ -51,20 +57,32 @@ export function useRequestDraft({
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const create = useMutation(api.feedback.mutations.create);
-  const saved = drafts[place] ?? NEW_REQUEST;
-  const draft = { ...saved, stage: saved.stage ?? startStage ?? null };
+  const inStage = (written: NewRequestDraft): NewRequestDraft => ({
+    ...written,
+    stage: written.stage ?? startStage ?? null,
+  });
+  const draft = inStage(drafts[place] ?? NEW_REQUEST);
 
-  const discard = () => changeDraft({ change: null, place });
+  const discard = () => {
+    changeDraft({ change: null, place });
+  };
 
-  const finish: RequestDraft["finish"] = async (work, rest = () => null) => {
+  /** The dialog may be closed, opened and written in again while it saves. */
+  const unlessSent: DraftRest = (current) => {
+    const [sent, now] = [draft, inStage(current)].map((written) =>
+      JSON.stringify(createArgs(organizationId, written))
+    );
+    return sent === now ? null : current;
+  };
+
+  const finish: RequestDraft["finish"] = async (work, rest = unlessSent) => {
     if (isSaving) {
       return null;
     }
     setProblem(null);
     try {
       const requestId = await withPending(setIsSaving, work);
-      changeDraft({ change: rest, place });
-      return requestId;
+      return { hasNext: changeDraft({ change: rest, place }), requestId };
     } catch (error) {
       setProblem(
         convexErrorMessage(error, "Couldn’t add the request. Try again.")

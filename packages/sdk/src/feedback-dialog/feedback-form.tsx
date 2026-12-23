@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { CONTACT_EMAIL_PATTERN } from "../feedback/core/submission/contact-email";
 import type { FeedbackDialogLabels } from "../react-feedback-dialog-types";
 import type { FeedbackDialogState } from "./use-feedback-dialog";
 import type { FeedbackDraft } from "./use-feedback-draft";
@@ -56,7 +57,9 @@ function EmailField({
         className="field"
         id={id}
         onChange={(e) => draft.setEmail(e.target.value)}
+        pattern={CONTACT_EMAIL_PATTERN}
         placeholder={labels.emailPlaceholder}
+        title={labels.emailPlaceholder}
         type="email"
         value={draft.email}
       />

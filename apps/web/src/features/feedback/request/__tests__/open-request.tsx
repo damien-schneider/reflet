@@ -13,18 +13,25 @@ import { toId } from "@/lib/convex-helpers";
 import { answer } from "@/testing/fake-convex";
 
 interface Opened {
+  isPublic?: boolean;
   replies?: Reply[];
   request?: Partial<RequestDetail>;
   role?: "member" | "owner";
 }
 
+interface OpenOptions extends Opened {
+  /** For a second visit in the same tab. */
+  store?: ReturnType<typeof createStore>;
+}
+
 /** What the server knows of "Dark theme for reports", for the owner. */
 export const answerRequest = ({
+  isPublic,
   replies = [],
   request = {},
   role = "owner",
 }: Opened = {}): void => {
-  answerWorkspace({ role });
+  answerWorkspace({ isPublic, role });
   answer(api.feedback.queries.resolveId, ({ id }) => toId("feedback", id));
   answer(api.feedback.queries.get, detail({ role, ...request }));
   answer(api.feedback.comments.list, replies);
@@ -34,9 +41,11 @@ export const answerRequest = ({
 };
 
 /** The page of "Dark theme for reports", as the owner unless said. */
-export const openRequest = (opened?: Opened) => {
+export const openRequest = ({
+  store = createStore(),
+  ...opened
+}: OpenOptions = {}) => {
   answerRequest(opened);
-  const store = createStore();
   render(
     <Provider store={store}>
       <RequestPage requestParam="dark" slug="acme" />

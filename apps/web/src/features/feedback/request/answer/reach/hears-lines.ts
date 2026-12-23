@@ -93,6 +93,13 @@ const emailLine = (input: HearsInput): HearsLine => {
   }
   const why = reason ? NOT_EMAILED[reason](name ?? "Whoever asked") : "";
   const people = emailedPeople(input);
+  if (!people && reach.isPartial && reach.releaseEmails) {
+    return {
+      channel: "email",
+      isSilent: false,
+      text: "We couldn’t count everyone who gets an email when a release ships it.",
+    };
+  }
   if (!people) {
     return {
       channel: "email",

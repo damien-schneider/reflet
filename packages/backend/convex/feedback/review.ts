@@ -9,7 +9,7 @@ import { similarTo } from "./detail/links";
 import { teamIdsOf } from "./first_answer";
 import { originOf, requestOrigin } from "./people/origin";
 import { createPersonResolver, personValidator } from "./people/person";
-import { publicationState } from "./property_values";
+import { waitsForApproval } from "./property_values";
 import { excerptOf } from "./rows/excerpt";
 import { similarRequest } from "./rows/links";
 import { feedbackTables } from "./tableFields";
@@ -60,11 +60,7 @@ export const collectPendingReview = async (
     .order("desc")
     .take(MAX_SCANNED);
   const pending = unapproved
-    .filter(
-      (feedback) =>
-        !(feedback.deletedAt || feedback.isMerged) &&
-        publicationState(feedback) === "pending"
-    )
+    .filter(waitsForApproval)
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, MAX_ITEMS);
 

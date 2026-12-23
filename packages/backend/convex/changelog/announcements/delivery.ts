@@ -16,9 +16,9 @@ import {
   audienceCursor,
   audiencePage,
   audienceRequestFields,
-  createAudienceReader,
 } from "./audience";
 import { announcedRequestIds } from "./linked_requests";
+import { createAudienceReader } from "./readers/audience_reader";
 
 /** How long publishing can be undone before anything leaves. */
 export const ANNOUNCEMENT_DELAY_MS = 60_000;

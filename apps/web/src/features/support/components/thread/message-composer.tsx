@@ -4,6 +4,7 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useAtom } from "jotai";
 import type { RefObject } from "react";
 import { Composer } from "@/components/message/composer/composer";
+import type { TextRest } from "@/components/message/composer/use-composer";
 import { DraftFiles } from "@/features/support/components/thread/draft-files";
 import type { DraftFilesState } from "@/features/support/hooks/use-draft-files";
 import { ATTACHMENT_ACCEPT } from "@/features/support/lib/draft-files";
@@ -38,6 +39,8 @@ export function MessageComposer({
   ref,
 }: MessageComposerProps) {
   const [drafts, setDraft] = useAtom(supportRepliesAtom);
+  const write = (text: string | TextRest) =>
+    setDraft({ id: conversationId, text });
   const attached = files?.files ?? [];
   return (
     <Composer
@@ -54,7 +57,8 @@ export function MessageComposer({
       layout={isPage ? "stacked" : "inline"}
       onFiles={files?.add}
       onSend={({ text }) => onSend(text)}
-      onValueChange={(text) => setDraft({ id: conversationId, text })}
+      onSent={write}
+      onValueChange={write}
       placeholder={field.disabledReason ?? field.placeholder}
       sendLabel={isPage ? "Send reply" : "Send"}
       sendOnEnter={!isPage}

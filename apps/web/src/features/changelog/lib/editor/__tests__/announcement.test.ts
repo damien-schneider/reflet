@@ -22,7 +22,7 @@ const audience = (fields: Partial<Audience> = {}): Audience => ({
   subscribers: 218,
   subscribersBlockedBy: null,
   total: 235,
-  unreachable: { cannotOpen: 0, noVerifiedEmail: 0, turnedOff: 0 },
+  unreachable: { noVerifiedEmail: 0, turnedOff: 0 },
   ...fields,
 });
 
@@ -45,10 +45,10 @@ describe("the switches of a release", () => {
       sub: "Includes 12 of the people who asked",
       title: "Email 218 changelog subscribers",
     });
-    expect(requestersConsequence(audience()).title).toBe(
+    expect(requestersConsequence(audience(), true).title).toBe(
       "Tell the 29 people who asked"
     );
-    expect(requestersConsequence(audience({ requesters: 1 })).title).toBe(
+    expect(requestersConsequence(audience({ requesters: 1 }), true).title).toBe(
       "Tell the one person who asked"
     );
   });
@@ -71,9 +71,8 @@ describe("the switches of a release", () => {
 
   it("says who cannot be reached", () => {
     const { sub } = requestersConsequence(
-      audience({
-        unreachable: { cannotOpen: 0, noVerifiedEmail: 3, turnedOff: 1 },
-      })
+      audience({ unreachable: { noVerifiedEmail: 3, turnedOff: 1 } }),
+      true
     );
     expect(sub).toContain("3 more left no verified address.");
     expect(sub).toContain("1 turned these emails off.");
@@ -85,7 +84,6 @@ describe("the switches of a release", () => {
       requestersBlockedBy: "nobody_reachable",
       subscribers: 0,
       subscribersBlockedBy: "no_subscribers",
-      unreachable: { cannotOpen: 3, noVerifiedEmail: 0, turnedOff: 0 },
     });
     expect(subscribersConsequence(alone, false).sub).toBe(
       "Nobody on your team subscribed yet, and your workspace is private."
@@ -93,14 +91,42 @@ describe("the switches of a release", () => {
     expect(subscribersConsequence(audience(), false).sub).toBe(
       "Only your team, because your workspace is private"
     );
-    expect(requestersConsequence(alone).sub).toBe(
-      "3 people can’t open your private workspace."
+    expect(requestersConsequence(alone, false).sub).toBe(
+      "Nobody on your team asked, and your workspace is private."
     );
+    expect(requestersConsequence(audience(), false).sub).toBe(
+      "Only your team gets an email, because your workspace is private."
+    );
+  });
+
+  it("says that nobody is told only when everybody was counted", () => {
+    const uncounted = audience({
+      isPartial: true,
+      requesters: 0,
+      subscribers: 0,
+      total: 0,
+    });
+    for (const isPublic of [true, false]) {
+      const { blockedBy, sub } = subscribersConsequence(uncounted, isPublic);
+      expect(blockedBy).toBeUndefined();
+      expect(sub).not.toContain("Nobody");
+    }
+    expect(reachSentence(uncounted, bothOn)).toBe(
+      "We couldn’t count everyone who gets an email. You have a minute to take it back."
+    );
+    expect(
+      reachSentence(uncounted, {
+        ...bothOn,
+        emailSubscribers: false,
+        notifyVoters: false,
+      })
+    ).toBe("Nobody gets an email.");
   });
 
   it("does not promise the same emails twice", () => {
     const { blockedBy, sub } = requestersConsequence(
-      audience({ notifiedAt: 1, requestersBlockedBy: "already_sent" })
+      audience({ notifiedAt: 1, requestersBlockedBy: "already_sent" }),
+      true
     );
     expect(blockedBy).toBe("nothing_to_do");
     expect(sub).toContain("They only leave once.");
@@ -153,6 +179,9 @@ describe("who hears about it", () => {
   it("only knows the subscribers of a release that is not saved yet", () => {
     const count = { emailsEnabled: true, isPartial: false, subscriberCount: 0 };
     expect(subscribersOnly(count).subscribersBlockedBy).toBe("no_subscribers");
+    expect(
+      subscribersOnly({ ...count, isPartial: true }).subscribersBlockedBy
+    ).toBeNull();
     expect(
       subscribersOnly({ ...count, emailsEnabled: false, subscriberCount: 4 })
         .subscribersBlockedBy

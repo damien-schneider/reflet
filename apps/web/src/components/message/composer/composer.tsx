@@ -20,7 +20,7 @@ import { useComposer } from "@/components/message/composer/use-composer";
 import { submitWith } from "@/lib/submit-with";
 
 interface ComposerProps
-  extends Omit<ComposerToolsProps, "isDisabled" | "mode">,
+  extends Omit<ComposerToolsProps, "isDisabled" | "isSending" | "mode">,
     Omit<ComposerDraft, "mode" | "onModeChange" | "placeholder"> {
   /** Files already on the draft. They sit under the text, inside the well. */
   attachments?: ReactNode;
@@ -136,7 +136,7 @@ export function Composer(props: ComposerProps) {
   const isInline = layout === "inline";
   const isDisabled = props.disabledReason !== undefined;
   const footId = useId();
-  const { canSend, changeMode, error, field, inputRef, isSending, leave } =
+  const { canSend, error, field, inputRef, isSending, leave, onModeChange } =
     useComposer({ ...props, mode, placeholder });
   const sendButton = (
     <ComposerSend
@@ -176,7 +176,7 @@ export function Composer(props: ComposerProps) {
         foot={<ComposerStatus composer={props} error={error} id={footId} />}
         isInline={isInline}
         sendButton={sendButton}
-        tools={{ ...props, isDisabled, mode, onModeChange: changeMode }}
+        tools={{ ...props, isDisabled, isSending, mode, onModeChange }}
       />
     </form>
   );

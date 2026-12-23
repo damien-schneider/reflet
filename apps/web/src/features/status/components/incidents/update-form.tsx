@@ -25,7 +25,7 @@ import type { UpdateDraft } from "@/store/status-drafts";
 import { updateDraftsAtom } from "@/store/status-drafts";
 
 const ALL_CLEAR = "Everything is back to normal.";
-const NO_UPDATE: UpdateDraft = { message: "", stage: null };
+const NO_UPDATE: UpdateDraft = { isPicked: false, message: "", stage: null };
 
 const PLACEHOLDER: Record<IncidentStage, string> = {
   identified: "We found the cause and are working on a fix.",
@@ -75,14 +75,21 @@ function useUpdateForm({ audience, incident }: UpdateFormProps) {
   const pickStage = (next: IncidentStage) => {
     const untouched = message.trim() === "" || message === ALL_CLEAR;
     const suggested = next === "resolved" ? ALL_CLEAR : "";
-    change({ message: untouched ? suggested : message, stage: next });
+    change({
+      isPicked: true,
+      message: untouched ? suggested : message,
+      stage: next,
+    });
   };
 
-  /** Words are written for the stage that shows, wherever others move it. */
+  /**
+   * Words are written for the stage that shows, wherever others move it. An
+   * empty form follows the incident again, unless somebody picked the stage.
+   */
   const setMessage = (next: string) =>
     change({
       message: next,
-      stage: next.trim() === "" ? draft.stage : stage,
+      stage: draft.isPicked || next.trim() !== "" ? stage : null,
     });
 
   const submit = () => {

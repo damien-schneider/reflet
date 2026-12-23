@@ -3,6 +3,7 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { UNTITLED_RELEASE_TITLE } from "@reflet/backend/convex/changelog/release_text";
+import type { Announcement } from "@reflet/backend/convex/changelog/tableFields";
 import { useMutation } from "convex/react";
 import { useRef } from "react";
 import type {
@@ -21,6 +22,8 @@ interface Creation {
 }
 
 export interface ReleaseWrite {
+  /** Who hears about it, once somebody chose. Only the first save takes it along. */
+  announcement: Announcement | undefined;
   edits: FieldEdits;
   releaseId: Id<"releases"> | null;
   text: ReleaseText;
@@ -43,8 +46,13 @@ export function useReleaseWriter(
     return id;
   };
 
-  const create = async ({ text, version }: ReleaseWrite): Promise<Creation> => {
+  const create = async ({
+    announcement,
+    text,
+    version,
+  }: ReleaseWrite): Promise<Creation> => {
     const id = await createRelease({
+      announcement,
       description: text.description.trim() ? text.description : undefined,
       organizationId,
       title: text.title.trim() ? text.title : UNTITLED_RELEASE_TITLE,
@@ -65,14 +73,29 @@ export function useReleaseWriter(
     }
   };
 
-  return async (write: ReleaseWrite): Promise<Id<"releases">> => {
-    if (write.releaseId) {
-      return update(write.releaseId, write.edits);
+  /**
+   * For what is chosen while the first save is on its way. Null when there is
+   * none, or when it fails: then the next save takes the choice along.
+   */
+  const whenCreated = async (): Promise<Id<"releases"> | null> => {
+    try {
+      const created = await creation.current;
+      return created?.id ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const write = async (next: ReleaseWrite): Promise<Id<"releases">> => {
+    if (next.releaseId) {
+      return update(next.releaseId, next.edits);
     }
     if (creation.current) {
       const { id, sent } = await creation.current;
-      return update(id, editsAfter(write.edits, sent));
+      return update(id, editsAfter(next.edits, sent));
     }
-    return createOnce(write);
+    return createOnce(next);
   };
+
+  return { whenCreated, write };
 }

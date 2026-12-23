@@ -8,7 +8,7 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { MAX_SUPPORT_SUBJECT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { useRouter } from "next/navigation";
 import { useId, useRef } from "react";
 import { Composer } from "@/components/message/composer/composer";
@@ -21,7 +21,11 @@ import type {
 import { isRateLimitedError } from "@/lib/convex-error-message";
 import { takeFocus } from "@/lib/take-focus";
 import type { NewEmailDraft } from "@/store/inbox-drafts";
-import { EMPTY_EMAIL, newEmailsAtom } from "@/store/inbox-drafts";
+import {
+  EMPTY_EMAIL,
+  forgetEmailAtom,
+  newEmailsAtom,
+} from "@/store/inbox-drafts";
 
 const missingPart = ({ subject, to }: NewEmailDraft): string | null => {
   if (!to.trim()) {
@@ -57,10 +61,13 @@ function useStarted({ onStarted, organization }: NewEmailFormProps) {
 /** It waits in its workspace until it is sent, wherever people go. */
 function useEmailDraft(organizationId: Id<"organizations">) {
   const [emails, writeEmail] = useAtom(newEmailsAtom);
+  const forgetEmail = useSetAtom(forgetEmailAtom);
+  const draft = emails[organizationId] ?? EMPTY_EMAIL;
   return {
-    change: (part: Partial<NewEmailDraft> | null) =>
-      writeEmail({ change: part, organizationId }),
-    draft: emails[organizationId] ?? EMPTY_EMAIL,
+    change: (change: Partial<NewEmailDraft>) =>
+      writeEmail({ change, organizationId }),
+    draft,
+    forget: () => forgetEmail({ organizationId, sent: draft }),
   };
 }
 
@@ -68,7 +75,7 @@ export function NewEmailForm(props: NewEmailFormProps) {
   const organizationId = props.organization._id;
   const id = useId();
   const { formRef, started } = useStarted(props);
-  const { change, draft } = useEmailDraft(organizationId);
+  const { change, draft, forget } = useEmailDraft(organizationId);
   const start = useMutation(api.support.email.compose.startEmailConversation);
 
   const send = async (body: string) => {
@@ -83,7 +90,6 @@ export function NewEmailForm(props: NewEmailFormProps) {
         subject: draft.subject,
         to: draft.to,
       });
-      change(null);
       started(conversationId, draft.to.trim());
     } catch (error) {
       throw isRateLimitedError(error)
@@ -124,6 +130,7 @@ export function NewEmailForm(props: NewEmailFormProps) {
         }}
         label="Message"
         onSend={({ text }) => send(text)}
+        onSent={forget}
         onValueChange={(body) => change({ body })}
         placeholder="Write your email…"
         sendLabel="Send email"

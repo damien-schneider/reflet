@@ -90,6 +90,11 @@ async function openPanel(props: RefletFeedbackProps = {}) {
   }
 }
 
+const writeEmail = (value: string) =>
+  act(() => {
+    fireEvent.change(widget().getByLabelText("Email"), { target: { value } });
+  });
+
 describe("closing the panel", () => {
   it("is ready to type as soon as it opens", async () => {
     await openPanel({ captureOnOpen: false });
@@ -125,11 +130,7 @@ describe("after sending", () => {
     await openPanel({ onClose, onSubmit });
     writeMessage("Export does nothing");
     press("Send feedback");
-    act(() => {
-      fireEvent.change(widget().getByLabelText("Email"), {
-        target: { value: "marc@example.com" },
-      });
-    });
+    writeEmail("marc@example.com");
     press("Send feedback");
 
     expect(await widget().findByText("Feedback sent")).toBeDefined();
@@ -155,15 +156,28 @@ describe("after sending", () => {
     expect(launcher().textContent).toBe("Feedback");
   });
 
+  it("asks for a whole address right where it was typed", async () => {
+    await openPanel({ captureOnOpen: false });
+    writeMessage("Export does nothing");
+    press("Send feedback");
+    writeEmail("marc@gmail");
+    press("Send feedback");
+    expect(widget().getByRole("alert").textContent).toBe(
+      "Enter a valid email address."
+    );
+    expect(reports).toEqual([]);
+
+    writeEmail("marc@gmail.com");
+    press("Send feedback");
+    expect(await widget().findByText("Feedback sent")).toBeDefined();
+    expect(reports).toMatchObject([{ contactEmail: "marc@gmail.com" }]);
+  });
+
   it("does not send an address the reporter took back", async () => {
     await openPanel({ captureOnOpen: false });
     writeMessage("Export does nothing");
     press("Send feedback");
-    act(() => {
-      fireEvent.change(widget().getByLabelText("Email"), {
-        target: { value: "marc@example.com" },
-      });
-    });
+    writeEmail("marc@example.com");
     press("Send without email");
     expect(
       await widget().findByText("Sent without an email, so nobody can reply")

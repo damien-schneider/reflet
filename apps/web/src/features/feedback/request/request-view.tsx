@@ -128,7 +128,11 @@ export function RequestView({ request, workspace }: RequestViewProps) {
         }
         footer={
           isMerged ? undefined : (
-            <RequestComposer {...reply.composer} request={request} />
+            <RequestComposer
+              {...reply.composer}
+              isPublic={workspace.isPublic}
+              request={request}
+            />
           )
         }
       >

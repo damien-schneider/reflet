@@ -153,3 +153,22 @@ test.each([
     });
   }
 );
+
+test("a corrected address is promised no reply that was read in the chat", async () => {
+  const { admin, confirm, conversationId, deliveries, replyTooEarly, t } =
+    await setup();
+  await replyTooEarly();
+  await t.run((ctx) => ctx.db.patch(conversationId, { userUnreadCount: 0 }));
+
+  expect(
+    await admin.mutation(api.support.inbox.contact.changeGuestEmail, {
+      conversationId,
+      email: RIGHT_EMAIL,
+    })
+  ).toEqual({ confirmationRequired: true, retriesLastReply: false });
+  const before = await deliveries();
+
+  await confirm(RIGHT_EMAIL);
+
+  expect(await deliveries()).toBe(before);
+});

@@ -86,7 +86,10 @@ function ClarityRow({ isAdmin, request }: RowProps) {
   );
 }
 
-function AudienceRow({ isAdmin, request }: RowProps) {
+function AudienceRow({
+  request,
+  workspace,
+}: Pick<DetailsBlockProps, "request" | "workspace">) {
   const changeAudience = useChangeAudience();
   const state = publicationState(request);
   return (
@@ -94,7 +97,7 @@ function AudienceRow({ isAdmin, request }: RowProps) {
       choices={AUDIENCE_CHOICES.map((value) => ({
         label:
           value === "approved" ? (
-            <WithRepliesGoingPublic requests={[request]}>
+            <WithRepliesGoingPublic requests={[request]} workspace={workspace}>
               {AUDIENCE_LABELS[value]}
             </WithRepliesGoingPublic>
           ) : (
@@ -102,7 +105,7 @@ function AudienceRow({ isAdmin, request }: RowProps) {
           ),
         value,
       }))}
-      isAdmin={isAdmin}
+      isAdmin={workspace.isAdmin}
       label="Visible to"
       onChange={(next) => changeAudience([request], next)}
       text={AUDIENCE_LABELS[state]}
@@ -188,7 +191,7 @@ export function DetailsBlock({
           isDone={request.status === "completed" || request.status === "closed"}
           onChange={change}
         />
-        <AudienceRow {...row} />
+        <AudienceRow request={request} workspace={workspace} />
         <ClarityRow {...row} />
         <GithubRow request={request} />
       </dl>

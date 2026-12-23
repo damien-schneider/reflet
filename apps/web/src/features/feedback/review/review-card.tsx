@@ -16,6 +16,7 @@ import {
   isVague,
   looksLikeSpam,
   reviewReason,
+  WHY_IT_LEFT,
 } from "@/features/feedback/review/review-reason";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
@@ -24,8 +25,8 @@ import { PersonSheetBoundary } from "@/features/people/person-sheet";
 interface ReviewCardProps {
   /** The three answers, for whoever may give them, or the way on. */
   answers: ReactNode;
-  /** Somebody else answered it while it was on screen. */
-  isAnswered: boolean;
+  /** It is not in the queue any more. */
+  hasLeft: boolean;
   request: PendingRequest;
   workspace: RequestWorkspace;
 }
@@ -64,10 +65,10 @@ function HeldBecause({ request, workspace }: RequestPartProps) {
   );
 }
 
-function AnsweredMeanwhile() {
+function LeftMeanwhile() {
   return (
     <Strip icon={<CheckCircleIcon aria-hidden="true" className="size-4" />}>
-      It was answered while you read it, so it no longer waits.
+      It no longer waits for approval. {WHY_IT_LEFT}
     </Strip>
   );
 }
@@ -106,7 +107,7 @@ function AskedWords({ request, workspace }: RequestPartProps) {
 /** One request, why it waits, and what can be done with it. */
 export function ReviewCard({
   answers,
-  isAnswered,
+  hasLeft,
   request,
   workspace,
 }: ReviewCardProps) {
@@ -115,8 +116,8 @@ export function ReviewCard({
       aria-label={request.title}
       className="bg-card shadow-raised flex flex-col rounded-xl"
     >
-      {isAnswered ? (
-        <AnsweredMeanwhile />
+      {hasLeft ? (
+        <LeftMeanwhile />
       ) : (
         <HeldBecause request={request} workspace={workspace} />
       )}

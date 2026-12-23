@@ -8,7 +8,10 @@ import { useReleaseNotes } from "@/features/changelog/hooks/editor/use-release-n
 import { useReleaseText } from "@/features/changelog/hooks/editor/use-release-text";
 import { useRequestMatches } from "@/features/changelog/hooks/editor/use-request-matches";
 import { useWrittenFor } from "@/features/changelog/hooks/editor/use-written-for";
-import { useAnnouncement } from "@/features/changelog/hooks/publication/use-announcement";
+import {
+  useAnnouncement,
+  useChosenAnnouncement,
+} from "@/features/changelog/hooks/publication/use-announcement";
 import { usePublication } from "@/features/changelog/hooks/publication/use-publication";
 import { useReach } from "@/features/changelog/hooks/publication/use-reach";
 import { numberingOf } from "@/features/changelog/lib/editor/versions";
@@ -33,13 +36,15 @@ export function useReleaseEditing({
     organizationId,
   });
   const numbering = numberingOf(versions, org.changelogSettings?.versionPrefix);
+  const chosenHere = useChosenAnnouncement(org);
   const text = useReleaseText({
+    announcement: chosenHere.chosen,
     initialRelease,
     onCreated,
     organizationId,
     suggestedVersion: numbering.suggested,
   });
-  const { release, releaseId, saveRelease, version } = text;
+  const { releaseId, saveRelease, version } = text;
   const publication = usePublication({
     hasTitle: text.text.title.trim() !== "",
     hasVersion: version.trim() !== "",
@@ -47,7 +52,7 @@ export function useReleaseEditing({
     releaseId,
     saveRelease,
   });
-  const choice = useAnnouncement({ org, release, releaseId });
+  const choice = useAnnouncement({ ...chosenHere, org, text });
   const reach = useReach(organizationId, releaseId);
   const writtenFor = useWrittenFor({ releaseId, saveRelease });
   const matches = useRequestMatches({

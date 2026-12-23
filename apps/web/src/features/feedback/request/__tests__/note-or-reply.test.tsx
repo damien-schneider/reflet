@@ -214,4 +214,24 @@ describe("showing a request to everyone", () => {
     const menu = within(await screen.findByRole("menu"));
     expect(menu.getByRole("menuitemradio", { name: "Everyone" })).toBeVisible();
   });
+
+  it("never says that they go public in a private workspace", async () => {
+    openRequest({ isPublic: false, request: { ...WAITING, commentCount: 2 } });
+    expect(
+      screen.getByText("Waiting for approval. Only your team sees it.")
+    ).toBeVisible();
+    await press("Note");
+    expect(replyField()).toHaveAccessibleDescription(
+      "Only your team sees this request."
+    );
+    await press(/^Visible to/);
+    const choice = { name: "Everyone" };
+    expect(await screen.findByRole("menuitemradio", choice)).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    const menu = await openMenu();
+    await userEvent.click(
+      menu.getByRole("menuitem", { name: "Who can see it" })
+    );
+    expect(await screen.findByRole("menuitemradio", choice)).toBeVisible();
+  });
 });

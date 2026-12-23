@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../../../_generated/api";
 import {
+  ADMIN,
   MEMBER,
   OUTSIDER,
   setupRelease,
@@ -14,6 +15,14 @@ const READER = "reader@acme.test";
 
 beforeEach(startFakeEmailProvider);
 afterEach(stopFakeEmailProvider);
+
+const audienceOf = ({
+  as,
+  releaseId,
+}: Awaited<ReturnType<typeof setupRelease>>) =>
+  as(MEMBER).query(api.changelog.announcements.queries.getAudience, {
+    releaseId,
+  });
 
 /** One member and three outsiders asked, two of each kind subscribed. */
 const setupAudience = async (isPublic: boolean) => {
@@ -32,11 +41,7 @@ const setupAudience = async (isPublic: boolean) => {
   await org.subscriber({ userId: OUTSIDER._id });
   const turnPrivate = () =>
     org.t.run((ctx) => ctx.db.patch(org.organizationId, { isPublic: false }));
-  const audience = () =>
-    org.as(MEMBER).query(api.changelog.announcements.queries.getAudience, {
-      releaseId: org.releaseId,
-    });
-  return { ...org, audience, turnPrivate };
+  return { ...org, audience: () => audienceOf(org), turnPrivate };
 };
 
 describe("a release of a private workspace", () => {
@@ -47,7 +52,7 @@ describe("a release of a private workspace", () => {
       requesters: 1,
       subscribers: 1,
       total: 1,
-      unreachable: { cannotOpen: 3, noVerifiedEmail: 0, turnedOff: 0 },
+      unreachable: { noVerifiedEmail: 0, turnedOff: 0 },
     });
     await org.publish();
     await org.letEmailsLeave();
@@ -55,6 +60,64 @@ describe("a release of a private workspace", () => {
     expect((await org.sentEmails()).map(({ to }) => to)).toEqual([
       MEMBER.email,
     ]);
+  });
+
+  test("finds a member behind any number of outsiders", async () => {
+    const org = await setupRelease({ organization: { isPublic: false } });
+    await org.manyVoters(450);
+    await org.manyVoters(450);
+    await org.manySubscribers(900);
+    await org.vote({ userId: MEMBER._id });
+    await org.subscriber({ email: MEMBER.email });
+
+    expect(await audienceOf(org)).toMatchObject({
+      isPartial: false,
+      requesters: 1,
+      requestersBlockedBy: null,
+      subscribers: 1,
+      subscribersBlockedBy: null,
+      total: 1,
+    });
+    await org.publish();
+    await org.letEmailsLeave();
+
+    expect((await org.sentEmails()).map(({ to }) => to)).toEqual([
+      MEMBER.email,
+    ]);
+  });
+
+  test("counts a large team in full, each member once", async () => {
+    const colleagues = Array.from({ length: 90 }, (_, index) => ({
+      _id: `user_colleague_${index}`,
+      email: `colleague${index}@example.com`,
+    }));
+    const org = await setupRelease({
+      colleagues,
+      organization: { isPublic: false },
+    });
+    await org.t.run((ctx) =>
+      ctx.db.patch(org.feedbackId, { authorId: ADMIN._id })
+    );
+    for (const { _id: userId, email } of colleagues) {
+      await org.vote({ userId });
+      await org.follow({ userId });
+      await org.subscriber({ email });
+      await org.subscriber({ userId });
+    }
+    await org.vote({ userId: MEMBER._id, voteType: "downvote" });
+
+    expect(await audienceOf(org)).toMatchObject({
+      byReason: { author: 1, follower: 0, voter: 90 },
+      inBoth: 90,
+      isPartial: false,
+      requesters: 91,
+      subscribers: 90,
+      total: 91,
+    });
+    await org.publish();
+    await org.letEmailsLeave();
+
+    expect(await org.release()).toMatchObject({ sentCount: 91 });
   });
 
   test("stays inside when the workspace turns private before the emails leave", async () => {

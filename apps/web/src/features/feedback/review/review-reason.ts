@@ -33,6 +33,9 @@ export const reviewReason = (
     : "It was held back for you to look at.";
 };
 
+/** The queue only says that it is gone, so this names every way out of it. */
+export const WHY_IT_LEFT = "It was answered, merged or removed while you read.";
+
 type JudgedRequest = Pick<
   PendingRequest,
   "aiJunk" | "aiNeedsReview" | "aiUsefulness" | "needsClarification"

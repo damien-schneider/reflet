@@ -37,7 +37,8 @@ function useDecisionEditor({
   onDone,
   request,
 }: Pick<DecisionEditorProps, "onDone" | "request">) {
-  const { change, discard, hasEdits, values } = useDecisionEdits(request);
+  const { change, discard, hasEdits, settle, values } =
+    useDecisionEdits(request);
   const text = values.decision;
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -60,7 +61,8 @@ function useDecisionEditor({
       await withPending(setIsSaving, () =>
         save({ decision: text, feedbackId: request._id })
       );
-      close();
+      settle({ decision: text });
+      onDone();
     } catch (error) {
       setProblem(
         convexErrorMessage(

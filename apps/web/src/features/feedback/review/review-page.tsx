@@ -1,22 +1,20 @@
 "use client";
 
-import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
+import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
-import {
-  repliesGoingPublic,
-  repliesOnApproval,
-} from "@/features/feedback/actions/replies-going-public";
+import { repliesOnApproval } from "@/features/feedback/actions/replies-going-public";
 import { AlsoWaiting } from "@/features/feedback/review/also-waiting";
+import { ApproveAll } from "@/features/feedback/review/queue/approve-all";
 import { GoOn } from "@/features/feedback/review/queue/go-on";
 import { ReviewAnswers } from "@/features/feedback/review/review-answers";
 import { ReviewCard } from "@/features/feedback/review/review-card";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
-import { looksLikeSpam } from "@/features/feedback/review/review-reason";
+import { WHY_IT_LEFT } from "@/features/feedback/review/review-reason";
 import { ReviewSkeleton } from "@/features/feedback/review/review-skeleton";
 import { useReviewQueue } from "@/features/feedback/review/use-review-queue";
 import { Pager, usePagerKeys } from "@/features/feedback/workspace/pager";
@@ -35,10 +33,13 @@ import { countOf, wordFor } from "@/lib/count-words";
 const CRUMB = PAGE_NAMES["/feedback/review"];
 const TITLE = "Should people see this?";
 
-const summaryText = (count: number): string =>
+const summaryText = (
+  count: number,
+  { isPublic }: Pick<RequestWorkspace, "isPublic">
+): string =>
   count === 0
     ? "Nothing else waits for approval."
-    : `${countOf(count, "request waits", "requests wait")} for approval. Only your team sees ${wordFor(count, "it", "them")} until then.`;
+    : `${countOf(count, "request waits", "requests wait")} for approval. Only your team sees ${wordFor(count, "it", "them")}${isPublic ? " until then" : ""}.`;
 
 function NothingWaits({ workspace }: { workspace: RequestWorkspace }) {
   const { approvesFirst, isAdmin, slug } = workspace;
@@ -55,7 +56,7 @@ function NothingWaits({ workspace }: { workspace: RequestWorkspace }) {
       description={
         approvesFirst
           ? "New requests from outside your team land here first."
-          : "New requests go public on their own. The ones that look like spam land here."
+          : "New requests don’t wait for approval. The ones that look like spam land here."
       }
       icon={<CheckCircleIcon aria-hidden="true" />}
       title="Nothing waits for approval"
@@ -69,34 +70,6 @@ function NothingWaits({ workspace }: { workspace: RequestWorkspace }) {
         </ButtonLink>
       ) : null}
     </EmptyState>
-  );
-}
-
-function ApproveAll({
-  onApprove,
-  requests,
-}: {
-  onApprove: (requests: readonly PendingRequest[]) => void;
-  requests: readonly PendingRequest[];
-}) {
-  const real = requests.filter((request) => !looksLikeSpam(request));
-  if (real.length < 2) {
-    return null;
-  }
-  const replies = repliesGoingPublic(real);
-  return (
-    <>
-      {replies ? (
-        <Text as="span" size="label" tone="muted">
-          {replies}
-        </Text>
-      ) : null}
-      <Button onClick={() => onApprove(real)} variant="surface">
-        {real.length === requests.length
-          ? `Approve all ${real.length}`
-          : `Approve ${real.length}, leave the spam`}
-      </Button>
-    </>
   );
 }
 
@@ -114,13 +87,21 @@ function WhatHappens({ isPublic }: Pick<RequestWorkspace, "isPublic">) {
 
 type ReviewQueue = ReturnType<typeof useReviewQueue>;
 
-function QueueActions({ queue }: { queue: ReviewQueue }) {
-  const { canAnswer, index, isAnswered, waiting = [] } = queue;
-  const others = isAnswered ? waiting.length : waiting.length - 1;
+function QueueActions({
+  queue,
+  workspace,
+}: Pick<CurrentRequestProps, "queue" | "workspace">) {
+  const { canAnswer, hasLeft, index, waiting = [] } = queue;
+  const others = hasLeft ? waiting.length : waiting.length - 1;
   return (
     <>
       {canAnswer ? (
-        <ApproveAll onApprove={queue.approveAll} requests={waiting} />
+        <ApproveAll
+          isApproving={queue.isApproving}
+          isPublic={workspace.isPublic}
+          onApprove={queue.approveAll}
+          waiting={waiting}
+        />
       ) : null}
       {others > 0 ? (
         <Pager
@@ -129,7 +110,7 @@ function QueueActions({ queue }: { queue: ReviewQueue }) {
           kind="queue"
           noun="request"
           text={
-            isAnswered
+            hasLeft
               ? `${waiting.length} waiting`
               : `${index + 1} of ${waiting.length}`
           }
@@ -145,35 +126,35 @@ interface CurrentRequestProps {
   workspace: RequestWorkspace;
 }
 
-/** The request on screen, with its answers or, once it has one, the way on. */
+/** The request on screen, with its answers or, once it left, the way on. */
 function CurrentRequest({ current, queue, workspace }: CurrentRequestProps) {
-  const { canAnswer, isAnswered, waiting } = queue;
+  const { canAnswer, hasLeft, waiting } = queue;
   const answers = canAnswer ? (
     <ReviewAnswers
       onAnswer={queue.answerCurrent}
-      replies={repliesOnApproval(current)}
+      replies={repliesOnApproval(current, workspace)}
     />
   ) : null;
   return (
     <>
       <ReviewCard
         answers={
-          isAnswered ? (
+          hasLeft ? (
             <GoOn isDone={waiting?.length === 0} onGoOn={queue.goNext} />
           ) : (
             answers
           )
         }
-        isAnswered={isAnswered}
+        hasLeft={hasLeft}
         request={current}
         workspace={workspace}
       />
-      {canAnswer && !isAnswered ? (
+      {canAnswer && !hasLeft ? (
         <WhatHappens isPublic={workspace.isPublic} />
       ) : null}
       <p className="sr-only" role="status">
-        {isAnswered
-          ? `“${current.title}” was answered while you read it.`
+        {hasLeft
+          ? `“${current.title}” no longer waits for approval. ${WHY_IT_LEFT}`
           : `Showing ${current.title}`}
       </p>
     </>
@@ -198,10 +179,10 @@ function Review({ workspace }: { workspace: RequestWorkspace }) {
   }
   return (
     <RequestsSubpage
-      actions={<QueueActions queue={queue} />}
+      actions={<QueueActions queue={queue} workspace={workspace} />}
       crumb={CRUMB}
       slug={slug}
-      summary={summaryText(waiting.length)}
+      summary={summaryText(waiting.length, workspace)}
       title={TITLE}
       viewportRef={queue.viewportRef}
       width="reading"

@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { useId, useState } from "react";
+import { CONTACT_EMAIL_PATTERN } from "../../core/submission/contact-email";
 import type { FeedbackWidgetLabels } from "../../types";
 import type { WidgetState } from "../use-widget-state";
 
@@ -38,6 +39,7 @@ export function EmailField({
           setIsInvalid(true);
           onInvalid?.(event.currentTarget);
         }}
+        pattern={CONTACT_EMAIL_PATTERN}
         placeholder={labels.emailPlaceholder}
         ref={inputRef}
         type="email"

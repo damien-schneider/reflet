@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `RefletFeedback` and `FeedbackDialog`: the email an anonymous reporter leaves is no longer part of the description, which the public board shows. The team still sees it on the request.
+- `RefletFeedback` and `FeedbackDialog`: the email an anonymous reporter leaves is no longer part of the description, which the public board shows. The team still sees it on the request. Both forms stop at an address without a full domain, such as `ada@example`.
 - `comment()` and `useAddComment` are typed as what the API answers, `{ id }`. The old type promised a `commentId` that was never there.
 - `FeedbackButton` with `asChild` also calls the `onClick` of your own button.
 - Every `ChangelogWidget` on a page starts, not only the first one, and none starts after it was removed. The console no longer reports a missing public key.

@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const DARK = pending("dark");
 const EXPORT = pending("export", { title: "Export to Notion" });
+const APPROVE_WAITING = api.feedback.publication.approveWaiting;
 const SET_STATE = api.feedback.publication.setState;
 
 const showReview = (
@@ -26,6 +27,7 @@ const showReview = (
     role: canApprove ? "owner" : "member",
   });
   answer(api.feedback.review.listPendingReview, { canApprove, items });
+  answer(APPROVE_WAITING, true);
   render(
     <>
       <ReviewPage slug="acme" />
@@ -152,16 +154,20 @@ describe("approving everything at once", () => {
       screen.getByRole("button", { name: "Approve 2, leave the spam" })
     );
     isAsking("BUY FOLLOWERS");
-    expect(sentTo(SET_STATE)).toHaveLength(2);
+    expect(sentTo(APPROVE_WAITING)).toEqual([
+      { feedbackId: "dark" },
+      { feedbackId: "export" },
+    ]);
     expect(await screen.findByText("Approved 2 requests")).toBeInTheDocument();
   });
 
   it("keeps the ones that failed and says how many", async () => {
     showReview();
-    answer(SET_STATE, ({ feedbackId }) => {
+    answer(APPROVE_WAITING, ({ feedbackId }) => {
       if (feedbackId === "export") {
         throw new Error("offline");
       }
+      return true;
     });
     await userEvent.click(
       screen.getByRole("button", { name: "Approve 2, leave the spam" })
@@ -177,6 +183,20 @@ describe("approving everything at once", () => {
     expect(
       screen.getByRole("link", { name: /^Export to Notion/ })
     ).toBeVisible();
+  });
+
+  it("counts only the ones that a teammate had not answered yet", async () => {
+    showReview();
+    answer(APPROVE_WAITING, ({ feedbackId }) => feedbackId === "dark");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Approve 2, leave the spam" })
+    );
+    expect(await screen.findByText("Approved 1 request")).toBeInTheDocument();
+    expect(screen.queryByText(/^Couldn’t approve/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(sentTo(SET_STATE)).toEqual([
+      { feedbackId: "dark", state: "pending" },
+    ]);
   });
 });
 
@@ -199,6 +219,20 @@ describe("an empty review", () => {
     expect(screen.getByText("Nothing waits for approval")).toBeVisible();
     expect(
       screen.getByText("New requests from outside your team land here first.")
+    ).toBeVisible();
+  });
+
+  it("does not say that requests go public in a private workspace", () => {
+    answerWorkspace({ isPublic: false, role: "owner" });
+    answer(api.feedback.review.listPendingReview, {
+      canApprove: true,
+      items: [],
+    });
+    render(<ReviewPage slug="acme" />);
+    expect(
+      screen.getByText(
+        "New requests don’t wait for approval. The ones that look like spam land here."
+      )
     ).toBeVisible();
   });
 

@@ -27,6 +27,7 @@ import type {
   RequestCard,
   WorkspaceRef,
 } from "@/features/feedback/workspace/types";
+import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { submitWith } from "@/lib/submit-with";
 
 interface NewRequestDialogProps {
@@ -98,13 +99,19 @@ function AlreadyAsked({
   );
 }
 
+interface NewRequestFormProps extends Omit<NewRequestDialogProps, "open"> {
+  leaveSignal: () => AbortSignal;
+}
+
 function NewRequestForm({
   board,
+  leaveSignal,
   onOpenChange,
   workspace,
-}: Omit<NewRequestDialogProps, "open">) {
+}: NewRequestFormProps) {
   const close = () => onOpenChange(false);
   const request = useNewRequest({
+    leaveSignal,
     onDone: close,
     startStage: board?.startStage,
     workspace,
@@ -167,6 +174,7 @@ export function NewRequestDialog({
   open,
   ...form
 }: NewRequestDialogProps) {
+  const leaveSignal = useLeaveSignal(open);
   return (
     <FormDialog
       isWide
@@ -174,7 +182,11 @@ export function NewRequestDialog({
       open={open}
       title="New request"
     >
-      <NewRequestForm onOpenChange={onOpenChange} {...form} />
+      <NewRequestForm
+        leaveSignal={leaveSignal}
+        onOpenChange={onOpenChange}
+        {...form}
+      />
     </FormDialog>
   );
 }

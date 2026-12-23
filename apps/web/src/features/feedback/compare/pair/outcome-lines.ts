@@ -2,7 +2,10 @@ import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { votesText } from "@/components/request/vote/format-count";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
-import type { RequestCard } from "@/features/feedback/workspace/types";
+import type {
+  RequestCard,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
 import { countOf, wordFor } from "@/lib/count-words";
 import { andWords } from "@/lib/list-words";
 
@@ -44,11 +47,14 @@ export const followersLine = (count: number): string => {
 };
 
 /** Votes and followers move along, also to a request they cannot open. */
-export const audienceLine = ({
-  publication,
-}: Pick<RequestCard, "publication">): string | null => {
+export const audienceLine = (
+  { publication }: Pick<RequestCard, "publication">,
+  { isPublic }: Pick<RequestWorkspace, "isPublic">
+): string | null => {
   if (publication === "pending") {
-    return "It still waits for approval, so only your team can open it until then.";
+    return isPublic
+      ? "It still waits for approval, so only your team can open it until then."
+      : "It still waits for approval. Only your team can open it.";
   }
   return publication === "internal"
     ? "It is for the team only, so nobody else who voted or follows can open it."

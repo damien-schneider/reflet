@@ -7,8 +7,9 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { useAtom } from "jotai";
-import type { RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import { Composer } from "@/components/message/composer/composer";
+import type { TextRest } from "@/components/message/composer/use-composer";
 import { useSignInFor } from "@/features/portal/hooks/use-sign-in-for";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { commentDraftsAtom } from "@/store/portal";
@@ -22,7 +23,7 @@ interface CommentComposerProps {
   answerTo: AnswerTo | null;
   feedbackId: Id<"feedback">;
   inputRef: RefObject<HTMLTextAreaElement | null>;
-  onAnswerToChange: (answerTo: AnswerTo | null) => void;
+  onAnswerToChange: Dispatch<SetStateAction<AnswerTo | null>>;
   viewer: PortalViewer;
   workspaceName: string;
 }
@@ -52,6 +53,8 @@ export function CommentComposer({
   const signInFor = useSignInFor();
   const create = useMutation(api.feedback.comments.create);
   const text = drafts[feedbackId] ?? "";
+  const write = (next: string | TextRest) =>
+    setDraft({ id: feedbackId, text: next });
 
   const post = async (body: string) => {
     const comment = { body, feedbackId, parentId: answerTo?.id };
@@ -60,7 +63,8 @@ export function CommentComposer({
       return false;
     }
     await create(comment);
-    onAnswerToChange(null);
+    // They can pick another comment to answer while this one is posted.
+    onAnswerToChange((current) => (current === answerTo ? null : current));
     return true;
   };
 
@@ -91,7 +95,8 @@ export function CommentComposer({
         label="Comment"
         layout="inline"
         onSend={({ text: body }) => post(body)}
-        onValueChange={(value) => setDraft({ id: feedbackId, text: value })}
+        onSent={write}
+        onValueChange={write}
         placeholder="Add a comment…"
         sendLabel="Post"
         value={text}

@@ -74,15 +74,22 @@ async function continueIntention(world: IntentionWorld) {
   return { contribution, screenshotId };
 }
 
-async function continueAndAccept(world: IntentionWorld) {
+async function continueAndAccept(
+  world: IntentionWorld,
+  consent: { shareWithTeam?: boolean } = {}
+) {
   const continued = await continueIntention(world);
   await world.a.post("/api/v1/sessions/intentions/accept", {
     changes: [{ changeId: precision.id }],
     contributionId: continued.contribution._id,
     expectedRevision: 2,
+    ...consent,
   });
   return continued;
 }
+
+const share = (world: IntentionWorld, sessionId: Id<"sessions">) =>
+  world.a.post("/api/v1/sessions/update", { sessionId, visibility: "team" });
 
 describe("handing off an intention refined across sessions", () => {
   test("exports a new revision of the same need and keeps the earlier brief", async () => {
@@ -149,9 +156,6 @@ describe("handing off an intention refined across sessions", () => {
 });
 
 describe("a brief that quotes a second session, once the first is shared", () => {
-  const share = (world: IntentionWorld, sessionId: Id<"sessions">) =>
-    world.a.post("/api/v1/sessions/update", { sessionId, visibility: "team" });
-
   const setup = async () => {
     const world = await setupIntentionWorld();
     const { contribution, screenshotId } = await continueAndAccept(world);
@@ -211,5 +215,43 @@ describe("a brief that quotes a second session, once the first is shared", () =>
     await handOff(world, { clientKey: "brief", evidenceIds: [] });
     const { handoffs } = await loadDetail(world.b, world.sessionId);
     expect(handoffs[0]?.brief).toContain(`Intention ${world.intentionId}`);
+  });
+});
+
+describe("a request made of an intention refined in a second session", () => {
+  const TITLE = 'Continued in session "Settings"';
+
+  const addToBoard = async (world: IntentionWorld): Promise<string> => {
+    await world.a.post("/api/v1/sessions/proposals/feedback", {
+      proposalId: world.intentionId,
+    });
+    const request = await world.t.run((ctx) =>
+      ctx.db.query("feedback").unique()
+    );
+    return request?.description ?? "";
+  };
+
+  test("leaves the second session out while the team cannot open it", async () => {
+    const world = await setupIntentionWorld();
+    await continueAndAccept(world);
+    const description = await addToBoard(world);
+    expect(description).toContain(precision.value);
+    expect(description).not.toContain(TITLE);
+    expect(description).not.toContain(WORDS);
+  });
+
+  test("quotes the second session once the team can open it", async () => {
+    const world = await setupIntentionWorld();
+    const { contribution } = await continueAndAccept(world);
+    await share(world, contribution.sessionId);
+    const description = await addToBoard(world);
+    expect(description).toContain(TITLE);
+    expect(description).toContain(WORDS);
+  });
+
+  test("quotes passages of a private session that its author shared", async () => {
+    const world = await setupIntentionWorld({ visibility: "team" });
+    await continueAndAccept(world, { shareWithTeam: true });
+    expect(await addToBoard(world)).toContain(WORDS);
   });
 });

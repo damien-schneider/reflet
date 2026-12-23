@@ -58,6 +58,15 @@ const pick = (...names: string[]) =>
     screen.getByLabelText("Choose images"),
     names.map((name) => new File(["png"], name, { type: "image/png" }))
   );
+const signOutInAnotherTab = () =>
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "reflet_signed_out",
+        newValue: "true",
+      })
+    );
+  });
 const postButton = () => screen.getByRole("button", { name: "Post idea" });
 const pictures = () =>
   screen.queryAllByRole("img").map((image) => image.getAttribute("src"));
@@ -134,4 +143,31 @@ it("keeps a picture picked too late for an idea off the next one", async () => {
   await arrive("late.png");
   expect(pictures()).toEqual([]);
   expect(postButton()).not.toHaveAttribute("aria-disabled", "true");
+});
+
+it("forgets the pictures on their way when somebody signs out in another tab", async () => {
+  openComposer();
+  await write("Dark mode");
+  await pick("small.png", "big.png");
+  await arrive("small.png");
+  signOutInAnotherTab();
+  expect(postButton()).not.toHaveAttribute("aria-disabled", "true");
+
+  await arrive("big.png");
+  await write("Next idea");
+  expect(pictures()).toEqual([]);
+});
+
+it("forgets them too while another page of the portal is open", async () => {
+  const jotaiStore = createStore();
+  const page = openComposer(jotaiStore);
+  await write("Dark mode");
+  await pick("big.png");
+  page.unmount();
+  signOutInAnotherTab();
+  await arrive("big.png");
+
+  openComposer(jotaiStore);
+  expect(screen.getByRole("textbox", { name: "Your idea" })).toHaveValue("");
+  expect(pictures()).toEqual([]);
 });

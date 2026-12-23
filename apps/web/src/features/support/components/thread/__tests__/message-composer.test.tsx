@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConvexError } from "convex/values";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -88,6 +88,31 @@ it("still has the words after a reload, only in their conversation", async () =>
   await userEvent.type(reply(), "tence{Enter}");
   expect(onSend).toHaveBeenCalledWith("Half a sentence");
   await waitFor(() => expect(reply()).toHaveValue(""));
+});
+
+it("keeps the next answer when the one before it is stored after they came back", async () => {
+  let store = () => {};
+  const onSend = () =>
+    new Promise<void>((resolve) => {
+      store = resolve;
+    });
+  const show = () =>
+    render(
+      <MessageComposer
+        conversationId={conversationId}
+        field={field}
+        onSend={onSend}
+      />
+    );
+  const reply = () => screen.getByRole("textbox", { name: "Reply" });
+  const first = show();
+  await userEvent.type(reply(), "Here is the file{Enter}");
+  first.unmount();
+  show();
+  await userEvent.clear(reply());
+  await userEvent.type(reply(), "One more thing");
+  await act(async () => store());
+  expect(reply()).toHaveValue("One more thing");
 });
 
 it("keeps the draft and explains the failure when sending fails", async () => {

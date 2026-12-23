@@ -6,6 +6,9 @@ import type { ComposerMode } from "@/components/message/composer/composer-copy";
 import type { ComposerField } from "@/components/message/composer/composer-well";
 import { useComposerSend } from "@/components/message/composer/use-composer-send";
 
+/** What stays of a draft, from how it reads by then. */
+export type TextRest = (current: string) => string;
+
 export interface ComposerDraft {
   disabledReason?: string;
   hasAttachments?: boolean;
@@ -18,6 +21,12 @@ export interface ComposerDraft {
    * Resolve to `false` to keep the text without an error.
    */
   onSend: (draft: { mode: ComposerMode; text: string }) => Promise<unknown>;
+  /**
+   * Apply `rest` to the draft where it is kept. By the time a message is
+   * stored, people may have left, come back and started the next one, which
+   * this composer cannot see.
+   */
+  onSent: (rest: TextRest) => void;
   onValueChange: (value: string) => void;
   placeholder: string;
   value: string;
@@ -25,13 +34,13 @@ export interface ComposerDraft {
 
 interface ComposerState {
   canSend: boolean;
-  changeMode?: (mode: ComposerMode) => void;
   error: string | null;
   field: ComposerField;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   isSending: boolean;
   /** Steps out of the field, so the keys of the page work. The draft stays. */
   leave: () => void;
+  onModeChange?: (mode: ComposerMode) => void;
 }
 
 /** False when somebody went on with something else while it was sent. */
@@ -58,6 +67,7 @@ export function useComposer({
   mode,
   onModeChange,
   onSend,
+  onSent,
   onValueChange,
   placeholder,
   value,
@@ -74,7 +84,7 @@ export function useComposer({
     mode,
     onSend: () => onSend({ mode, text }),
     onSent: () => {
-      onValueChange("");
+      onSent((current) => (current === value ? "" : current));
       // Safari gives no focus to a pressed button: then it is nowhere.
       const isNowhere = document.activeElement === document.body;
       if (isInForm(inputRef.current) || (isNowhere && !hasLeftRef.current)) {
@@ -90,13 +100,6 @@ export function useComposer({
   const { clearError, error, isSending, send } = sends[mode];
   return {
     canSend,
-    changeMode:
-      onModeChange &&
-      ((next) => {
-        clearError();
-        onModeChange(next);
-        inputRef.current?.focus();
-      }),
     error,
     field: {
       disabled: isDisabled || isSending,
@@ -119,5 +122,12 @@ export function useComposer({
       hasLeftRef.current = true;
       inputRef.current?.blur();
     },
+    onModeChange:
+      onModeChange &&
+      ((next) => {
+        clearError();
+        onModeChange(next);
+        inputRef.current?.focus();
+      }),
   };
 }

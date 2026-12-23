@@ -136,10 +136,13 @@ interface NewRequestChange {
   place: DraftPlace;
 }
 
-/** New requests as they were left, by the place they are written in. */
+/**
+ * New requests as they were left, by the place they are written in. A change
+ * says whether it left something there.
+ */
 export const newRequestsAtom = atom(
   (get) => get(savedNewRequestsAtom),
-  (get, set, { change, place }: NewRequestChange) => {
+  (get, set, { change, place }: NewRequestChange): boolean => {
     const { [place]: current = NEW_REQUEST, ...others } =
       get(savedNewRequestsAtom);
     const next = typeof change === "function" ? change(current) : change;
@@ -147,5 +150,6 @@ export const newRequestsAtom = atom(
       savedNewRequestsAtom,
       next ? { ...others, [place]: { ...current, ...next } } : others
     );
+    return next !== null;
   }
 );

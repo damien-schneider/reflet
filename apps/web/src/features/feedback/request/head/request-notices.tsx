@@ -17,10 +17,12 @@ interface RequestNoticesProps {
   workspace: RequestWorkspace;
 }
 
-const waitingText = (request: RequestDetail): string =>
+const waitingText = ({ request, workspace }: RequestNoticesProps): string =>
   [
-    "Waiting for approval. Only your team sees it until then.",
-    repliesOnApproval(request),
+    workspace.isPublic
+      ? "Waiting for approval. Only your team sees it until then."
+      : "Waiting for approval. Only your team sees it.",
+    repliesOnApproval(request, workspace),
   ]
     .filter(Boolean)
     .join(" ");
@@ -62,7 +64,7 @@ export function RequestNotices({ request, workspace }: RequestNoticesProps) {
       }
     >
       {workspace.isAdmin
-        ? waitingText(request)
+        ? waitingText({ request, workspace })
         : "Waiting for an admin to approve it. Only your team sees it."}
     </Notice>
   );

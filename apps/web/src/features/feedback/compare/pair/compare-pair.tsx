@@ -10,6 +10,7 @@ import {
   GitMergeIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
+import { Notice } from "@/components/state/notice";
 import { CompareCard } from "@/features/feedback/compare/pair/compare-card";
 import type { Comparison } from "@/features/feedback/compare/pair/merge-direction";
 import {
@@ -19,30 +20,57 @@ import {
 import { MergeOutcome } from "@/features/feedback/compare/pair/merge-outcome";
 import { useSettlePair } from "@/features/feedback/compare/pair/use-settle-pair";
 import type { CompareState } from "@/features/feedback/compare/use-comparison";
-import type { RequestId } from "@/features/feedback/workspace/types";
+import type {
+  RequestId,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
 import { useLeaveSignal } from "@/hooks/use-leave-signal";
 
 export type PairAnswer = "merge" | "separate";
 
-interface ComparePairProps {
+interface ComparePairProps
+  extends Pick<
+    CompareState,
+    "goOn" | "hasLeft" | "onAnswering" | "otherCount"
+  > {
   comparison: Comparison;
   onSettled: (staysId: RequestId, answer: PairAnswer) => void;
-  onSettling: CompareState["onSettling"];
-  slug: string;
+  workspace: RequestWorkspace;
 }
 
-function Direction({ onSwap }: { onSwap: () => void }) {
+function Direction({ onSwap }: { onSwap: (() => void) | undefined }) {
   return (
     <div className="flex shrink-0 items-center justify-center gap-1.5 md:w-22 md:flex-col">
       <ArrowRightIcon
         aria-hidden="true"
         className="text-muted-foreground size-4.5 max-md:rotate-90"
       />
-      <Button onClick={onSwap} size="xs" variant="ghost">
-        <ArrowsLeftRightIcon aria-hidden="true" />
-        Swap
-      </Button>
+      {onSwap ? (
+        <Button onClick={onSwap} size="xs" variant="ghost">
+          <ArrowsLeftRightIcon aria-hidden="true" />
+          Swap
+        </Button>
+      ) : null}
     </div>
+  );
+}
+
+/** In the place of the answers, once there is nothing left to answer. */
+function LeftNotice({
+  goOn,
+  otherCount,
+}: Pick<ComparePairProps, "goOn" | "otherCount">) {
+  return (
+    <Notice
+      action={
+        <Button onClick={goOn} size="sm" variant="surface">
+          {otherCount > 0 ? "Next pair" : "Done"}
+        </Button>
+      }
+    >
+      These two were merged, kept apart or removed while you read. They no
+      longer wait for an answer.
+    </Notice>
   );
 }
 
@@ -99,36 +127,49 @@ function Answers({ answer, canMerge, onAnswer }: AnswersProps) {
   );
 }
 
+/** Reflet may change its mind, but only the reader makes another one stay. */
+function useDirection(comparison: Comparison) {
+  const [{ hasSwapped, staysId }, setChoice] = useState({
+    hasSwapped: false,
+    staysId: comparison.suggestion.stays,
+  });
+  const direction = directionOf(comparison, staysId);
+  return {
+    direction,
+    hasSwapped,
+    swap: () => setChoice({ hasSwapped: true, staysId: direction.moves._id }),
+  };
+}
+
 /** Two requests, which way they merge, and what that does. */
 export function ComparePair({
   comparison,
+  hasLeft,
+  onAnswering,
   onSettled,
-  onSettling,
-  slug,
+  workspace,
+  ...next
 }: ComparePairProps) {
-  const [isSwapped, setIsSwapped] = useState(false);
   const [answer, setAnswer] = useState<PairAnswer | null>(null);
   const { keepSeparate, merge } = useSettlePair(comparison);
   const leaveSignal = useLeaveSignal();
-  const direction = directionOf(comparison, isSwapped);
+  const { direction, hasSwapped, swap } = useDirection(comparison);
   const { moves, stays } = direction;
+  const isSuggested = stays._id === comparison.suggestion.stays;
 
   const settle = async (chosen: PairAnswer) => {
     const signal = leaveSignal();
     setAnswer(chosen);
-    onSettling("started");
+    onAnswering(true);
     const isDone = await (chosen === "merge"
       ? merge(direction)
       : keepSeparate());
-    if (isDone) {
-      onSettling("done");
-      if (!signal.aborted) {
-        onSettled(stays._id, chosen);
-      }
-      return;
+    if (!isDone) {
+      setAnswer(null);
+      onAnswering(false);
+    } else if (!signal.aborted) {
+      onSettled(stays._id, chosen);
     }
-    setAnswer(null);
-    onSettling("failed");
   };
 
   return (
@@ -137,27 +178,33 @@ export function ComparePair({
         <CompareCard
           key={moves._id}
           request={moves}
-          slug={slug}
+          slug={workspace.slug}
           stays={false}
         />
-        <Direction onSwap={() => setIsSwapped(!isSwapped)} />
+        <Direction onSwap={hasLeft ? undefined : swap} />
         <CompareCard
           key={stays._id}
-          note={isSwapped ? undefined : stayReason(comparison)}
+          note={isSuggested ? stayReason(comparison, workspace) : undefined}
           request={stays}
-          slug={slug}
+          slug={workspace.slug}
           stays
         />
       </div>
       <p aria-live="polite" className="sr-only">
-        {isSwapped ? `Now “${stays.title}” stays.` : null}
+        {hasSwapped ? `Now “${stays.title}” stays.` : null}
       </p>
-      <MergeOutcome {...direction} />
-      <Answers
-        answer={answer}
-        canMerge={comparison.canMerge}
-        onAnswer={settle}
-      />
+      {hasLeft ? (
+        <LeftNotice {...next} />
+      ) : (
+        <>
+          <MergeOutcome {...direction} workspace={workspace} />
+          <Answers
+            answer={answer}
+            canMerge={comparison.canMerge}
+            onAnswer={settle}
+          />
+        </>
+      )}
     </div>
   );
 }

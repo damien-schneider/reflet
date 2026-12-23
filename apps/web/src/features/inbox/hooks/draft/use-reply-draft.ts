@@ -1,33 +1,32 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import { useState } from "react";
+import { useEffect } from "react";
 import type { ComposerMode } from "@/components/message/composer/composer-copy";
+import type { TextRest } from "@/components/message/composer/use-composer";
 import type { ConversationId } from "@/features/inbox/lib/inbox-types";
-import { conversationDraftsAtom, writeDraftAtom } from "@/store/inbox-drafts";
+import {
+  conversationDraftsAtom,
+  openDraftAtom,
+  openKindsAtom,
+  showDraftsAtom,
+  writeDraftAtom,
+} from "@/store/inbox-drafts";
 
-/** Mount one per conversation (`key`), so the mode never follows you around. */
+/** The reply and the note of the conversation on screen. */
 export function useReplyDraft(conversationId: ConversationId) {
   const draft = useAtomValue(conversationDraftsAtom)[conversationId];
+  const open = useAtomValue(openKindsAtom)[conversationId];
+  const openDraft = useSetAtom(openDraftAtom);
+  const showDrafts = useSetAtom(showDraftsAtom);
   const writeDraft = useSetAtom(writeDraftAtom);
-  /**
-   * What opened stays open until the person says so. What is stored changes
-   * under them: a note is emptied once it is saved, a suggestion comes late.
-   */
-  const [chosen, setChosen] = useState<ComposerMode | null>(null);
-  if (chosen === null && draft) {
-    setChosen(draft.mode);
-  }
-  const mode = chosen ?? draft?.mode ?? "reply";
+  const mode = open ?? draft?.mode ?? "reply";
+
+  useEffect(() => showDrafts(conversationId), [conversationId, showDrafts]);
 
   return {
     mode,
-    setMode: (next: ComposerMode) => {
-      setChosen(next);
-      writeDraft({ conversationId, kind: next });
-    },
-    setValue: (text: string) =>
+    setMode: (kind: ComposerMode) => openDraft({ conversationId, kind }),
+    setValue: (text: string | TextRest) =>
       writeDraft({ conversationId, kind: mode, text }),
     value: draft?.[mode] ?? "",
   };
 }
-
-export type ReplyDraft = ReturnType<typeof useReplyDraft>;

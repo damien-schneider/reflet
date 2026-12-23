@@ -4,6 +4,7 @@ import { api } from "../../../_generated/api";
 import type { Doc, Id } from "../../../_generated/dataModel";
 import type { MutationCtx } from "../../../_generated/server";
 import { seedFeedback, seedOrganization } from "../../../test.fixtures";
+import type { AuthTestUser } from "../../../test.helpers";
 import { SCHEDULER_SLACK_MS, setupTest } from "../../../test.helpers";
 import type { Announcement } from "../../tableFields";
 import { ANNOUNCEMENT_DELAY_MS } from "../delivery";
@@ -102,18 +103,27 @@ const seedWorkspace = async (
 
 /** A Pro workspace with one draft written for one request nobody asked for yet. */
 export const setupRelease = async ({
+  colleagues = [],
   organization = {},
   plan = "pro",
 }: {
+  /** Members besides the admin and the member every workspace has. */
+  colleagues?: AuthTestUser[];
   organization?: Partial<Doc<"organizations">>;
   plan?: "free" | "pro";
 } = {}) => {
   const t = setupTest({
-    authUsers: [ADMIN, MEMBER, OUTSIDER, VOTER],
+    authUsers: [ADMIN, MEMBER, OUTSIDER, VOTER, ...colleagues],
     enforceTransactionLimits: true,
     stripeSubscriptionStatus: plan === "pro" ? "active" : null,
   });
-  const ids = await t.run((ctx) => seedWorkspace(ctx, organization));
+  const ids = await t.run(async (ctx) => {
+    const seeded = await seedWorkspace(ctx, organization);
+    for (const { _id: userId } of colleagues) {
+      await addMember(ctx, seeded.organizationId, { role: "member", userId });
+    }
+    return seeded;
+  });
   const { feedbackId, organizationId, releaseId } = ids;
   const as = ({ _id }: { _id: string }) =>
     t.withIdentity({ sessionId: _id, subject: _id });
@@ -129,7 +139,7 @@ export const setupRelease = async ({
       })
     );
 
-  const manyVoters = (count: number) =>
+  const manyVoters = (count: number, verified = true) =>
     t.run(async (ctx) => {
       const first = await ctx.db.query("externalUsers").collect();
       for (let index = first.length; index < first.length + count; index++) {
@@ -139,7 +149,7 @@ export const setupRelease = async ({
           externalId: `voter-${index}`,
           lastSeenAt: Date.now(),
           organizationId,
-          verified: true,
+          verified,
         });
         await ctx.db.insert("feedbackVotes", {
           createdAt: Date.now(),
@@ -179,6 +189,18 @@ export const setupRelease = async ({
       })
     );
 
+  const manySubscribers = (count: number) =>
+    t.run(async (ctx) => {
+      for (let index = 0; index < count; index++) {
+        await ctx.db.insert("changelogSubscribers", {
+          email: `subscriber${index}@acme.test`,
+          organizationId,
+          subscribedAt: Date.now(),
+          unsubscribeToken: `subscriber-${index}`,
+        });
+      }
+    });
+
   const publish = (announcement: Announcement = EVERYBODY) =>
     as(ADMIN).mutation(api.changelog.actions.publish, {
       announcement,
@@ -206,6 +228,7 @@ export const setupRelease = async ({
     externalUser,
     follow,
     letEmailsLeave,
+    manySubscribers,
     manyVoters,
     publish,
     release,

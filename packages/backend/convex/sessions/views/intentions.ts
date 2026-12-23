@@ -4,6 +4,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { SessionActor } from "../access";
 import { canReadSession } from "../access";
 import { lastHandoffOf } from "../brief/intention_section";
+import { PRIVATE_SESSION_TITLE } from "../constants";
 import { needsShareConsent } from "../intentions/contributions";
 import type { contributionState, proposalLinks } from "./intention_views";
 import { authorNameOf } from "./summary";
@@ -98,9 +99,12 @@ export async function loadIntentionUpdate(
   return {
     contribution: {
       answers: contribution.answers,
-      applied: await shapeAppliedChanges(ctx, contribution.applied),
+      // Changes repeat the words of the intention, so they are hidden with it.
+      applied: readable
+        ? await shapeAppliedChanges(ctx, contribution.applied)
+        : [],
       baseRevision: contribution.baseRevision,
-      changes: contribution.changes,
+      changes: readable ? contribution.changes : [],
       detachedAt: contribution.detachedAt ?? null,
       id: contribution._id,
       intentionId: contribution.intentionId,
@@ -143,7 +147,10 @@ const shapeLastHandoff = (
 
 async function loadAttachment(
   ctx: QueryCtx,
-  proposal: Doc<"sessionProposals">
+  {
+    proposal,
+    viewer,
+  }: { proposal: Doc<"sessionProposals">; viewer: SessionActor }
 ) {
   if (!proposal.attachedToId) {
     return null;
@@ -158,13 +165,18 @@ async function loadAttachment(
       .first(),
     ctx.db.get(proposal.attachedToId),
   ]);
-  return contribution && intention
-    ? {
-        contributionId: contribution._id,
-        intentionId: intention._id,
-        need: intention.need,
-      }
-    : null;
+  if (!(contribution && intention)) {
+    return null;
+  }
+  const intentionSession = await ctx.db.get(intention.sessionId);
+  const canOpen =
+    intentionSession !== null && canReadSession(intentionSession, viewer);
+  return {
+    contributionId: contribution._id,
+    intentionId: intention._id,
+    // Never without a need, because installed SDKs show it.
+    need: canOpen ? intention.need : PRIVATE_SESSION_TITLE,
+  };
 }
 
 async function loadSuggestion(
@@ -172,12 +184,12 @@ async function loadSuggestion(
   options: {
     proposal: Doc<"sessionProposals">;
     session: Doc<"sessions">;
-    viewer: SessionActor | null;
+    viewer: SessionActor;
   }
 ) {
   const { proposal, session, viewer } = options;
   const suggestion = proposal.intentionSuggestion;
-  if (!(suggestion && viewer) || session.authorId !== viewer.userId) {
+  if (!suggestion || session.authorId !== viewer.userId) {
     return null;
   }
   const intention = await ctx.db.get(suggestion.intentionId);
@@ -211,11 +223,11 @@ export async function loadProposalLinks(
     handoffs: Doc<"sessionHandoffs">[];
     proposal: Doc<"sessionProposals">;
     session: Doc<"sessions">;
-    viewer: SessionActor | null;
+    viewer: SessionActor;
   }
 ): Promise<ProposalLinks> {
   const [attachment, intentionSuggestion] = await Promise.all([
-    loadAttachment(ctx, options.proposal),
+    loadAttachment(ctx, options),
     loadSuggestion(ctx, options),
   ]);
   return {

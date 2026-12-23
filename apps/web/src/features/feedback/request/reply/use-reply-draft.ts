@@ -13,6 +13,20 @@ export const isBlank = ({ files, text }: ReplyWords): boolean =>
   files.length === 0 && text.trim() === "";
 
 /**
+ * What stays of a draft once `sent` is stored. A picture can arrive meanwhile,
+ * and somebody can come back and start the next one.
+ */
+const restOf = (words: ReplyWords, sent: ReplyWords): ReplyWords => {
+  const isNextOne = words.text !== sent.text;
+  const isSameAnswer = words.replyTo?.id === sent.replyTo?.id;
+  return {
+    files: words.files.filter((file) => !sent.files.includes(file)),
+    replyTo: isSameAnswer && !isNextOne ? null : words.replyTo,
+    text: isNextOne ? words.text : "",
+  };
+};
+
+/**
  * Each request keeps its own reply and note. One that outsiders cannot open
  * starts on the note, and stays there when a teammate approves it meanwhile.
  */
@@ -54,6 +68,8 @@ export function useReplyDraft({
 
   return {
     drafts,
+    forget: (mode: ReplyMode, sent: ReplyWords) =>
+      write(mode, (words) => restOf(words, sent)),
     /** Call it before writing, so the draft on screen stays the open one. */
     keepMode: () => {
       if (isUntouchedNote) {

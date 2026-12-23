@@ -10,8 +10,6 @@ import { ReplyComposer } from "@/features/inbox/components/conversation/reply/re
 import { ConversationThread } from "@/features/inbox/components/conversation/thread/conversation-thread";
 import { ConversationPersonCard } from "@/features/inbox/components/person/conversation-person-card";
 import { useReplaceReply } from "@/features/inbox/hooks/draft/use-replace-reply";
-import type { ReplyDraft } from "@/features/inbox/hooks/draft/use-reply-draft";
-import { useReplyDraft } from "@/features/inbox/hooks/draft/use-reply-draft";
 import type { ConversationActions } from "@/features/inbox/hooks/use-conversation-actions";
 import { useReadReceipt } from "@/features/inbox/hooks/use-read-receipt";
 import type {
@@ -43,17 +41,14 @@ const latestWords = (
 /** Offered while the request they asked about has shipped. */
 function useNewsDraft(
   { _id, linkedRequest, status }: InboxConversation,
-  draft: ReplyDraft,
   orgName: string
 ) {
   const { replace } = useReplaceReply(_id);
   return linkedRequest && acceptsReplies(status)
-    ? () => {
+    ? () =>
         replace(
           `Good news: “${linkedRequest.title}” is live in ${orgName}. Thanks for telling us about it.`
-        );
-        draft.setMode("reply");
-      }
+        )
     : undefined;
 }
 
@@ -120,7 +115,6 @@ function useConversation({
   return {
     ...useFollowBottom([messages.at(-1)?._id, notes.at(-1)?._id].join(":")),
     dialog,
-    draft: useReplyDraft(conversation._id),
     /** An account keeps its own address. Only a guest's can be mistyped. */
     fixAddress: conversation.guestId
       ? () => setDialog({ kind: "contact" })
@@ -150,7 +144,6 @@ export function OpenConversation(props: OpenConversationProps) {
           <JumpToEnd {...view} onJump={() => view.scrollToEnd()} />
           <ReplyComposer
             conversation={conversation}
-            draft={view.draft}
             onClose={() => actions.close(conversation)}
             onSent={() => view.scrollToEnd("instant")}
             organizationId={organization._id}
@@ -168,7 +161,7 @@ export function OpenConversation(props: OpenConversationProps) {
               view.requestFrom(latestWords(conversation, messages)),
             onOpenProfile: props.onOpenProfile,
           }}
-          onTellThem={useNewsDraft(conversation, view.draft, organization.name)}
+          onTellThem={useNewsDraft(conversation, organization.name)}
           team={team}
         />
       }

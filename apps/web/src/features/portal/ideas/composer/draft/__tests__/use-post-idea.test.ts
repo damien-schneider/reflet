@@ -2,7 +2,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { act, renderHook } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { usePostIdea } from "@/features/portal/ideas/composer/use-post-idea";
+import { usePostIdea } from "@/features/portal/ideas/composer/draft/use-post-idea";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { toId } from "@/lib/convex-helpers";
 import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";

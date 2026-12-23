@@ -69,6 +69,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
             save();
           }
         }}
+        readOnly={isSaving}
         ref={takeFocus}
         rows={3}
         value={text}

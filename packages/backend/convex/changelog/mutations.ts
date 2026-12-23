@@ -10,11 +10,15 @@ import {
 } from "../shared/constants";
 import { goneError } from "../shared/gone";
 import { validateInputLength } from "../shared/validators";
+import { requireOwnStage } from "./announcements/choice";
 import { assertVersionAvailable } from "./release_lifecycle";
 import { requireReleaseAdmin } from "./releases/access";
+import { announcementValidator } from "./tableFields";
 
 export const create = mutation({
   args: {
+    /** Who will hear about it, when somebody chose before the first save. */
+    announcement: v.optional(announcementValidator),
     description: v.optional(v.string()),
     organizationId: v.id("organizations"),
     title: v.string(),
@@ -37,9 +41,11 @@ export const create = mutation({
     await assertVersionAvailable(ctx, args.organizationId, {
       version: args.version,
     });
+    await requireOwnStage(ctx, args, args.announcement);
 
     const now = Date.now();
     return await ctx.db.insert("releases", {
+      announcement: args.announcement,
       authorId: user._id,
       createdAt: now,
       description: args.description,

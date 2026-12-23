@@ -8,6 +8,7 @@ import { useMutation } from "convex/react";
 import { useAtom } from "jotai";
 import { useRef, useState } from "react";
 import { Composer } from "@/components/message/composer/composer";
+import type { TextRest } from "@/components/message/composer/use-composer";
 import { ReplyToField } from "@/features/support/components/desk/reply-to-field";
 import { DraftFiles } from "@/features/support/components/thread/draft-files";
 import { useDraftFiles } from "@/features/support/hooks/use-draft-files";
@@ -32,9 +33,9 @@ interface ContactFormProps {
 
 function useReplyAddress({ account, team: { _id, slug } }: ContactFormProps) {
   const guest = useGuestSession(slug);
-  const [{ [_id]: typed = null, ...others }, setEmails] =
-    useAtom(contactEmailsAtom);
-  const setTyped = (email: string) => setEmails({ ...others, [_id]: email });
+  const [{ [_id]: typed = null }, setEmails] = useAtom(contactEmailsAtom);
+  const setTyped = (email: string) =>
+    setEmails((emails) => ({ ...emails, [_id]: email }));
   const inputRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // The team writes back to an account, whatever was typed before signing in.
@@ -71,13 +72,24 @@ function useReplyAddress({ account, team: { _id, slug } }: ContactFormProps) {
       value,
     },
     guest,
-    /** They told us now, so next time it is known. */
+    /** They told us now, so next time it is known. One typed since stays. */
     remember: (email: string) => {
       guest.saveGuestSession(email);
-      setEmails(others);
+      setEmails(({ [_id]: current = null, ...others }) =>
+        current === null || current === typed
+          ? others
+          : { ...others, [_id]: current }
+      );
     },
     value,
   };
+}
+
+/** What they wrote waits for them, by workspace. */
+function useMessageDraft(id: SupportTeam["_id"]) {
+  const [drafts, setDraft] = useAtom(contactDraftsAtom);
+  const write = (text: string | TextRest) => setDraft({ id, text });
+  return { onSent: write, onValueChange: write, value: drafts[id] ?? "" };
 }
 
 /** The first message to a team. No account and no subject line needed. */
@@ -85,7 +97,7 @@ export function ContactForm(props: ContactFormProps) {
   const { account, onStarted, team } = props;
   const create = useMutation(api.support.conversations.create);
   const leaveSignal = useLeaveSignal();
-  const [drafts, setDraft] = useAtom(contactDraftsAtom);
+  const draft = useMessageDraft(team._id);
   const address = useReplyAddress(props);
   const { guest } = address;
   const isGuest = account === null;
@@ -141,10 +153,9 @@ export function ContactForm(props: ContactFormProps) {
           label="Message"
           onFiles={files.add}
           onSend={({ text }) => send(text)}
-          onValueChange={(text) => setDraft({ id: team._id, text })}
           placeholder="What do you need help with?"
           sendLabel="Send message"
-          value={drafts[team._id] ?? ""}
+          {...draft}
         />
       </div>
     </div>

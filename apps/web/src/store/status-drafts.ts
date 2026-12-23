@@ -17,6 +17,8 @@ const incidentDraft = z.object({
   title: z.string(),
 });
 const updateDraft = z.object({
+  /** Somebody chose the stage. Without words, a suggested one is not kept. */
+  isPicked: z.boolean().default(false),
   message: z.string(),
   /** Null until somebody writes or picks one: then the next stage is suggested. */
   stage: z

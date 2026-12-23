@@ -56,6 +56,18 @@ test("moves the address of every report into its field, and changes nothing the 
   expect(await Promise.all(ids.map((id) => requestDoc(t, id)))).toEqual(moved);
 });
 
+test("moves an address without a dot, which older SDKs let through", async () => {
+  const { backfill, report, t } = await setup();
+  const feedbackId = await report({
+    description: `${WORDS}\n\n---\nContact: ada@example`,
+  });
+  await backfill();
+  expect(await requestDoc(t, feedbackId)).toMatchObject({
+    contactEmail: "ada@example",
+    description: WORDS,
+  });
+});
+
 test("leaves what people wrote themselves", async () => {
   const { backfill, report, t } = await setup();
   const ids = [

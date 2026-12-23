@@ -16,8 +16,18 @@ import type { PagerSteps } from "@/features/feedback/workspace/pager";
 import { compareHref } from "@/features/feedback/workspace/request-links";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 
-const keyOf = ({ first, second }: Comparison): string =>
-  [first._id, second._id].join("+");
+type AskedIds = readonly [first: string, second: string];
+type FoundPair = Comparison | QueuedPair;
+
+const isQueued = (pair: FoundPair): pair is QueuedPair => "feedbackA" in pair;
+
+const idsOf = (pair: FoundPair): AskedIds =>
+  isQueued(pair)
+    ? [pair.feedbackA._id, pair.feedbackB._id]
+    : [pair.first._id, pair.second._id];
+
+/** The same whichever of the two comes first. */
+const keyOf = (pair: FoundPair): string => [...idsOf(pair)].sort().join("+");
 
 const hrefOf = (slug: string, pair: QueuedPair | undefined): string =>
   compareHref(
@@ -29,135 +39,144 @@ const hrefOf = (slug: string, pair: QueuedPair | undefined): string =>
     }
   );
 
-/** Two requests from the address that Reflet did not pair by itself. */
+/**
+ * Two requests that Reflet did not pair by itself. Null when nobody asked for
+ * any, undefined while it is not known yet if somebody did.
+ */
 function usePickedComparison(
-  firstParam: string | null,
-  secondParam: string | null
+  asked: AskedIds | null | undefined
 ): Comparison | null | undefined {
   const firstId = useQuery(
     api.feedback.queries.resolveId,
-    firstParam ? { id: firstParam } : "skip"
+    asked ? { id: asked[0] } : "skip"
   );
   const secondId = useQuery(
     api.feedback.queries.resolveId,
-    secondParam ? { id: secondParam } : "skip"
+    asked ? { id: asked[1] } : "skip"
   );
   const comparison = useQuery(
     api.duplicates.compare.get,
     firstId && secondId ? { firstId, secondId } : "skip"
   );
-  return firstId === null || secondId === null ? null : comparison;
+  const isNothing = asked === null || firstId === null || secondId === null;
+  return isNothing ? null : comparison;
 }
 
-interface FoundComparison {
-  /** Undefined while it loads, null when there is nothing to compare. */
-  comparison: Comparison | null | undefined;
-  /** The address names two requests. */
-  isAsked: boolean;
-  /** Going through what Reflet found, instead of two from somewhere else. */
-  isInQueue: boolean;
-  next?: QueuedPair;
-  /** Null for two that were picked by hand. */
-  position: { index: number; total: number } | null;
-  previous?: QueuedPair;
+interface ShownPair {
+  /** Where it is in the queue, or was before it left. */
+  index: number;
+  /** The one who looks at it answers it, so nobody else took it away. */
+  isAnswering: boolean;
+  pair: FoundPair;
+  /** Only this address shows it. */
   search: string;
 }
 
-/** The pair in the address, else the first one that waits. */
-function useFoundComparison({
-  id,
-  isAdmin,
-}: RequestWorkspace): FoundComparison {
+/** The two requests in the address, if any. */
+function useAskedPair() {
   const params = useSearchParams();
-  const firstParam = params.get("a");
-  const secondParam = params.get("b");
-  const isAsked = firstParam !== null && secondParam !== null;
-  const isInQueue = !isAsked || params.has("queue");
-  const pairs = useQuery(api.duplicates.merge.getPendingDuplicates, {
-    organizationId: id,
-  });
-  const index =
-    pairs && isAsked ? queueIndex(pairs, firstParam, secondParam) : 0;
-  const queued = pairs?.[index];
-  const isPicked = isAsked && pairs !== undefined && !queued;
-  const picked = usePickedComparison(
-    isPicked ? firstParam : null,
-    isPicked ? secondParam : null
-  );
-  const search = params.toString();
-  if (!(pairs && queued)) {
-    const nothing = pairs ? null : undefined;
-    const comparison = isPicked ? picked : nothing;
-    return { comparison, isAsked, isInQueue, position: null, search };
-  }
+  const [firstId, secondId] = [params.get("a"), params.get("b")];
+  const asked: AskedIds | null =
+    firstId && secondId ? [firstId, secondId] : null;
   return {
-    comparison: fromQueue(queued, isAdmin),
-    isAsked,
-    isInQueue,
-    next: pairs[index + 1],
-    position: { index: index + 1, total: pairs.length },
-    previous: pairs[index - 1],
-    search,
+    asked,
+    /** Going through what Reflet found, instead of two from somewhere else. */
+    isInQueue: !asked || params.has("queue"),
+    search: params.toString(),
   };
-}
-
-interface Settling {
-  comparison: Comparison;
-  isDone: boolean;
-  /** Only this address waits for its answer. */
-  search: string;
 }
 
 /**
- * A merged pair is gone at once, so it is held on screen until the next one is
- * there.
+ * The pair in the address, else the first one that waits. It then stays on
+ * screen however the queue changes, so nobody merges two they have not read.
  */
-function useHeldComparison({
-  comparison: current,
-  isAsked,
-  search,
-}: FoundComparison): Pick<CompareState, "comparison" | "onSettling"> {
-  const [settling, setSettling] = useState<Settling | null>(null);
-  const isHeld =
-    !current && settling?.search === search && (isAsked || !settling.isDone);
-  const comparison = isHeld ? settling?.comparison : current;
+function useShownPair(pairs: readonly QueuedPair[] | undefined) {
+  const { asked, isInQueue, search } = useAskedPair();
+  const [lastShown, setShown] = useState<ShownPair>();
+  const shown = lastShown?.search === search ? lastShown : undefined;
+  const isAnswering = shown?.isAnswering === true;
+
+  const ids = asked ?? (shown && idsOf(shown.pair));
+  const index = pairs && ids ? queueIndex(pairs, ...ids) : 0;
+  const queued = pairs?.[index];
+  const isOut = pairs !== undefined && !queued;
+  const wasQueued = shown !== undefined && isQueued(shown.pair);
+  const isTaken = isOut && isInQueue && wasQueued;
+  const picked = usePickedComparison(isOut && !isTaken ? asked : undefined);
+
+  const live = queued ?? picked;
+  if (live && !(live === shown?.pair && index === shown.index)) {
+    setShown({ index, isAnswering, pair: live, search });
+  }
+  const kept = isAnswering || picked === undefined ? shown?.pair : null;
   return {
-    comparison,
-    onSettling: (step) =>
-      setSettling(
-        comparison && step !== "failed"
-          ? { comparison, isDone: step === "done", search }
-          : null
-      ),
+    hasLeft: isTaken && !isAnswering,
+    /** Where it is among the others, or was before it left. */
+    index: isTaken ? shown.index : index,
+    isInQueue,
+    isWaiting: queued !== undefined,
+    others: pairs?.filter((other) => other !== queued) ?? [],
+    /** Null when there is nothing to compare, undefined while it loads. */
+    pair: live ?? kept,
+    /** Whether the address names nobody, so it stays when the queue is empty. */
+    isPlain: search === "",
+    setShown,
   };
 }
 
-export interface CompareState
-  extends PagerSteps,
-    Pick<FoundComparison, "comparison" | "isInQueue" | "position"> {
+export interface CompareState extends PagerSteps {
+  /** Null when there is nothing to compare, undefined while it loads. */
+  comparison: Comparison | null | undefined;
   /** To the pair that waits next, or to the empty page. */
   goOn: () => void;
-  onSettling: (step: "done" | "failed" | "started") => void;
+  /** Somebody else settled it while it was on screen. It stays until they go on. */
+  hasLeft: boolean;
+  /** Going through what Reflet found, instead of two from somewhere else. */
+  isInQueue: boolean;
+  onAnswering: (isAnswering: boolean) => void;
+  /** How many other pairs wait. */
+  otherCount: number;
   /** Changes with the pair, so a new one starts fresh. */
   pairKey: string;
+  /** Null for two that are not in the queue. */
+  position: { index: number; total: number } | null;
 }
 
 export function useComparison(workspace: RequestWorkspace): CompareState {
   const router = useRouter();
-  const found = useFoundComparison(workspace);
-  const { comparison, onSettling } = useHeldComparison(found);
-  const { isInQueue, next, position, previous } = found;
-  const goTo = (pair: QueuedPair | undefined) =>
-    router.replace(hrefOf(workspace.slug, pair));
+  const pairs = useQuery(api.duplicates.merge.getPendingDuplicates, {
+    organizationId: workspace.id,
+  });
+  const found = useShownPair(pairs);
+  const { index, isWaiting, others, pair, setShown } = found;
+  const [next, previous] = [others[index], others[index - 1]];
+  const pairKey = pair ? keyOf(pair) : "none";
+  const goTo = (other: QueuedPair | undefined) =>
+    router.replace(hrefOf(workspace.slug, other));
 
   return {
-    comparison,
+    comparison:
+      pair && isQueued(pair) ? fromQueue(pair, workspace.isAdmin) : pair,
     goNext: next && (() => goTo(next)),
-    goOn: () => goTo(next ?? previous),
+    goOn: () => {
+      const other = next ?? previous;
+      if (!other && found.isPlain) {
+        // The empty page has the same address, which would keep this pair.
+        setShown(undefined);
+      }
+      goTo(other);
+    },
     goPrevious: previous && (() => goTo(previous)),
-    isInQueue,
-    onSettling,
-    pairKey: comparison ? keyOf(comparison) : "none",
-    position,
+    hasLeft: found.hasLeft,
+    isInQueue: found.isInQueue,
+    onAnswering: (isAnswering) =>
+      setShown((shown) =>
+        shown && keyOf(shown.pair) === pairKey
+          ? { ...shown, isAnswering }
+          : shown
+      ),
+    otherCount: others.length,
+    pairKey,
+    position: isWaiting ? { index: index + 1, total: others.length + 1 } : null,
   };
 }

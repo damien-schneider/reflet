@@ -34,7 +34,10 @@ const authorEmailOf = async (
     return (await ctx.db.get(feedback.externalUserId))?.email;
   }
   const { authorId } = feedback;
-  if (!authorId || nonUserActorName(authorId)) {
+  if (!authorId) {
+    return feedback.contactEmail;
+  }
+  if (nonUserActorName(authorId)) {
     return;
   }
   if (authorId.startsWith(ANONYMOUS_AUTHOR_PREFIX)) {

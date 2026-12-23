@@ -64,6 +64,17 @@ describe("who hears about it", () => {
     );
   });
 
+  it("does not say nobody when it could not count everyone", () => {
+    const [, email] = textsOf({
+      author: { whyNoReleaseEmail: "turned_off" },
+      followers: 0,
+      isPartial: true,
+    });
+    expect(email).toBe(
+      "We couldn’t count everyone who gets an email when a release ships it."
+    );
+  });
+
   it("does not promise an email the plan does not send", () => {
     const [, email] = textsOf({
       author: { whyNoReleaseEmail: "plan" },

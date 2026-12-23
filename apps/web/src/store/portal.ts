@@ -2,6 +2,7 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
 import { RESET } from "jotai/utils";
 import { z } from "zod";
+import type { TextRest } from "@/components/message/composer/use-composer";
 import {
   authDialogOpenAtom,
   closeAuthDialogAtom,
@@ -151,7 +152,7 @@ export const commentDraftsAtom = atom(
       ...(waiting && { [waiting.feedbackId]: waiting.body }),
     };
   },
-  (get, set, draft: { id: Id<"feedback">; text: string }) => {
+  (get, set, draft: { id: Id<"feedback">; text: string | TextRest }) => {
     if (get(waitingCommentAtom)?.feedbackId === draft.id) {
       set(cancelWaitingActionAtom);
     }

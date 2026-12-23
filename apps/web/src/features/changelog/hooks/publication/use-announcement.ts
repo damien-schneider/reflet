@@ -2,18 +2,47 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { Announcement } from "@reflet/backend/convex/changelog/tableFields";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
+import type { ReleaseTextState } from "@/features/changelog/hooks/editor/use-release-text";
 import { usualAnnouncement } from "@/features/changelog/lib/editor/announcement";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
-interface UseAnnouncementOptions {
+/**
+ * What somebody chose on this page. It shows until the server has it, and the
+ * first save takes it along.
+ */
+export function useChosenAnnouncement(org: MemberOrganization) {
+  const [picked, setChosen] = useState<Announcement>();
+  const stages = useQuery(api.organizations.statuses.list, {
+    organizationId: org._id,
+  });
+  const usual = usualAnnouncement({
+    pushToGithub: org.changelogSettings?.pushToGithubOnPublish === true,
+    stages: stages ?? [],
+  });
+  // A teammate can delete the stage meanwhile. The server would refuse it.
+  const isStageGone =
+    stages !== undefined &&
+    picked !== undefined &&
+    picked.moveRequestsTo !== null &&
+    !stages.some(({ _id }) => _id === picked.moveRequestsTo);
+  return {
+    chosen: isStageGone
+      ? { ...picked, moveRequestsTo: usual.moveRequestsTo }
+      : picked,
+    setChosen,
+    stages,
+    usual,
+  };
+}
+
+interface UseAnnouncementOptions
+  extends ReturnType<typeof useChosenAnnouncement> {
   org: MemberOrganization;
-  release: Doc<"releases"> | undefined;
-  releaseId: Id<"releases"> | null;
+  text: Pick<ReleaseTextState, "release" | "releaseId" | "whenCreated">;
 }
 
 /** The switch moves at once, and goes back when the server refuses. */
@@ -34,44 +63,40 @@ function useChooseAnnouncement() {
 
 /** The switches of "When you publish". */
 export function useAnnouncement({
+  chosen,
   org,
-  release,
-  releaseId,
+  setChosen,
+  stages,
+  text,
+  usual,
 }: UseAnnouncementOptions) {
+  const { release, releaseId, whenCreated } = text;
   const chooseAnnouncement = useChooseAnnouncement();
-  const stages = useQuery(api.organizations.statuses.list, {
-    organizationId: org._id,
-  });
   const connection = useQuery(api.integrations.github.queries.getConnection, {
     organizationId: org._id,
   });
-  /** Only for a release that is not stored yet: from then on the server has it. */
-  const [choice, setChoice] = useState<Partial<Announcement>>({});
   const repository = release?.syncedFromGithub
     ? undefined
     : connection?.repositoryFullName;
 
-  const usual = usualAnnouncement({
-    pushToGithub: org.changelogSettings?.pushToGithubOnPublish === true,
-    stages: stages ?? [],
-  });
-  const chosen = release?.announcement ?? { ...usual, ...choice };
+  const current = release?.announcement ?? chosen ?? usual;
   const announcement: Announcement = {
-    ...chosen,
-    pushToGithub: chosen.pushToGithub && repository !== undefined,
+    ...current,
+    pushToGithub: current.pushToGithub && repository !== undefined,
   };
 
   const change = async (next: Partial<Announcement>) => {
-    if (!releaseId) {
-      setChoice((current) => ({ ...current, ...next }));
+    const wanted = { ...announcement, ...next };
+    setChosen(wanted);
+    // Without a release yet, the first save takes the choice along.
+    const id = releaseId ?? (await whenCreated());
+    if (!id) {
       return;
     }
     try {
-      await chooseAnnouncement({
-        announcement: { ...announcement, ...next },
-        id: releaseId,
-      });
+      await chooseAnnouncement({ announcement: wanted, id });
     } catch (error) {
+      setChosen(undefined);
       toast.error(
         convexErrorMessage(error, "Couldn’t save that choice. Try again.")
       );

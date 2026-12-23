@@ -1,8 +1,6 @@
 import { render } from "@testing-library/react";
-import type { ComponentProps } from "react";
 import { vi } from "vitest";
 import { ReplyComposer } from "@/features/inbox/components/conversation/reply/reply-composer";
-import { useReplyDraft } from "@/features/inbox/hooks/draft/use-reply-draft";
 import {
   inboxConversation,
   testId,
@@ -11,13 +9,6 @@ import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
 
 const ORG = testId("organizations", "org");
 
-type ComposerProps = Omit<ComponentProps<typeof ReplyComposer>, "draft">;
-
-function OpenComposer(props: ComposerProps) {
-  const draft = useReplyDraft(props.conversation._id);
-  return <ReplyComposer {...props} draft={draft} />;
-}
-
 /** The composer of a conversation with Sofia. */
 export const renderComposer = (
   id: string,
@@ -25,7 +16,7 @@ export const renderComposer = (
 ) => {
   const onClose = vi.fn();
   const view = render(
-    <OpenComposer
+    <ReplyComposer
       conversation={inboxConversation(id, {
         user: { email: "sofia@northwind.com", name: "Sofia Klein" },
         ...fields,

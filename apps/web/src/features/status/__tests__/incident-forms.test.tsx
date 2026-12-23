@@ -241,6 +241,31 @@ describe("UpdateForm", () => {
     );
   });
 
+  it("follows the incident again once the words are gone", async () => {
+    const user = userEvent.setup();
+    const store = createStore();
+    const at = (status: Incident["status"]) => (
+      <Provider store={store}>
+        <UpdateForm audience={audience} incident={anIncident({ status })} />
+      </Provider>
+    );
+    const { rerender } = render(at("investigating"));
+    const field = screen.getByLabelText("Update on Reports are slow");
+    await user.type(field, "W");
+    await user.clear(field);
+    rerender(at("monitoring"));
+    expect(screen.getByRole("button", { name: "Resolved" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.type(field, "All fixed.");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(sentTo(postIncidentUpdate)).toEqual([
+      expect.objectContaining({ message: "All fixed.", status: "resolved" }),
+    ]);
+  });
+
   it("keeps a picked stage when the words are written again", async () => {
     const user = userEvent.setup();
     renderPage(<UpdateForm audience={audience} incident={anIncident()} />);

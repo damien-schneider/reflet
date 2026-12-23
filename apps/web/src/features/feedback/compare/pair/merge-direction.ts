@@ -1,6 +1,10 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import type { RequestCard } from "@/features/feedback/workspace/types";
+import type {
+  RequestCard,
+  RequestId,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
 
 /** Two requests side by side, with the one Reflet would keep. */
 export type Comparison = NonNullable<
@@ -19,14 +23,12 @@ export interface MergeDirection {
 }
 
 export const directionOf = (
-  { first, second, suggestion }: Comparison,
-  isSwapped: boolean
-): MergeDirection => {
-  const suggestsFirst = suggestion.stays === first._id;
-  return suggestsFirst === isSwapped
-    ? { moves: first, stays: second }
-    : { moves: second, stays: first };
-};
+  { first, second }: Pick<Comparison, "first" | "second">,
+  staysId: RequestId
+): MergeDirection =>
+  first._id === staysId
+    ? { moves: second, stays: first }
+    : { moves: first, stays: second };
 
 const STAY_REASONS: Record<Comparison["suggestion"]["because"], string> = {
   age: "Asked first",
@@ -35,8 +37,13 @@ const STAY_REASONS: Record<Comparison["suggestion"]["because"], string> = {
   votes: "More votes",
 };
 
-export const stayReason = ({ suggestion }: Comparison): string =>
-  STAY_REASONS[suggestion.because];
+export const stayReason = (
+  { suggestion: { because } }: Pick<Comparison, "suggestion">,
+  { isPublic }: Pick<RequestWorkspace, "isPublic">
+): string =>
+  because === "public" && !isPublic
+    ? "Approved already"
+    : STAY_REASONS[because];
 
 export const fromQueue = (
   { _id, feedbackA, feedbackB, similarityScore, suggestion }: QueuedPair,

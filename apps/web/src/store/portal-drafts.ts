@@ -1,7 +1,8 @@
 import { atom } from "jotai";
 import { z } from "zod";
+import type { TextRest } from "@/components/message/composer/use-composer";
 import type { TabKey } from "@/store/tab-atom";
-import { tabAtom } from "@/store/tab-atom";
+import { memoryAtom, tabAtom } from "@/store/tab-atom";
 
 const ideaDraft = z.object({
   description: z.string(),
@@ -26,10 +27,18 @@ export const ideaDraftsAtom = tabAtom<Readonly<Record<string, IdeaDraft>>>(
   {}
 );
 
+/**
+ * The pictures on their way to an idea, by workspace. It still waits for them
+ * after a look at another idea.
+ */
+export const ideaUploadsAtom = memoryAtom<
+  Readonly<Record<string, string | undefined>>
+>({});
+
 interface TextDraft {
   /** The idea, the workspace or the conversation it is for. */
   id: string;
-  text: string;
+  text: string | TextRest;
 }
 
 /** Texts by what they are for. An emptied one is forgotten. */
@@ -42,8 +51,9 @@ const textDrafts = (key: TabKey) => {
   return atom(
     (get) => get(savedAtom),
     (get, set, { id, text }: TextDraft) => {
-      const { [id]: _replaced, ...others } = get(savedAtom);
-      set(savedAtom, text ? { ...others, [id]: text } : others);
+      const { [id]: current = "", ...others } = get(savedAtom);
+      const next = typeof text === "string" ? text : text(current);
+      set(savedAtom, next ? { ...others, [id]: next } : others);
     }
   );
 };

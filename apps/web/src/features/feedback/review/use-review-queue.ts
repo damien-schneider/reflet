@@ -58,7 +58,7 @@ export function useReviewQueue({ id, slug }: RequestWorkspace) {
     place.goTo(requestId);
     viewportRef.current?.scrollTo({ top: 0 });
   };
-  const { answer, answeredIds, approveAll } = useReviewAnswers({
+  const { answer, answeredIds, approveAll, isApproving } = useReviewAnswers({
     onReturn: goTo,
   });
 
@@ -68,12 +68,12 @@ export function useReviewQueue({ id, slug }: RequestWorkspace) {
     waiting && current
       ? around(waiting, current)
       : { index: -1, next: undefined, previous: undefined };
-  const isAnswered = current !== undefined && index === -1;
+  const hasLeft = current !== undefined && index === -1;
   const goOn = () => goTo((next ?? previous)?._id);
 
   return {
     answerCurrent: (state: ReviewAnswer) => {
-      if (current && !isAnswered) {
+      if (current && !hasLeft) {
         goOn();
         answer(current, state);
       }
@@ -81,12 +81,13 @@ export function useReviewQueue({ id, slug }: RequestWorkspace) {
     approveAll,
     canAnswer: queue?.canApprove ?? false,
     current,
-    goNext: next || isAnswered ? goOn : undefined,
+    goNext: next || hasLeft ? goOn : undefined,
     goPrevious: previous && (() => goTo(previous._id)),
     goTo,
+    /** The one on screen is not in the queue any more. It stays until they go on. */
+    hasLeft,
     index,
-    /** Somebody else answered the one on screen. It stays until they go on. */
-    isAnswered,
+    isApproving,
     viewportRef,
     /** Undefined while it loads. */
     waiting,

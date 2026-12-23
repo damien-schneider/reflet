@@ -28,6 +28,21 @@ async function loadAppliedContributions(
   return contributions;
 }
 
+/** The author shares a whole session, or only what an intention took from it. */
+async function openToTeam(
+  ctx: QueryCtx,
+  contributions: Doc<"sessionContributions">[]
+): Promise<Doc<"sessionContributions">[]> {
+  const open: Doc<"sessionContributions">[] = [];
+  for (const contribution of contributions) {
+    const session = await ctx.db.get(contribution.sessionId);
+    if (contribution.sharedAt !== undefined || session?.visibility === "team") {
+      open.push(contribution);
+    }
+  }
+  return open;
+}
+
 async function loadMaterial(
   ctx: QueryCtx,
   options: {
@@ -78,11 +93,15 @@ export async function loadBriefInput(
   options: {
     chosenEvidenceIds: Id<"sessionEvidence">[];
     proposals: Doc<"sessionProposals">[];
+    /** The team gets no word from other sessions that its author kept private. */
+    reader: "author" | "team";
     session: Doc<"sessions">;
   }
 ): Promise<SessionBriefInput> {
   const { proposals, session } = options;
-  const contributions = await loadAppliedContributions(ctx, proposals);
+  const applied = await loadAppliedContributions(ctx, proposals);
+  const contributions =
+    options.reader === "team" ? await openToTeam(ctx, applied) : applied;
   const [home, continuedIn, previousHandoffs, organization, authorName] =
     await Promise.all([
       loadMaterial(ctx, {

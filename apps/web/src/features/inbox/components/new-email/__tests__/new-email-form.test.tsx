@@ -129,7 +129,23 @@ describe("an email that is stored late", () => {
     const { goTo, leave, onStarted, store } = await sendSlowly();
     leave();
     goTo("acme");
+    await userEvent.clear(recipient());
+    await userEvent.type(recipient(), "omar@example.com");
+    await userEvent.clear(message());
+    await userEvent.type(message(), "Dear Omar");
     await store();
     expect(onStarted).not.toHaveBeenCalled();
+    expect(recipient()).toHaveValue("omar@example.com");
+    expect(screen.getByLabelText("Subject")).toHaveValue("Contract");
+    expect(message()).toHaveValue("Dear Omar");
+  });
+
+  it("does not wait for them once it is sent", async () => {
+    const { goTo, leave, store } = await sendSlowly();
+    leave();
+    await store();
+    goTo("acme");
+    expect(recipient()).toHaveValue("");
+    expect(message()).toHaveValue("");
   });
 });

@@ -9,7 +9,11 @@ import {
   seedSession,
 } from "../../__tests__/session.fixtures";
 import type { IntentionWorld } from "./intention.fixtures";
-import { loadDetail, setupIntentionWorld } from "./intention.fixtures";
+import {
+  loadDetail,
+  SAVED_NEED,
+  setupIntentionWorld,
+} from "./intention.fixtures";
 
 const LATER_OBSERVATION = "L'auteur cherchait un retour après Enregistrer.";
 
@@ -67,6 +71,21 @@ describe("adding a later need to an earlier intention", () => {
     expect(history.map(({ origin, session }) => [origin, session.id])).toEqual([
       ["attach", later.sessionId],
     ]);
+  });
+
+  test("a teammate who can open only the later session does not read the intention", async () => {
+    const world = await setupIntentionWorld();
+    const later = await seedLaterProposal(world);
+    await attach(world, later.proposalId);
+    await world.t.run((ctx) =>
+      ctx.db.patch(later.sessionId, { visibility: "team" })
+    );
+
+    const [mine] = (await loadDetail(world.a, later.sessionId)).proposals;
+    const [theirs] = (await loadDetail(world.b, later.sessionId)).proposals;
+
+    expect(mine?.attachment?.need).toBe(SAVED_NEED);
+    expect(theirs?.attachment?.need).toBe("Private session");
   });
 
   test("taking it back out restores the intention", async () => {

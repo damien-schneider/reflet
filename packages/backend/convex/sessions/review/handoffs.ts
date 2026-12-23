@@ -125,6 +125,7 @@ async function buildChosenBrief(
   const input = await loadBriefInput(ctx, {
     chosenEvidenceIds: evidenceIds,
     proposals,
+    reader: "author",
     session,
   });
   return {

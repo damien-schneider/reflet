@@ -28,7 +28,6 @@ beforeAll(pretendLayout);
 beforeEach(() => {
   resetConvex();
   visit("/dashboard/acme");
-  answerWorkspace({ role: "owner" });
   answer(api.feedback.list.listByOrganization, [DARK, EXPORT, SHOWN]);
   answer(api.feedback.requests.summary, {
     isPartial: false,
@@ -38,15 +37,31 @@ beforeEach(() => {
     toReview: 0,
     waiting: 2,
   });
+});
+
+const openList = ({ isPublic = true } = {}) => {
+  answerWorkspace({ isPublic, role: "owner" });
   render(
     <Provider store={createStore()}>
       <RequestsPage slug="acme" />
     </Provider>
   );
-});
+};
+
+const openSelectionMenu = async () => {
+  for (const { title } of [DARK, EXPORT, SHOWN]) {
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: `Select ${title}` })
+    );
+  }
+  await userEvent.click(
+    screen.getByRole("button", { name: "More for the selection" })
+  );
+};
 
 describe("showing requests to everyone from the list", () => {
   it("says how many replies go public with one", async () => {
+    openList();
     fireEvent.contextMenu(screen.getByRole("link", { name: EXPORT.title }));
     expect(
       await screen.findByRole("menuitem", {
@@ -56,18 +71,22 @@ describe("showing requests to everyone from the list", () => {
   });
 
   it("adds up those of the selection that are not public yet", async () => {
-    for (const { title } of [DARK, EXPORT, SHOWN]) {
-      await userEvent.click(
-        screen.getByRole("checkbox", { name: `Select ${title}` })
-      );
-    }
-    await userEvent.click(
-      screen.getByRole("button", { name: "More for the selection" })
-    );
+    openList();
+    await openSelectionMenu();
     expect(
       await screen.findByRole("menuitem", {
         name: "Show to everyone Their 3 replies go public too",
       })
     ).toBeVisible();
+  });
+
+  it("counts none in a private workspace, where no reply is public", async () => {
+    openList({ isPublic: false });
+    const choice = { name: "Show to everyone" };
+    fireEvent.contextMenu(screen.getByRole("link", { name: EXPORT.title }));
+    expect(await screen.findByRole("menuitem", choice)).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await openSelectionMenu();
+    expect(await screen.findByRole("menuitem", choice)).toBeVisible();
   });
 });

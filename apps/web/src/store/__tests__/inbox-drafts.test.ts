@@ -16,7 +16,7 @@ const loadTab = async () => {
   return {
     change: (
       organizationId: Id<"organizations">,
-      change: Partial<NewEmailDraft> | null
+      change: Partial<NewEmailDraft>
     ) => store.set(drafts.newEmailsAtom, { change, organizationId }),
     drafts,
     emails: () => store.get(drafts.newEmailsAtom),
@@ -24,42 +24,49 @@ const loadTab = async () => {
   };
 };
 
+/** A tab in which people write to Sofia, in the reply or in the note. */
+const openSofia = async () => {
+  const { drafts, store } = await loadTab();
+  const conversationId = "sofia";
+  store.set(drafts.showDraftsAtom, conversationId);
+  return {
+    drafts,
+    store,
+    write: (kind: "note" | "reply", text: string) => {
+      store.set(drafts.openDraftAtom, { conversationId, kind });
+      store.set(drafts.writeDraftAtom, { conversationId, kind, text });
+    },
+  };
+};
+
 beforeEach(() => window.sessionStorage.clear());
 
 it("keeps a reply and a note apart, per conversation", async () => {
-  const { drafts, store } = await loadTab();
-  store.set(drafts.writeDraftAtom, {
-    conversationId: "sofia",
-    kind: "reply",
-    text: "Hello",
-  });
-  store.set(drafts.writeDraftAtom, {
-    conversationId: "sofia",
-    kind: "note",
-    text: "Angry",
-  });
+  const { drafts, store, write } = await openSofia();
+  write("reply", "Hello");
+  write("note", "Angry");
   expect(store.get(drafts.conversationDraftsAtom)).toEqual({
     sofia: { mode: "note", note: "Angry", reply: "Hello" },
   });
 });
 
 it("opens with what was written last, not with what was emptied", async () => {
-  const { drafts, store } = await loadTab();
-  const write = (kind: "note" | "reply", text: string) =>
-    store.set(drafts.writeDraftAtom, { conversationId: "sofia", kind, text });
+  const { drafts, store, write } = await openSofia();
   write("note", "Angry");
   write("reply", "Hello");
-  write("note", "");
+  store.set(drafts.writeDraftAtom, {
+    conversationId: "sofia",
+    kind: "note",
+    text: "",
+  });
   expect(store.get(drafts.conversationDraftsAtom)).toEqual({
     sofia: { mode: "reply", note: "", reply: "Hello" },
   });
 });
 
 it("fills in a reply they asked for, and leaves the note the open one", async () => {
-  const { drafts, store } = await loadTab();
+  const { drafts, store, write } = await openSofia();
   const ask = () => store.set(drafts.awaitReplyAtom, "sofia");
-  const write = (kind: "note" | "reply", text: string) =>
-    store.set(drafts.writeDraftAtom, { conversationId: "sofia", kind, text });
   const fill = (text: string) =>
     store.set(drafts.fillReplyAtom, { conversationId: "sofia", text });
 
@@ -118,14 +125,26 @@ describe("a new email", () => {
   const halcyon = toOrgId("halcyon");
 
   it("changes one field at a time, and is gone once it is sent", async () => {
-    const { change, emails } = await loadTab();
+    const { change, drafts, emails, store } = await loadTab();
     change(acme, { to: "lina@example.com" });
     change(acme, { subject: "Exports" });
-    expect(emails()).toEqual({
-      acme: { body: "", subject: "Exports", to: "lina@example.com" },
-    });
-    change(acme, null);
+    const sent = { body: "", subject: "Exports", to: "lina@example.com" };
+    expect(emails()).toEqual({ acme: sent });
+    store.set(drafts.forgetEmailAtom, { organizationId: acme, sent });
     expect(emails()).toEqual({});
+  });
+
+  it.each([
+    { body: "One more thing" },
+    { subject: "Imports" },
+    { to: "omar@example.com" },
+  ])("stays when it became another one: %o", async (since) => {
+    const { change, drafts, emails, store } = await loadTab();
+    const sent = { body: "Hi", subject: "Exports", to: "lina@example.com" };
+    change(acme, sent);
+    change(acme, since);
+    store.set(drafts.forgetEmailAtom, { organizationId: acme, sent });
+    expect(emails()).toEqual({ acme: { ...sent, ...since } });
   });
 
   it("stays in the workspace it was written in", async () => {

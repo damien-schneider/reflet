@@ -44,6 +44,7 @@ function useRequestEditor({
     change: edit,
     discard,
     opened,
+    settle,
     values: text,
   } = useKeptEdits(requestTextEditsAtom, { id, live });
   const [problem, setProblem] = useState<string | null>(null);
@@ -72,7 +73,8 @@ function useRequestEditor({
     }
     try {
       await withPending(setIsSaving, () => update({ ...changed, id }));
-      close();
+      settle(changesFrom(opened, text));
+      onDone();
       showUndoToast({
         message: changedText(changed),
         onUndo: () => update({ ...sameFields(live, changed), id }),

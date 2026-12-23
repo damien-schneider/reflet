@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { describe, expect, test } from "vitest";
+import { CONTACT_EMAIL_PATTERN } from "../../../../../sdk/src/feedback/core/submission/contact-email";
 import { api } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { seedFeedback } from "../../../test.fixtures";
@@ -68,31 +69,41 @@ const setup = async () => {
   };
 };
 
-const FORMS: [string, Report][] = [
-  ["its own field", { contactEmail: ` ${ADDRESS} `, description: WORDS }],
+const FORMS: [string, string, Report][] = [
+  [
+    "its own field",
+    ADDRESS,
+    { contactEmail: ` ${ADDRESS} `, description: WORDS },
+  ],
   [
     "the end of the description, as older SDKs send it",
+    ADDRESS,
     { description: `${WORDS}\n\n---\nContact: ${ADDRESS}` },
+  ],
+  [
+    "that end without a dot, which older SDKs let through",
+    "ada@example",
+    { description: `${WORDS}\n\n---\nContact: ada@example` },
   ],
 ];
 
-describe.each(FORMS)("an address left in %s", (_, report) => {
+describe.each(FORMS)("an address left in %s", (_, address, report) => {
   test("is kept apart from the words, for the team alone", async () => {
     const workspace = await setup();
     const { organizationId } = workspace;
     expect((await workspace.send(report)).status).toBe(201);
     const request = await workspace.stored();
     expect(request).toMatchObject({
-      contactEmail: ADDRESS,
+      contactEmail: address,
       description: WORDS,
     });
     await workspace.publish(request._id);
 
     const outside = await workspace.readOutside(request._id);
     expect(outside).toContain(WORDS);
-    expect(outside).not.toContain(ADDRESS);
+    expect(outside).not.toContain(address);
     expect(await workspace.detailFor(request._id)).toMatchObject({
-      contactEmail: ADDRESS,
+      contactEmail: address,
       description: WORDS,
     });
     const rows = await workspace.member.query(
@@ -100,7 +111,7 @@ describe.each(FORMS)("an address left in %s", (_, report) => {
       { organizationId }
     );
     expect(JSON.stringify(rows)).toContain(TITLE);
-    expect(JSON.stringify(rows)).not.toContain(ADDRESS);
+    expect(JSON.stringify(rows)).not.toContain(address);
   });
 
   test("does not lead to the request in a search", async () => {
@@ -109,8 +120,8 @@ describe.each(FORMS)("an address left in %s", (_, report) => {
     await publish((await stored())._id);
 
     expect(await portalIdeas("rows")).toMatchObject({ total: 1 });
-    expect(await portalIdeas(ADDRESS)).toMatchObject({ total: 0 });
-    expect(await read(`list?search=${ADDRESS}`)).toMatchObject({ total: 0 });
+    expect(await portalIdeas(address)).toMatchObject({ total: 0 });
+    expect(await read(`list?search=${address}`)).toMatchObject({ total: 0 });
   });
 
   test("stays with its request when that is merged into another", async () => {
@@ -130,10 +141,10 @@ describe.each(FORMS)("an address left in %s", (_, report) => {
     for (const id of [_id, targetId]) {
       const outside = await workspace.readOutside(id);
       expect(outside).toContain("Exports lose rows");
-      expect(outside).not.toContain(ADDRESS);
+      expect(outside).not.toContain(address);
     }
     expect(await workspace.detailFor(_id)).toMatchObject({
-      contactEmail: ADDRESS,
+      contactEmail: address,
     });
   });
 });
@@ -151,6 +162,7 @@ describe("what is not an address", () => {
 
   test.each([
     `${WORDS}\n\n---\nContact: me on Slack`,
+    `${WORDS}\n\n---\nContact: @ada`,
     `${WORDS}\n\n---\nContact: ${ADDRESS}\n\nThanks`,
     `Contact: ${ADDRESS}`,
   ])("leaves %j as it was written", async (description) => {
@@ -161,3 +173,13 @@ describe("what is not an address", () => {
     expect(request.contactEmail).toBeUndefined();
   });
 });
+
+test.each([ADDRESS, "ada@example", "ada@example."])(
+  "the form of the SDK and the server agree on %s",
+  async (contactEmail) => {
+    const { send } = await setup();
+    const { status } = await send({ contactEmail, description: WORDS });
+    const accepted = new RegExp(`^(?:${CONTACT_EMAIL_PATTERN})$`, "v");
+    expect(accepted.test(contactEmail)).toBe(status === 201);
+  }
+);

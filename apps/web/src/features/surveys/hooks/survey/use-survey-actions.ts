@@ -50,6 +50,8 @@ export function useSurveyActions(
         );
         return false;
       }
+      // Undo brings the survey back exactly as it was: live again after a
+      // pause, with the settings it had. What is on screen since stays unsaved.
       showUndoToast({
         message: statusChangeMessage(survey.title, target),
         onUndo: () => updateStatus({ status: previous, surveyId }),

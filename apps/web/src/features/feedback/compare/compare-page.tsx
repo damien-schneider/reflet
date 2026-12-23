@@ -31,7 +31,16 @@ const TITLE = "Are these the same request?";
 const pairsText = (total: number): string =>
   countOf(total, "pair that reads alike", "pairs that read alike");
 
-const summaryText = ({ position }: CompareState): string => {
+const summaryText = ({
+  hasLeft,
+  otherCount,
+  position,
+}: CompareState): string => {
+  if (hasLeft) {
+    return otherCount > 0
+      ? `Reflet found ${countOf(otherCount, "other pair that reads alike", "other pairs that read alike")}.`
+      : "No other two requests read alike right now.";
+  }
   const choice = "Merge one into the other, or keep them apart.";
   return position
     ? `Reflet found ${pairsText(position.total)}. ${choice}`
@@ -101,7 +110,7 @@ function CompareTwo({ workspace }: { workspace: RequestWorkspace }) {
   const router = useRouter();
   const pickedId = useSearchParams().get("a");
   const state = useComparison(workspace);
-  const { comparison, goOn, isInQueue, onSettling, pairKey } = state;
+  const { comparison, goOn, isInQueue, pairKey } = state;
   const { slug } = workspace;
   const history = <RecentMerges workspace={workspace} />;
   if (comparison === null) {
@@ -122,7 +131,10 @@ function CompareTwo({ workspace }: { workspace: RequestWorkspace }) {
       {comparison ? (
         <ComparePair
           comparison={comparison}
+          goOn={goOn}
+          hasLeft={state.hasLeft}
           key={pairKey}
+          onAnswering={state.onAnswering}
           onSettled={(staysId, answer) => {
             if (isInQueue) {
               goOn();
@@ -135,8 +147,8 @@ function CompareTwo({ workspace }: { workspace: RequestWorkspace }) {
               )
             );
           }}
-          onSettling={onSettling}
-          slug={slug}
+          otherCount={state.otherCount}
+          workspace={workspace}
         />
       ) : (
         <CompareSkeleton />

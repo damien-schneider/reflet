@@ -16,7 +16,8 @@ vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
 const REVIEW = "/dashboard/acme/feedback/review";
 const SET_STATE = api.feedback.publication.setState;
-const ANSWERED = "It was answered while you read it, so it no longer waits.";
+const GONE =
+  "It no longer waits for approval. It was answered, merged or removed while you read.";
 
 const FRESH = pending("fresh", {
   createdAt: NOW,
@@ -74,9 +75,9 @@ describe("the request on screen", () => {
     openReview(`${REVIEW}?id=export`, DARK, EXPORT, WIKI);
     queueIs(FRESH, DARK, WIKI);
     shows(EXPORT);
-    expect(screen.getByText(ANSWERED)).toBeVisible();
+    expect(screen.getByText(GONE)).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "“Export to Notion” was answered while you read it."
+      "“Export to Notion” no longer waits for approval. It was answered, merged or removed while you read."
     );
     await userEvent.keyboard("apr");
     expect(sentTo(SET_STATE)).toEqual([]);
@@ -86,7 +87,7 @@ describe("the request on screen", () => {
       onCard().getByRole("button", { name: "Next request" })
     );
     shows(WIKI);
-    expect(screen.queryByText(ANSWERED)).toBeNull();
+    expect(screen.queryByText(GONE)).toBeNull();
     expect(currentAddress()).toBe(`${REVIEW}?id=wiki`);
   });
 
@@ -104,9 +105,9 @@ describe("the request on screen", () => {
   it("can be answered again once a teammate takes the answer back", async () => {
     openReview(REVIEW, DARK, EXPORT);
     queueIs(EXPORT);
-    expect(screen.getByText(ANSWERED)).toBeVisible();
+    expect(screen.getByText(GONE)).toBeVisible();
     queueIs(DARK, EXPORT);
-    expect(screen.queryByText(ANSWERED)).toBeNull();
+    expect(screen.queryByText(GONE)).toBeNull();
     await userEvent.keyboard("p");
     expect(sentTo(SET_STATE)).toEqual([
       { feedbackId: "dark", state: "internal" },
@@ -140,5 +141,21 @@ describe("replies on a request that waits", () => {
       onCard().getByText("Its 2 replies go public too once you approve it.")
     ).toBeVisible();
     expect(screen.getByText("Their 3 replies go public too")).toBeVisible();
+  });
+
+  it("are not counted in a private workspace, where they stay hidden", () => {
+    answerWorkspace({ approvesFirst: true, isPublic: false, role: "owner" });
+    openReview(
+      REVIEW,
+      { ...DARK, commentCount: 2 },
+      { ...EXPORT, commentCount: 1 }
+    );
+    expect(screen.getByRole("button", { name: "Approve all 2" })).toBeVisible();
+    expect(screen.queryByText(/go public/)).toBeNull();
+    expect(
+      screen.getByText(
+        "2 requests wait for approval. Only your team sees them."
+      )
+    ).toBeVisible();
   });
 });

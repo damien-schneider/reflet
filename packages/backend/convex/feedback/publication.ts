@@ -8,7 +8,11 @@ import { afterApproval } from "./after_create";
 import { archiveFeedback } from "./archive_feedback";
 import { announcedAtOf } from "./creation/announce";
 import type { PublicationState } from "./property_values";
-import { isFeedbackPublishable, publicationState } from "./property_values";
+import {
+  isFeedbackPublishable,
+  publicationState,
+  waitsForApproval,
+} from "./property_values";
 
 export const publicationStateValidator = v.union(
   v.literal("internal"),
@@ -16,6 +20,8 @@ export const publicationStateValidator = v.union(
   v.literal("approved"),
   v.literal("rejected")
 );
+
+const TO_DECIDE = "decide who sees a request";
 
 export async function changePublication(
   ctx: MutationCtx,
@@ -68,7 +74,7 @@ export const setState = mutation({
     const { feedback, user } = await requireRequestAdmin(
       ctx,
       args.feedbackId,
-      "decide who sees a request"
+      TO_DECIDE
     );
     if (feedback.deletedAt) {
       throw goneError("request");
@@ -80,4 +86,28 @@ export const setState = mutation({
     return null;
   },
   returns: v.null(),
+});
+
+/**
+ * For many at once. One that somebody answered meanwhile keeps that answer, so
+ * it says whether this one was approved.
+ */
+export const approveWaiting = mutation({
+  args: { feedbackId: v.id("feedback") },
+  handler: async (ctx, args) => {
+    const { feedback, user } = await requireRequestAdmin(
+      ctx,
+      args.feedbackId,
+      TO_DECIDE
+    );
+    if (!waitsForApproval(feedback)) {
+      return false;
+    }
+    await changePublication(ctx, feedback, {
+      actorId: user._id,
+      state: "approved",
+    });
+    return true;
+  },
+  returns: v.boolean(),
 });

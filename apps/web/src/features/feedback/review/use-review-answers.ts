@@ -9,6 +9,7 @@ import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import type { RequestId } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { countOf } from "@/lib/count-words";
+import { withPending } from "@/lib/with-pending";
 
 export type ReviewAnswer = "approved" | "internal" | "rejected";
 
@@ -26,17 +27,42 @@ const requestsText = (count: number): string => countOf(count, "request");
 /** Runs them all, also when one of them fails. */
 const settleAll = async (
   requestIds: readonly RequestId[],
-  run: (requestId: RequestId) => Promise<unknown>
+  approve: (requestId: RequestId) => Promise<boolean>
 ) => {
-  const results = await Promise.allSettled(requestIds.map(run));
-  const endedAs = (status: "fulfilled" | "rejected") =>
-    requestIds.filter((_, index) => results[index]?.status === status);
-  return { approved: endedAs("fulfilled"), failed: endedAs("rejected") };
+  const ends = await Promise.all(
+    requestIds.map(async (requestId) => {
+      try {
+        return (await approve(requestId)) ? "approved" : "skipped";
+      } catch {
+        return "failed";
+      }
+    })
+  );
+  const endedAs = (end: "approved" | "failed") =>
+    requestIds.filter((_, index) => ends[index] === end);
+  return { approved: endedAs("approved"), failed: endedAs("failed") };
 };
 
 interface ReviewAnswersOptions {
   /** Puts a request on screen again, when somebody asks for that. */
   onReturn: (requestId: RequestId) => void;
+}
+
+/** The ones with an answer, also while the server does not know it yet. */
+function useAnsweredIds() {
+  const [answeredIds, setAnsweredIds] = useState<ReadonlySet<RequestId>>(
+    new Set()
+  );
+  return {
+    answeredIds,
+    hide: (requestIds: readonly RequestId[]) =>
+      setAnsweredIds((ids) => new Set([...ids, ...requestIds])),
+    show: (requestIds: readonly RequestId[]) =>
+      setAnsweredIds((ids) => {
+        const shown = new Set(requestIds);
+        return new Set([...ids].filter((id) => !shown.has(id)));
+      }),
+  };
 }
 
 /**
@@ -45,18 +71,10 @@ interface ReviewAnswersOptions {
  */
 export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
   const setState = useMutation(api.feedback.publication.setState);
+  const approveWaiting = useMutation(api.feedback.publication.approveWaiting);
   const restore = useMutation(api.feedback.actions.restore);
-  const [answeredIds, setAnsweredIds] = useState<ReadonlySet<RequestId>>(
-    new Set()
-  );
-
-  const hide = (requestIds: readonly RequestId[]) =>
-    setAnsweredIds((ids) => new Set([...ids, ...requestIds]));
-  const show = (requestIds: readonly RequestId[]) =>
-    setAnsweredIds((ids) => {
-      const shown = new Set(requestIds);
-      return new Set([...ids].filter((id) => !shown.has(id)));
-    });
+  const { answeredIds, hide, show } = useAnsweredIds();
+  const [isApproving, setIsApproving] = useState(false);
 
   const takeBack = async (requestId: RequestId, answer: ReviewAnswer) => {
     await (answer === "rejected"
@@ -92,11 +110,11 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
   const approveAll = async (requests: readonly Asked[]) => {
     const requestIds = requests.map(({ _id }) => _id);
     hide(requestIds);
-    const { approved, failed } = await settleAll(requestIds, (feedbackId) =>
-      setState({ feedbackId, state: "approved" })
+    const { approved, failed } = await withPending(setIsApproving, () =>
+      settleAll(requestIds, (feedbackId) => approveWaiting({ feedbackId }))
     );
+    show(requestIds.filter((id) => !approved.includes(id)));
     if (failed.length > 0) {
-      show(failed);
       toast.error(
         `Couldn’t approve ${failed.length} of ${requestIds.length}. They still wait here.`
       );
@@ -110,5 +128,5 @@ export function useReviewAnswers({ onReturn }: ReviewAnswersOptions) {
     }
   };
 
-  return { answer, answeredIds, approveAll };
+  return { answer, answeredIds, approveAll, isApproving };
 }

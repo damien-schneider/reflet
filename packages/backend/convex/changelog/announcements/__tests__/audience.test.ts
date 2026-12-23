@@ -62,7 +62,7 @@ describe("who a release is announced to", () => {
       subscribers: 2,
       subscribersBlockedBy: null,
       total: 4,
-      unreachable: { cannotOpen: 0, noVerifiedEmail: 1, turnedOff: 0 },
+      unreachable: { noVerifiedEmail: 1, turnedOff: 0 },
     });
     expect(await org.sentEmails()).toHaveLength(4);
   });
@@ -116,6 +116,26 @@ describe("who a release is announced to", () => {
 
     expect(audience?.isPartial).toBe(true);
     expect(audience?.requesters).toBeGreaterThan(600);
+  });
+
+  test("says that nobody is told only after everybody was counted", async () => {
+    const org = await setupRelease();
+    await org.manyVoters(400, false);
+    await org.manyVoters(400, false);
+    await org.vote({ userId: VOTER._id });
+    await org.subscriber({ email: "reader@acme.test" });
+
+    expect(await audienceOf(org)).toMatchObject({
+      isPartial: true,
+      requesters: 0,
+      requestersBlockedBy: null,
+      subscribers: 0,
+      subscribersBlockedBy: null,
+    });
+    await org.publish();
+    await org.letEmailsLeave();
+
+    expect(await org.sentEmails()).toHaveLength(2);
   });
 
   test("writes to everybody, however many pages that takes", async () => {

@@ -5,7 +5,13 @@ import { Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContactForm } from "@/features/support/components/desk/contact-form";
 import { toId } from "@/lib/convex-helpers";
-import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  answer,
+  answerLater,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
@@ -14,13 +20,15 @@ const onStarted = vi.fn();
 let slug = "";
 let run = 0;
 
-const formFor = (account: string | null) => (
+const formFor = (account: string | null, isOpen = true) => (
   <Provider>
-    <ContactForm
-      account={account}
-      onStarted={onStarted}
-      team={{ _id: toId("organizations", "org_1"), name: "Acme", slug }}
-    />
+    {isOpen ? (
+      <ContactForm
+        account={account}
+        onStarted={onStarted}
+        team={{ _id: toId("organizations", "org_1"), name: "Acme", slug }}
+      />
+    ) : null}
   </Provider>
 );
 
@@ -96,6 +104,24 @@ describe("the first message to a team", () => {
     expect(message()).toHaveValue("Hello.");
     expect(address()).toHaveValue("ada@exam");
     expect(address()).not.toHaveAttribute("readonly");
+  });
+
+  it("keeps what they write next, and where to answer it, when the first is stored", async () => {
+    const store = answerLater(create);
+    const { rerender } = renderForm(null);
+    const address = () => screen.getByRole("textbox", { name: "Reply to" });
+    await userEvent.type(address(), "ada@example.com");
+    await userEvent.type(message(), "Hello.");
+    await send();
+    rerender(formFor(null, false));
+    rerender(formFor(null));
+    await userEvent.clear(address());
+    await userEvent.type(address(), "ben@example.com");
+    await userEvent.clear(message());
+    await userEvent.type(message(), "Something else.");
+    await store(toId("supportConversations", "conversation_1"));
+    expect(message()).toHaveValue("Something else.");
+    expect(address()).toHaveValue("ben@example.com");
   });
 
   it("asks nothing of somebody who is signed in", async () => {

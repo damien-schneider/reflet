@@ -11,16 +11,16 @@ import type { KeyboardEvent, RefObject } from "react";
 import { useEffect, useId, useRef } from "react";
 import { PostedNote } from "@/features/portal/ideas/composer/after-posting";
 import { BARE_FIELD } from "@/features/portal/ideas/composer/bare-field";
-import { firstCheck } from "@/features/portal/ideas/composer/first-check";
-import { IdeaDetails } from "@/features/portal/ideas/composer/idea-details";
-import { SimilarIdeas } from "@/features/portal/ideas/composer/similar-ideas";
-import type { ChangeDraft } from "@/features/portal/ideas/composer/use-idea-draft";
+import type { ChangeDraft } from "@/features/portal/ideas/composer/draft/use-idea-draft";
 import {
   isStarted,
   useIdeaDraft,
-} from "@/features/portal/ideas/composer/use-idea-draft";
-import { useIdeaPictures } from "@/features/portal/ideas/composer/use-idea-pictures";
-import { usePostIdea } from "@/features/portal/ideas/composer/use-post-idea";
+} from "@/features/portal/ideas/composer/draft/use-idea-draft";
+import { useIdeaPictures } from "@/features/portal/ideas/composer/draft/use-idea-pictures";
+import { usePostIdea } from "@/features/portal/ideas/composer/draft/use-post-idea";
+import { firstCheck } from "@/features/portal/ideas/composer/first-check";
+import { IdeaDetails } from "@/features/portal/ideas/composer/idea-details";
+import { SimilarIdeas } from "@/features/portal/ideas/composer/similar-ideas";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { submitWith } from "@/lib/submit-with";

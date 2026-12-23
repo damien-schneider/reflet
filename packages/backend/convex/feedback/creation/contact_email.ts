@@ -6,14 +6,14 @@ import { isValidEmail } from "../../shared/validators";
 /** SDKs that predate the field end the description with it, after this mark. */
 const CONTACT_MARK = "\n\n---\nContact: ";
 
+/** What the forms of those SDKs let through: `ada@example` too, without a dot. */
+const OLD_FORM_ADDRESS = /^\S+@\S+$/;
+
 interface ReportWords {
   /** Where an anonymous reporter wants the answer. Only the team may see it. */
   contactEmail: string | undefined;
   description: string;
 }
-
-const isAddress = (email: string): boolean =>
-  email.length <= MAX_EMAIL_LENGTH && isValidEmail(email);
 
 /** Takes the address off the end of a description, when there is one. */
 export function withoutContact(description: string): ReportWords {
@@ -21,7 +21,10 @@ export function withoutContact(description: string): ReportWords {
   const contactEmail = normalizeEmail(
     markAt === -1 ? "" : description.slice(markAt + CONTACT_MARK.length)
   );
-  return isAddress(contactEmail)
+  const isAddress =
+    contactEmail.length <= MAX_EMAIL_LENGTH &&
+    OLD_FORM_ADDRESS.test(contactEmail);
+  return isAddress
     ? { contactEmail, description: description.slice(0, markAt) }
     : { contactEmail: undefined, description };
 }
@@ -38,7 +41,7 @@ export function reportWords({
   if (!email) {
     return withoutContact(description);
   }
-  if (!isAddress(email)) {
+  if (email.length > MAX_EMAIL_LENGTH || !isValidEmail(email)) {
     throw new ConvexError("Enter a valid email address");
   }
   return { contactEmail: email, description };

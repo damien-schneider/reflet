@@ -1,12 +1,17 @@
 import { useSetAtom } from "jotai";
 import { showUndoToast } from "@/components/state/undo-toast";
 import type { ConversationId } from "@/features/inbox/lib/inbox-types";
-import { fillReplyAtom, writeDraftAtom } from "@/store/inbox-drafts";
+import {
+  fillReplyAtom,
+  openDraftAtom,
+  writeDraftAtom,
+} from "@/store/inbox-drafts";
 
 /** Writes the reply for somebody, and gives them back what they had. */
 export function useReplaceReply(conversationId: ConversationId) {
   const writeDraft = useSetAtom(writeDraftAtom);
   const fillReply = useSetAtom(fillReplyAtom);
+  const openDraft = useSetAtom(openDraftAtom);
   const setReply = (text: string) =>
     writeDraft({ conversationId, kind: "reply", text });
   const offerUndo = (replaced: string) => {
@@ -25,6 +30,10 @@ export function useReplaceReply(conversationId: ConversationId) {
       offerUndo(replaced ?? "");
       return replaced !== null;
     },
-    replace: (text: string) => offerUndo(setReply(text)),
+    /** For somebody who asks for it now: the reply opens, also over a note. */
+    replace: (text: string) => {
+      offerUndo(setReply(text));
+      openDraft({ conversationId, kind: "reply" });
+    },
   };
 }

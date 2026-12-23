@@ -20,6 +20,7 @@ import {
   historyLine,
   votesLine,
 } from "@/features/feedback/compare/pair/outcome-lines";
+import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 
 function OutcomeRow({
   children,
@@ -56,13 +57,17 @@ function Separator() {
   );
 }
 
+interface MergeOutcomeProps extends MergeDirection {
+  workspace: RequestWorkspace;
+}
+
 /** What the kept request looks like afterwards, before anybody decides. */
-export function MergeOutcome({ moves, stays }: MergeDirection) {
+export function MergeOutcome({ moves, stays, workspace }: MergeOutcomeProps) {
   const preview = useQuery(api.duplicates.compare.previewMerge, {
     sourceFeedbackId: moves._id,
     targetFeedbackId: stays._id,
   });
-  const audience = audienceLine(stays);
+  const audience = audienceLine(stays, workspace);
   const iconClass = "size-4";
   return (
     <section

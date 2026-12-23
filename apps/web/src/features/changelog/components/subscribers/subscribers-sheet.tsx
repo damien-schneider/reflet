@@ -38,12 +38,14 @@ function audienceSentence(
   { emailsEnabled, isPartial, subscriberCount }: SubscriberCount,
   isPublic: boolean
 ): string {
+  if (!isPublic) {
+    return emailsEnabled
+      ? "Only people on your team get an email when a release goes out."
+      : "Release emails need Pro. In a private workspace they only go to your team.";
+  }
   const people = peopleText(subscriberCount, isPartial);
   if (!emailsEnabled) {
     return `${people} subscribed. They get nothing yet: release emails need Pro.`;
-  }
-  if (!isPublic) {
-    return "Only people on your team get an email when a release goes out.";
   }
   return subscriberCount === 0
     ? "Everyone here gets an email when a release goes out."

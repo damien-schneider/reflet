@@ -68,6 +68,16 @@ describe("the line under a scheduled release", () => {
     );
   });
 
+  it("does not promise silence before everybody was counted", () => {
+    const uncounted = { ...people, isPartial: true, subscriberCount: 0 };
+    expect(
+      textOf(
+        { scheduledPublishAt: TOMORROW },
+        { isPublic: true, subscribers: uncounted }
+      )
+    ).toBe("The email goes to your subscribers on Jan 8 at 9:00 am.");
+  });
+
   it("respects the switches it was scheduled with", () => {
     const announcement = {
       emailSubscribers: false,
@@ -128,6 +138,22 @@ describe("the page", () => {
     expect(releasesSentence(readers, groupReleases(list), NOW)).toBe(
       "218 people get release emails. The next one goes out Jan 8."
     );
+  });
+
+  it("says that nobody listens only when everybody was counted", () => {
+    const sentence = (isPartial: boolean) =>
+      releasesSentence(
+        {
+          isPublic: true,
+          subscribers: { ...people, isPartial, subscriberCount: 0 },
+        },
+        groupReleases({ ...list, unpublished: [] }),
+        NOW
+      );
+    expect(sentence(false)).toBe(
+      "Nobody subscribed to your release emails yet."
+    );
+    expect(sentence(true)).toBe("Your subscribers get release emails.");
   });
 
   it("never promises readers outside a private workspace", () => {

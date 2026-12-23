@@ -41,9 +41,10 @@ const OTHER = pair("p2", [
 
 const showCompare = (
   pairs: QueuedPair[],
-  role: "member" | "owner" = "owner"
+  role: "member" | "owner" = "owner",
+  isPublic = true
 ) => {
-  answerWorkspace({ role });
+  answerWorkspace({ isPublic, role });
   answer(api.duplicates.merge.getPendingDuplicates, pairs);
   answer(api.duplicates.merge.getMergeHistory, []);
   answer(api.duplicates.compare.previewMerge, preview());
@@ -105,6 +106,20 @@ describe("two requests that read alike", () => {
     expect(outcome).toHaveTextContent(
       "It still waits for approval, so only your team can open it until then."
     );
+  });
+
+  it("does not say that others see it in a private workspace", async () => {
+    const suggestion = { because: "public", stays: DARK._id } as const;
+    const waiting = { ...NIGHT, publication: "pending" } as const;
+    const read = { ...pair("p1", [waiting, DARK]), suggestion };
+    showCompare([read], "owner", false);
+    expect(screen.getByText("Approved already")).toBeVisible();
+    await press("Swap");
+    expect(
+      screen.getByText(
+        "It still waits for approval. Only your team can open it."
+      )
+    ).toBeVisible();
   });
 
   it("merges, moves on to the next pair and can be taken back", async () => {

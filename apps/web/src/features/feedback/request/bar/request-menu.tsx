@@ -47,7 +47,10 @@ export interface RequestMenuProps {
   workspace: RequestWorkspace;
 }
 
-function AdminItems({ request }: Pick<RequestMenuProps, "request">) {
+function AdminItems({
+  request,
+  workspace,
+}: Pick<RequestMenuProps, "request" | "workspace">) {
   const pin = usePinRequest();
   const { isCreatingGithubIssue, onCreateGithubIssue } = useCreateGithubIssue({
     feedbackId: request._id,
@@ -61,7 +64,7 @@ function AdminItems({ request }: Pick<RequestMenuProps, "request">) {
         <PinItemIcon aria-hidden="true" />
         {request.isPinned ? "Unpin" : "Pin to the top"}
       </DropdownMenuItem>
-      <AudienceSubMenu request={request} />
+      <AudienceSubMenu request={request} workspace={workspace} />
       {onCreateGithubIssue && !hasIssue ? (
         <DropdownMenuItem
           disabled={isCreatingGithubIssue}
@@ -111,10 +114,10 @@ function useTrash({
 }
 
 export function RequestMenu(props: RequestMenuProps) {
-  const { onAddScreenshot, onEdit, onMerge, onOpenHistory, request } = props;
+  const { onAddScreenshot, onEdit, onMerge, onOpenHistory } = props;
+  const { request, workspace } = props;
   const { isFollowing, toggleFollow } = useFollow(request._id);
   const moveToTrash = useTrash(props);
-  const { isAdmin } = props.workspace;
   const FollowIcon = isFollowing ? BellSlashIcon : BellIcon;
   return (
     <DropdownMenu>
@@ -137,7 +140,9 @@ export function RequestMenu(props: RequestMenuProps) {
           <FollowIcon aria-hidden="true" />
           {isFollowing ? "Stop following" : "Follow"}
         </DropdownMenuItem>
-        {isAdmin ? <AdminItems request={request} /> : null}
+        {workspace.isAdmin ? (
+          <AdminItems request={request} workspace={workspace} />
+        ) : null}
         <DropdownMenuItem onClick={onAddScreenshot}>
           <ImageIcon aria-hidden="true" />
           Add a screenshot

@@ -19,10 +19,12 @@ export const usualAnnouncement = async (
   };
 };
 
+type Owned = Pick<Doc<"releases">, "organizationId">;
+
 /** Refuses a stage of another workspace, or one deleted since the page loaded. */
 export const requireOwnStage = async (
   ctx: QueryCtx,
-  release: Doc<"releases">,
+  release: Owned,
   announcement: Announcement | undefined
 ): Promise<void> => {
   if (
@@ -35,7 +37,7 @@ export const requireOwnStage = async (
 
 const ownStage = async (
   ctx: QueryCtx,
-  release: Doc<"releases">,
+  release: Owned,
   stageId: Id<"organizationStatuses">
 ): Promise<Id<"organizationStatuses"> | null> => {
   const stage = await ctx.db.get(stageId);

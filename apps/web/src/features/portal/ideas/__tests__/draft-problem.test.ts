@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { draftProblem } from "@/features/portal/ideas/composer/use-post-idea";
+import { draftProblem } from "@/features/portal/ideas/composer/draft/use-post-idea";
 import { EMPTY_IDEA } from "@/store/portal-drafts";
 
 const idea = { ...EMPTY_IDEA, title: "Dark theme" };

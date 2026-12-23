@@ -21,7 +21,7 @@ describe("how a request was sorted", () => {
         "Left pending; the team replied to it, and those replies would go public with it"
       )
     ).toBe(
-      "It waits for approval, because your team replied to it and those replies go public too."
+      "It waits for approval, because your team replied to it and replies go public with their request."
     );
     expect(audienceReason("Something new")).toBeNull();
     expect(audienceReason(undefined)).toBeNull();

@@ -44,7 +44,10 @@ function AdminItems({ actions, request }: MenuItemsProps) {
         {isPublic ? (
           "Show to the team only"
         ) : (
-          <WithRepliesGoingPublic requests={[request]}>
+          <WithRepliesGoingPublic
+            requests={[request]}
+            workspace={actions.workspace}
+          >
             Show to everyone
           </WithRepliesGoingPublic>
         )}

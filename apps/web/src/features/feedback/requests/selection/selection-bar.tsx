@@ -124,7 +124,10 @@ function MoreActions({ actions, requests }: SelectionBarProps) {
               onClick={() => actions.changeAudience(requests, "approved")}
             >
               <GlobeSimpleIcon aria-hidden="true" />
-              <WithRepliesGoingPublic requests={requests}>
+              <WithRepliesGoingPublic
+                requests={requests}
+                workspace={actions.workspace}
+              >
                 Show to everyone
               </WithRepliesGoingPublic>
             </DropdownMenuItem>

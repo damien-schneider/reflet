@@ -23,6 +23,7 @@ export const materialize = internalMutation({
       await loadBriefInput(ctx, {
         chosenEvidenceIds: proposal.evidenceIds,
         proposals: [proposal],
+        reader: "team",
         session,
       })
     );

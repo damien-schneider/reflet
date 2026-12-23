@@ -20,31 +20,28 @@ import {
 import { visitor } from "@/features/feedback/testing/people";
 import { card } from "@/features/feedback/testing/requests";
 
-describe("which request stays", () => {
-  it("is the one Reflet suggests, wherever it stands", () => {
-    expect(directionOf(comparison(), false)).toEqual({
-      moves: NIGHT,
-      stays: DARK,
-    });
-    expect(
-      directionOf(comparison({ first: DARK, second: NIGHT }), false)
-    ).toEqual({ moves: NIGHT, stays: DARK });
-  });
+const PORTAL = { isPublic: true };
 
-  it("is the other one after a swap", () => {
-    expect(directionOf(comparison(), true)).toEqual({
+describe("which request stays", () => {
+  it("is the one with that id, wherever it stands", () => {
+    const keepsDark = { moves: NIGHT, stays: DARK };
+    expect(directionOf(comparison(), DARK._id)).toEqual(keepsDark);
+    expect(
+      directionOf(comparison({ first: DARK, second: NIGHT }), DARK._id)
+    ).toEqual(keepsDark);
+    expect(directionOf(comparison(), NIGHT._id)).toEqual({
       moves: DARK,
       stays: NIGHT,
     });
   });
 
   it("comes with a reason", () => {
-    expect(stayReason(comparison())).toBe("More votes");
-    expect(
-      stayReason(
-        comparison({ suggestion: { because: "public", stays: DARK._id } })
-      )
-    ).toBe("Everyone sees it");
+    expect(stayReason(comparison(), PORTAL)).toBe("More votes");
+    const isOut = comparison({
+      suggestion: { because: "public", stays: DARK._id },
+    });
+    expect(stayReason(isOut, PORTAL)).toBe("Everyone sees it");
+    expect(stayReason(isOut, { isPublic: false })).toBe("Approved already");
   });
 });
 
@@ -83,11 +80,15 @@ describe("what merging does, in words", () => {
   });
 
   it("says who can open the one that stays, unless everyone can", () => {
-    expect(audienceLine(card("a"))).toBeNull();
-    expect(audienceLine(card("a", { publication: "pending" }))).toBe(
+    expect(audienceLine(card("a"), PORTAL)).toBeNull();
+    const waiting = card("a", { publication: "pending" });
+    expect(audienceLine(waiting, PORTAL)).toBe(
       "It still waits for approval, so only your team can open it until then."
     );
-    expect(audienceLine(card("a", { publication: "internal" }))).toBe(
+    expect(audienceLine(waiting, { isPublic: false })).toBe(
+      "It still waits for approval. Only your team can open it."
+    );
+    expect(audienceLine(card("a", { publication: "internal" }), PORTAL)).toBe(
       "It is for the team only, so nobody else who voted or follows can open it."
     );
   });

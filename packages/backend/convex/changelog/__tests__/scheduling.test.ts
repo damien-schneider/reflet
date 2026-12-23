@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../_generated/api";
+import { seedOrganization } from "../../test.fixtures";
 import {
   ADMIN,
   EVERYBODY,
@@ -69,6 +70,36 @@ describe("the emails of a scheduled release", () => {
     });
     await org.letTheDayCome();
     expect((await org.sentEmails()).map(({ to }) => to)).toEqual([VOTER.email]);
+  });
+
+  test("stay off when that was chosen before the first save", async () => {
+    const org = await setup();
+    const create = (announcement: typeof EVERYBODY) =>
+      org.as(ADMIN).mutation(api.changelog.mutations.create, {
+        announcement,
+        organizationId: org.organizationId,
+        title: "Quiet",
+      });
+    const id = await create(NOBODY);
+
+    await org.as(ADMIN).mutation(api.changelog.actions.publish, { id });
+    await org.letEmailsLeave();
+
+    expect(await org.sentEmails()).toEqual([]);
+    const foreignStage = await org.t.run(async (ctx) =>
+      ctx.db.insert("organizationStatuses", {
+        color: "blue",
+        createdAt: Date.now(),
+        name: "Elsewhere",
+        order: 0,
+        organizationId: await seedOrganization(ctx, { slug: "elsewhere" }),
+        semanticStatus: "completed",
+        updatedAt: Date.now(),
+      })
+    );
+    await expect(
+      create({ ...NOBODY, moveRequestsTo: foreignStage })
+    ).rejects.toThrow("Choose a stage of this workspace");
   });
 
   test("reach everybody when nobody chose", async () => {

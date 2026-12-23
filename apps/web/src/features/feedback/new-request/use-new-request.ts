@@ -6,16 +6,20 @@ import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import type { DraftStage } from "@/features/feedback/new-request/request-draft";
 import { askerName } from "@/features/feedback/new-request/request-draft";
-import type { RequestDraft } from "@/features/feedback/new-request/use-request-draft";
+import type {
+  RequestDraft,
+  SentDraft,
+} from "@/features/feedback/new-request/use-request-draft";
 import { useRequestDraft } from "@/features/feedback/new-request/use-request-draft";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import type {
   RequestCard,
-  RequestId,
   WorkspaceRef,
 } from "@/features/feedback/workspace/types";
 
 interface NewRequestOptions {
+  /** From the dialog, so it is aborted once somebody closes it. */
+  leaveSignal: () => AbortSignal;
   onDone: () => void;
   startStage?: DraftStage;
   workspace: WorkspaceRef;
@@ -31,8 +35,12 @@ export interface NewRequest
   save: () => Promise<void>;
 }
 
-/** The dialog closes once the request is there, and offers the way to it. */
+/**
+ * The dialog closes once the request is there, unless somebody writes the next
+ * one in it by then. Either way there is a way to the request.
+ */
 export function useNewRequest({
+  leaveSignal,
   onDone,
   startStage,
   workspace,
@@ -46,34 +54,35 @@ export function useNewRequest({
   });
   const { asker } = written.draft;
 
-  const leave = (requestId: RequestId | null, message: string) => {
-    if (requestId) {
-      onDone();
-      toast.success(message, {
-        actionProps: {
-          children: "Open",
-          onClick: () => router.push(requestHref(workspace.slug, requestId)),
-        },
-      });
+  const end = async (sending: Promise<SentDraft | null>, message: string) => {
+    const signal = leaveSignal();
+    const sent = await sending;
+    if (!sent) {
+      return;
     }
+    if (!(sent.hasNext || signal.aborted)) {
+      onDone();
+    }
+    toast.success(message, {
+      actionProps: {
+        children: "Open",
+        onClick: () => router.push(requestHref(workspace.slug, sent.requestId)),
+      },
+    });
   };
 
   const addAskerTo: NewRequest["addAskerTo"] = async ({ _id, title }) => {
     if (asker) {
-      const requestId = await finish(async () => {
+      const adding = finish(async () => {
         await addForCustomer({ feedbackId: _id, onBehalfOf: asker.target });
         return _id;
       });
-      leave(requestId, `${askerName(asker)} counts for ${title} now`);
+      await end(adding, `${askerName(asker)} counts for ${title} now`);
     }
   };
 
-  const save = async () => {
-    leave(
-      await send(),
-      asker ? `Added for ${askerName(asker)}` : "Request added"
-    );
-  };
+  const save = () =>
+    end(send(), asker ? `Added for ${askerName(asker)}` : "Request added");
 
   return { ...written, addAskerTo, save };
 }

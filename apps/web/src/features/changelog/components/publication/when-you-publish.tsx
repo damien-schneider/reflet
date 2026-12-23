@@ -108,7 +108,7 @@ export function WhenYouPublish({ editing }: { editing: Editing }) {
           />
           <ConsequenceRow
             billingHref={billingHref}
-            consequence={requestersConsequence(reach)}
+            consequence={requestersConsequence(reach, org.isPublic)}
             icon={UserCheck}
             isOn={announcement.notifyVoters}
             onToggle={(notifyVoters) => change({ notifyVoters })}

@@ -62,6 +62,10 @@ import type * as changelog_announcements_letters from "../changelog/announcement
 import type * as changelog_announcements_linked_requests from "../changelog/announcements/linked_requests.js";
 import type * as changelog_announcements_queries from "../changelog/announcements/queries.js";
 import type * as changelog_announcements_reachability from "../changelog/announcements/reachability.js";
+import type * as changelog_announcements_readers_audience_reader from "../changelog/announcements/readers/audience_reader.js";
+import type * as changelog_announcements_readers_page_writer from "../changelog/announcements/readers/page_writer.js";
+import type * as changelog_announcements_readers_public_reader from "../changelog/announcements/readers/public_reader.js";
+import type * as changelog_announcements_readers_team_reader from "../changelog/announcements/readers/team_reader.js";
 import type * as changelog_feedback_links from "../changelog/feedback_links.js";
 import type * as changelog_feedback_status from "../changelog/feedback_status.js";
 import type * as changelog_mutations from "../changelog/mutations.js";
@@ -669,6 +673,10 @@ declare const fullApi: ApiFromModules<{
   "changelog/announcements/linked_requests": typeof changelog_announcements_linked_requests;
   "changelog/announcements/queries": typeof changelog_announcements_queries;
   "changelog/announcements/reachability": typeof changelog_announcements_reachability;
+  "changelog/announcements/readers/audience_reader": typeof changelog_announcements_readers_audience_reader;
+  "changelog/announcements/readers/page_writer": typeof changelog_announcements_readers_page_writer;
+  "changelog/announcements/readers/public_reader": typeof changelog_announcements_readers_public_reader;
+  "changelog/announcements/readers/team_reader": typeof changelog_announcements_readers_team_reader;
   "changelog/feedback_links": typeof changelog_feedback_links;
   "changelog/feedback_status": typeof changelog_feedback_status;
   "changelog/mutations": typeof changelog_mutations;

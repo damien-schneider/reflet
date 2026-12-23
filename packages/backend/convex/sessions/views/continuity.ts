@@ -3,7 +3,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { SessionActor } from "../access";
 import { canReadSession } from "../access";
 import { quotesOtherSessions } from "../brief/intention_section";
-import { BRIEF_HIDDEN } from "../constants";
+import { BRIEF_HIDDEN, PRIVATE_SESSION_TITLE } from "../constants";
 import { contextDescriptions, labelledText } from "../formatters";
 import {
   contributionsToIntention,
@@ -87,7 +87,6 @@ export async function shapeHandoffFor(
 }
 
 const MAX_HISTORY_QUOTES = 6;
-const PRIVATE_SESSION_TITLE = "Private session";
 
 export async function loadContinuation(
   ctx: QueryCtx,

@@ -47,10 +47,8 @@ const releaseAudience = v.object({
   subscribersBlockedBy,
   /** Addresses reached with both on, each counted once. */
   total: v.number(),
-  /** People who asked and get no email. */
+  /** People who asked and get no email. In a private workspace, only members. */
   unreachable: v.object({
-    /** The workspace is private and they are not on its team. */
-    cannotOpen: v.number(),
     noVerifiedEmail: v.number(),
     turnedOff: v.number(),
   }),
@@ -73,8 +71,12 @@ const whyNoRequester = (
   if (requestCount === 0) {
     return "no_requests";
   }
-  return count.requesters === 0 ? "nobody_reachable" : null;
+  return isNobody(count.requesters, count) ? "nobody_reachable" : null;
 };
+
+/** "Nobody" is only said once everybody was counted. */
+const isNobody = (people: number, { isPartial }: AudienceCount): boolean =>
+  people === 0 && !isPartial;
 
 /**
  * Members; null for anybody else. Who publishing this release emails, counted
@@ -106,10 +108,11 @@ export const getAudience = query({
       subscribers: count.subscribers,
       subscribersBlockedBy:
         blockedBy ??
-        (count.subscribers === 0 ? ("no_subscribers" as const) : null),
+        (isNobody(count.subscribers, count)
+          ? ("no_subscribers" as const)
+          : null),
       total: count.total,
       unreachable: {
-        cannotOpen: count.unreachable.cannot_open,
         noVerifiedEmail: count.unreachable.no_verified_email,
         turnedOff: count.unreachable.turned_off,
       },

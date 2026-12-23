@@ -5,7 +5,6 @@ import { useSetAtom } from "jotai";
 import type { RefObject } from "react";
 import { useState } from "react";
 import { useReplaceReply } from "@/features/inbox/hooks/draft/use-replace-reply";
-import type { ReplyDraft } from "@/features/inbox/hooks/draft/use-reply-draft";
 import type { ConversationId } from "@/features/inbox/lib/inbox-types";
 import {
   convexErrorMessage,
@@ -25,10 +24,11 @@ const isStillAt = (button: Element | null): boolean => {
 
 interface SuggestReplyOptions {
   conversationId: ConversationId;
-  draft: ReplyDraft;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   /** Who it is for: "Sofia". */
   name: string;
+  /** Resolves once their own reply is not on its way any more. */
+  whenSettled: () => Promise<unknown>;
 }
 
 /**
@@ -37,9 +37,9 @@ interface SuggestReplyOptions {
  */
 export function useSuggestReply({
   conversationId,
-  draft,
   inputRef,
   name,
+  whenSettled,
 }: SuggestReplyOptions) {
   const suggestReply = useAction(api.support.suggestions.actions.suggestReply);
   const awaitReply = useSetAtom(awaitReplyAtom);
@@ -49,7 +49,6 @@ export function useSuggestReply({
   const offer = (text: string) => {
     const use = () => {
       replace(text);
-      draft.setMode("reply");
       inputRef.current?.focus();
     };
     toast(`The suggested reply to ${name} is ready`, {
@@ -66,6 +65,7 @@ export function useSuggestReply({
         suggestReply({ conversationId })
       );
       if (!fill(text)) {
+        await whenSettled();
         offer(text);
       } else if (isStillAt(button)) {
         inputRef.current?.focus();

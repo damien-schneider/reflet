@@ -1,7 +1,10 @@
 import type { ComposerAudience } from "@/components/message/composer/composer-foot";
 import type { RequestReach } from "@/features/feedback/request/answer/reach/use-reach";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
-import type { RequestDetail } from "@/features/feedback/workspace/types";
+import type {
+  RequestDetail,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
 
 const whoIsTold = ({ author }: RequestReach, name: string | null): string => {
   const who = name ?? "Whoever asked";
@@ -17,25 +20,36 @@ const whoIsTold = ({ author }: RequestReach, name: string | null): string => {
   }
 };
 
+const whenItGoesPublic = (
+  { publication }: Pick<RequestDetail, "publication">,
+  isPublic: boolean
+): string => {
+  if (!isPublic) {
+    return "Only your team sees this request.";
+  }
+  return publication === "pending"
+    ? "Goes public once this request is approved."
+    : "Goes public if this request is shown to everyone.";
+};
+
+interface ReplyReaders extends Pick<RequestWorkspace, "isPublic"> {
+  /** Not known yet while it is undefined. */
+  reach: RequestReach | null | undefined;
+}
+
 /** What happens to a reply, under the field somebody writes it in. */
 export const replyAudience = (
   request: Pick<RequestDetail, "author" | "publication">,
-  reach: RequestReach | null | undefined
+  { isPublic, reach }: ReplyReaders
 ): ComposerAudience | undefined => {
   if (request.publication !== "approved") {
-    return {
-      channel: "team",
-      text:
-        request.publication === "pending"
-          ? "Goes public once this request is approved."
-          : "Goes public if this request is shown to everyone.",
-    };
+    return { channel: "team", text: whenItGoesPublic(request, isPublic) };
   }
   if (!reach) {
     return undefined;
   }
   return {
-    channel: "public",
+    channel: isPublic ? "public" : "team",
     text: whoIsTold(reach, firstNameOf(request.author)),
   };
 };

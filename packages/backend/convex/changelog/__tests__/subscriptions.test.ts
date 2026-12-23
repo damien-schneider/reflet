@@ -4,10 +4,8 @@ import { api, internal } from "../../_generated/api";
 import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
 import type { AuthTestUser } from "../../test.helpers";
 import { setupTest } from "../../test.helpers";
-import {
-  AUDIENCE_START,
-  createAudienceReader,
-} from "../announcements/audience";
+import { AUDIENCE_START } from "../announcements/audience";
+import { createAudienceReader } from "../announcements/readers/audience_reader";
 
 const CONFIRMATION_EMAIL = "email/renderer:sendSubscriptionConfirmationEmail";
 const VICTIM = "victim@example.com";

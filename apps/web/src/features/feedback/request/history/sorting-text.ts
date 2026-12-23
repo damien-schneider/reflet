@@ -28,7 +28,7 @@ const AUDIENCE_REASONS = [
   },
   {
     starts: "Left pending",
-    text: "It waits for approval, because your team replied to it and those replies go public too.",
+    text: "It waits for approval, because your team replied to it and replies go public with their request.",
   },
 ] as const;
 

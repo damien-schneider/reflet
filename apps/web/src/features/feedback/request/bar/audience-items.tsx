@@ -15,10 +15,18 @@ import {
   AUDIENCE_LABELS,
   useChangeAudience,
 } from "@/features/feedback/actions/use-change-audience";
-import type { RequestDetail } from "@/features/feedback/workspace/types";
+import type {
+  RequestDetail,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
+
+interface AudienceProps {
+  request: RequestDetail;
+  workspace: RequestWorkspace;
+}
 
 /** Who can see it: a choice of three, inside a menu. */
-function AudienceChoices({ request }: { request: RequestDetail }) {
+function AudienceChoices({ request, workspace }: AudienceProps) {
   const changeAudience = useChangeAudience();
   return (
     <DropdownMenuRadioGroup
@@ -33,7 +41,7 @@ function AudienceChoices({ request }: { request: RequestDetail }) {
       {AUDIENCE_CHOICES.map((choice) => (
         <DropdownMenuRadioItem closeOnClick key={choice} value={choice}>
           {choice === "approved" ? (
-            <WithRepliesGoingPublic requests={[request]}>
+            <WithRepliesGoingPublic requests={[request]} workspace={workspace}>
               {AUDIENCE_LABELS[choice]}
             </WithRepliesGoingPublic>
           ) : (
@@ -45,7 +53,7 @@ function AudienceChoices({ request }: { request: RequestDetail }) {
   );
 }
 
-export function AudienceSubMenu({ request }: { request: RequestDetail }) {
+export function AudienceSubMenu(props: AudienceProps) {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
@@ -53,7 +61,7 @@ export function AudienceSubMenu({ request }: { request: RequestDetail }) {
         Who can see it
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
-        <AudienceChoices request={request} />
+        <AudienceChoices {...props} />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

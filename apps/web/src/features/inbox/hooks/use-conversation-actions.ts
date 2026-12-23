@@ -41,6 +41,7 @@ function useClosing({ groups, navigation }: ActionOptions) {
 
   const close = async (target: ActionTarget) => {
     const wasOpen = isLookingAt(target._id);
+    const inbox = window.location.pathname;
     const next = showsBothPanes()
       ? nextWaiting(groups ?? [], target._id)
       : undefined;
@@ -63,9 +64,10 @@ function useClosing({ groups, navigation }: ActionOptions) {
     showUndoToast({
       message: `Conversation with ${shortName(target)} closed`,
       onUndo: async () => {
+        const isInInbox = window.location.pathname === inbox;
         const hasStayed = watchPlace();
         await updateStatus({ id: target._id, status: target.status });
-        if (wasOpen && hasStayed()) {
+        if (wasOpen && isInInbox && hasStayed()) {
           navigation.go({ conversationId: target._id, view: "active" });
         }
       },

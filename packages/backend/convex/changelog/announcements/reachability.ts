@@ -2,7 +2,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { findUserIdByEmail } from "../../auth/user_by_email";
 import { isGloballySuppressed, normalizeEmail } from "../../email/suppression";
-import type { Reach, Unreachable } from "../../notifications/team_alerts";
+import type { Reach } from "../../notifications/team_alerts";
 import { reachByEmail } from "../../notifications/team_alerts";
 import { nonUserActorName } from "../../shared/actors";
 import { getOrgMembership } from "../../shared/membership";
@@ -12,9 +12,6 @@ export interface Asker {
   externalUserId?: Id<"externalUsers">;
   userId?: string;
 }
-
-/** Why somebody who asked hears nothing about the release. */
-export type WhyNotTold = Unreachable | "cannot_open";
 
 export type AskerReach = Reach | { unreachable: "cannot_open" };
 
@@ -84,25 +81,16 @@ export const mayReadChangelog = async (
   organization.isPublic || (await isTeamAddress(ctx, organization._id, email));
 
 /**
- * Whether one person who asked for something can be told it shipped. Null for
- * the API, agents and Reflet itself: there is nobody to tell.
+ * How to email somebody who asked and can open the release. Null for the API,
+ * agents and Reflet itself: there is nobody to tell.
  */
-export const reachAsker = async (
+export const reachReader = async (
   ctx: QueryCtx,
-  organization: Doc<"organizations">,
-  asker: Asker
-): Promise<AskerReach | null> => {
-  const { externalUserId, userId } = asker;
+  organizationId: Id<"organizations">,
+  { externalUserId, userId }: Asker
+): Promise<Reach | null> => {
   if (!externalUserId && (!userId || nonUserActorName(userId))) {
     return null;
-  }
-  if (
-    !(
-      organization.isPublic ||
-      (userId && (await isTeam(ctx, organization._id, userId)))
-    )
-  ) {
-    return CANNOT_OPEN;
   }
   if (userId?.startsWith("anonymous:")) {
     return NO_VERIFIED_EMAIL;
@@ -114,7 +102,21 @@ export const reachAsker = async (
     reach = await reachExternalUser(ctx, externalUserId);
   }
   return "email" in reach &&
-    (await hasOptedOut(ctx, organization._id, reach.email))
+    (await hasOptedOut(ctx, organizationId, reach.email))
     ? TURNED_OFF
     : reach;
+};
+
+/** Whether one person who asked for something can be told it shipped. */
+export const reachAsker = async (
+  ctx: QueryCtx,
+  organization: Doc<"organizations">,
+  asker: Asker
+): Promise<AskerReach | null> => {
+  const { _id: organizationId, isPublic } = organization;
+  const reach = await reachReader(ctx, organizationId, asker);
+  const canOpen =
+    isPublic ||
+    (asker.userId && (await isTeam(ctx, organizationId, asker.userId)));
+  return reach === null || canOpen ? reach : CANNOT_OPEN;
 };

@@ -26,6 +26,7 @@ function Harness({ onSend = () => Promise.resolve(), ...props }: HarnessProps) {
       {...props}
       mode={mode}
       onSend={onSend}
+      onSent={setValue}
       onValueChange={setValue}
       value={value}
     />

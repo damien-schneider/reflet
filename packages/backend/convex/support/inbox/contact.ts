@@ -47,12 +47,14 @@ export const changeGuestEmail = mutation({
       email,
       organizationId,
     });
-    const retriesLastReply = await resendLastReply(
+    const isTriedAgain = await resendLastReply(
       ctx,
       conversation._id,
       didNotArrive
     );
-    return { confirmationRequired, retriesLastReply };
+    // Confirming an address only emails what nobody read in the chat.
+    const goesOut = !confirmationRequired || conversation.userUnreadCount > 0;
+    return { confirmationRequired, retriesLastReply: isTriedAgain && goesOut };
   },
   returns: v.object({
     confirmationRequired: v.boolean(),

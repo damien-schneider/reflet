@@ -2,15 +2,12 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { getOrgTier } from "../../billing/org_subscription";
 import { PLAN_LIMITS } from "../../billing/plan_limits";
+import type { Unreachable } from "../../notifications/team_alerts";
 import type { Announcement } from "../tableFields";
 import type { AudienceReason, ReleaseRecipient } from "./audience";
-import {
-  AUDIENCE_START,
-  addToAudience,
-  createAudienceReader,
-} from "./audience";
+import { AUDIENCE_START, addToAudience } from "./audience";
 import { announcedRequestIds } from "./linked_requests";
-import type { WhyNotTold } from "./reachability";
+import { createAudienceReader } from "./readers/audience_reader";
 
 /** Keeps one count well inside what a single query may read. */
 const MAX_COUNTED_PAGES = 7;
@@ -23,16 +20,15 @@ export interface AudienceCount {
   requesters: number;
   subscribers: number;
   total: number;
-  unreachable: Record<WhyNotTold, number>;
+  unreachable: Record<Unreachable, number>;
 }
 
 const countUnreachable = (
-  people: Map<string, WhyNotTold>
-): Record<WhyNotTold, number> => {
-  const countOf = (reason: WhyNotTold): number =>
+  people: Map<string, Unreachable>
+): Record<Unreachable, number> => {
+  const countOf = (reason: Unreachable): number =>
     [...people.values()].filter((why) => why === reason).length;
   return {
-    cannot_open: countOf("cannot_open"),
     no_verified_email: countOf("no_verified_email"),
     turned_off: countOf("turned_off"),
   };
@@ -48,7 +44,7 @@ export const countAudience = async (
     emailSubscribers: true,
   });
   const audience = new Map<string, ReleaseRecipient>();
-  const unreachable = new Map<string, WhyNotTold>();
+  const unreachable = new Map<string, Unreachable>();
   let cursor: typeof AUDIENCE_START | null = AUDIENCE_START;
   for (let page = 0; cursor && page < MAX_COUNTED_PAGES; page++) {
     const { members, next, unreachable: missed } = await readPage(cursor);

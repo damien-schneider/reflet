@@ -46,12 +46,16 @@ const setup = async (organization: Partial<Doc<"organizations">> = {}) => {
   const as = (user: { _id: string }) =>
     t.withIdentity({ sessionId: user._id, subject: user._id });
 
-  const submitThroughWidget = async () => {
+  const submitThroughWidget = async (
+    author: Pick<Doc<"feedback">, "contactEmail" | "externalUserId"> = {
+      externalUserId,
+    }
+  ) => {
     const { feedbackId } = await t.mutation(
       internal.feedback.api_public_write.createFeedbackByOrganization,
       {
+        ...author,
         description: "Exporting a 4K recording freezes at 99%",
-        externalUserId,
         hasPrivateAccess: false,
         organizationId,
         title: "Export freezes",
@@ -138,6 +142,15 @@ describe("team alert for new feedback", () => {
       href: `/dashboard/acme/feedback/${feedbackId}`,
       message: "Export freezes",
     });
+  });
+
+  test("the email says which address somebody without an account left", async () => {
+    const { alertEmails, submitThroughWidget, t } = await setup();
+    const feedbackId = await submitThroughWidget({ contactEmail: "ada@x.dev" });
+    await applyRecordedTriage(t, { feedbackId, junk: 0 });
+    expect((await alertEmails()).map(({ authorEmail }) => authorEmail)).toEqual(
+      ["ada@x.dev", "ada@x.dev"]
+    );
   });
 
   test("feedback judged junk alerts nobody, even after a later clean verdict", async () => {

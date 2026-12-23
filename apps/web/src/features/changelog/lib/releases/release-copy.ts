@@ -18,6 +18,20 @@ export type SubscriberCount = NonNullable<
 export const peopleText = (count: number, isPartial = false): string =>
   countOf({ count, isPartial }, "person", "people");
 
+/** "Nobody" is only said once everybody was counted. */
+export const isNobody = ({
+  isPartial,
+  subscriberCount,
+}: SubscriberCount): boolean => subscriberCount === 0 && !isPartial;
+
+const subscribersText = ({
+  isPartial,
+  subscriberCount,
+}: SubscriberCount): string =>
+  subscriberCount === 0
+    ? "your subscribers"
+    : peopleText(subscriberCount, isPartial);
+
 export const isUntitled = (title: string): boolean =>
   title.trim() === "" || title === UNTITLED_RELEASE_TITLE;
 
@@ -68,8 +82,8 @@ function scheduledLine(
       ? "everyone on your team who asked"
       : "everyone who asked";
   const audience = [
-    emailSubscribers && subscribers && subscribers.subscriberCount > 0
-      ? peopleText(subscribers.subscriberCount, subscribers.isPartial)
+    emailSubscribers && subscribers && !isNobody(subscribers)
+      ? subscribersText(subscribers)
       : null,
     notifyVoters && release.requestCount > 0 ? requesters : null,
   ].filter((part) => part !== null);
@@ -155,8 +169,11 @@ const readersSentence = ({ isPublic, subscribers }: Readers): string => {
   if (!emailsEnabled) {
     return "Everyone can read them on your changelog. Release emails need Pro.";
   }
+  if (isNobody(subscribers)) {
+    return "Nobody subscribed to your release emails yet.";
+  }
   return subscriberCount === 0
-    ? "Nobody subscribed to your release emails yet."
+    ? "Your subscribers get release emails."
     : `${peopleText(subscriberCount, isPartial)} ${wordFor(subscriberCount, "gets", "get")} release emails.`;
 };
 

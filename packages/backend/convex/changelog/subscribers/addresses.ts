@@ -23,12 +23,11 @@ export const subscriberAddress = async (
 };
 
 /** The same person can subscribe signed in and by email. */
-export const subscriptionsOfAddress = async (
+export const subscriptionsOfAccount = async (
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
-  email: string
+  { email, userId }: { email: string; userId: string | null }
 ): Promise<Doc<"changelogSubscribers">[]> => {
-  const userId = await findUserIdByEmail(ctx, email);
   const byEmail = await ctx.db
     .query("changelogSubscribers")
     .withIndex("by_email_org", (q) =>
@@ -45,6 +44,16 @@ export const subscriptionsOfAddress = async (
     : [];
   return [...byEmail, ...byUser];
 };
+
+export const subscriptionsOfAddress = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">,
+  email: string
+): Promise<Doc<"changelogSubscribers">[]> =>
+  await subscriptionsOfAccount(ctx, organizationId, {
+    email,
+    userId: await findUserIdByEmail(ctx, email),
+  });
 
 /** Every row one unsubscribe link or one removal has to cover. */
 export const sameAddressSubscriptions = async (

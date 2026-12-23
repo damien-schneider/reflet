@@ -3,7 +3,10 @@ import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import type { Announcement } from "@reflet/backend/convex/changelog/tableFields";
 import type { FunctionReturnType } from "convex/server";
 import type { SubscriberCount } from "@/features/changelog/lib/releases/release-copy";
-import { peopleText } from "@/features/changelog/lib/releases/release-copy";
+import {
+  isNobody,
+  peopleText,
+} from "@/features/changelog/lib/releases/release-copy";
 import { countOf, countText, wordFor } from "@/lib/count-words";
 import { nearDayLabel } from "@/lib/moment-label";
 
@@ -16,11 +19,8 @@ export type WrittenForRequest = NonNullable<
 >[number];
 
 /** The reach of a release nobody asked for, as far as we know. */
-export const subscribersOnly = ({
-  emailsEnabled,
-  isPartial,
-  subscriberCount,
-}: SubscriberCount): Audience => {
+export const subscribersOnly = (subscribers: SubscriberCount): Audience => {
+  const { emailsEnabled, isPartial, subscriberCount } = subscribers;
   const planBlock = emailsEnabled ? null : ("plan" as const);
   return {
     byReason: { author: 0, follower: 0, voter: 0 },
@@ -32,9 +32,9 @@ export const subscribersOnly = ({
     requestersBlockedBy: planBlock ?? "no_requests",
     subscribers: subscriberCount,
     subscribersBlockedBy:
-      planBlock ?? (subscriberCount === 0 ? "no_subscribers" : null),
+      planBlock ?? (isNobody(subscribers) ? "no_subscribers" : null),
     total: subscriberCount,
-    unreachable: { cannotOpen: 0, noVerifiedEmail: 0, turnedOff: 0 },
+    unreachable: { noVerifiedEmail: 0, turnedOff: 0 },
   };
 };
 
@@ -77,15 +77,16 @@ const alreadySent = ({ notifiedAt }: Audience): string =>
 const PLAN_NOTE = "Release emails need Pro.";
 
 const subscribersNote = (
-  { inBoth, isPartial, subscribers }: Audience,
+  { inBoth, isPartial, subscribersBlockedBy }: Audience,
   isPublic: boolean
 ): string => {
+  const isForNobody = subscribersBlockedBy === "no_subscribers";
   if (!isPublic) {
-    return subscribers === 0
+    return isForNobody
       ? "Nobody on your team subscribed yet, and your workspace is private."
       : "Only your team, because your workspace is private";
   }
-  if (subscribers === 0) {
+  if (isForNobody) {
     return "Nobody subscribed yet.";
   }
   return inBoth > 0
@@ -116,7 +117,6 @@ export function subscribersConsequence(
 }
 
 const unreachableNote = ({
-  cannotOpen,
   noVerifiedEmail,
   turnedOff,
 }: Audience["unreachable"]) =>
@@ -125,15 +125,29 @@ const unreachableNote = ({
       ? `${countText(noVerifiedEmail)} more left no verified address.`
       : null,
     turnedOff > 0 ? `${countText(turnedOff)} turned these emails off.` : null,
-    cannotOpen > 0
-      ? `${countOf(cannotOpen, "person", "people")} can’t open your private workspace.`
-      : null,
   ]
     .filter((note) => note !== null)
     .join(" ");
 
+const nobodyAsked = (isPublic: boolean): string =>
+  isPublic
+    ? "Nobody who asked left a verified address."
+    : "Nobody on your team asked, and your workspace is private.";
+
+const requestersNote = (requesters: number, isPublic: boolean): string =>
+  isPublic
+    ? wordFor(
+        requesters,
+        "They get an email.",
+        "Everyone who wrote, voted or follows gets an email."
+      )
+    : "Only your team gets an email, because your workspace is private.";
+
 /** "Tell the 29 people who asked" */
-export function requestersConsequence(audience: Audience): Consequence {
+export function requestersConsequence(
+  audience: Audience,
+  isPublic: boolean
+): Consequence {
   const { isPartial, requesters, requestersBlockedBy, unreachable } = audience;
   const note = unreachableNote(unreachable);
   let title = "Tell the people who asked";
@@ -158,15 +172,11 @@ export function requestersConsequence(audience: Audience): Consequence {
   if (requestersBlockedBy === "nobody_reachable") {
     return {
       blockedBy: "nothing_to_do",
-      sub: note || "Nobody who asked left a verified address.",
+      sub: note || nobodyAsked(isPublic),
       title,
     };
   }
-  const people = wordFor(
-    requesters,
-    "They get an email.",
-    "Everyone who wrote, voted or follows gets an email."
-  );
+  const people = requestersNote(requesters, isPublic);
   return { sub: note ? `${people} ${note}` : people, title };
 }
 
@@ -201,7 +211,7 @@ export function stageConsequence(
   };
 }
 
-/** Everybody who gets an email, each counted once. */
+/** Everybody who gets an email, each counted once. Null when no email leaves. */
 export function emailCount(
   {
     requesters,
@@ -211,7 +221,7 @@ export function emailCount(
     total,
   }: Audience,
   { emailSubscribers, notifyVoters }: Announcement
-): number {
+): number | null {
   const tellsRequesters = notifyVoters && requestersBlockedBy === null;
   const tellsSubscribers = emailSubscribers && subscribersBlockedBy === null;
   if (tellsRequesters && tellsSubscribers) {
@@ -220,7 +230,7 @@ export function emailCount(
   if (tellsSubscribers) {
     return subscribers;
   }
-  return tellsRequesters ? requesters : 0;
+  return tellsRequesters ? requesters : null;
 }
 
 /** The last thing somebody reads before they press publish. */
@@ -229,8 +239,12 @@ export function reachSentence(
   announcement: Announcement
 ): string {
   const people = emailCount(audience, announcement);
-  if (people === 0) {
+  if (people === null) {
     return "Nobody gets an email.";
   }
-  return `${peopleText(people, audience.isPartial)} ${wordFor(people, "gets", "get")} an email. You have a minute to take it back.`;
+  const told =
+    people === 0
+      ? "We couldn’t count everyone who gets an email."
+      : `${peopleText(people, audience.isPartial)} ${wordFor(people, "gets", "get")} an email.`;
+  return `${told} You have a minute to take it back.`;
 }

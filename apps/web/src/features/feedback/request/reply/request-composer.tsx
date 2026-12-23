@@ -13,8 +13,10 @@ import { replyAudience } from "@/features/feedback/request/reply/reply-audience"
 import type { ReplyDraftState } from "@/features/feedback/request/reply/use-reply-draft";
 import { useReplyFiles } from "@/features/feedback/request/reply/use-reply-files";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
-import type { RequestDetail } from "@/features/feedback/workspace/types";
-import { NO_WORDS } from "@/store/requests";
+import type {
+  RequestDetail,
+  RequestWorkspace,
+} from "@/features/feedback/workspace/types";
 
 interface AnsweringLineProps {
   name: string;
@@ -41,7 +43,9 @@ function AnsweringLine({ name, onClear }: AnsweringLineProps) {
   );
 }
 
-interface RequestComposerProps extends ReplyDraftState {
+interface RequestComposerProps
+  extends ReplyDraftState,
+    Pick<RequestWorkspace, "isPublic"> {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   isSuggesting: boolean;
   /** Left out for people who may not ask for a drafted reply. */
@@ -51,12 +55,13 @@ interface RequestComposerProps extends ReplyDraftState {
 
 export function RequestComposer({
   inputRef,
+  isPublic,
   isSuggesting,
   onSuggest,
   request,
   ...replyDraft
 }: RequestComposerProps) {
-  const { drafts, keepMode, setMode, write } = replyDraft;
+  const { drafts, forget, keepMode, setMode, write } = replyDraft;
   const { mode } = drafts;
   const draft = drafts[mode];
   const create = useMutation(api.feedback.comments.create);
@@ -65,16 +70,14 @@ export function RequestComposer({
     useReplyFiles(replyDraft);
   const recipientName = draft.replyTo?.name ?? firstNameOf(request.author);
 
-  const send = async ({ text }: { text: string }) => {
-    await create({
+  const send = ({ text }: { text: string }) =>
+    create({
       attachments: [...draft.files],
       body: text,
       feedbackId: request._id,
       isInternal: mode === "note",
       parentId: draft.replyTo?.id,
     });
-    write(mode, () => NO_WORDS);
-  };
 
   return (
     <div id="reply-dock">
@@ -89,7 +92,7 @@ export function RequestComposer({
         attachments={
           <AttachmentList attachments={attachments} onRemove={removeFile} />
         }
-        audience={replyAudience(request, reach)}
+        audience={replyAudience(request, { isPublic, reach })}
         hasAttachments={draft.files.length > 0 && !isUploading}
         inputRef={inputRef}
         isSuggesting={isSuggesting}
@@ -97,6 +100,7 @@ export function RequestComposer({
         onFiles={addFiles}
         onModeChange={setMode}
         onSend={send}
+        onSent={() => forget(mode, draft)}
         onSuggest={onSuggest}
         onValueChange={(text) => {
           keepMode();

@@ -1,3 +1,4 @@
+import { Input } from "@ctrl-ui/react/ui/input";
 import { Toaster } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
@@ -24,6 +25,7 @@ vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 
 const DAY_MS = 86_400_000;
 const { get } = api.changelog.queries;
+const { create } = api.changelog.mutations;
 const { cancelScheduledPublish, chooseAnnouncement, schedulePublish } =
   api.changelog.scheduling;
 
@@ -48,13 +50,36 @@ const release = (fields: Partial<Doc<"releases">> = {}): Doc<"releases"> => ({
   ...fields,
 });
 
-function Pane({ initialRelease }: { initialRelease: Doc<"releases"> }) {
+const stage = (name: string): Doc<"organizationStatuses"> => ({
+  _creationTime: 0,
+  _id: toId("organizationStatuses", name),
+  color: "green",
+  createdAt: 0,
+  name,
+  order: 0,
+  organizationId: ORG._id,
+  semanticStatus: "completed",
+  updatedAt: 0,
+});
+
+function Pane({ initialRelease }: { initialRelease?: Doc<"releases"> }) {
   const editing = useReleaseEditing({
     initialRelease,
     onTitleMissing: vi.fn(),
     org: ORG,
   });
-  return <PublicationPane editing={editing} title="Publish" />;
+  const { saveState, setTitle, text } = editing.text;
+  return (
+    <>
+      <Input
+        aria-label="Title"
+        onChange={(event) => setTitle(event.target.value)}
+        value={text.title}
+      />
+      <p>{saveState.status}</p>
+      <PublicationPane editing={editing} title="Publish" />
+    </>
+  );
 }
 
 /** The pane of a release that the server then says something new about. */
@@ -156,7 +181,7 @@ describe("who hears about a release", () => {
       subscribers: 218,
       subscribersBlockedBy: null,
       total: 218,
-      unreachable: { cannotOpen: 0, noVerifiedEmail: 0, turnedOff: 0 },
+      unreachable: { noVerifiedEmail: 0, turnedOff: 0 },
     });
     answer(chooseAnnouncement, ({ announcement }) => {
       keep({ announcement });
@@ -225,6 +250,98 @@ describe("who hears about a release", () => {
       },
     ]);
     expect(emails()).not.toBeChecked();
+  });
+
+  describe("before there is a release", () => {
+    const nobody = { ...everybody, emailSubscribers: false };
+    const { _id: id } = release();
+
+    const openNewPane = () => {
+      answer(api.changelog.subscriptions.getAnnouncementAudience, {
+        emailsEnabled: true,
+        isPartial: false,
+        subscriberCount: 218,
+      });
+      answer(create, id);
+      render(<Pane />);
+    };
+    const writeTitle = () =>
+      userEvent.type(screen.getByLabelText("Title"), "Faster search");
+
+    it("goes along with the first save", async () => {
+      openNewPane();
+      await userEvent.click(emails());
+      await writeTitle();
+
+      await waitFor(() =>
+        expect(sentTo(create)).toEqual([
+          expect.objectContaining({ announcement: nobody }),
+        ])
+      );
+      expect(emails()).not.toBeChecked();
+    });
+
+    it("leaves it to the workspace when nobody chose", async () => {
+      openNewPane();
+      await writeTitle();
+
+      await waitFor(() => expect(sentTo(create)).toHaveLength(1));
+      expect(sentTo(create)[0]?.announcement).toBeUndefined();
+      expect(sentTo(chooseAnnouncement)).toEqual([]);
+    });
+
+    it("never asks for a stage that a teammate deleted", async () => {
+      const stages = api.organizations.statuses.list;
+      answer(stages, [stage("shipped"), stage("done")]);
+      openNewPane();
+      await userEvent.click(emails());
+      answer(stages, [stage("done")]);
+      await writeTitle();
+
+      await waitFor(() =>
+        expect(sentTo(create)).toEqual([
+          expect.objectContaining({
+            announcement: {
+              ...nobody,
+              moveRequestsTo: toId("organizationStatuses", "done"),
+            },
+          }),
+        ])
+      );
+    });
+
+    it("follows the first save when it is made meanwhile", async () => {
+      openNewPane();
+      const finish = answerLater(create);
+      await writeTitle();
+      await waitFor(() => expect(sentTo(create)).toHaveLength(1));
+      await userEvent.click(emails());
+      expect(emails()).not.toBeChecked();
+      expect(sentTo(chooseAnnouncement)).toEqual([]);
+
+      await finish(id);
+      await waitFor(() =>
+        expect(sentTo(chooseAnnouncement)).toEqual([
+          { announcement: nobody, id },
+        ])
+      );
+      expect(emails()).not.toBeChecked();
+    });
+
+    it("waits for the next save when the first one fails", async () => {
+      openNewPane();
+      refuse(create);
+      await userEvent.click(emails());
+      await writeTitle();
+      await screen.findByText("failed");
+      expect(emails()).not.toBeChecked();
+
+      answer(create, id);
+      await writeTitle();
+      await waitFor(() =>
+        expect(sentTo(create).at(-1)).toMatchObject({ announcement: nobody })
+      );
+    });
   });
 
   it("goes back and says so when the choice is not kept", async () => {

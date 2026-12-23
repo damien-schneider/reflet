@@ -159,6 +159,32 @@ describe("ReplyComposer", () => {
     expect(sentTo(addNote).at(-1)?.body).toBe("Give her nothing");
   });
 
+  it("keeps the next reply when the one before it is stored after you came back", async () => {
+    const store = answerLater(send);
+    const first = renderComposer("reply-back");
+    await userEvent.type(
+      screen.getByRole("textbox"),
+      "Here is the invoice{Enter}"
+    );
+    first.unmount();
+    renderComposer("reply-back");
+    const reply = screen.getByRole("textbox", { name: "Reply" });
+    await userEvent.clear(reply);
+    await userEvent.type(reply, "One more thing");
+    await store(testId("supportMessages", "sent"));
+    expect(reply).toHaveValue("One more thing");
+  });
+
+  it("forgets a reply that is stored after you left", async () => {
+    const store = answerLater(send);
+    const first = renderComposer("reply-gone");
+    await userEvent.type(screen.getByRole("textbox"), "Hello {Enter}");
+    first.unmount();
+    await store(testId("supportMessages", "sent"));
+    renderComposer("reply-gone");
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
   it("asks to reopen a closed conversation before replying", async () => {
     renderComposer("closed", { status: "closed" });
     const reply = screen.getByRole("textbox");

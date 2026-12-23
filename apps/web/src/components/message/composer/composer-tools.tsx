@@ -67,6 +67,8 @@ function AttachButton({
 export interface ComposerToolsProps {
   accept?: string;
   isDisabled: boolean;
+  /** A suggestion would replace the words that are on their way. */
+  isSending?: boolean;
   isSuggesting?: boolean;
   mode: ComposerMode;
   /** Turns the paperclip on, along with dropping and pasting files. */
@@ -80,6 +82,7 @@ export interface ComposerToolsProps {
 export function ComposerTools({
   accept,
   isDisabled,
+  isSending = false,
   isSuggesting = false,
   mode,
   onFiles,
@@ -114,7 +117,7 @@ export function ComposerTools({
         <Button
           aria-busy={isSuggesting || undefined}
           className="[--cui-button-padding-inline:0.625rem]"
-          disabled={isDisabled || isSuggesting}
+          disabled={isDisabled || isSending || isSuggesting}
           focusableWhenDisabled
           onClick={onSuggest}
           size="md"

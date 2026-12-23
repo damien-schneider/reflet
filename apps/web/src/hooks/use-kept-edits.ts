@@ -43,6 +43,9 @@ export function useKeptEdits<Values extends Fields<Values>>(
     hasEdits: id in kept,
     /** What was typed while `sent` was on its way is not saved yet: keep it. */
     settle: (sent: Partial<Values>) =>
-      keep((edits) => editsSince(edits, sent, live)),
+      // Without edits left they pressed Cancel meanwhile, so nothing is kept.
+      keep((edits) =>
+        hasChanges(edits.to) ? editsSince(edits, sent, live) : edits
+      ),
   };
 }

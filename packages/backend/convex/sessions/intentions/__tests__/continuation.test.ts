@@ -292,6 +292,29 @@ describe("continuing an intention in a later session", () => {
     });
   });
 
+  test("a teammate who can open only the later session reads nothing of the intention", async () => {
+    const world = await continueWithProposedChanges();
+    await world.a.post(ACCEPT, {
+      changes: [{ changeId: precision.id }],
+      contributionId: world.contributionId,
+      expectedRevision: 2,
+    });
+    await world.t.run(async (ctx) => {
+      const sessionId = ctx.db.normalizeId("sessions", world.sessionB);
+      if (sessionId) {
+        await ctx.db.patch(sessionId, { visibility: "team" });
+      }
+    });
+
+    const { continuation } = await loadDetail(world.b, world.sessionB);
+
+    expect(continuation).toMatchObject({
+      contribution: { applied: [], changes: [] },
+      intention: null,
+    });
+    expect(JSON.stringify(continuation)).not.toContain(FIRST_RESPONSE);
+  });
+
   test("another member can’t decide the changes of someone else’s session", async () => {
     const world = await continueWithProposedChanges({ visibility: "team" });
 

@@ -53,6 +53,12 @@ const submit = () =>
     }
   });
 
+/** Unlike a submitted form, a pressed button has the browser check the fields. */
+const pressSend = () =>
+  act(async () => {
+    fireEvent.click(dialog().getByRole("button", { name: "Send feedback" }));
+  });
+
 describe("the feedback dialog’s form", () => {
   it("sends the title, the details and an anonymous visitor’s email", async () => {
     const onSubmit = vi.fn();
@@ -80,6 +86,18 @@ describe("the feedback dialog’s form", () => {
     expect(sentFeedback()).toEqual([
       { description: "No additional details provided.", title: "Export" },
     ]);
+  });
+
+  it("asks for a whole address before it sends anything", async () => {
+    openDialog();
+    type("Feedback title", "Export");
+    type("Email", "marc@gmail");
+    await pressSend();
+    expect(sentFeedback()).toEqual([]);
+
+    type("Email", "marc@gmail.com");
+    await pressSend();
+    expect(sentFeedback()).toMatchObject([{ contactEmail: "marc@gmail.com" }]);
   });
 
   it("does not ask an identified user for an email", () => {

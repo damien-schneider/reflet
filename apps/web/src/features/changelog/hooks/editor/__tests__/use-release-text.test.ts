@@ -5,7 +5,13 @@ import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useReleaseText } from "@/features/changelog/hooks/editor/use-release-text";
 import { toId } from "@/lib/convex-helpers";
-import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  answer,
+  answerLater,
+  refuse,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
@@ -110,6 +116,22 @@ describe("a release that does not exist yet", () => {
     expect(sentTo(update)).toEqual([
       { description: undefined, id: existingId, title: "Faster search" },
     ]);
+  });
+
+  it("stores a version that is picked while the first save is on its way", async () => {
+    const finish = answerLater(create);
+    const { result } = renderText({ suggestedVersion: "4.2" });
+    act(() => result.current.setTitle("Faster search"));
+    await letItSave();
+
+    let picking: Promise<string | null> = Promise.resolve("still picking");
+    act(() => {
+      picking = result.current.setVersion("5.0");
+    });
+    await finish(existingId);
+
+    expect(await picking).toBeNull();
+    expect(sentTo(update)).toEqual([{ id: existingId, version: "5.0" }]);
   });
 
   it("keeps the text and says why when the save fails", async () => {

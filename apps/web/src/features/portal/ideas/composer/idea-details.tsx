@@ -15,7 +15,7 @@ import type { Ref } from "react";
 import { useRef } from "react";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { BARE_FIELD } from "@/features/portal/ideas/composer/bare-field";
-import type { ChangeDraft } from "@/features/portal/ideas/composer/use-idea-draft";
+import type { ChangeDraft } from "@/features/portal/ideas/composer/draft/use-idea-draft";
 import { isModEnter } from "@/lib/mod-enter";
 import type { IdeaDraft } from "@/store/portal-drafts";
 

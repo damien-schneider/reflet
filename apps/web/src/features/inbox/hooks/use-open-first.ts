@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import type { InboxList } from "@/features/inbox/hooks/use-inbox-list";
 import type { InboxNavigation } from "@/features/inbox/hooks/use-inbox-location";
+import { isStaying } from "@/features/inbox/hooks/use-inbox-location";
 
 const showsBothPanes = () => window.matchMedia("(min-width: 48rem)").matches;
 
@@ -26,7 +27,7 @@ export function useOpenFirst({
 
   const openFirst = useEffectEvent(() => {
     const first = list.groups?.find(({ id }) => id === "waiting")?.rows[0];
-    if (first && view === "active" && showsBothPanes()) {
+    if (first && view === "active" && showsBothPanes() && isStaying()) {
       navigation.replace({ conversationId: first._id });
     }
   });

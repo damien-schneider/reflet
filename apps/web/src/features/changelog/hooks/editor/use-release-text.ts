@@ -2,6 +2,7 @@
 
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc, Id } from "@reflet/backend/convex/_generated/dataModel";
+import type { Announcement } from "@reflet/backend/convex/changelog/tableFields";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useReleaseWriter } from "@/features/changelog/hooks/editor/use-release-writer";
@@ -29,6 +30,8 @@ export type SaveState =
   | { at: number; status: "saved" };
 
 interface UseReleaseTextOptions {
+  /** Who hears about it, when somebody chose before the first save. */
+  announcement?: Announcement;
   initialRelease: Doc<"releases"> | undefined;
   /** The first save gave the page its address. */
   onCreated?: (id: Id<"releases">) => void;
@@ -80,10 +83,15 @@ function useLeaveGuard(isUnsaved: boolean) {
 }
 
 /** The version is picked in one go, so its answer comes back at once. */
-function useReleaseVersion(
-  release: Doc<"releases"> | undefined,
-  suggestedVersion: string
-) {
+function useReleaseVersion({
+  release,
+  suggestedVersion,
+  whenCreated,
+}: {
+  release: Doc<"releases"> | undefined;
+  suggestedVersion: string;
+  whenCreated: () => Promise<Id<"releases"> | null>;
+}) {
   const updateRelease = useMutation(api.changelog.mutations.update);
   const [chosen, setChosen] = useState<string | null>(null);
   // A suggestion only seeds a release that does not exist yet: an existing one
@@ -94,12 +102,13 @@ function useReleaseVersion(
 
   /** Resolves to what is wrong with it, or to null. */
   const setVersion = async (next: string): Promise<string | null> => {
-    if (!release) {
-      setChosen(next.trim());
+    setChosen(next.trim());
+    const id = release?._id ?? (await whenCreated());
+    if (!id) {
       return null;
     }
     try {
-      await updateRelease({ id: release._id, version: next.trim() });
+      await updateRelease({ id, version: next.trim() });
       return null;
     } catch (error) {
       return convexErrorMessage(error, "Couldn’t save the version. Try again.");
@@ -166,6 +175,7 @@ function saveStateOf({
 }
 
 export function useReleaseText({
+  announcement,
   initialRelease,
   onCreated,
   organizationId,
@@ -175,8 +185,15 @@ export function useReleaseText({
     initialRelease,
     onCreated
   );
-  const write = useReleaseWriter(organizationId, handleCreated);
-  const { setVersion, version } = useReleaseVersion(release, suggestedVersion);
+  const { whenCreated, write } = useReleaseWriter(
+    organizationId,
+    handleCreated
+  );
+  const { setVersion, version } = useReleaseVersion({
+    release,
+    suggestedVersion,
+    whenCreated,
+  });
   const [edits, setEdits] = useState<FieldEdits>({});
   const { isSaving, problem, run } = useSaves();
   const text = shownText(edits, storedText(release), release !== undefined);
@@ -188,7 +205,13 @@ export function useReleaseText({
       return releaseId;
     }
     return await run(async () => {
-      const id = await write({ edits: unsaved, releaseId, text, version });
+      const id = await write({
+        announcement,
+        edits: unsaved,
+        releaseId,
+        text,
+        version,
+      });
       setEdits((current) => markSaved(current, unsaved));
       return id;
     });
@@ -221,6 +244,7 @@ export function useReleaseText({
     setVersion,
     text,
     version,
+    whenCreated,
   };
 }
 

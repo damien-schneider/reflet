@@ -1,20 +1,15 @@
 "use client";
 
-import { atom, useAtom, useStore } from "jotai";
+import { useAtom, useStore } from "jotai";
 import { useState } from "react";
 import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
-import type { ChangeDraft } from "@/features/portal/ideas/composer/use-idea-draft";
-
-/**
- * The pictures on their way to a draft, by workspace. Outside the composer,
- * like the draft: it still waits for them after a look at another idea.
- */
-const uploadsAtom = atom<Readonly<Record<string, string | undefined>>>({});
+import type { ChangeDraft } from "@/features/portal/ideas/composer/draft/use-idea-draft";
+import { ideaUploadsAtom } from "@/store/portal-drafts";
 
 /** Uploads pictures and puts them on the draft once all of them arrived. */
 export function useIdeaPictures(organizationId: string, change: ChangeDraft) {
   const store = useStore();
-  const [uploads, setUploads] = useAtom(uploadsAtom);
+  const [uploads, setUploads] = useAtom(ideaUploadsAtom);
   const [problem, setProblem] = useState<string | null>(null);
   const { uploadImage } = useImageUpload({ onError: setProblem });
 
@@ -25,8 +20,11 @@ export function useIdeaPictures(organizationId: string, change: ChangeDraft) {
     const upload = crypto.randomUUID();
     setProblem(null);
     waitFor(upload);
+    // Signing out reaches only what is in use, and the composer may be gone.
+    const stopListening = store.sub(ideaUploadsAtom, () => undefined);
     const uploaded = await Promise.all(picked.map(uploadImage));
-    const isForThisIdea = store.get(uploadsAtom)[organizationId] === upload;
+    const isForThisIdea = store.get(ideaUploadsAtom)[organizationId] === upload;
+    stopListening();
     if (isForThisIdea) {
       waitFor(undefined);
       change(({ files }) => ({

@@ -4,6 +4,7 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { DialogForm } from "@/components/ui/form/dialog-form";
 import { FormDialog } from "@/components/ui/form/form-dialog";
@@ -16,14 +17,16 @@ interface ContactDialogProps {
   onClose: () => void;
 }
 
-const savedMessage = (result: {
-  confirmationRequired: boolean;
-  retriesLastReply: boolean;
-}): string => {
-  if (result.confirmationRequired) {
-    return "Saved. We asked them to confirm it. Your last reply is emailed once they do.";
+const savedMessage = ({
+  confirmationRequired,
+  retriesLastReply,
+}: FunctionReturnType<
+  typeof api.support.inbox.contact.changeGuestEmail
+>): string => {
+  if (confirmationRequired) {
+    return `Saved. We asked them to confirm it. Your ${retriesLastReply ? "last" : "next"} reply is emailed once they do.`;
   }
-  return result.retriesLastReply
+  return retriesLastReply
     ? "Saved. Your last reply is on its way there."
     : "Saved. Your next reply goes there.";
 };

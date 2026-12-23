@@ -5,7 +5,7 @@ import type { KeyboardEvent } from "react";
 import { useRef } from "react";
 import { Composer } from "@/components/message/composer/composer";
 import type { ComposerMode } from "@/components/message/composer/composer-copy";
-import type { ReplyDraft } from "@/features/inbox/hooks/draft/use-reply-draft";
+import { useReplyDraft } from "@/features/inbox/hooks/draft/use-reply-draft";
 import { useSendReply } from "@/features/inbox/hooks/draft/use-send-reply";
 import { useSuggestReply } from "@/features/inbox/hooks/draft/use-suggest-reply";
 import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
@@ -37,12 +37,13 @@ function useComposerKeys() {
 
 interface ReplyComposerProps {
   conversation: InboxConversation;
-  draft: ReplyDraft;
   onClose: () => void;
   /** The thread shows the end, wherever people were reading. */
   onSent: () => void;
   organizationId: Id<"organizations">;
 }
+
+const CLOSED = "Reopen this conversation to reply.";
 
 const nameOf = (conversation: InboxConversation): string | null =>
   personFirstName(conversationPerson(conversation)) ??
@@ -60,7 +61,6 @@ function useAudience(conversation: InboxConversation) {
 /** Mount one per conversation (`key`): a draft never moves to somebody else. */
 export function ReplyComposer({
   conversation,
-  draft,
   onClose,
   onSent,
   organizationId,
@@ -68,13 +68,14 @@ export function ReplyComposer({
   const conversationId = conversation._id;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { closesAfterRef, onKeyDownCapture } = useComposerKeys();
+  const draft = useReplyDraft(conversationId);
   const files = useDraftFiles({ conversationId, organizationId });
-  const send = useSendReply(conversationId, files);
+  const { send, whenSettled } = useSendReply(conversationId, files);
   const { isSuggesting, suggest } = useSuggestReply({
     conversationId,
-    draft,
     inputRef,
     name: shortName(conversation),
+    whenSettled,
   });
   const canReply = acceptsReplies(conversation.status);
   const isReply = draft.mode === "reply";
@@ -98,9 +99,7 @@ export function ReplyComposer({
           ) : undefined
         }
         audience={useAudience(conversation)}
-        disabledReason={
-          canReply ? undefined : "Reopen this conversation to reply."
-        }
+        disabledReason={canReply ? undefined : CLOSED}
         hasAttachments={isReply && files.files.length > 0}
         inputRef={inputRef}
         isSuggesting={isSuggesting}
@@ -117,6 +116,7 @@ export function ReplyComposer({
             onClose();
           }
         }}
+        onSent={draft.setValue}
         onSuggest={suggest}
         onValueChange={draft.setValue}
         recipientName={nameOf(conversation)}
