@@ -2,14 +2,17 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import type { RequestId } from "@/features/feedback/workspace/types";
+import { useSideQuery } from "@/hooks/use-side-query";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
 /** Followers hear when the team replies and when a release ships it. */
 export function useFollow(feedbackId: RequestId) {
-  const isFollowing =
-    useQuery(api.feedback.subscriptions.isSubscribed, { feedbackId }) ?? false;
+  const { data: isFollowing = false } = useSideQuery(
+    api.feedback.subscriptions.isSubscribed,
+    { feedbackId }
+  );
   const toggle = useMutation(api.feedback.subscriptions.toggle);
   const toggleFollow = async () => {
     try {

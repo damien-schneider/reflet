@@ -42,6 +42,13 @@ export interface SearchGroup {
   rows: SearchRow[];
 }
 
+export interface FoundGroups {
+  groups: SearchGroup[];
+  /** The server could not say what else there is. */
+  hasFailed: boolean;
+  isSearching: boolean;
+}
+
 /** Groups that found nothing do not get a heading. */
 export const withRows = (groups: readonly SearchGroup[]): SearchGroup[] =>
   groups.filter(({ rows }) => rows.length > 0);

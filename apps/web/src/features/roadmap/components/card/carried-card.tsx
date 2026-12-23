@@ -1,10 +1,9 @@
 "use client";
 
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { useAtomValue } from "jotai";
 import { m, useReducedMotion } from "motion/react";
+import { useReach } from "@/features/feedback/request/answer/reach/use-reach";
 import { RoadmapCard } from "@/features/roadmap/components/card/roadmap-card";
 import type { BoardRequest, BoardStage } from "@/features/roadmap/lib/board";
 import { moveAudience, moveEffect } from "@/features/roadmap/lib/board-copy";
@@ -18,9 +17,7 @@ interface CarriedCardProps {
 /** What letting go would do. Travels with the card, so it is never covered. */
 function DropEffect({ request, stages }: CarriedCardProps) {
   const target = useAtomValue(dropTargetAtom);
-  const reach = useQuery(api.notifications.reach.forRequest, {
-    feedbackId: request._id,
-  });
+  const reach = useReach(request._id);
   const stage = stages.find(({ _id }) => _id === target?.stageId);
   if (!stage || stage._id === request.organizationStatusId) {
     return null;

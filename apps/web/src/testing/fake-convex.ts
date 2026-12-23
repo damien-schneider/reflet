@@ -198,6 +198,28 @@ export const useQuery = (
   return args === "skip" ? undefined : read(query, args);
 };
 
+/** `useQuery` that hands back a failure instead of throwing it. */
+export const useQuery_experimental = ({
+  args,
+  query,
+}: {
+  args: Args | "skip";
+  query: AnyFunction;
+}) => {
+  useSyncExternalStore(subscribe, () => version);
+  if (args === "skip") {
+    return { status: "pending" };
+  }
+  try {
+    const data = read(query, args);
+    return data === undefined
+      ? { status: "pending" }
+      : { data, status: "success" };
+  } catch (error) {
+    return { error, status: "error" };
+  }
+};
+
 /** The first page only: `loadMore` does nothing. */
 export const usePaginatedQuery = (
   query: AnyFunction,

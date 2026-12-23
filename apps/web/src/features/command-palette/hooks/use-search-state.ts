@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePersonGroups } from "@/features/command-palette/hooks/use-person-groups";
 import { useSearchGroups } from "@/features/command-palette/hooks/use-search-groups";
 import type {
-  SearchGroup,
+  FoundGroups,
   SearchRow,
 } from "@/features/command-palette/lib/rows/search-row";
 import { allRows } from "@/features/command-palette/lib/rows/search-row";
@@ -23,12 +23,10 @@ interface SearchPlace {
   sections: readonly Section[];
 }
 
-interface SearchState {
+interface SearchState extends FoundGroups {
   active: SearchRow | undefined;
   choosePerson: (chosen: Omit<ChosenPerson, "query">) => void;
-  groups: SearchGroup[];
   highlight: (id: string) => void;
-  isSearching: boolean;
   leavePerson: () => void;
   person: Person | undefined;
   query: string;
@@ -43,8 +41,8 @@ export const useSearchState = (place: SearchPlace): SearchState => {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const everywhere = useSearchGroups(chosen ? "" : query, place);
   const theirs = usePersonGroups(chosen?.id, place.org, query);
-  const { groups, isSearching } = chosen ? theirs : everywhere;
-  const rows = allRows(groups);
+  const found = chosen ? theirs : everywhere;
+  const rows = allRows(found.groups);
   const [first] = rows;
 
   const type = (next: string) => {
@@ -53,14 +51,13 @@ export const useSearchState = (place: SearchPlace): SearchState => {
   };
 
   return {
+    ...found,
     active: rows.find(({ id }) => id === pickedId) ?? first,
     choosePerson: (person) => {
       setChosen({ ...person, query });
       type("");
     },
-    groups,
     highlight: (id) => setPickedId(id === first?.id ? null : id),
-    isSearching,
     leavePerson: () => {
       type(chosen?.query ?? "");
       setChosen(null);

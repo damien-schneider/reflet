@@ -1,13 +1,12 @@
 "use client";
 
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { RailTile } from "@/features/dashboard/components/rail/tile/rail-tile";
 import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
+import { useUnreadCount } from "@/features/notifications/use-unread-count";
 
 export function RailNotifications() {
-  const unread = useQuery(api.notifications.queries.getUnreadCount) ?? 0;
+  const unread = useUnreadCount();
 
   return (
     <NotificationsPopover

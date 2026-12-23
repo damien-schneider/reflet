@@ -2,11 +2,13 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchDialog } from "@/features/command-palette/components/search-dialog";
 import { workspaceSections } from "@/features/dashboard/lib/navigation/sections";
 import { toId } from "@/lib/convex-helpers";
-import { answerPart, resetConvex } from "@/testing/fake-convex";
+import { commandPaletteOpenAtom } from "@/store/dashboard-atoms";
+import { answerPart, refuse, resetConvex } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 import { currentAddress, visit } from "@/testing/fake-navigation";
 
@@ -69,6 +71,7 @@ const openSearch = async () => {
 describe("the search dialog", () => {
   beforeEach(() => {
     resetConvex();
+    getDefaultStore().set(commandPaletteOpenAtom, false);
     visit("/dashboard/acme");
     pretendLayout();
     answerPart(api.organizations.content_search.searchWorkspace, FOUND);
@@ -125,5 +128,32 @@ describe("the search dialog", () => {
     ).toBeVisible();
     await user.keyboard("{Backspace}");
     expect(screen.getByRole("combobox")).toHaveValue("sofia");
+  });
+
+  it("still finds pages, and says so, when the server cannot search", async () => {
+    refuse(api.organizations.content_search.searchWorkspace);
+    const user = await openSearch();
+    await user.keyboard("bill");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn’t search your workspace. Change a letter to try again."
+    );
+    expect(screen.getByRole("option", { name: /Billing/ })).toBeVisible();
+    await user.keyboard("xyz");
+    await waitFor(() =>
+      expect(screen.queryByRole("option", { name: /Billing/ })).toBeNull()
+    );
+    expect(screen.queryByText(/Nothing found/)).toBeNull();
+  });
+
+  it("says so when it cannot look up what a person sent", async () => {
+    refuse(api.people.profile.get);
+    const user = await openSearch();
+    await user.keyboard("sofia");
+    await user.click(
+      await screen.findByRole("option", { name: /Sofia Klein/ })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn’t look up what Sofia Klein sent. Go back and try again."
+    );
   });
 });

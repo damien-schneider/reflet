@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { PersonCard } from "@/components/person/person-card";
 import { PersonFacts } from "@/components/person/person-facts";
+import { PanelBoundary } from "@/components/state/panel-boundary";
 import { PersonHistory } from "@/features/inbox/components/person/person-history";
 import { ProfileReach } from "@/features/inbox/components/person/person-profile-pane";
 import { inboxQuery } from "@/features/inbox/lib/inbox-location";
@@ -100,11 +101,13 @@ export function PersonSheetBoundary({
           </SheetHeader>
           <SheetBody className="gap-8">
             {known ? (
-              <PersonProfileContent
-                {...workspace}
-                known={known}
-                onLeave={() => setIsOpen(false)}
-              />
+              <PanelBoundary subject="This profile">
+                <PersonProfileContent
+                  {...workspace}
+                  known={known}
+                  onLeave={() => setIsOpen(false)}
+                />
+              </PanelBoundary>
             ) : null}
           </SheetBody>
         </SheetContent>

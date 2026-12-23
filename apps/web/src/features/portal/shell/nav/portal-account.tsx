@@ -16,8 +16,6 @@ import {
   SignOutIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { useSetAtom } from "jotai";
 import Link from "next/link";
 import { ProductIcon } from "@/components/brand/product-icon";
@@ -26,6 +24,7 @@ import { accountPageHref } from "@/features/account/lib/account-pages";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { ThemeSubmenu } from "@/features/dashboard/components/menus/theme-submenu";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
+import { useUnreadCount } from "@/features/notifications/use-unread-count";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { signInForAtom } from "@/store/portal";
@@ -46,7 +45,7 @@ const accountHrefs = (
       };
 
 function PortalNotifications({ settingsHref }: { settingsHref: string }) {
-  const unread = useQuery(api.notifications.queries.getUnreadCount) ?? 0;
+  const unread = useUnreadCount();
   return (
     <NotificationsPopover
       settingsHref={settingsHref}

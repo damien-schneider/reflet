@@ -3,7 +3,6 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { PageScrollContext } from "@ctrl-ui/react/ui/page-layout";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { Suspense, useEffect } from "react";
 import type { KnownPage } from "@/features/not-found/lib/closest-pages";
 import { canonicalOrgHref } from "@/features/organizations/lib/canonical-org-href";
@@ -27,6 +26,7 @@ import {
   COVER_CLASS,
   portalLookCss,
 } from "@/features/portal-settings/lib/portal-look";
+import { useSideQuery } from "@/hooks/use-side-query";
 import { pageTitle } from "@/lib/page-title";
 
 /** Links made before a rename land on the same page under the new address. */
@@ -90,9 +90,12 @@ function ReadyPortal({
   portal: Portal;
 }) {
   const viewer = usePortalViewer(portal);
-  const monitoring = useQuery(api.status.monitors.getAggregateStatus, {
-    organizationId: portal.org._id,
-  });
+  const { data: monitoring } = useSideQuery(
+    api.status.monitors.getAggregateStatus,
+    {
+      organizationId: portal.org._id,
+    }
+  );
   useEarlyAction();
   useTrackPages();
   const { org } = portal;

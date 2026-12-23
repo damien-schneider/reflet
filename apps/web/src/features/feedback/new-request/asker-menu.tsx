@@ -16,7 +16,6 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { UserPlusIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { isValidEmail } from "@reflet/backend/convex/shared/validators";
-import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -25,6 +24,7 @@ import type { Asker } from "@/features/feedback/new-request/request-draft";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useHighlight } from "@/hooks/use-highlight";
+import { useSideQuery } from "@/hooks/use-side-query";
 import type { Person } from "@/lib/person";
 import { personName } from "@/lib/person";
 
@@ -73,10 +73,14 @@ const toAsker = ({ email, id, image, name }: FoundPerson): Asker => ({
   target: { externalUserId: id },
 });
 
-const emptyText = (typed: string): string =>
-  typed.length < MIN_LENGTH
+const emptyText = (typed: string, hasFailed: boolean): string => {
+  if (hasFailed) {
+    return "Couldn’t search. Change a letter to try again.";
+  }
+  return typed.length < MIN_LENGTH
     ? "Type a name or an email."
     : "Nobody found. Type a full email to add somebody new.";
+};
 
 interface AskerListProps {
   onSelect: (asker: Asker) => void;
@@ -86,13 +90,13 @@ interface AskerListProps {
 function AskerList({ onSelect, workspaceId }: AskerListProps) {
   const [typed, setTyped] = useState("");
   const query = useDebouncedValue(typed.trim(), SEARCH_DELAY_MS);
-  const people =
-    useQuery(
-      api.organizations.content_search.searchWorkspace,
-      query.length >= MIN_LENGTH
-        ? { organizationId: workspaceId, query, scope: "people" }
-        : "skip"
-    )?.people.items ?? [];
+  const { data: found, hasFailed } = useSideQuery(
+    api.organizations.content_search.searchWorkspace,
+    query.length >= MIN_LENGTH
+      ? { organizationId: workspaceId, query, scope: "people" }
+      : "skip"
+  );
+  const people = found?.people.items ?? [];
   const email = typed.trim().toLowerCase();
   const isNew =
     isValidEmail(email) &&
@@ -116,7 +120,7 @@ function AskerList({ onSelect, workspaceId }: AskerListProps) {
       <CommandList>
         <CommandEmpty>
           <Text size="label" tone="muted">
-            {emptyText(typed.trim())}
+            {emptyText(typed.trim(), hasFailed)}
           </Text>
         </CommandEmpty>
         {people.map((person) => (

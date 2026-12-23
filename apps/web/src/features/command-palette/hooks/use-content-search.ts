@@ -1,11 +1,11 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
 import { useState } from "react";
 import type { ContentResults } from "@/features/command-palette/lib/rows/content-rows";
 import type { ParsedSearch } from "@/features/command-palette/lib/search-scope";
 import { parseSearch } from "@/features/command-palette/lib/search-scope";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 const SETTLE_MS = 140;
 /** The server answers nothing to one letter. */
@@ -19,6 +19,7 @@ interface Answer {
 interface ContentSearch {
   /** The last answer, also while the next one is on its way. */
   answer: Answer | null;
+  hasFailed: boolean;
   isSearching: boolean;
 }
 
@@ -35,7 +36,7 @@ export const useContentSearch = (
     organizationId !== undefined &&
     scope !== "pages" &&
     text.length >= MIN_LENGTH;
-  const results = useQuery(
+  const { data: results, hasFailed } = useSideQuery(
     api.organizations.content_search.searchWorkspace,
     isAsked
       ? { organizationId, query: text, scope: scope ?? undefined }
@@ -48,10 +49,16 @@ export const useContentSearch = (
     if (held) {
       setHeld(null);
     }
-    return { answer: null, isSearching: query !== settledQuery };
+    return {
+      answer: null,
+      hasFailed: false,
+      isSearching: query !== settledQuery,
+    };
   }
+  const last = hasFailed ? null : held;
   return {
-    answer: results ? { results, search } : held,
-    isSearching: results === undefined || query !== settledQuery,
+    answer: results ? { results, search } : last,
+    hasFailed,
+    isSearching: !(results || hasFailed) || query !== settledQuery,
   };
 };

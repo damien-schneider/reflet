@@ -3,7 +3,6 @@
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { ProductIcon } from "@/components/brand/product-icon";
 import type { ProductIconName } from "@/components/brand/product-icon-shapes";
@@ -16,6 +15,7 @@ import {
   replyFacts,
   troubleWords,
 } from "@/features/portal/support/support-words";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 interface AsideLinkProps {
   href: string;
@@ -73,9 +73,12 @@ interface SupportAsideProps {
 /** Who reads the message, when they answer, and what may answer it already. */
 export function SupportAside({ portal, profile, viewer }: SupportAsideProps) {
   const { links, org } = portal;
-  const health = useQuery(api.status.monitors.getAggregateStatus, {
-    organizationId: org._id,
-  });
+  const { data: health } = useSideQuery(
+    api.status.monitors.getAggregateStatus,
+    {
+      organizationId: org._id,
+    }
+  );
   const people = (profile?.members ?? []).map(({ image, name }) => ({
     avatarUrl: image,
     id: name,

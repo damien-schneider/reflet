@@ -3,12 +3,12 @@
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { ProductIcon } from "@/components/brand/product-icon";
 import { EmptyState } from "@/components/state/empty-state";
 import { BackfillDialog } from "@/features/changelog/components/backfill/backfill-dialog";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 interface NoReleasesProps {
   isAdmin: boolean;
@@ -22,9 +22,12 @@ function GithubStart({
   organizationId,
   orgSlug,
 }: Pick<NoReleasesProps, "organizationId" | "orgSlug">) {
-  const connection = useQuery(api.integrations.github.queries.getConnection, {
-    organizationId,
-  });
+  const { data: connection } = useSideQuery(
+    api.integrations.github.queries.getConnection,
+    {
+      organizationId,
+    }
+  );
   if (connection === undefined) {
     return null;
   }

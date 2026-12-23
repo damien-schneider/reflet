@@ -6,6 +6,7 @@ import {
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
 import { useState } from "react";
+import { PanelBoundary } from "@/components/state/panel-boundary";
 import { accountPageHref } from "@/features/account/lib/account-pages";
 import { NotificationsPanel } from "@/features/notifications/notifications-panel";
 import { PushNotificationPrompt } from "@/features/notifications/push-notification-prompt";
@@ -38,12 +39,15 @@ export function NotificationsPopover({
       <PopoverTrigger render={trigger} />
       <PopoverContent
         align="end"
+        aria-label="Notifications"
         className="w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden"
         padding="none"
         side={side}
         sideOffset={8}
       >
-        <NotificationsPanel onLeave={leave} settingsHref={settingsHref} />
+        <PanelBoundary subject="Your notifications">
+          <NotificationsPanel onLeave={leave} settingsHref={settingsHref} />
+        </PanelBoundary>
         <PushNotificationPrompt />
       </PopoverContent>
     </Popover>

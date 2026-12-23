@@ -13,7 +13,7 @@ import {
   sectionPages,
   workspacePages,
 } from "@/features/command-palette/lib/rows/page-rows";
-import type { SearchGroup } from "@/features/command-palette/lib/rows/search-row";
+import type { FoundGroups } from "@/features/command-palette/lib/rows/search-row";
 import { workspaceItems } from "@/features/command-palette/lib/rows/workspace-rows";
 import { parseSearch } from "@/features/command-palette/lib/search-scope";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
@@ -56,10 +56,10 @@ interface SearchPlace {
 export const useSearchGroups = (
   query: string,
   { org, sections }: SearchPlace
-): { groups: SearchGroup[]; isSearching: boolean } => {
+): FoundGroups => {
   const router = useRouter();
   const changeNewRequest = useSetAtom(newRequestsAtom);
-  const { answer, isSearching } = useContentSearch(org?._id, query);
+  const { answer, hasFailed, isSearching } = useContentSearch(org?._id, query);
   const actions = useSearchActions(org);
   const workspaces = useQuery(api.organizations.queries.list) ?? [];
 
@@ -82,6 +82,7 @@ export const useSearchGroups = (
   };
   return {
     groups: arrangeGroups(parseSearch(query), sources, org?.slug),
+    hasFailed,
     isSearching,
   };
 };

@@ -4,16 +4,19 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { GitMerge } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useProjectContext } from "@/features/project/components/project-context";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 /** Whether a merge moves the request, and what the pull request has to say. */
 export function MergeNote() {
   const { isAdmin, organizationId, orgSlug } = useProjectContext();
-  const status = useQuery(api.integrations.github.queries.getConnectionStatus, {
-    organizationId,
-  });
+  const { data: status } = useSideQuery(
+    api.integrations.github.queries.getConnectionStatus,
+    {
+      organizationId,
+    }
+  );
   if (!status) {
     return null;
   }

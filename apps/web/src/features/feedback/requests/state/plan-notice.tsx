@@ -2,10 +2,10 @@
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { Notice } from "@/components/state/notice";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 /** Worth a word before the limit stops somebody in the middle of writing. */
 const NEARLY_FULL = 0.8;
@@ -19,7 +19,7 @@ const limitText = (used: number, limit: number, isOwner: boolean): string => {
 
 /** Only there when the plan is nearly full. */
 export function PlanNotice({ workspace }: { workspace: RequestWorkspace }) {
-  const billing = useQuery(api.billing.queries.getStatus, {
+  const { data: billing } = useSideQuery(api.billing.queries.getStatus, {
     organizationId: workspace.id,
   });
   if (!billing) {

@@ -5,18 +5,18 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { HourglassMediumIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { RelativeAge } from "@/components/list/relative-age";
 import { Notice } from "@/components/state/notice";
 import { firstCheck } from "@/features/portal/ideas/composer/first-check";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
+import { useSideQuery } from "@/hooks/use-side-query";
 import { wordFor } from "@/lib/count-words";
 
 /** Says where the idea is, and says so again once it is on the board. */
 function WhereItIs({ id, portal }: { id: Id<"feedback">; portal: Portal }) {
-  const idea = useQuery(api.feedback.queries.get, { id });
+  const { data: idea } = useSideQuery(api.feedback.queries.get, { id });
   if (!idea?.isApproved) {
     return <Notice>{firstCheck(portal.org).after}</Notice>;
   }
@@ -59,11 +59,10 @@ export function HeldIdeas({
   portal: Pick<Portal, "org">;
   viewer: PortalViewer;
 }) {
-  const held =
-    useQuery(
-      api.feedback.portal.listMyHeldIdeas,
-      viewer.kind === "person" ? { organizationId: org._id } : "skip"
-    ) ?? [];
+  const { data: held = [] } = useSideQuery(
+    api.feedback.portal.listMyHeldIdeas,
+    viewer.kind === "person" ? { organizationId: org._id } : "skip"
+  );
   if (held.length === 0) {
     return null;
   }

@@ -10,9 +10,7 @@ import {
 } from "@ctrl-ui/react/ui/sidebar";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { CaretUpDown } from "@phosphor-icons/react";
-import { api } from "@reflet/backend/convex/_generated/api";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
-import { useQuery } from "convex/react";
 import { ProductIcon } from "@/components/brand/product-icon";
 import { RefletMark } from "@/components/brand/reflet-mark";
 import { PersonAvatar } from "@/components/person/person-avatar";
@@ -22,12 +20,13 @@ import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
 import { useSignedInPerson } from "@/features/dashboard/hooks/use-signed-in-person";
 import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
+import { useUnreadCount } from "@/features/notifications/use-unread-count";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 
 const ROW_CLASS = "h-11 gap-3";
 
 function NotificationsRow() {
-  const unread = useQuery(api.notifications.queries.getUnreadCount) ?? 0;
+  const unread = useUnreadCount();
   const { setOpenMobile } = useSidebar();
   return (
     <NotificationsPopover

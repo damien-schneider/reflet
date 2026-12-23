@@ -26,7 +26,10 @@ interface SearchResultsProps {
   activeId: string | undefined;
   /** Said when nothing is there to pick. */
   emptyText: string;
+  failureText: string;
   groups: readonly SearchGroup[];
+  /** The pages and actions on this device are found without the server. */
+  hasFailed: boolean;
   isSearching: boolean;
   onOpen: (row: SearchRow) => void;
 }
@@ -34,39 +37,50 @@ interface SearchResultsProps {
 export function SearchResults({
   activeId,
   emptyText,
+  failureText,
   groups,
+  hasFailed,
   isSearching,
   onOpen,
 }: SearchResultsProps) {
   const isEmpty = groups.length === 0;
   return (
-    <CommandList aria-busy={isSearching} aria-label="Results">
-      {isEmpty && isSearching ? (
-        <ListSkeleton label="Searching" rows={3} shape="message" />
-      ) : null}
-      {isEmpty && !isSearching ? (
-        <div className="px-3 py-8 text-center">
-          <Text as="p" size="body" tone="muted">
-            {emptyText}
+    <>
+      <CommandList aria-busy={isSearching} aria-label="Results">
+        {isEmpty && isSearching ? (
+          <ListSkeleton label="Searching" rows={3} shape="message" />
+        ) : null}
+        {isEmpty && !(isSearching || hasFailed) ? (
+          <div className="px-3 py-8 text-center">
+            <Text as="p" size="body" tone="muted">
+              {emptyText}
+            </Text>
+          </div>
+        ) : null}
+        {groups.map(({ count, id, label, rows }) => (
+          <CommandGroup
+            heading={<GroupHeading count={count} label={label} />}
+            key={id}
+            value={id}
+          >
+            {rows.map((row) => (
+              <SearchResult
+                isActive={row.id === activeId}
+                key={row.id}
+                onOpen={onOpen}
+                row={row}
+              />
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+      {hasFailed ? (
+        <div className="px-4 py-3" role="alert">
+          <Text as="p" size="label" tone="muted">
+            {failureText}
           </Text>
         </div>
       ) : null}
-      {groups.map(({ count, id, label, rows }) => (
-        <CommandGroup
-          heading={<GroupHeading count={count} label={label} />}
-          key={id}
-          value={id}
-        >
-          {rows.map((row) => (
-            <SearchResult
-              isActive={row.id === activeId}
-              key={row.id}
-              onOpen={onOpen}
-              row={row}
-            />
-          ))}
-        </CommandGroup>
-      ))}
-    </CommandList>
+    </>
   );
 }

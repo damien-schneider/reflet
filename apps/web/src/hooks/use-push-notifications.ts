@@ -1,8 +1,9 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
+import { useSideQuery } from "@/hooks/use-side-query";
 import type { PushSupport } from "@/lib/push-subscription";
 import {
   readPushSupport,
@@ -38,7 +39,7 @@ const attempt = async (
 export function usePushNotifications() {
   const [{ endpoint, registration, ...support }, setSupport] =
     useState(NOT_READ_YET);
-  const isYours = useQuery(
+  const { data: isYours } = useSideQuery(
     api.notifications.push_queries.isDeviceSubscribed,
     endpoint ? { endpoint } : "skip"
   );

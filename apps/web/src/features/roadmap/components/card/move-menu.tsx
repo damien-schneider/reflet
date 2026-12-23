@@ -3,10 +3,9 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import { DotsSixVertical } from "@phosphor-icons/react";
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { useState } from "react";
 import { StageMenu } from "@/components/request/stage/stage-menu";
+import { useReach } from "@/features/feedback/request/answer/reach/use-reach";
 import type { BoardRequest, BoardStage } from "@/features/roadmap/lib/board";
 import { moveAudience, moveEffect } from "@/features/roadmap/lib/board-copy";
 
@@ -28,10 +27,7 @@ export function MoveMenu({
   stages,
 }: MoveMenuProps) {
   const [wasOpened, setWasOpened] = useState(false);
-  const reach = useQuery(
-    api.notifications.reach.forRequest,
-    wasOpened ? { feedbackId: request._id } : "skip"
-  );
+  const reach = useReach(wasOpened ? request._id : null);
 
   const audienceFor = (stage: BoardStage) =>
     stage._id === request.organizationStatusId

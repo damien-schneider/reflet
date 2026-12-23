@@ -256,7 +256,32 @@ describe("a new request on the board", () => {
   });
 });
 
+it("goes on when the search for similar requests fails", async () => {
+  refuse(api.duplicates.compare.search);
+  answer(CREATE, toId("feedback", "new"));
+  showDialog();
+  await userEvent.type(title(), "Export to a spreadsheet");
+  await waitFor(() => expect(title()).toHaveValue("Export to a spreadsheet"));
+  await userEvent.click(screen.getByRole("button", { name: "Add request" }));
+  await waitFor(() => expect(sentTo(CREATE)).toHaveLength(1));
+});
+
 describe("a request for a customer", () => {
+  it("does not say that nobody was found when the search fails", async () => {
+    refuse(api.organizations.content_search.searchWorkspace);
+    showDialog();
+    await userEvent.click(
+      screen.getByRole("button", { name: "For a customer" })
+    );
+    await userEvent.type(
+      await screen.findByRole("combobox", { name: "Find a customer" }),
+      "ada"
+    );
+    expect(
+      await screen.findByText("Couldn’t search. Change a letter to try again.")
+    ).toBeVisible();
+  });
+
   it("is written down in their name", async () => {
     showDialog();
     await chooseAda();

@@ -5,13 +5,16 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { X } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import type { PushPromptActions } from "@/features/notifications/use-push-prompt-actions";
 import { usePushPromptActions } from "@/features/notifications/use-push-prompt-actions";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 export function PushNotificationPrompt() {
-  const preferences = useQuery(api.notifications.preferences.getPreferences);
+  const { data: preferences } = useSideQuery(
+    api.notifications.preferences.getPreferences,
+    {}
+  );
   const { isLoading, isSupported, permissionState, isSubscribed, subscribe } =
     usePushNotifications();
   const actions = usePushPromptActions(subscribe);

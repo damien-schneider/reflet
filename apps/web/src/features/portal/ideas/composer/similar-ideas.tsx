@@ -3,13 +3,13 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { PortalIdea } from "@reflet/backend/convex/feedback/portal_idea";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSideQuery } from "@/hooks/use-side-query";
 import { countOf } from "@/lib/count-words";
 
 const PAUSE_MS = 250;
@@ -19,7 +19,7 @@ const MIN_LETTERS = 3;
 const useSimilar = (organizationId: Portal["org"]["_id"], title: string) => {
   const settled = useDebouncedValue(title.trim(), PAUSE_MS);
   const isLongEnough = settled.length >= MIN_LETTERS;
-  const found = useQuery(
+  const { data: found } = useSideQuery(
     api.feedback.portal.similarIdeas,
     isLongEnough ? { organizationId, title: settled } : "skip"
   );

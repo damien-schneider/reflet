@@ -197,6 +197,20 @@ describe("Notifications popover", () => {
     ).not.toHaveAttribute("aria-disabled", "true");
   });
 
+  it("says so in the panel when the notifications do not load", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    refuse(list);
+    const { popover, user } = await openNotifications();
+    expect(within(popover).getByRole("alert")).toHaveTextContent(
+      "Your notifications didn’t load."
+    );
+    answer(list, []);
+    await user.click(
+      within(popover).getByRole("button", { name: "Try again" })
+    );
+    expect(within(popover).queryByRole("alert")).toBeNull();
+  });
+
   it("distinguishes a loading inbox from an empty inbox", async () => {
     answer(list, undefined);
     const { popover } = await openNotifications();

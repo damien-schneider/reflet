@@ -4,6 +4,7 @@ import { useSetAtom } from "jotai";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SplitPage } from "@/components/page/split-page";
+import { PanelBoundary } from "@/components/state/panel-boundary";
 import { InboxDetail } from "@/features/inbox/components/inbox-detail";
 import { InboxListPane } from "@/features/inbox/components/inbox-list-pane";
 import { InboxListHead } from "@/features/inbox/components/list/inbox-list-head";
@@ -123,12 +124,14 @@ const profileAside = (
   const close = () => navigation.replace({ isProfileOpen: false });
   return {
     content: (
-      <InboxProfile
-        conversationId={list.openId}
-        hrefForConversation={(conversationId) => hrefFor({ conversationId })}
-        onClose={close}
-        organization={organization}
-      />
+      <PanelBoundary key={list.openId} subject="This profile">
+        <InboxProfile
+          conversationId={list.openId}
+          hrefForConversation={(conversationId) => hrefFor({ conversationId })}
+          onClose={close}
+          organization={organization}
+        />
+      </PanelBoundary>
     ),
     label: "Profile",
     onOpenChange: (isOpen: boolean) => {

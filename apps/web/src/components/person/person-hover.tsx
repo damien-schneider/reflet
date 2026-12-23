@@ -9,6 +9,7 @@ import {
 } from "@ctrl-ui/react/ui/popover";
 import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
+import { PanelBoundary } from "@/components/state/panel-boundary";
 
 const OPEN_DELAY_MS = 400;
 const CLOSE_DELAY_MS = 150;
@@ -83,7 +84,7 @@ export function PersonHover({
         padding="none"
         side={side}
       >
-        {card}
+        <PanelBoundary subject="This profile">{card}</PanelBoundary>
       </PopoverContent>
     </Popover>
   );

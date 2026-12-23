@@ -1,13 +1,16 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { env } from "@reflet/env/web";
-import { useQuery } from "convex/react";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 /** The support desk of Reflet itself: this app is one of its customers. */
 export const useRefletDesk = () => {
-  const desk = useQuery(api.support.settings.findOpenDeskByPublicKey, {
-    publicKey: env.NEXT_PUBLIC_REFLET_PUBLIC_KEY,
-  });
-  const unread = useQuery(
+  const { data: desk } = useSideQuery(
+    api.support.settings.findOpenDeskByPublicKey,
+    {
+      publicKey: env.NEXT_PUBLIC_REFLET_PUBLIC_KEY,
+    }
+  );
+  const { data: unread } = useSideQuery(
     api.support.conversations.getUnreadCountForUser,
     desk ? { organizationId: desk._id } : "skip"
   );

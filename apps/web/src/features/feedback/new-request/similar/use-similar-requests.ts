@@ -1,8 +1,8 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
 import type { RequestCard } from "@/features/feedback/workspace/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 const SEARCH_DELAY_MS = 250;
 const MIN_LENGTH = 4;
@@ -15,7 +15,7 @@ export function useSimilarRequests(
 ): readonly RequestCard[] {
   const typed = title.trim();
   const text = useDebouncedValue(typed, SEARCH_DELAY_MS);
-  const found = useQuery(
+  const { data: found } = useSideQuery(
     api.duplicates.compare.search,
     text.length >= MIN_LENGTH ? { organizationId, text } : "skip"
   );

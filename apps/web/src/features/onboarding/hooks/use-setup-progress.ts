@@ -6,6 +6,7 @@ import {
   setupHref,
   setupSteps,
 } from "@/features/onboarding/lib/setup-steps";
+import { useSideQuery } from "@/hooks/use-side-query";
 
 export interface SetupProgress {
   done: number;
@@ -21,7 +22,7 @@ export function useSetupProgress(
   const isOpen = workspaces?.some(
     ({ _id, setup }) => _id === org?._id && setup !== null
   );
-  const progress = useQuery(
+  const { data: progress } = useSideQuery(
     api.organizations.first_visit.getSetup,
     org && isOpen ? { organizationId: org._id } : "skip"
   );

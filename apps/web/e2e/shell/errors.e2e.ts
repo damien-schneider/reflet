@@ -18,7 +18,15 @@ const queryMessage = z.looseObject({
   type: z.string(),
 });
 
-async function failQuery(page: Page, udfPath: string) {
+/** Fails them each time, or once each and then lets them through. */
+async function failQueries(
+  page: Page,
+  udfPaths: readonly string[],
+  { isOnce = false } = {}
+) {
+  const failing = new Set(udfPaths);
+  const shouldFail = (udfPath = "") =>
+    isOnce ? failing.delete(udfPath) : failing.has(udfPath);
   await page.routeWebSocket(CONVEX_SOCKET, (socket) => {
     const backend = socket.connectToServer();
     socket.onMessage((raw) => {
@@ -36,7 +44,7 @@ async function failQuery(page: Page, udfPath: string) {
           ...message,
           modifications: message.modifications?.map((modification) => ({
             ...modification,
-            ...(modification.udfPath === udfPath && {
+            ...(shouldFail(modification.udfPath) && {
               udfPath: "test/missing:query",
             }),
           })),
@@ -49,7 +57,7 @@ async function failQuery(page: Page, udfPath: string) {
 async function openFailingInbox(page: Page, query: string) {
   await signUpAndLandOnDashboard(page, makeTestUser("dashboard-error"));
   const slug = await createOrganization(page, makeOrgName("Error recovery"));
-  await failQuery(page, query);
+  await failQueries(page, [query]);
   await page.goto(`/dashboard/${slug}/inbox`);
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "This page didn’t load"
@@ -92,4 +100,41 @@ test("a page that fails keeps its menu on a phone", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   );
+});
+
+test("a count that fails leaves the page alone, a panel says so itself", async ({
+  page,
+}) => {
+  await signUpAndLandOnDashboard(page, makeTestUser("side-errors"));
+  const slug = await createOrganization(page, makeOrgName("Side errors"));
+  await failQueries(page, [
+    "organizations/waiting:get",
+    "notifications/queries:getUnreadCount",
+    "notifications/queries:list",
+    "feedback/auto_tagging:getActiveJob",
+  ]);
+  await page.goto(`/dashboard/${slug}`);
+  const heading = page.getByRole("heading", { level: 1, name: "All requests" });
+  await expect(heading).toBeVisible();
+  await page.getByRole("button", { name: "Notifications" }).click();
+  const panel = page.getByRole("dialog", { name: "Notifications" });
+  await expect(panel.getByRole("alert")).toContainText(
+    "Your notifications didn’t load."
+  );
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(heading).toBeVisible();
+});
+
+test("trying again brings a page back after one bad answer", async ({
+  page,
+}) => {
+  await signUpAndLandOnDashboard(page, makeTestUser("one-error"));
+  const slug = await createOrganization(page, makeOrgName("One error"));
+  await failQueries(page, ["feedback/requests:summary"], { isOnce: true });
+  await page.goto(`/dashboard/${slug}`);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("alert")).toContainText("This page didn’t load");
+  await main.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No requests yet")).toBeVisible();
+  await expect(main.getByRole("alert")).toBeHidden();
 });

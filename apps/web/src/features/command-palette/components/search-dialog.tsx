@@ -36,19 +36,33 @@ interface SearchPlace {
 const ROW_KNOBS =
   "[--cui-popup-command-heading-padding-block:0.75rem_0.375rem] [--cui-popup-command-heading-padding-inline:0.75rem] [--cui-popup-item-highlight-background:var(--selected)] [--cui-popup-item-padding-block:0.5rem] [--cui-popup-item-padding-inline:0.75rem] [--cui-popup-item-radius:1rem] [--cui-popup-list-max-height:min(60dvh,32rem)]";
 
-const hintFor = (
-  org: SearchPlace["org"],
-  person: Person | undefined
-): string | null => {
-  if (person) {
-    return "Backspace to search everything";
-  }
+const hintFor = (org: SearchPlace["org"]): string | null => {
   if (!org) {
     return null;
   }
   return isWorkspaceAdmin(org.role)
     ? "Type inbox: or people: to narrow"
     : "Type feedback: or changelog: to narrow";
+};
+
+/** The dialog searches the workspace, or what one person sent. */
+const wordsFor = (org: SearchPlace["org"], person: Person | undefined) => {
+  if (!person) {
+    return {
+      emptyText: "Nothing found. Try another word.",
+      failureText:
+        "Couldn’t search your workspace. Change a letter to try again.",
+      hint: hintFor(org),
+      label: "Search requests, people, pages and actions",
+    };
+  }
+  const name = personName(person);
+  return {
+    emptyText: `Nothing here from ${name}.`,
+    failureText: `Couldn’t look up what ${name} sent. Go back and try again.`,
+    hint: "Backspace to search everything",
+    label: `Search what ${name} sent`,
+  };
 };
 
 /** Everything about one search. It starts over each time the dialog opens. */
@@ -60,6 +74,7 @@ function SearchPanel({
   const search = useSearchState({ org, sections });
   const { active, person, query } = search;
   const leaveFor = useLeaveFor();
+  const { hint, label, ...words } = wordsFor(org, person);
 
   const open = ({ target }: SearchRow, isNewTab = false) => {
     if (target.kind === "person") {
@@ -90,11 +105,7 @@ function SearchPanel({
       chrome="embedded"
       className={cn("flex max-h-[inherit] min-h-0 flex-col", ROW_KNOBS)}
       data-slot="dialog-root"
-      label={
-        person
-          ? `Search what ${personName(person)} sent`
-          : "Search requests, people, pages and actions"
-      }
+      label={label}
       loop
       onKeyDown={handleKeys}
       onValueChange={search.highlight}
@@ -108,17 +119,14 @@ function SearchPanel({
         query={query}
       />
       <SearchResults
+        {...words}
         activeId={active?.id}
-        emptyText={
-          person
-            ? `Nothing here from ${personName(person)}.`
-            : "Nothing found. Try another word."
-        }
         groups={search.groups}
+        hasFailed={search.hasFailed}
         isSearching={search.isSearching}
         onOpen={open}
       />
-      <SearchFoot hint={hintFor(org, person)} verb={active?.verb} />
+      <SearchFoot hint={hint} verb={active?.verb} />
     </Command>
   );
 }

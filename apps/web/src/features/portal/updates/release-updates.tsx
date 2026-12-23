@@ -11,7 +11,7 @@ import {
   RssIcon,
 } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
@@ -20,6 +20,7 @@ import type { Portal } from "@/features/portal/lib/portal-request";
 import { releaseFeedUrl } from "@/features/portal/lib/release-feed";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { UpdatesPopover } from "@/features/portal/updates/updates-popover";
+import { useSideQuery } from "@/hooks/use-side-query";
 import { capture } from "@/lib/analytics";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
@@ -55,7 +56,10 @@ function FeedAddress({ slug }: { slug: string }) {
 
 function AccountEmails({ email, org }: { email: string; org: Org }) {
   const args = { organizationId: org._id };
-  const isOn = useQuery(api.changelog.subscriptions.isSubscribed, args);
+  const { data: isOn, hasFailed } = useSideQuery(
+    api.changelog.subscriptions.isSubscribed,
+    args
+  );
   const subscribe = useMutation(api.changelog.subscriptions.subscribe);
   const unsubscribe = useMutation(api.changelog.subscriptions.unsubscribe);
   const [isSaving, setIsSaving] = useState(false);
@@ -89,7 +93,7 @@ function AccountEmails({ email, org }: { email: string; org: Org }) {
         </Text>
       </div>
       <Button
-        disabled={isSaving || isOn === undefined}
+        disabled={isSaving || (isOn === undefined && !hasFailed)}
         focusableWhenDisabled
         onClick={change}
         size="lg"
@@ -123,7 +127,7 @@ interface UpdatesProps {
 function EmailUpdates({ icon, label, portal, variant }: UpdatesProps) {
   const { org } = portal;
   const viewer = usePortalViewer(portal);
-  const isOn = useQuery(
+  const { data: isOn } = useSideQuery(
     api.changelog.subscriptions.isSubscribed,
     viewer.kind === "person" ? { organizationId: org._id } : "skip"
   );
@@ -169,9 +173,12 @@ export function ReleaseUpdates({
   ...updates
 }: ReleaseUpdatesProps) {
   const { org } = updates.portal;
-  const plan = useQuery(api.billing.queries.getPublicPlanFeatures, {
-    organizationId: org._id,
-  });
+  const { data: plan } = useSideQuery(
+    api.billing.queries.getPublicPlanFeatures,
+    {
+      organizationId: org._id,
+    }
+  );
   const Icon = mark === "bell" ? BellIcon : EnvelopeSimpleIcon;
   const icon = <Icon aria-hidden="true" />;
   if (plan?.canEmailSubscribers ?? true) {
