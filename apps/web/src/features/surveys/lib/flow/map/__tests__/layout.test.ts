@@ -1,12 +1,13 @@
 import type { FlowQuestion, SurveyEnding } from "@reflet/survey-core";
 import { describe, expect, it } from "vitest";
 import { flowConnections } from "@/features/surveys/lib/flow/map/connections";
-import type { FlowLayoutNode } from "@/features/surveys/lib/flow/map/layout";
+import { layoutSurveyFlow } from "@/features/surveys/lib/flow/map/layout";
+import type { FlowPlace } from "@/features/surveys/lib/flow/map/places";
 import {
-  FLOW_NODE_MAX_HEIGHT,
+  FLOW_LEVEL_GAP,
   FLOW_NODE_WIDTH,
-  layoutSurveyFlow,
-} from "@/features/surveys/lib/flow/map/layout";
+  placeFlow,
+} from "@/features/surveys/lib/flow/map/places";
 
 const endings: SurveyEnding[] = [
   { id: "thanks", title: "Thanks" },
@@ -43,15 +44,21 @@ const npsFlow: FlowQuestion[] = [
   question("love", 3, { next: { endingId: "promoters", kind: "ending" } }),
 ];
 
-const overlaps = (a: FlowLayoutNode, b: FlowLayoutNode) =>
-  Math.abs(a.x - b.x) < FLOW_NODE_WIDTH &&
-  Math.abs(a.y - b.y) < FLOW_NODE_MAX_HEIGHT;
+const SIZES = {
+  improve: { height: 74 },
+  love: { height: 134 },
+  score: { height: 94 },
+  "why-low": { height: 114 },
+};
+
+const overlaps = (a: FlowPlace, b: FlowPlace) =>
+  Math.abs(a.x - b.x) < FLOW_NODE_WIDTH && a.y < b.bottom && b.y < a.bottom;
 
 describe("layoutSurveyFlow", () => {
   it("never places two nodes on top of each other", () => {
-    const layout = layoutSurveyFlow(npsFlow, endings);
-    for (const [index, node] of layout.entries()) {
-      for (const other of layout.slice(index + 1)) {
+    const places = placeFlow(layoutSurveyFlow(npsFlow, endings), SIZES);
+    for (const [index, node] of places.entries()) {
+      for (const other of places.slice(index + 1)) {
         expect(overlaps(node, other), `${node.id} overlaps ${other.id}`).toBe(
           false
         );
@@ -59,9 +66,21 @@ describe("layoutSurveyFlow", () => {
     }
   });
 
+  it("leaves the same gap under every level, however tall its cards are", () => {
+    const places = placeFlow(layoutSurveyFlow(npsFlow, endings), SIZES);
+    const levels = new Map(places.map((place) => [place.level, place]));
+    const sorted = [...levels.values()].sort((a, b) => a.y - b.y);
+    for (const [index, below] of sorted.slice(1).entries()) {
+      expect(below.y - (sorted[index]?.bottom ?? 0)).toBe(FLOW_LEVEL_GAP);
+    }
+    // The tallest of the three branches decides.
+    const shortest = places.find(({ id }) => id === "improve");
+    expect(shortest?.bottom).toBe((shortest?.y ?? 0) + SIZES.love.height);
+  });
+
   it("fans the branches of one question out side by side", () => {
     const layout = layoutSurveyFlow(npsFlow, endings);
-    const laneOf = (id: string) => layout.find((node) => node.id === id)?.x;
+    const laneOf = (id: string) => layout.find((node) => node.id === id)?.lane;
     const branchLanes = ["why-low", "improve", "love"].map(laneOf);
     expect(new Set(branchLanes).size).toBe(branchLanes.length);
     expect(laneOf("improve")).toBe(laneOf("score"));
@@ -75,17 +94,19 @@ describe("layoutSurveyFlow", () => {
 
   it("puts every ending below every question, and every link points down", () => {
     const layout = layoutSurveyFlow(npsFlow, endings);
-    const yOf = new Map(layout.map((node) => [node.id, node.y]));
-    const questionYs = layout
+    const levelOf = new Map(layout.map((node) => [node.id, node.level]));
+    const questionLevels = layout
       .filter((node) => node.kind !== "ending")
-      .map((node) => node.y);
-    const endingYs = layout
+      .map((node) => node.level);
+    const endingLevels = layout
       .filter((node) => node.kind === "ending")
-      .map((node) => node.y);
-    expect(Math.min(...endingYs)).toBeGreaterThan(Math.max(...questionYs));
+      .map((node) => node.level);
+    expect(Math.min(...endingLevels)).toBeGreaterThan(
+      Math.max(...questionLevels)
+    );
     for (const connection of flowConnections(npsFlow, endings)) {
-      expect(yOf.get(connection.target)).toBeGreaterThan(
-        yOf.get(connection.source) ?? 0
+      expect(levelOf.get(connection.target)).toBeGreaterThan(
+        levelOf.get(connection.source) ?? 0
       );
     }
   });

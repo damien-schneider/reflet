@@ -3,9 +3,8 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { requireOrgAdmin } from "../shared/access";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { requireOrgAdmin, viewerMembership } from "../shared/access";
+import { isOrgAdmin } from "../shared/membership";
 
 const MAX_REQUESTS_READ = 20;
 const MAX_WIDGETS_READ = 10;
@@ -127,9 +126,7 @@ const loadSteps = async (
 export const getSetup = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<Infer<typeof setup> | null> => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    const membership =
-      user && (await getOrgMembership(ctx, args.organizationId, user._id));
+    const membership = await viewerMembership(ctx, args.organizationId);
     const organization = membership && (await ctx.db.get(args.organizationId));
     if (!(membership && organization)) {
       return null;

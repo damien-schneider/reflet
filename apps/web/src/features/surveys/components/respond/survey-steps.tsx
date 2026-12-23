@@ -42,14 +42,15 @@ export function SurveySteps({
   session,
 }: SurveyStepsProps) {
   useAnswerKeys(session);
-  const { canRetryStart, ending, error, phase, question } = session.snapshot;
+  const { canRetryStart, ending, error, isResumed, phase, question } =
+    session.snapshot;
   if (ending) {
     return <EndingStep ending={ending} portal={portal} />;
   }
   if (question) {
     return (
       <QuestionStep
-        hasFocus={question._id !== firstQuestion?._id}
+        hasFocus={!isResumed && question._id !== firstQuestion?._id}
         key={question._id}
         question={question}
         session={session}

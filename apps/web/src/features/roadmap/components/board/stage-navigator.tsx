@@ -35,7 +35,7 @@ function MapStep({ isVisible, lane, onSelect, startsPhase }: MapStepProps) {
             <button
               aria-current={isVisible ? "true" : undefined}
               aria-label={`Go to ${stage.name}`}
-              className="group/step flex h-7.5 w-full items-center"
+              className="group/step flex h-7.5 w-full items-center pointer-coarse:-my-1.75 pointer-coarse:h-11"
               onClick={onSelect}
               ref={setNodeRef}
               type="button"

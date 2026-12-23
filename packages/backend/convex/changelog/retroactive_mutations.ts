@@ -3,9 +3,11 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../_generated/server";
+import { githubFailure } from "../integrations/github/github_failure";
+import { storedRow } from "../shared/stored_row";
 import { findReleaseByVersion } from "./release_lifecycle";
 import { isFinalStatus } from "./retroactive_pipeline/job_status";
-import { releaseCommitValidator } from "./tableFields";
+import { changelogTables, releaseCommitValidator } from "./tableFields";
 
 async function deleteJobCommits(
   ctx: MutationCtx,
@@ -23,6 +25,10 @@ async function deleteJobCommits(
 export const getJobInternal = internalQuery({
   args: { jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => await ctx.db.get(args.jobId),
+  returns: v.union(
+    v.null(),
+    storedRow("retroactiveJobs", changelogTables.retroactiveJobs)
+  ),
 });
 
 export const getCommitsForGroup = internalQuery({
@@ -37,6 +43,9 @@ export const getCommitsForGroup = internalQuery({
         q.eq("jobId", args.jobId).eq("groupId", args.groupId)
       )
       .collect(),
+  returns: v.array(
+    storedRow("retroactiveCommits", changelogTables.retroactiveCommits)
+  ),
 });
 
 export const listUsedVersions = internalQuery({
@@ -53,6 +62,7 @@ export const listUsedVersions = internalQuery({
     }
     return used;
   },
+  returns: v.array(v.string()),
 });
 
 export const getAllCommitsForJob = internalQuery({
@@ -62,6 +72,9 @@ export const getAllCommitsForJob = internalQuery({
       .query("retroactiveCommits")
       .withIndex("by_job", (q) => q.eq("jobId", args.jobId))
       .collect(),
+  returns: v.array(
+    storedRow("retroactiveCommits", changelogTables.retroactiveCommits)
+  ),
 });
 
 export const discardJobCommits = internalMutation({
@@ -69,6 +82,7 @@ export const discardJobCommits = internalMutation({
   handler: async (ctx, args) => {
     await deleteJobCommits(ctx, args.jobId);
   },
+  returns: v.null(),
 });
 
 export const deleteCommitDoc = internalMutation({
@@ -76,13 +90,14 @@ export const deleteCommitDoc = internalMutation({
   handler: async (ctx, args) => {
     await ctx.db.delete(args.commitDocId);
   },
+  returns: v.null(),
 });
 
 const jobProgress = v.object({
   completedAt: v.optional(v.number()),
   createdReleaseIds: v.optional(v.array(v.id("releases"))),
   currentStep: v.optional(v.string()),
-  error: v.optional(v.string()),
+  error: v.optional(githubFailure),
   fetchedCommits: v.optional(v.number()),
   processedGroups: v.optional(v.number()),
   status: v.optional(
@@ -127,6 +142,7 @@ export const updateJobProgress = internalMutation({
       await deleteJobCommits(ctx, jobId);
     }
   },
+  returns: v.null(),
 });
 
 export const updateJobGroups = internalMutation({
@@ -161,6 +177,7 @@ export const updateJobGroups = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
 export const updateGroupStatus = internalMutation({
@@ -210,6 +227,7 @@ export const updateGroupStatus = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
 export const saveCommitBatch = internalMutation({
@@ -226,6 +244,7 @@ export const saveCommitBatch = internalMutation({
       jobId: args.jobId,
     });
   },
+  returns: v.null(),
 });
 
 export const createDraftRelease = internalMutation({

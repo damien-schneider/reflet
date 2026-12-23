@@ -2,8 +2,6 @@
 
 import { useAtom } from "jotai";
 import { useRouter } from "next/navigation";
-import { useHotkeys } from "react-hotkeys-hook";
-import { isInPopup } from "@/features/feedback/workspace/page-keys";
 import type { PagerSteps } from "@/features/feedback/workspace/pager";
 import { usePagerKeys } from "@/features/feedback/workspace/pager";
 import {
@@ -11,6 +9,7 @@ import {
   requestsHref,
 } from "@/features/feedback/workspace/request-links";
 import type { RequestId } from "@/features/feedback/workspace/types";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { listVisitAtom } from "@/store/requests";
 
 export interface Neighbours extends PagerSteps {
@@ -51,7 +50,5 @@ export function useNeighbourKeys({
 }: Neighbours): void {
   const router = useRouter();
   usePagerKeys({ goNext, goPrevious });
-  useHotkeys("escape", () => router.push(backHref), {
-    ignoreEventWhen: isInPopup,
-  });
+  useKeyboardShortcuts({ escape: () => router.push(backHref) });
 }

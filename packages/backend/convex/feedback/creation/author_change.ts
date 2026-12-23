@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { goneError } from "../../shared/gone";
 import { rateLimiter } from "../../shared/rate_limits";
 import { requireOurFiles } from "../../uploads/public_files";
 import { firstAnsweredAtOf, teamIdsOf } from "../first_answer";
@@ -91,7 +92,7 @@ export const requireStillTheirs = async (
   change: "changed" | "removed"
 ): Promise<void> => {
   if (isGoneForAuthor(feedback)) {
-    throw new ConvexError("This request doesn’t exist anymore.");
+    throw goneError("request");
   }
   if (!(await isStillTheirs(ctx, feedback))) {
     throw new ConvexError(

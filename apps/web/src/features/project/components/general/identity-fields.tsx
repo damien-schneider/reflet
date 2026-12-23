@@ -37,13 +37,11 @@ export function IdentityFields({
           readOnly={isReadOnly}
           value={values.name}
         />
-        <FieldError
-          id="org-name-error"
-          match={Boolean(errors.name)}
-          role="alert"
-        >
-          {errors.name}
-        </FieldError>
+        {errors.name ? (
+          <FieldError id="org-name-error" match role="alert">
+            {errors.name}
+          </FieldError>
+        ) : null}
       </Field>
       <Field>
         <FieldLabel htmlFor="org-slug">Address</FieldLabel>

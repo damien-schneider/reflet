@@ -25,13 +25,9 @@ const { create, list, refresh, remove } = api.integrations.website_references;
 const SOURCE_ID = toId("websiteReferences", "docs");
 
 const aSource = (edits: Partial<AiSource> = {}): AiSource => ({
-  _creationTime: 0,
   _id: SOURCE_ID,
-  createdAt: 0,
-  organizationId: ORG_ID,
   status: "success",
   title: "Docs",
-  updatedAt: 0,
   url: "https://acme.com/docs",
   ...edits,
 });
@@ -86,6 +82,14 @@ it("reads a page again, and takes it away with a way back", async () => {
     ])
   );
   expect(sentTo(remove)).toEqual([{ id: SOURCE_ID }]);
+});
+
+it("says what to do about a page it could not read", () => {
+  answer(list, [aSource({ problem: "refused", status: "error" })]);
+  renderInWorkspace(<SourcesPage />);
+  expect(
+    screen.getByText(/Add a page that opens without a login\./)
+  ).toBeVisible();
 });
 
 it("shows a member the pages, with nothing to change", () => {

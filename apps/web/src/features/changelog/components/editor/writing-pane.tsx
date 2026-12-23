@@ -18,7 +18,6 @@ export const TITLE_LABEL = "Release title";
 interface WritingPaneProps {
   notes: ReleaseNotes;
   orgSlug: string;
-  plannedAt: number | null;
   text: ReleaseTextState;
 }
 
@@ -32,12 +31,7 @@ function OnlineNotice({ release }: { release: Doc<"releases"> | undefined }) {
 }
 
 /** Writing a release: a title and a text, on a page. */
-export function WritingPane({
-  notes,
-  orgSlug,
-  plannedAt,
-  text,
-}: WritingPaneProps) {
+export function WritingPane({ notes, orgSlug, text }: WritingPaneProps) {
   const { release, saveState } = text;
   if (notes.progress) {
     return <NotesStream onCancel={notes.cancel} progress={notes.progress} />;
@@ -66,20 +60,17 @@ export function WritingPane({
         />
       ) : null}
       <PageEditor
+        aria-label="Release notes"
         head={(focusText) => (
           <div className="flex flex-col gap-4 pt-4 pb-5">
-            <ReleaseMeta
-              plannedAt={plannedAt}
-              release={release}
-              version={text.version}
-            />
+            <ReleaseMeta release={release} version={text.version} />
             <TiptapTitleEditor
               aria-label={TITLE_LABEL}
-              autoFocus={release === undefined}
               onChange={text.setTitle}
               onEnter={focusText}
               placeholder="What is new?"
               size="display"
+              takesFocus={release === undefined}
               value={text.text.title}
             />
           </div>

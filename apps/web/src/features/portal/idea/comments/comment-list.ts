@@ -33,5 +33,8 @@ export const answeredPerson = (
   comments: readonly Reply[]
 ): string | null => {
   const parent = parentId && comments.find(({ _id }) => _id === parentId);
-  return parent ? commenterName(parent) : null;
+  if (!parent) {
+    return null;
+  }
+  return parent.deletedAt ? "a deleted comment" : commenterName(parent);
 };

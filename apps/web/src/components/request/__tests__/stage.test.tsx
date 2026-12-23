@@ -40,9 +40,15 @@ describe("StageGlyph", () => {
 });
 
 describe("StageIcon", () => {
-  it("always has a name", () => {
+  it("has a name, also when only the mark shows", () => {
     render(<StageIcon showLabel={false} status="completed" />);
     expect(screen.getByText("Shipped")).toBeInTheDocument();
+  });
+
+  it("is silent beside the name of the stage", () => {
+    const { container } = render(<StageIcon label={null} status="completed" />);
+    expect(container).toHaveTextContent("");
+    expect(container.querySelector("svg")).not.toBeNull();
   });
 });
 

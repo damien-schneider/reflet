@@ -13,10 +13,14 @@ export const reviewHref = (slug: string, requestId?: string): string => {
 
 export const trashHref = (slug: string): string => `/dashboard/${slug}/trash`;
 
-export const compareHref = (
-  slug: string,
-  pair?: { firstId: string; secondId?: string }
-): string => {
+interface ComparedPair {
+  firstId: string;
+  /** One of the pairs Reflet found, on the way through all of them. */
+  isQueued?: boolean;
+  secondId?: string;
+}
+
+export const compareHref = (slug: string, pair?: ComparedPair): string => {
   const base = `/dashboard/${slug}/feedback/duplicates`;
   if (!pair) {
     return base;
@@ -24,6 +28,9 @@ export const compareHref = (
   const params = new URLSearchParams({ a: pair.firstId });
   if (pair.secondId) {
     params.set("b", pair.secondId);
+  }
+  if (pair.isQueued) {
+    params.set("queue", "1");
   }
   return `${base}?${params}`;
 };

@@ -2,25 +2,19 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import {
-  CalendarCheck,
-  CalendarDots,
-  PaperPlaneTilt,
-} from "@phosphor-icons/react";
+import { CalendarCheck, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useState } from "react";
 import { PickTimeDialog } from "@/features/changelog/components/publication/facts/pick-time-dialog";
 import { PaneFooter } from "@/features/changelog/components/publication/pane-footer";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import { reachSentence } from "@/features/changelog/lib/editor/announcement";
 import { isMissed } from "@/features/changelog/lib/releases/release-copy";
-import { nearDayLabel, nearMomentLabel } from "@/lib/moment-label";
+import { nearMomentLabel } from "@/lib/moment-label";
 
 type Editing = Pick<
   ReleaseEditing,
   "choice" | "publication" | "reach" | "text"
 >;
-
-const MAIN_BUTTON = "h-10.5 w-full";
 
 function ScheduledLine({ at }: { at: number }) {
   const isLate = isMissed({ scheduledPublishAt: at });
@@ -42,21 +36,22 @@ function ScheduledLine({ at }: { at: number }) {
 /** It has a day. Nothing left to do but wait, change it, or go earlier. */
 function ScheduledFooter({ at, editing }: { at: number; editing: Editing }) {
   const { choice, publication } = editing;
+  const isWaiting = publication.isBusy || !choice.isReady;
   const isLate = isMissed({ scheduledPublishAt: at });
   return (
     <>
       <Button
-        className={MAIN_BUTTON}
-        disabled={publication.isBusy}
+        className="w-full"
+        disabled={isWaiting}
         onClick={() => publication.publish(choice.announcement)}
-        size="md"
+        size="lg"
         variant={isLate ? "solid" : "surface"}
       >
         {isLate ? "Publish now" : "Publish now instead"}
       </Button>
       <Button
         className="self-center"
-        disabled={publication.isBusy}
+        disabled={isWaiting}
         onClick={() => publication.cancelSchedule(at, choice.announcement)}
         variant="quiet"
       >
@@ -66,42 +61,17 @@ function ScheduledFooter({ at, editing }: { at: number; editing: Editing }) {
   );
 }
 
-function PlannedFooter({ at, editing }: { at: number; editing: Editing }) {
-  const { choice, publication } = editing;
-  return (
-    <>
-      <Button
-        className={MAIN_BUTTON}
-        disabled={publication.isBusy}
-        onClick={() => publication.schedule(at, choice.announcement)}
-        size="md"
-        variant="solid"
-      >
-        <CalendarDots aria-hidden="true" />
-        Schedule for {nearDayLabel(at)}
-      </Button>
-      <Button
-        className="self-center"
-        disabled={publication.isBusy}
-        onClick={() => publication.publish(choice.announcement)}
-        variant="quiet"
-      >
-        Publish now instead
-      </Button>
-    </>
-  );
-}
-
 function DraftFooter({ editing }: { editing: Editing }) {
   const { choice, publication } = editing;
+  const isWaiting = publication.isBusy || !choice.isReady;
   const [isPicking, setIsPicking] = useState(false);
   return (
     <>
       <Button
-        className={MAIN_BUTTON}
-        disabled={publication.isBusy}
+        className="w-full"
+        disabled={isWaiting}
         onClick={() => publication.publish(choice.announcement)}
-        size="md"
+        size="lg"
         variant="solid"
       >
         <PaperPlaneTilt aria-hidden="true" />
@@ -109,16 +79,16 @@ function DraftFooter({ editing }: { editing: Editing }) {
       </Button>
       <Button
         className="self-center"
-        onClick={() => setIsPicking(true)}
+        disabled={isWaiting}
+        onClick={() => publication.whenTitled(() => setIsPicking(true))}
         variant="quiet"
       >
         Pick a day instead
       </Button>
       <PickTimeDialog
+        editing={editing}
         onOpenChange={setIsPicking}
-        onPick={choice.setPlannedAt}
         open={isPicking}
-        value={null}
       />
     </>
   );
@@ -137,15 +107,11 @@ export function PublishFooter({ editing }: { editing: Editing }) {
           {reachSentence(reach, choice.announcement)}
         </Text>
       ) : null}
-      {scheduledAt === undefined ? null : (
+      {scheduledAt === undefined ? (
+        <DraftFooter editing={editing} />
+      ) : (
         <ScheduledFooter at={scheduledAt} editing={editing} />
       )}
-      {scheduledAt === undefined && choice.publishAt !== null ? (
-        <PlannedFooter at={choice.publishAt} editing={editing} />
-      ) : null}
-      {scheduledAt === undefined && choice.publishAt === null ? (
-        <DraftFooter editing={editing} />
-      ) : null}
     </PaneFooter>
   );
 }

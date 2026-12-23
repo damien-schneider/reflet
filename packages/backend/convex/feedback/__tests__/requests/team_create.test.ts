@@ -189,7 +189,7 @@ describe("a request written down for a customer", () => {
         ...draft,
         onBehalfOf: { externalUserId },
       })
-    ).rejects.toThrow("Customer not found");
+    ).rejects.toThrow("This customer no longer exists");
   });
 });
 
@@ -268,6 +268,6 @@ describe("who may decide what", () => {
         ...draft,
         organizationId: otherOrganizationId,
       })
-    ).rejects.toThrow("You don’t have access to submit feedback");
+    ).rejects.toThrow("This board isn’t public");
   });
 });

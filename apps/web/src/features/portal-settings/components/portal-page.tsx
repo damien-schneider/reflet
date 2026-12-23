@@ -6,11 +6,13 @@ import { useQuery } from "convex/react";
 import { PreviewPage } from "@/components/page/preview-page";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { SectionBar } from "@/features/dashboard/components/section-bar";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { PortalForm } from "@/features/portal-settings/components/portal-form";
 import { PortalPreview } from "@/features/portal-settings/components/portal-preview";
 import { useSavePortal } from "@/features/portal-settings/hooks/use-save-portal";
 import type { PortalValues } from "@/features/portal-settings/lib/portal-values";
 import {
+  canSavePortal,
   toPortalDraft,
   toPortalValues,
 } from "@/features/portal-settings/lib/portal-values";
@@ -21,7 +23,7 @@ import { useSettingsDraft } from "@/features/project/hooks/use-settings-draft";
 import { BASE_URL } from "@/lib/seo-config";
 import { portalDraftsAtom } from "@/store/settings-drafts";
 
-const TITLE = "Portal appearance";
+const TITLE = PAGE_NAMES["/project/portal"];
 const PREVIEW_LABEL = "Draft preview";
 
 interface PortalEditorProps {
@@ -52,7 +54,13 @@ function PortalEditor({
       bar={
         <SectionBar
           actions={
-            isAdmin ? <SaveActions draft={draft} name="Portal changes" /> : null
+            isAdmin ? (
+              <SaveActions
+                canSave={canSavePortal(draft.values, isPro)}
+                draft={draft}
+                name="Portal changes"
+              />
+            ) : null
           }
           isAdmin={isAdmin}
           orgSlug={orgSlug}

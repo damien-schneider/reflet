@@ -8,9 +8,10 @@ import {
   adminUpdateSurveySchema,
   describeIssue,
 } from "./admin_survey_schemas";
+import { adminGet, adminPost } from "./api_route";
 import type { ApiEndpoint } from "./endpoint";
 import { registerEndpoints } from "./endpoint";
-import { adminGet, adminPost, optionalInt, str } from "./helpers";
+import { optionalInt, str } from "./fields";
 import { parseEnumParam } from "./public_api/auth";
 import { bodyId, requireId } from "./record_ids";
 

@@ -1,13 +1,15 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
-import { Label } from "@ctrl-ui/react/ui/label";
+import { Form } from "@ctrl-ui/react/ui/form";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { MAX_SURVEY_PROMPT_LENGTH } from "@reflet/backend/convex/shared/constants";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { FormField } from "@/components/ui/form/form-field";
+import { useProblems } from "@/components/ui/form/use-problems";
 import type { SurveyBlueprint } from "@/features/surveys/hooks/survey/use-create-survey";
 import { useAiDraft } from "@/features/surveys/hooks/use-ai-draft";
 import { submitOnModEnter } from "@/lib/mod-enter";
@@ -25,42 +27,41 @@ export function DraftWithAi({
   onDrafted,
   organizationId,
 }: DraftWithAiProps) {
-  const id = useId();
   const [prompt, setPrompt] = useState("");
   const { draft, isDrafting, problem } = useAiDraft(
     organizationId,
     ({ description, questions, title }) =>
       onDrafted({ description, questions, title, triggerType: "manual" })
   );
-  const canDraft = Boolean(prompt.trim()) && !isDrafting && !isDisabled;
+  const { errors, isReady } = useProblems({
+    prompt: prompt.trim() ? null : "Say what you want to learn first.",
+  });
+  const isBusy = isDrafting || isDisabled;
 
   const submit = () => {
-    if (canDraft) {
+    if (!isBusy && isReady()) {
       draft(prompt.trim());
     }
   };
 
   return (
-    <form className="flex flex-col gap-2" onSubmit={submitWith(submit)}>
-      <Label htmlFor={id}>What do you want to learn?</Label>
-      <Textarea
-        aria-describedby={`${id}-status`}
-        aria-invalid={problem ? true : undefined}
-        disabled={isDrafting}
-        id={id}
-        maxLength={MAX_SURVEY_PROMPT_LENGTH}
-        onChange={(event) => setPrompt(event.target.value)}
-        onKeyDown={submitOnModEnter}
-        placeholder="Why trial users don’t upgrade. Ask unhappy people what’s missing."
-        rows={3}
-        value={prompt}
-      />
+    <Form className="gap-2" errors={errors} onSubmit={submitWith(submit)}>
+      <FormField label="What do you want to learn?" name="prompt">
+        <Textarea
+          disabled={isDrafting}
+          maxLength={MAX_SURVEY_PROMPT_LENGTH}
+          onChange={(event) => setPrompt(event.target.value)}
+          onKeyDown={submitOnModEnter}
+          placeholder="Why trial users don’t upgrade. Ask unhappy people what’s missing."
+          rows={3}
+          value={prompt}
+        />
+      </FormField>
       <div className="flex items-center gap-4">
         <Text
           aria-live="polite"
           as="p"
           className="min-w-0 flex-1 text-pretty"
-          id={`${id}-status`}
           size="label"
           tone={problem ? "danger" : "muted"}
         >
@@ -69,11 +70,16 @@ export function DraftWithAi({
               ? "Writing your questions…"
               : "AI writes the questions. You edit them before anyone sees them.")}
         </Text>
-        <Button disabled={!canDraft} type="submit" variant="solid">
+        <Button
+          disabled={isBusy}
+          focusableWhenDisabled
+          type="submit"
+          variant="solid"
+        >
           {isDrafting ? <Spinner data-icon="inline-start" size="xs" /> : null}
           Draft it
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

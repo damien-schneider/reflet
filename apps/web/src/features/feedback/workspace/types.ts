@@ -45,3 +45,6 @@ export interface RequestWorkspace {
   name: string;
   slug: string;
 }
+
+/** As much of a workspace as it takes to write a request down in it. */
+export type WorkspaceRef = Pick<RequestWorkspace, "id" | "isAdmin" | "slug">;

@@ -53,8 +53,8 @@ export function useTrashRequests() {
           failure.reason,
           wordFor(
             requestIds.length,
-            "Couldn’t delete the request. Try again.",
-            "Couldn’t delete all of them. Try again."
+            "Couldn’t move the request to the trash. Try again.",
+            "Couldn’t move all of them to the trash. Try again."
           )
         )
       );

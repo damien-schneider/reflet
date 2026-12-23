@@ -2,7 +2,6 @@
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { Heading } from "@ctrl-ui/react/ui/typography";
 import { PencilSimpleLineIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -14,8 +13,9 @@ import type {
   Portal,
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
-import { BackLink } from "@/features/portal/shell/frame/back-bar";
-import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
+import type { WayBack } from "@/features/portal/shell/frame/back-bar";
+import { PortalPageHead } from "@/features/portal/shell/frame/page-head";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { SupportAside } from "@/features/portal/support/support-aside";
@@ -33,13 +33,17 @@ const accountOf = (viewer: PortalViewer): string | null | undefined => {
   return viewer.kind === "person" ? (viewer.person.email ?? null) : null;
 };
 
-function Contact({ portal, viewer }: { portal: Portal; viewer: PortalViewer }) {
+interface ContactProps {
+  back?: WayBack;
+  portal: Portal;
+  viewer: PortalViewer;
+}
+
+function Contact({ back, portal, viewer }: ContactProps) {
   const router = useRouter();
   return (
     <>
-      <Heading level={1} size="heading-1">
-        How can we help?
-      </Heading>
+      <PortalPageHead back={back} title="How can we help?" />
       <ContactForm
         account={accountOf(viewer)}
         onStarted={(id) => router.push(portal.links.conversation(id))}
@@ -58,20 +62,20 @@ function Conversations({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Heading level={1} size="heading-1">
-          Your conversations
-        </Heading>
-        <ButtonLink
-          className="pointer-coarse:min-h-11"
-          render={<Link href={links.contact} />}
-          size="md"
-          variant="solid"
-        >
-          <PencilSimpleLineIcon aria-hidden="true" />
-          New message
-        </ButtonLink>
-      </div>
+      <PortalPageHead
+        actions={
+          <ButtonLink
+            className="pointer-coarse:min-h-11"
+            render={<Link href={links.contact} />}
+            size="md"
+            variant="solid"
+          >
+            <PencilSimpleLineIcon aria-hidden="true" />
+            New message
+          </ButtonLink>
+        }
+        title="Your conversations"
+      />
       <ConversationRows
         conversations={conversations}
         target={{ hrefOf: links.conversation }}
@@ -123,10 +127,10 @@ function Frame({
     organizationId: portal.org._id,
   });
   return (
-    <PortalFrame className="grid flex-1 content-start gap-x-15 gap-y-14 pt-8 sm:pt-11 md:grid-cols-[minmax(0,1fr)_17.375rem]">
+    <PortalPage className="grid content-start gap-x-15 gap-y-14 md:grid-cols-[minmax(0,1fr)_17.375rem]">
       <div className="flex min-w-0 flex-col gap-6">{children(viewer)}</div>
       <SupportAside portal={portal} profile={live ?? profile} viewer={viewer} />
-    </PortalFrame>
+    </PortalPage>
   );
 }
 
@@ -155,10 +159,14 @@ export function ContactPage({ profile, request }: SupportPageProps) {
       {(portal) => (
         <Frame portal={portal} profile={profile}>
           {(viewer) => (
-            <>
-              <BackLink href={portal.links.support} label="Support" />
-              <Contact portal={portal} viewer={viewer} />
-            </>
+            <Contact
+              back={{
+                href: portal.links.support,
+                label: "your conversations",
+              }}
+              portal={portal}
+              viewer={viewer}
+            />
           )}
         </Frame>
       )}

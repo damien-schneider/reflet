@@ -28,7 +28,7 @@ export function IdentityLadder({ identity, onSelect }: IdentityLadderProps) {
           <Button
             active={entry.identity === identity}
             aria-pressed={entry.identity === identity}
-            className="w-full [--cui-button-icon:1.5rem] [--cui-button-padding-block:1rem] [--cui-button-padding-inline:1rem] [--cui-button-radius:var(--radius-xl)]"
+            className="w-full justify-start [--cui-button-icon:1.5rem] [--cui-button-padding-block:1rem] [--cui-button-padding-inline:1rem] [--cui-button-radius:var(--radius-xl)]"
             key={entry.identity}
             layout="tile"
             onClick={() => onSelect(entry.identity)}

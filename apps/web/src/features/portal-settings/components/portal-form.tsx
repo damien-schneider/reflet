@@ -5,13 +5,13 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { MAX_PORTAL_HEADLINE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { TextMenu } from "@/components/list/text-menu";
-import { ColorField } from "@/components/ui/color-field";
 import { CoverPicker } from "@/features/portal-settings/components/cover-picker";
 import { LogoField } from "@/features/portal-settings/components/logo-field";
 import type { SliderStop } from "@/features/portal-settings/components/stop-slider";
 import { StopSlider } from "@/features/portal-settings/components/stop-slider";
 import { PORTAL_FONTS } from "@/features/portal-settings/lib/portal-look";
 import type { PortalValues } from "@/features/portal-settings/lib/portal-values";
+import { ColorRow } from "@/features/project/components/color-row";
 import { OptionRow } from "@/features/project/components/option-row";
 import { ProNote } from "@/features/project/components/pro-note";
 
@@ -86,20 +86,15 @@ function BrandFields({
   const describedBy = isPro ? undefined : PRO_NOTE_ID;
   return (
     <div className="flex flex-col gap-1">
-      <OptionRow
+      <ColorRow
+        describedBy={describedBy}
+        disabled={isLocked}
         hint="Your widgets wear it too."
-        htmlFor="button-color"
+        id="button-color"
         label="Button color"
-      >
-        <ColorField
-          describedBy={describedBy}
-          disabled={isLocked}
-          id="button-color"
-          label="Button color"
-          onValueChange={(buttonColor) => onEdit({ buttonColor })}
-          value={values.buttonColor}
-        />
-      </OptionRow>
+        onValueChange={(buttonColor) => onEdit({ buttonColor })}
+        value={values.buttonColor}
+      />
       <OptionRow htmlFor="reflet-badge" label="Powered by Reflet">
         <Switch
           aria-describedby={describedBy}

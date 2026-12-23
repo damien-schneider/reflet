@@ -74,8 +74,8 @@ function CheckRunRow({ run }: { run: CheckRun }) {
         aria-hidden="true"
         className={cn(
           "h-3 w-1 shrink-0 self-center rounded-full",
-          isUp ? "bg-olive-soft" : "bg-down",
-          isSlow && "bg-slow"
+          isUp ? "bg-mark-soft" : "bg-down",
+          isSlow && "bg-mark-slow"
         )}
       />
       <span className="flex min-w-0 flex-1 flex-col">

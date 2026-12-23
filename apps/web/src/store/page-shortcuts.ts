@@ -1,4 +1,6 @@
 import { atom } from "jotai";
+import { z } from "zod";
+import { browserAtom } from "@/store/tab-atom";
 
 export interface Shortcut {
   /** Pressed one after the other, or any of them with `or`. */
@@ -15,3 +17,13 @@ export interface ShortcutGroup {
 
 /** What the open page listens to, for the "?" sheet. */
 export const pageShortcutsAtom = atom<readonly ShortcutGroup[]>([]);
+
+/**
+ * Whether a letter on its own does something. People who speak to their
+ * computer turn it off: a spoken word is a row of letters.
+ */
+export const singleKeysAtom = browserAtom(
+  "reflet:single-keys",
+  z.boolean(),
+  true
+);

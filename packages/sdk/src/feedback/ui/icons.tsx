@@ -30,10 +30,10 @@ export function Svg({
   );
 }
 
-export function ChatIcon() {
+export function LightbulbIcon() {
   return (
     <Svg grid={256} size={18}>
-      <path d="M79.9 211.1a96 96 0 1 0-35-35l-12.5 37.4a8 8 0 0 0 10.1 10.1Z" />
+      <path d="M88 232h80M208 104a79.9 79.9 0 0 1-30.6 62.9A24.3 24.3 0 0 0 168 186v6a8 8 0 0 1-8 8H96a8 8 0 0 1-8-8v-6a24.1 24.1 0 0 0-9.3-19A79.9 79.9 0 0 1 48 104.5 80 80 0 1 1 208 104ZM136 56c20 3.4 36.6 20 40 40" />
     </Svg>
   );
 }

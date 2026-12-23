@@ -7,6 +7,7 @@ import {
 } from "@reflet/backend/convex/widget/defaults";
 import type { FunctionReturnType } from "convex/server";
 import type { ChatConfig } from "@/features/widget-settings/lib/widget-draft";
+import { toHexColor } from "@/lib/color-utils";
 import { countText } from "@/lib/count-words";
 
 export type LiveChat = FunctionReturnType<typeof api.widget.admin.list>[number];
@@ -73,9 +74,12 @@ export const toWidgetConfig = (values: WidgetValues): WidgetConfig => {
   return { ...config, label: label.trim() || null };
 };
 
-/** A chat needs a greeting: an empty one cannot be saved. */
+/** A chat needs a greeting and a real color to be saved. */
 export const hasInvalidChat = (values: WidgetValues): boolean =>
-  Object.values(values.chats).some((chat) => !chat.welcomeMessage.trim());
+  Object.values(values.chats).some(
+    ({ primaryColor, welcomeMessage }) =>
+      !(welcomeMessage.trim() && toHexColor(primaryColor))
+  );
 
 export const conversationsSentence = ({
   conversationCount,

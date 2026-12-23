@@ -145,6 +145,7 @@ describe("an account with a password", () => {
 
 it("offers a social-only account a link instead of asking for a password it never had", async () => {
   const user = userEvent.setup();
+  window.history.replaceState(null, "", "/dashboard/account");
   signInWith("google");
   render(<PasswordSection defaultOpen email={EMAIL} />);
 
@@ -157,7 +158,8 @@ it("offers a social-only account a link instead of asking for a password it neve
   expect(screen.queryByLabelText("Current password")).toBeNull();
   expect(authClient.requestPasswordReset).toHaveBeenCalledWith({
     email: EMAIL,
-    redirectTo: "/auth/reset-password",
+    redirectTo:
+      "/auth/reset-password?email=sam%40acme.test&redirect=%2Fdashboard%2Faccount",
   });
   expect(
     await screen.findByText(`Check ${EMAIL} for a link to set your password.`)

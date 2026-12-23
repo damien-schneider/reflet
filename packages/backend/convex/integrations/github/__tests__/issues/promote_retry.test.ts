@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../../_generated/api";
 import {
@@ -8,6 +7,7 @@ import {
   seedOrganization,
 } from "../../../../test.fixtures";
 import { setupTest } from "../../../../test.helpers";
+import { stubGithubApp } from "../github_app.fixtures";
 
 const ISSUES_URL = "https://api.github.com/repos/acme/app/issues";
 
@@ -88,14 +88,7 @@ const setup = async () => {
   return { ...ids, promote, request, setLinked, t };
 };
 
-beforeEach(() => {
-  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  vi.stubEnv("GITHUB_APP_ID", "1");
-  vi.stubEnv(
-    "GITHUB_APP_PRIVATE_KEY",
-    privateKey.export({ format: "pem", type: "pkcs8" }).toString()
-  );
-});
+beforeEach(stubGithubApp);
 
 afterEach(() => {
   vi.useRealTimers();

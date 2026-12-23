@@ -121,6 +121,7 @@ describe("all requests", () => {
       "zebra"
     );
     expect(await screen.findByText("Nothing about “zebra”")).toBeVisible();
+    expect(screen.getByText("No request matches")).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "Show all requests" })
     );
@@ -211,7 +212,39 @@ describe("many requests at once", () => {
       await screen.findByRole("option", { name: /Shipped/ })
     );
     expect(sentTo(MOVE)).toHaveLength(2);
-    expect(await screen.findByText("2 moved to Shipped.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("2 requests moved to Shipped")
+    ).toBeInTheDocument();
+  });
+
+  it("opens the stage of all of them with S", async () => {
+    showRequests();
+    answer(MOVE, { moved: true, notifies: null, undo: null });
+    await userEvent.keyboard("jxjx");
+    await userEvent.keyboard("s");
+    await userEvent.click(
+      await screen.findByRole("option", { name: /In progress/ })
+    );
+    expect(sentTo(MOVE).map(({ feedbackId }) => feedbackId)).toEqual([
+      "dark",
+      "export",
+    ]);
+    expect(
+      await screen.findByText("2 requests moved to In progress")
+    ).toBeInTheDocument();
+  });
+
+  it("gives all of them to the owner chosen with A", async () => {
+    showRequests();
+    await userEvent.keyboard("jxjx");
+    await userEvent.keyboard("a");
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Theo Martin/ })
+    );
+    expect(sentTo(api.feedback.triage_actions.assign)).toEqual([
+      { assigneeId: "user-2", feedbackId: "dark" },
+      { assigneeId: "user-2", feedbackId: "export" },
+    ]);
   });
 
   it("leads back to the last one when the selection is cleared", async () => {
@@ -253,8 +286,11 @@ describe("many requests at once", () => {
       await screen.findByRole("menuitem", { name: "Move to the trash" })
     );
     expect(
-      (await screen.findAllByText("Couldn’t delete all of them. Try again."))
-        .length
+      (
+        await screen.findAllByText(
+          "Couldn’t move all of them to the trash. Try again."
+        )
+      ).length
     ).toBeGreaterThan(0);
     expect(
       screen.getByText("Moved to the trash for 30 days")

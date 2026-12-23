@@ -18,14 +18,18 @@ import {
   resetConvex,
   sentTo,
 } from "@/testing/fake-convex";
-import { visit } from "@/testing/fake-navigation";
+import { currentAddress, visit } from "@/testing/fake-navigation";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 
+const { createCheckoutSession } = api.billing.actions;
 const { addDomain } = api.domains.publicMutations;
 const BILLING = "/dashboard/acme/project/billing";
 const PRO = aBillingStatus({ limits: PLAN_LIMITS.pro, tier: "pro" });
+
+const upgradeButton = () =>
+  screen.queryByRole("button", { name: "Upgrade to Pro" });
 
 const setDomain = (edits: Partial<DomainSettings> = {}) =>
   answer(api.domains.queries.getDomainStatus, {
@@ -87,6 +91,48 @@ describe("Billing", () => {
     visit(`${BILLING}?checkout=success`);
     renderInWorkspace(<BillingPage />);
     expect(screen.getByRole("status")).toHaveTextContent("Payment received");
+    expect(upgradeButton()).not.toBeInTheDocument();
+  });
+
+  it("opens Stripe once for somebody who picked Pro on the site", () => {
+    // Stripe takes its time, so the page stays as it is while they wait.
+    answer(createCheckoutSession, () => new Promise(() => undefined));
+    visit(`${BILLING}?period=monthly&checkout=start`);
+    renderInWorkspace(<BillingPage />);
+    expect(
+      screen.getByRole("button", { name: "Opening Stripe…" })
+    ).toHaveAttribute("aria-disabled", "true");
+    const here = `${window.location.origin}${BILLING}`;
+    expect(sentTo(createCheckoutSession)).toEqual([
+      {
+        cancelUrl: `${here}?period=monthly`,
+        organizationId: ORG_ID,
+        priceKey: "proMonthly",
+        successUrl: `${here}?checkout=success`,
+      },
+    ]);
+    // Back from Stripe must not send them there again.
+    expect(currentAddress()).toBe(`${BILLING}?period=monthly`);
+  });
+
+  it("keeps the price and the button in reach when Stripe can’t be opened", async () => {
+    refuse(createCheckoutSession, new ConvexError("No price today."));
+    visit(`${BILLING}?period=yearly&checkout=start`);
+    renderInWorkspace(<BillingPage />);
+    expect(
+      await screen.findByRole("button", { name: "Upgrade to Pro" })
+    ).toBeEnabled();
+    expect(sentTo(createCheckoutSession)).toHaveLength(1);
+  });
+
+  it("never opens Stripe for somebody who cannot pay", () => {
+    answer(
+      api.billing.queries.getStatus,
+      aBillingStatus({ canManageBilling: false, isOwner: false })
+    );
+    visit(`${BILLING}?checkout=start`);
+    renderInWorkspace(<BillingPage />, "member");
+    expect(allSent()).toEqual([]);
   });
 
   it("offers the way to fix a refused card", () => {
@@ -108,6 +154,7 @@ describe("Billing", () => {
     expect(
       screen.getByRole("button", { name: "Fix it on Stripe" })
     ).toBeEnabled();
+    expect(upgradeButton()).not.toBeInTheDocument();
   });
 
   it("does not sell Pro to a workspace that has it", () => {
@@ -156,6 +203,30 @@ describe("Domains", () => {
     expect(sentTo(addDomain)).toEqual([
       { domain: "feedback.acme.com", organizationId: ORG_ID },
     ]);
+  });
+
+  it("says which record is missing, and how long Reflet waits for it", () => {
+    setDomain({
+      customDomain: "feedback.acme.com",
+      customDomainError: "no_cname",
+      customDomainLastCheckedAt: Date.now(),
+      customDomainStatus: "invalid_configuration",
+    });
+    renderInWorkspace(<DomainsPage />);
+    expect(screen.getByText(/^Last checked/)).toHaveTextContent(
+      "The CNAME record isn’t there yet."
+    );
+    expect(screen.getByText(/isn’t verified within 7 days/)).toBeVisible();
+  });
+
+  it("says what to do about a domain another site uses", () => {
+    setDomain({
+      customDomain: "feedback.acme.com",
+      customDomainError: "in_use",
+      customDomainStatus: "error",
+    });
+    renderInWorkspace(<DomainsPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Remove it there");
   });
 
   it("keeps a domain in sight after a downgrade, so it can be removed", () => {

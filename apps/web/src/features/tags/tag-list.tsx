@@ -2,6 +2,7 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { TagIcon } from "@phosphor-icons/react";
 import { categoryIsPublic } from "@reflet/backend/convex/feedback/categories/audience";
 import { VisibilityMark } from "@/components/request/visibility-mark";
 import { EmptyState } from "@/components/state/empty-state";
@@ -67,8 +68,8 @@ export function TagList({ onEdit, tags }: TagListProps) {
   if (tags.length === 0) {
     return (
       <EmptyState
-        className="py-8"
         description="A tag says what a request is about, such as Bug or Billing."
+        icon={<TagIcon aria-hidden="true" />}
         title="No tags yet"
       />
     );

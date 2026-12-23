@@ -4,7 +4,7 @@ import { flowIssues, hasBlockingIssues } from "@reflet/survey-core";
 import type { FunctionReturnType } from "convex/server";
 import type { FlowConnection } from "@/features/surveys/lib/flow/map/connections";
 import { flowConnections } from "@/features/surveys/lib/flow/map/connections";
-import type { FlowLayoutNode } from "@/features/surveys/lib/flow/map/layout";
+import type { FlowSlot } from "@/features/surveys/lib/flow/map/layout";
 import { layoutSurveyFlow } from "@/features/surveys/lib/flow/map/layout";
 import type { SurveyQuestion } from "@/store/surveys";
 
@@ -18,8 +18,11 @@ export type SurveyAnalytics = FunctionReturnType<
 
 export interface QuestionStats {
   answered: number;
-  dropOffs: number;
+  /** Closed it here, or gave no answer for half an hour. */
+  left: number;
   reached: number;
+  /** Answered something in the last half hour, so they may still go on. */
+  stillAnswering: number;
 }
 
 interface FlowStats {
@@ -34,7 +37,7 @@ export interface FlowModel {
   hasBlockingIssues: boolean;
   issues: FlowIssue[];
   issuesByQuestion: ReadonlyMap<string, FlowIssue[]>;
-  layout: FlowLayoutNode[];
+  layout: FlowSlot[];
   questions: SurveyQuestion[];
   /** Present once the survey has at least one response. */
   stats: FlowStats | null;
@@ -56,8 +59,9 @@ const statsFrom = (
         stat.questionId,
         {
           answered: stat.answered,
-          dropOffs: stat.dropOffs,
+          left: stat.left,
           reached: stat.reached,
+          stillAnswering: stat.stillAnswering,
         },
       ])
     ),

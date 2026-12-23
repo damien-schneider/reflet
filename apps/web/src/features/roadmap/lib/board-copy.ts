@@ -76,17 +76,6 @@ export function moveEffect(
   return stage.semanticStatus === "completed" ? "Counts as shipped" : "";
 }
 
-/** The toast after a move. Names who hears, or says nothing about it. */
-export function moveMessage(
-  stage: Pick<BoardStage, "name">,
-  notifies: { name: string | null } | null
-): string {
-  const moved = `Moved to ${stage.name}.`;
-  return notifies
-    ? `${moved} ${notifies.name ?? "The author"} gets a notification.`
-    : moved;
-}
-
 /** "1–4 of 9 stages", or "3 of 9" when one lane fills the screen. */
 export function rangeText({
   count,

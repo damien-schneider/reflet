@@ -2,26 +2,10 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { useSyncExternalStore } from "react";
 import { formatRelativeAge } from "@/components/list/relative-age-format";
 import type { SaveState as State } from "@/features/changelog/hooks/editor/use-release-text";
+import { useIsOnline } from "@/hooks/use-is-online";
 import { useMinute } from "@/hooks/use-minute";
-
-function subscribeToConnection(onChange: () => void) {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
-
-const useIsOnline = () =>
-  useSyncExternalStore(
-    subscribeToConnection,
-    () => navigator.onLine,
-    () => true
-  );
 
 const savedText = (at: number, minute: number | null): string =>
   minute === null ? "Saved" : `Saved ${formatRelativeAge(at, minute).long}`;

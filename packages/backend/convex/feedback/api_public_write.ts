@@ -89,7 +89,7 @@ async function applyCreationTag(
 ): Promise<void> {
   const tag = await ctx.db.get(options.tagId);
   if (tag?.organizationId !== options.organizationId) {
-    throw new Error("Category does not belong to this workspace");
+    throw new ConvexError("Category does not belong to this workspace");
   }
   await ctx.db.insert("feedbackTags", {
     appliedByAi: false,
@@ -130,7 +130,7 @@ async function defaultStatusOf(
 ) {
   const org = await ctx.db.get(organizationId);
   if (!org) {
-    throw new Error("Workspace not found");
+    throw apiError("not_found", "Workspace not found");
   }
   return org.feedbackSettings?.defaultStatus ?? "open";
 }

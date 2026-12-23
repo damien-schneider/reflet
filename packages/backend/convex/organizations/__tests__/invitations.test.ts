@@ -63,7 +63,7 @@ test("only the invited address can accept an invitation", async () => {
     as(LINK_HOLDER._id).mutation(api.organizations.invitation_actions.accept, {
       token,
     })
-  ).rejects.toThrow("This invitation was sent to a different email address");
+  ).rejects.toThrow("This invitation was sent to another email address");
 
   await as(INVITEE._id).mutation(api.organizations.invitation_actions.accept, {
     token,
@@ -174,6 +174,27 @@ test("an expired invitation frees its seat and the address can be invited again"
     role: "member",
   });
   expect(again.token).toBeTruthy();
+});
+
+test("a link that no longer opens says what happened to it", async () => {
+  const { as, organizationId, t } = await setup();
+  const { invitationId, token } = await as(OWNER._id).mutation(
+    api.organizations.invitations.create,
+    { email: LINK_HOLDER.email, organizationId, role: "member" }
+  );
+  const accept = () =>
+    as(LINK_HOLDER._id).mutation(api.organizations.invitation_actions.accept, {
+      token,
+    });
+
+  vi.advanceTimersByTime(INVITATION_TTL_MS + 1);
+  await expect(accept()).rejects.toThrow("has expired. Ask for a new one.");
+
+  await t.run((ctx) => ctx.db.patch(invitationId, { status: "accepted" }));
+  await expect(accept()).rejects.toThrow("was used already.");
+
+  await t.run((ctx) => ctx.db.delete(invitationId));
+  await expect(accept()).rejects.toThrow("was withdrawn. Ask for a new one.");
 });
 
 test("resending an expired invitation renews the link it emails", async () => {

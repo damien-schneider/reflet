@@ -13,7 +13,6 @@ import {
 import { Heading } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { useEffect, useRef } from "react";
 import { RepositoryStep } from "@/features/changelog/components/setup/repository-step";
 import { SetupDetails } from "@/features/changelog/components/setup/setup-details";
 import { StartStep } from "@/features/changelog/components/setup/start-step";
@@ -22,6 +21,7 @@ import { useReleaseSetup } from "@/features/changelog/hooks/setup/use-release-se
 import { SetupProblem } from "@/features/github/components/sync/setup-problem";
 import { useReleaseSync } from "@/features/github/hooks/use-release-sync";
 import { useProjectContext } from "@/features/project/components/project-context";
+import { takeFocus } from "@/lib/take-focus";
 
 interface SetupStepsProps {
   onDone: () => void;
@@ -31,10 +31,8 @@ interface SetupStepsProps {
 
 /** Takes the focus with it, so the keyboard starts at the top of each step. */
 function StepHeading({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
   return (
-    <div className="outline-none" ref={ref} tabIndex={-1}>
+    <div className="outline-none" ref={takeFocus} tabIndex={-1}>
       <Heading className="text-pretty" level={3} size="heading-2">
         {children}
       </Heading>

@@ -16,17 +16,22 @@ import { countText } from "@/lib/count-words";
 
 const GROUPS = [
   {
-    color: "bg-slow",
+    color: "bg-mark-slow",
     key: "detractors",
     label: "Detractors",
-    span: "col-span-7",
+    span: "sm:col-span-7",
   },
-  { color: "bg-free", key: "passives", label: "Passives", span: "col-span-2" },
+  {
+    color: "bg-mark-neutral",
+    key: "passives",
+    label: "Passives",
+    span: "sm:col-span-2",
+  },
   {
     color: "bg-olive",
     key: "promoters",
     label: "Promoters",
-    span: "col-span-2",
+    span: "sm:col-span-2",
   },
 ] as const;
 
@@ -109,7 +114,11 @@ export function NpsVisual({ stat }: { stat: QuestionStat }) {
           />
         ))}
       </ol>
-      <ul aria-label="Answers by group" className={COLUMNS}>
+      {/* Each group sits under its scores, except where that is too narrow. */}
+      <ul
+        aria-label="Answers by group"
+        className="grid grid-cols-3 gap-2 sm:grid-cols-11"
+      >
         {GROUPS.map(({ color, key, label, span }) => (
           <li
             className={cn("flex min-w-0 flex-col items-start", span)}
@@ -117,7 +126,7 @@ export function NpsVisual({ stat }: { stat: QuestionStat }) {
           >
             <span
               aria-hidden="true"
-              className={cn("mb-2 h-0.5 w-full rounded-full", color)}
+              className={cn("mb-2 h-0.5 w-6 rounded-full sm:w-full", color)}
             />
             <Text as="span" size="caption" tone="foreground" weight="medium">
               {label}

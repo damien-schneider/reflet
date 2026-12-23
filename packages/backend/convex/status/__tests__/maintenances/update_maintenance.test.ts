@@ -202,6 +202,6 @@ describe("changing a maintenance", () => {
         affectedMonitorIds: [foreignMonitorId],
         maintenanceId,
       })
-    ).rejects.toThrow("Monitor not found");
+    ).rejects.toThrow("This check no longer exists");
   });
 });

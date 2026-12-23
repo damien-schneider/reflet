@@ -8,14 +8,11 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import { CheckIcon, GitMergeIcon, LinkSimpleIcon } from "@phosphor-icons/react";
 import { TopBar } from "@/components/page/top-bar";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import type { RequestMenuProps } from "@/features/feedback/request/bar/request-menu";
 import { RequestMenu } from "@/features/feedback/request/bar/request-menu";
 import { useCopyLink } from "@/features/feedback/request/bar/use-copy-link";
 import type { Neighbours } from "@/features/feedback/request/use-neighbours";
-import {
-  useNeighbourKeys,
-  useNeighbours,
-} from "@/features/feedback/request/use-neighbours";
 import { Pager } from "@/features/feedback/workspace/pager";
 
 function RequestPager({ goNext, goPrevious, position }: Neighbours) {
@@ -64,10 +61,11 @@ function CopyLinkButton() {
 }
 
 /** Where you are, the requests around it, and what can be done with it. */
-export function RequestBar(props: Omit<RequestMenuProps, "backHref">) {
-  const { onMerge, request, workspace } = props;
-  const neighbours = useNeighbours(workspace.slug, request._id);
-  useNeighbourKeys(neighbours);
+export function RequestBar({
+  neighbours,
+  ...props
+}: Omit<RequestMenuProps, "backHref"> & { neighbours: Neighbours }) {
+  const { onMerge, request } = props;
   const { backHref } = neighbours;
   return (
     <TopBar
@@ -89,7 +87,11 @@ export function RequestBar(props: Omit<RequestMenuProps, "backHref">) {
         </>
       }
       back={{ href: backHref, label: "all requests" }}
-      crumbs={[{ href: backHref, label: "Feedback" }, { label: request.title }]}
+      crumbs={[
+        { href: backHref, label: PAGE_NAMES[""] },
+        { label: request.title },
+      ]}
+      tabName={request.title}
     />
   );
 }

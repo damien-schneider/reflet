@@ -1,25 +1,14 @@
 "use client";
 
+import type { ButtonProps } from "@ctrl-ui/react/ui/button";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Kbd } from "@ctrl-ui/react/ui/kbd";
-import type { ReactNode } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import type { ReviewAnswer } from "@/features/feedback/review/use-review-answers";
-import { PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useSingleKey } from "@/hooks/use-single-key";
 
 interface ReviewAnswersProps {
   onAnswer: (answer: ReviewAnswer) => void;
-}
-
-/** Takes the color of its button, so it reads on the dark one too. */
-function KeyHint({ children }: { children: ReactNode }) {
-  return (
-    <span aria-hidden="true" className="-me-1 flex max-md:hidden">
-      <Kbd className="[--cui-kbd-border-color:color-mix(in_oklab,currentColor_28%,transparent)] [--cui-kbd-foreground:color-mix(in_oklab,currentColor_72%,transparent)]">
-        {children}
-      </Kbd>
-    </span>
-  );
 }
 
 /** One key press is one answer, even when the key is held down. */
@@ -31,53 +20,50 @@ const once =
     }
   };
 
+interface AnswerButtonProps
+  extends Pick<ButtonProps, "children" | "onClick" | "variant"> {
+  letter: string;
+}
+
+/** The letter takes the color of its button, so it reads on the dark one too. */
+function AnswerButton({ children, letter, ...button }: AnswerButtonProps) {
+  const key = useSingleKey(letter);
+  return (
+    <Button aria-keyshortcuts={key?.toLowerCase()} size="md" {...button}>
+      {children}
+      {key ? (
+        <span aria-hidden="true" className="-me-1 flex max-md:hidden">
+          <Kbd className="[--cui-kbd-border-color:color-mix(in_oklab,currentColor_28%,transparent)] [--cui-kbd-foreground:color-mix(in_oklab,currentColor_72%,transparent)]">
+            {key}
+          </Kbd>
+        </span>
+      ) : null}
+    </Button>
+  );
+}
+
 /** Reject on one side, the two that keep it on the other. */
 export function ReviewAnswers({ onAnswer }: ReviewAnswersProps) {
-  useHotkeys(
-    "a",
-    once(() => onAnswer("approved")),
-    PAGE_KEYS
-  );
-  useHotkeys(
-    "p",
-    once(() => onAnswer("internal")),
-    PAGE_KEYS
-  );
-  useHotkeys(
-    "r",
-    once(() => onAnswer("rejected")),
-    PAGE_KEYS
-  );
+  const approve = () => onAnswer("approved");
+  const keepPrivate = () => onAnswer("internal");
+  const reject = () => onAnswer("rejected");
+  useKeyboardShortcuts({
+    a: once(approve),
+    p: once(keepPrivate),
+    r: once(reject),
+  });
   return (
     <div className="border-line flex items-center gap-2 border-t px-3 py-3 sm:px-4">
-      <Button
-        aria-keyshortcuts="r"
-        onClick={() => onAnswer("rejected")}
-        size="md"
-        variant="ghost"
-      >
+      <AnswerButton letter="R" onClick={reject} variant="ghost">
         Reject
-        <KeyHint>R</KeyHint>
-      </Button>
+      </AnswerButton>
       <span className="flex-1" />
-      <Button
-        aria-keyshortcuts="p"
-        onClick={() => onAnswer("internal")}
-        size="md"
-        variant="surface"
-      >
+      <AnswerButton letter="P" onClick={keepPrivate} variant="surface">
         Keep private
-        <KeyHint>P</KeyHint>
-      </Button>
-      <Button
-        aria-keyshortcuts="a"
-        onClick={() => onAnswer("approved")}
-        size="md"
-        variant="solid"
-      >
+      </AnswerButton>
+      <AnswerButton letter="A" onClick={approve} variant="solid">
         Approve
-        <KeyHint>A</KeyHint>
-      </Button>
+      </AnswerButton>
     </div>
   );
 }

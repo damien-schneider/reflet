@@ -29,7 +29,7 @@ describe("pricing", () => {
     const [free, pro] = PRICING_PLANS;
     expect(free?.features[0]).toBe(`${PLAN_LIMITS.free.maxMembers} teammates`);
     expect(free?.features[1]).toContain(String(PLAN_LIMITS.free.maxFeedback));
-    expect(pro?.features[1]).toBe("5,000 requests");
+    expect(pro?.features[1]).toBe("5,000 requests on your board");
   });
 
   it("makes no claim the license or the data cannot back", () => {

@@ -6,11 +6,16 @@ import { Switch } from "@ctrl-ui/react/ui/switch";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useId } from "react";
+import { FormRefusal } from "@/components/ui/form/form-refusal";
+import { MoveSimilar } from "@/features/feedback/new-request/similar/move-similar";
+import { SimilarRequests } from "@/features/feedback/new-request/similar/similar-requests";
+import { useSimilarRequests } from "@/features/feedback/new-request/similar/use-similar-requests";
+import { useRequestDraft } from "@/features/feedback/new-request/use-request-draft";
+import { titleTooLong } from "@/features/feedback/workspace/fields/request-title";
 import type { BoardAccess } from "@/features/roadmap/components/lane/board-access";
-import { SimilarRequests } from "@/features/roadmap/components/lane/similar-requests";
-import { useNewRequest } from "@/features/roadmap/hooks/use-new-request";
 import type { BoardStage } from "@/features/roadmap/lib/board";
 import { submitWith } from "@/lib/submit-with";
+import { takeFocus } from "@/lib/take-focus";
 
 interface LaneComposerProps {
   access: BoardAccess;
@@ -18,20 +23,66 @@ interface LaneComposerProps {
   stage: BoardStage;
 }
 
+/** Requests that ask for the same already can come here instead. */
+function AskedBefore({
+  access,
+  onMoved,
+  stage,
+  title,
+}: Pick<LaneComposerProps, "access" | "stage"> & {
+  onMoved: () => void;
+  title: string;
+}) {
+  const similar = useSimilarRequests(access.organizationId, title);
+  return (
+    <SimilarRequests
+      action={(request) => (
+        <MoveSimilar
+          onMove={() => {
+            access.move(request, { stage });
+            onMoved();
+          }}
+          request={request}
+          stage={stage}
+        >
+          Move here
+        </MoveSimilar>
+      )}
+      hrefOf={access.requestHref}
+      requests={similar}
+    >
+      Somebody may have asked for this already.
+    </SimilarRequests>
+  );
+}
+
 /** One line at the top of a lane. It stays open to write the next one down. */
 export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
-  const switchId = useId();
-  const { canSave, change, draft, error, isSaving, save, similar } =
-    useNewRequest(access.organizationId);
+  const id = useId();
+  const { change, discard, draft, isSaving, problem, send } = useRequestDraft({
+    organizationId: access.organizationId,
+    place: stage._id,
+    startStage: stage,
+  });
+  const issue = problem ?? titleTooLong(draft.title);
+
+  /** The next one is most likely for the same eyes. */
+  const add = async () => {
+    const { isTeamOnly } = draft;
+    if (await send()) {
+      change({ isTeamOnly });
+    }
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") {
       event.stopPropagation();
       onClose();
     }
-    if (event.key === "Enter" && !event.shiftKey) {
+    /** Enter also ends a Japanese or Chinese word. */
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      save(stage);
+      add();
     }
   };
 
@@ -39,38 +90,37 @@ export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
     <form
       aria-label={`New request in ${stage.name}`}
       className="bg-card shadow-raised animate-in fade-in zoom-in-98 mb-2.5 flex flex-col gap-3 rounded-xl p-3 duration-200 motion-reduce:animate-none"
-      onSubmit={submitWith(() => save(stage))}
+      onSubmit={submitWith(add)}
     >
       <Textarea
+        aria-describedby={issue ? `${id}-issue` : undefined}
+        aria-invalid={issue !== null}
         aria-label="What do people need?"
-        autoFocus
         className="min-h-9 resize-none"
         onChange={(event) => change({ title: event.target.value })}
         onKeyDown={handleKeyDown}
         placeholder="What do people need?"
+        ref={takeFocus}
         rows={1}
         value={draft.title}
       />
-      <SimilarRequests
-        onPick={(request) => {
-          access.move(request, { stage });
+      <FormRefusal id={`${id}-issue`}>{issue}</FormRefusal>
+      <AskedBefore
+        access={access}
+        onMoved={() => {
+          discard();
           onClose();
         }}
-        requests={similar}
         stage={stage}
+        title={draft.title}
       />
-      {error ? (
-        <Text as="p" role="alert" size="label" tone="danger">
-          {error}
-        </Text>
-      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Switch
           checked={draft.isTeamOnly}
-          id={switchId}
+          id={id}
           onCheckedChange={(isTeamOnly) => change({ isTeamOnly })}
         />
-        <Label className="shrink-0" htmlFor={switchId}>
+        <Label className="shrink-0" htmlFor={id}>
           <Text as="span" size="label" tone="muted">
             Team only
           </Text>
@@ -79,7 +129,7 @@ export function LaneComposer({ access, onClose, stage }: LaneComposerProps) {
           <Button onClick={onClose} type="button" variant="ghost">
             Cancel
           </Button>
-          <Button disabled={!canSave} type="submit" variant="solid">
+          <Button disabled={isSaving} type="submit" variant="solid">
             {isSaving ? "Adding…" : "Add"}
           </Button>
         </div>

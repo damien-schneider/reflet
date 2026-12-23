@@ -1,17 +1,29 @@
+import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import {
   internalMutation,
   internalQuery,
   mutation,
   query,
 } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
+import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
+import { storedRow } from "../shared/stored_row";
+import { websiteReferenceStatus } from "../shared/validators";
+import { githubTables } from "./github/tableFields";
+import { pageProblem, readPageProblem } from "./page_problem";
 
 const TRAILING_SLASH_REGEX = /\/$/;
 const PROMPT_EXCERPT_LENGTH = 1500;
+
+export const websiteReferenceRow = storedRow(
+  "websiteReferences",
+  githubTables.websiteReferences
+);
 
 /** Renders scraped references for an AI prompt, including a bounded excerpt of each page's text. */
 export function formatWebsiteContext(
@@ -32,27 +44,21 @@ export function formatWebsiteContext(
     .join("\n");
 }
 
-// ============================================
-// QUERIES
-// ============================================
+const readPage = v.object({
+  _id: v.id("websiteReferences"),
+  description: v.optional(v.string()),
+  lastFetchedAt: v.optional(v.number()),
+  problem: v.optional(pageProblem),
+  status: websiteReferenceStatus,
+  title: v.optional(v.string()),
+  url: v.string(),
+});
 
-/**
- * List all website references for an organization
- */
+/** The pages the AI reads. Their whole text stays here: nobody is shown it. */
 export const list = query({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    // Verify membership
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
+  handler: async (ctx, args): Promise<Infer<typeof readPage>[]> => {
+    if (!(await isOrgMemberViewer(ctx, args.organizationId))) {
       return [];
     }
 
@@ -63,37 +69,26 @@ export const list = query({
       )
       .collect();
 
-    return references;
+    return references.map((reference) => ({
+      _id: reference._id,
+      description: reference.description,
+      lastFetchedAt: reference.lastFetchedAt,
+      problem: readPageProblem(reference.errorMessage),
+      status: reference.status,
+      title: reference.title,
+      url: reference.url,
+    }));
   },
+  returns: v.array(readPage),
 });
 
-// ============================================
-// MUTATIONS
-// ============================================
-
-/**
- * Add a new website reference
- */
 export const create = mutation({
   args: {
     organizationId: v.id("organizations"),
     url: v.string(),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    // Check admin permission
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("Only admins can add pages");
-    }
-
+    await requireOrgAdmin(ctx, args.organizationId, "add pages");
     const parsedUrl = assertPublicHttpUrl(args.url);
 
     // Normalize URL: drop the trailing slash and fragment, keep the query (it can select the page).
@@ -102,7 +97,6 @@ export const create = mutation({
       parsedUrl.pathname.replace(TRAILING_SLASH_REGEX, "") +
       parsedUrl.search;
 
-    // Check for duplicates
     const existing = await ctx.db
       .query("websiteReferences")
       .withIndex("by_organization", (q) =>
@@ -112,12 +106,11 @@ export const create = mutation({
       .first();
 
     if (existing) {
-      throw new ConvexError("This page is already on the list");
+      throw new ConvexError("The AI reads this page already.");
     }
 
     const now = Date.now();
 
-    // Create the reference
     const referenceId = await ctx.db.insert("websiteReferences", {
       createdAt: now,
       organizationId: args.organizationId,
@@ -126,136 +119,88 @@ export const create = mutation({
       url: normalizedUrl,
     });
 
-    // Schedule scraping
     await ctx.scheduler.runAfter(
       0,
       internal.integrations.website_reference_scrape.scrapeWebsite,
-      {
-        referenceId,
-      }
+      { referenceId }
     );
-
     return referenceId;
   },
+  returns: v.id("websiteReferences"),
 });
 
-/**
- * Remove a website reference
- */
+/** The reference, for an admin only. `action` ends "Only admins can …". */
+const requireReference = async (
+  ctx: QueryCtx,
+  id: Id<"websiteReferences">,
+  action: string
+): Promise<void> => {
+  const reference = await ctx.db.get(id);
+  if (!reference) {
+    throw goneError("page");
+  }
+  await requireOrgAdmin(ctx, reference.organizationId, action);
+};
+
 export const remove = mutation({
   args: { id: v.id("websiteReferences") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const reference = await ctx.db.get(args.id);
-    if (!reference) {
-      throw new ConvexError("This page is no longer on the list");
-    }
-
-    // Check admin permission
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", reference.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("Only admins can remove pages");
-    }
-
+    await requireReference(ctx, args.id, "remove pages");
     await ctx.db.delete(args.id);
     return true;
   },
+  returns: v.boolean(),
 });
 
-/**
- * Refresh a website reference (re-scrape)
- */
+/** Reads the page again. */
 export const refresh = mutation({
   args: { id: v.id("websiteReferences") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const reference = await ctx.db.get(args.id);
-    if (!reference) {
-      throw new ConvexError("This page is no longer on the list");
-    }
-
-    // Check admin permission
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", reference.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("Only admins can read pages again");
-    }
-
-    // Update status to fetching
+    await requireReference(ctx, args.id, "read pages again");
     await ctx.db.patch(args.id, {
       status: "fetching",
       updatedAt: Date.now(),
     });
 
-    // Schedule scraping
     await ctx.scheduler.runAfter(
       0,
       internal.integrations.website_reference_scrape.scrapeWebsite,
-      {
-        referenceId: args.id,
-      }
+      { referenceId: args.id }
     );
-
     return true;
   },
+  returns: v.boolean(),
 });
 
-// ============================================
-// INTERNAL MUTATIONS
-// ============================================
-
-/**
- * Update reference status
- */
 export const updateStatus = internalMutation({
   args: {
     description: v.optional(v.string()),
-    errorMessage: v.optional(v.string()),
     id: v.id("websiteReferences"),
+    problem: v.optional(pageProblem),
     scrapedContent: v.optional(v.string()),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("fetching"),
-      v.literal("success"),
-      v.literal("error")
-    ),
+    status: websiteReferenceStatus,
     title: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { id, status, ...updates } = args;
+    const { id, problem, status, ...page } = args;
     const now = Date.now();
 
     await ctx.db.patch(id, {
+      ...page,
       status,
-      ...updates,
       updatedAt: now,
+      ...(problem === undefined ? {} : { errorMessage: problem }),
       ...(status === "success"
         ? { errorMessage: undefined, lastFetchedAt: now }
         : {}),
     });
+    return null;
   },
+  returns: v.null(),
 });
 
-/**
- * Internal query to get a reference
- */
 export const getReference = internalQuery({
   args: { id: v.id("websiteReferences") },
-  handler: async (ctx, args) => {
-    const reference = await ctx.db.get(args.id);
-    return reference;
-  },
+  handler: async (ctx, args) => await ctx.db.get(args.id),
+  returns: v.union(websiteReferenceRow, v.null()),
 });

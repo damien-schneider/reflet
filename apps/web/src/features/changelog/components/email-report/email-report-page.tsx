@@ -28,9 +28,10 @@ import {
   typeRows,
 } from "@/features/changelog/lib/email-report/email-report";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 
-const TITLE = "Release emails";
+const TITLE = PAGE_NAMES["/changelog/email-analytics"];
 const PERIOD_PARAM = "days";
 const RECENT_EMAILS = 100;
 /** What the releases query returns at most. */
@@ -87,7 +88,6 @@ function ReportBody({ report }: { report: Report }) {
             Open your releases
           </ButtonLink>
         }
-        className="flex-1"
         description="Publish a release with its email, and you see here who it reached."
         icon={<EnvelopeSimple aria-hidden="true" />}
         title="Nothing went out in this time"

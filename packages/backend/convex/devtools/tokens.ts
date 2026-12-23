@@ -8,6 +8,7 @@ import {
 } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { getOrgMembership } from "../shared/membership";
 import {
   DEVTOOLS_TOKEN_IDLE_EXPIRY_MS,
@@ -149,7 +150,7 @@ export const revoke = mutation({
     const user = await requireAuthUser(ctx);
     const token = await ctx.db.get(args.tokenId);
     if (!token || token.userId !== user._id) {
-      throw new Error("Connection not found");
+      throw goneError("connection");
     }
     await ctx.db.delete(token._id);
     return null;

@@ -1,5 +1,7 @@
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { normalizeEmail } from "../email/suppression";
 import { getEffectiveBranding } from "../organizations/branding";
@@ -136,6 +138,21 @@ export const getConversation = query({
   ),
 });
 
+/** What it throws is read by a visitor of the site, not by the team. */
+const requireOpenChat = async (
+  ctx: MutationCtx,
+  widgetId: string
+): Promise<Doc<"widgets">> => {
+  const widget = await findActiveWidget(ctx, widgetId);
+  const organization = widget && (await ctx.db.get(widget.organizationId));
+  if (!(widget && organization?.supportEnabled)) {
+    throw new ConvexError(
+      "This chat is closed right now. Reach the team another way."
+    );
+  }
+  return widget;
+};
+
 export const sendMessage = mutation({
   args: {
     ...visitorArgs,
@@ -146,19 +163,12 @@ export const sendMessage = mutation({
   handler: async (ctx, args) => {
     validateInputLength(args.visitorId, MAX_VISITOR_ID_LENGTH, "Visitor ID");
     if (!args.visitorId) {
-      throw new Error("Visitor ID is required");
+      throw new ConvexError("Send a visitor ID with the message.");
     }
     const files = await requireMessageFiles(ctx, args.attachments);
     const body = requireMessageBody(args.body, files);
 
-    const widget = await findActiveWidget(ctx, args.widgetId);
-    if (!widget) {
-      throw new Error("Widget not found or inactive");
-    }
-    const org = await ctx.db.get(widget.organizationId);
-    if (!org?.supportEnabled) {
-      throw new ConvexError("Live chat is turned off for this workspace.");
-    }
+    const widget = await requireOpenChat(ctx, args.widgetId);
 
     const rateLimitKey = visitorKey(widget, args.visitorId);
     await rateLimiter.limit(ctx, "widgetMessagePerVisitor", {

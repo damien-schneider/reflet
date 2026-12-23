@@ -1,18 +1,12 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@ctrl-ui/react/ui/dialog";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useId, useState } from "react";
 import { Notice } from "@/components/state/notice";
-import { DialogForm } from "@/components/ui/dialog-form";
+import { DialogForm } from "@/components/ui/form/dialog-form";
+import { FormDialog } from "@/components/ui/form/form-dialog";
 import { SwatchSelectField } from "@/features/github/components/labels/swatch-select-field";
 import { useGitHubLabels } from "@/features/github/hooks/use-github-labels";
 import type { MappingDraft } from "@/features/github/lib/label-mapping";
@@ -50,6 +44,7 @@ function GitHubLabelField({ draft, onChange }: FieldsProps) {
     <SwatchSelectField
       disabled={labels.length === 0}
       label="GitHub label"
+      name="label"
       onValueChange={(name) =>
         onChange({
           githubLabelColor: labels.find((label) => label.name === name)?.color,
@@ -79,6 +74,7 @@ function TargetFields({
       <SwatchSelectField
         emptyLabel="Default stage"
         label="Stage it lands in"
+        name="stage"
         onValueChange={(status) =>
           onChange({
             defaultStatus: stages.find(
@@ -96,6 +92,7 @@ function TargetFields({
       <SwatchSelectField
         emptyLabel="No tag"
         label="Tag"
+        name="tag"
         onValueChange={(tagId) =>
           onChange({ targetTagId: tags.find((tag) => tag._id === tagId)?._id })
         }
@@ -163,11 +160,11 @@ function MappingForm({
   return (
     <DialogForm
       failure="Couldn’t add the label. Try again."
-      findProblem={() =>
-        draft.githubLabelName ? null : "Choose the GitHub label first."
-      }
       onDone={onDone}
       onSubmit={() => save({ ...draft, organizationId })}
+      problems={{
+        label: draft.githubLabelName ? null : "Choose the GitHub label first.",
+      }}
       submitLabel="Add label"
     >
       <GitHubLabelField draft={draft} onChange={change} />
@@ -189,16 +186,13 @@ export function LabelMappingDialog({
   stages,
 }: LabelMappingDialogProps) {
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add a label</DialogTitle>
-          <DialogDescription>
-            Every issue with this label becomes a request.
-          </DialogDescription>
-        </DialogHeader>
-        <MappingForm onDone={() => onOpenChange(false)} stages={stages} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      description="Every issue with this label becomes a request."
+      onOpenChange={onOpenChange}
+      open={open}
+      title="Add a label"
+    >
+      <MappingForm onDone={() => onOpenChange(false)} stages={stages} />
+    </FormDialog>
   );
 }

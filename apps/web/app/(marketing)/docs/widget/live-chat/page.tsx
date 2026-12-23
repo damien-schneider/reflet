@@ -84,7 +84,7 @@ export default function LiveChatPage() {
         <DocsList
           items={[
             "A message holds 10,000 characters and up to 10 files: PNG, JPEG, WebP, GIF or PDF, 10 MB each. Your team and the visitor see the same files.",
-            "If a message cannot be sent, it goes back into the field with the reason.",
+            "If a message cannot be sent, it stays in the conversation with a Try again button.",
             "New answers arrive within about five seconds.",
             "No bubble? Check that support is on, that the id in the tag is right, and that your page may load scripts from `www.reflet.app` and store data in the browser.",
           ]}

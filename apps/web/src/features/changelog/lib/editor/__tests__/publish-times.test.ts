@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  combineDayAndTime,
   suggestedTimes,
   timesElsewhere,
+  upcoming,
 } from "@/features/changelog/lib/editor/publish-times";
 
 const at = (day: number, hour: number) =>
@@ -38,24 +38,20 @@ describe("suggestedTimes", () => {
   });
 });
 
-describe("combineDayAndTime", () => {
-  it("needs both", () => {
-    expect(combineDayAndTime(new Date(2026, 0, 8), "09:30")).toBe(
-      new Date(2026, 0, 8, 9, 30).getTime()
-    );
-    expect(combineDayAndTime(undefined, "09:30")).toBeUndefined();
-    expect(combineDayAndTime(new Date(2026, 0, 8), "")).toBeUndefined();
-  });
+it("starts over once the day of a schedule passed", () => {
+  expect(upcoming(at(8, 9), NOW)).toBe(at(8, 9));
+  expect(upcoming(at(6, 9), NOW)).toBeUndefined();
+  expect(upcoming(undefined, NOW)).toBeUndefined();
 });
 
 describe("timesElsewhere", () => {
   it("tells the time in the other cities, and the day when it differs", () => {
     vi.stubEnv("TZ", "Europe/Paris");
     expect(timesElsewhere(Date.UTC(2026, 0, 7, 15))).toEqual([
-      { city: "San Francisco", time: "Wed 7:00 AM" },
-      { city: "New York", time: "Wed 10:00 AM" },
-      { city: "London", time: "Wed 3:00 PM" },
-      { city: "Tokyo", time: "Thu 12:00 AM" },
+      { city: "San Francisco", time: "Wed 7:00 am" },
+      { city: "New York", time: "Wed 10:00 am" },
+      { city: "London", time: "Wed 3:00 pm" },
+      { city: "Tokyo", time: "Thu 12:00 am" },
     ]);
   });
 });

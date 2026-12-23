@@ -5,7 +5,7 @@ import type { DocsPageEntry } from "@/components/docs/catalogue/docs-page-entry"
 import { neighborsOf } from "@/components/docs/catalogue/navigation";
 
 const LINK_CLASS =
-  "group/turn hover:bg-hover focus-visible:outline-ring ease-standard flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-4 py-3 transition-colors duration-(--duration-fast) focus-visible:outline-2";
+  "group/turn hover:bg-hover ease-standard flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-4 py-3 transition-colors duration-(--duration-fast)";
 
 function PreviousPage({ page }: { page: DocsPageEntry }) {
   return (

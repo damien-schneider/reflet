@@ -3,7 +3,8 @@ import { v } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { query } from "../../_generated/server";
-import { findOrgAdminViewer } from "../access";
+import { viewerMembership } from "../../shared/access";
+import { isOrgAdmin } from "../../shared/membership";
 import type { ConversationStatus } from "./conversation_status";
 
 /** Counting stops here, so 100 reads as "99+". */
@@ -79,8 +80,8 @@ export const get = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<Infer<typeof inboxSummary> | null> => {
     const { organizationId } = args;
-    const viewer = await findOrgAdminViewer(ctx, organizationId);
-    if (!viewer) {
+    const viewer = await viewerMembership(ctx, organizationId);
+    if (!(viewer && isOrgAdmin(viewer.role))) {
       return null;
     }
     const waiting = await countWaitingConversations(ctx, organizationId);
@@ -91,7 +92,7 @@ export const get = query({
     );
     return {
       closedThisWeek: await countClosedThisWeek(ctx, organizationId),
-      mine: await countOpenAssignedTo(ctx, organizationId, viewer._id),
+      mine: await countOpenAssignedTo(ctx, organizationId, viewer.userId),
       open: Math.min(waiting + waitingOnCustomers, COUNT_LIMIT),
       unassigned: await countOpenAssignedTo(ctx, organizationId, undefined),
       waiting,

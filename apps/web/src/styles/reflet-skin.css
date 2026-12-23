@@ -3,6 +3,7 @@
    a popup restyles the controls inside it. */
 @import "./reflet-theme.css";
 @import "./reflet-skin-controls.css";
+@import "./reflet-skin-fields.css";
 @import "./reflet-skin-layout.css";
 @import "./reflet-skin-popups.css";
 

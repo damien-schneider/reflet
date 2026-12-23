@@ -3,11 +3,10 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { getFeedbackCategories } from "../feedback/categories/visibility";
 import { isFeedbackPublishable } from "../feedback/property_values";
 import { isFeedbackPubliclyVisible } from "../feedback/public_projection";
 import { isOrgMemberViewer } from "../shared/access";
-import { releaseSourceDate } from "./release_lifecycle";
+import { storedRow } from "../shared/stored_row";
 import type { SemverParts } from "./semver";
 import {
   compareSemver,
@@ -25,7 +24,6 @@ const linkedFeedback = v.object({
 });
 
 const MAX_PUBLIC_RELEASES = 100;
-const MAX_TEAM_RELEASES = 200;
 const MAX_VERSIONS = 500;
 
 function highestVersion(
@@ -79,86 +77,7 @@ async function withLinkedFeedback(
   return feedback.filter((item) => item !== null);
 }
 
-function byPublishedDesc(
-  a: { createdAt: number; publishedAt?: number },
-  b: { createdAt: number; publishedAt?: number }
-): number {
-  if (a.publishedAt && b.publishedAt) {
-    return b.publishedAt - a.publishedAt;
-  }
-  if (a.publishedAt) {
-    return -1;
-  }
-  if (b.publishedAt) {
-    return 1;
-  }
-  return b.createdAt - a.createdAt;
-}
-
-/** Members. Whole releases, the 200 newest; `releases.list.forTeam` is lighter. */
-export const list = query({
-  args: {
-    organizationId: v.id("organizations"),
-    publishedOnly: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    const org = await ctx.db.get(args.organizationId);
-    if (!org) {
-      return [];
-    }
-
-    if (!(await isOrgMemberViewer(ctx, args.organizationId))) {
-      return [];
-    }
-
-    let releases = await ctx.db
-      .query("releases")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .order("desc")
-      .take(MAX_TEAM_RELEASES);
-
-    if (args.publishedOnly) {
-      releases = releases.filter((r) => r.publishedAt !== undefined);
-    }
-
-    releases.sort(byPublishedDesc);
-
-    return await Promise.all(
-      releases.map(async (release) => {
-        const feedback = await withLinkedFeedback(ctx, {
-          isMember: true,
-          org,
-          releaseId: release._id,
-        });
-
-        const snapshot = await ctx.db
-          .query("releaseCommits")
-          .withIndex("by_release", (q) => q.eq("releaseId", release._id))
-          .first();
-        return {
-          ...release,
-          commitCount: snapshot?.commits.length ?? 0,
-          feedback,
-          sourceDate: releaseSourceDate(release, snapshot),
-        };
-      })
-    );
-  },
-  returns: v.array(
-    v.object({
-      ...changelogTables.releases.validator.fields,
-      _creationTime: v.number(),
-      _id: v.id("releases"),
-      commitCount: v.number(),
-      feedback: v.array(linkedFeedback),
-      sourceDate: v.number(),
-    })
-  ),
-});
-
-/** Takes any text: a broken link leads to a page that says so. */
+/** For the team. Takes any text: a broken link leads to a page that says so. */
 export const get = query({
   args: { id: v.string() },
   handler: async (ctx, args) => {
@@ -168,40 +87,11 @@ export const get = query({
       return null;
     }
 
-    const org = await ctx.db.get(release.organizationId);
-    if (!org) {
-      return null;
-    }
-
-    if (!(await isOrgMemberViewer(ctx, release.organizationId))) {
-      return null;
-    }
-
-    const links = await ctx.db
-      .query("releaseFeedback")
-      .withIndex("by_release", (q) => q.eq("releaseId", release._id))
-      .collect();
-
-    const feedbackItems = await Promise.all(
-      links.map(async (link) => {
-        const feedback = await ctx.db.get(link.feedbackId);
-        if (feedback?.organizationId !== org._id) {
-          return null;
-        }
-        return {
-          ...feedback,
-          tags: await getFeedbackCategories(ctx, feedback._id, true),
-        };
-      })
-    );
-
-    return {
-      ...release,
-      feedbackItems: feedbackItems.filter((item) => item !== null),
-      isMember: true,
-      organization: org,
-    };
+    return (await isOrgMemberViewer(ctx, release.organizationId))
+      ? release
+      : null;
   },
+  returns: v.union(v.null(), storedRow("releases", changelogTables.releases)),
 });
 
 /**

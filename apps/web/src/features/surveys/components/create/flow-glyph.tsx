@@ -2,11 +2,7 @@ import type { QuestionDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_
 import type { SurveyEnding } from "@reflet/survey-core";
 import { resolveDraftQuestions } from "@/features/surveys/lib/flow/drafts";
 import { flowConnections } from "@/features/surveys/lib/flow/map/connections";
-import {
-  FLOW_LANE_PITCH,
-  FLOW_LEVEL_PITCH,
-  layoutSurveyFlow,
-} from "@/features/surveys/lib/flow/map/layout";
+import { layoutSurveyFlow } from "@/features/surveys/lib/flow/map/layout";
 
 const GLYPH_PADDING = 6;
 const DOT_RADIUS = 3;
@@ -23,14 +19,14 @@ export function FlowGlyph({
   const ids = questions.map((_, index) => `q${index}`);
   const resolved = resolveDraftQuestions(questions, ids, endings);
   const layout = layoutSurveyFlow(resolved, endings);
-  const minLane = Math.min(...layout.map((node) => node.x / FLOW_LANE_PITCH));
+  const minLane = Math.min(...layout.map(({ lane }) => lane));
   const pointOf = new Map(
     layout.map((node) => [
       node.id,
       {
         kind: node.kind,
-        x: GLYPH_PADDING + (node.y / FLOW_LEVEL_PITCH) * DRAWN_PITCH,
-        y: GLYPH_PADDING + (node.x / FLOW_LANE_PITCH - minLane) * DRAWN_PITCH,
+        x: GLYPH_PADDING + node.level * DRAWN_PITCH,
+        y: GLYPH_PADDING + (node.lane - minLane) * DRAWN_PITCH,
       },
     ])
   );

@@ -73,7 +73,7 @@ describe("private notes", () => {
         body: SECRET,
         conversationId,
       })
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
   });
 
   test("never reach the customer’s thread, thread link, previews or unread counts", async () => {

@@ -6,6 +6,7 @@ import { internalMutation, mutation, query } from "../_generated/server";
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import {
   notifySubscribers,
   publicMonitorNamesFor,
@@ -182,7 +183,7 @@ const loadManagedMaintenance = async (
 ): Promise<Doc<"statusMaintenances">> => {
   const maintenance = await ctx.db.get(maintenanceId);
   if (!maintenance) {
-    throw new Error("Maintenance not found");
+    throw goneError("maintenance");
   }
   await requireOrgAdmin(ctx, maintenance.organizationId, action);
   return maintenance;

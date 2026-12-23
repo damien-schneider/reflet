@@ -1,5 +1,10 @@
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
-import { isGithubReleaseOutdated } from "@reflet/backend/convex/integrations/github/release_sync_state";
+import { isGithubFailure } from "@reflet/backend/convex/integrations/github/github_failure";
+import {
+  isGithubReleaseOutdated,
+  isPushRefused,
+} from "@reflet/backend/convex/integrations/github/release_sync_state";
+import { GITHUB_FAILURE_TEXT } from "@/features/github/lib/github-settings-errors";
 
 /** Where a release stands on GitHub, from the reader's side. */
 export type GithubState =
@@ -10,8 +15,6 @@ export type GithubState =
   | "outdated"
   | "pending"
   | "up_to_date";
-
-const PERMISSION_ERROR = "permission_denied";
 
 type GithubFields = Pick<
   Doc<"releases">,
@@ -31,15 +34,22 @@ export function githubStateOf(release: GithubFields): GithubState {
     return "pending";
   }
   if (release.githubPushStatus === "failed") {
-    return release.githubPushErrorType === PERMISSION_ERROR
-      ? "no_access"
-      : "failed";
+    return isPushRefused(release) ? "no_access" : "failed";
   }
   if (!release.githubReleaseId) {
     return "missing";
   }
   return isGithubReleaseOutdated(release) ? "outdated" : "up_to_date";
 }
+
+/** Reflet's own reasons are sentences, those of GitHub are codes. */
+export const pushProblemText = ({
+  githubPushError,
+  githubPushErrorType,
+}: Pick<Doc<"releases">, "githubPushError" | "githubPushErrorType">): string =>
+  isGithubFailure(githubPushErrorType)
+    ? GITHUB_FAILURE_TEXT[githubPushErrorType]
+    : (githubPushError ?? GITHUB_FAILURE_TEXT.unknown);
 
 interface GithubCopy {
   /** The button, when pushing helps. */

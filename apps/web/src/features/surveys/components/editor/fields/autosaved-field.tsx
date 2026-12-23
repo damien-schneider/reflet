@@ -3,10 +3,11 @@
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Label } from "@ctrl-ui/react/ui/label";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import type { FocusEvent } from "react";
 import { useId } from "react";
+import { OptionalMark } from "@/components/ui/form/form-field";
 import { useAutosavedText } from "@/features/surveys/hooks/editor/use-autosaved-text";
+import { takeFocus } from "@/lib/take-focus";
 
 interface AutosavedFieldProps {
   /** Takes the cursor with its words selected, ready to be typed over. */
@@ -34,7 +35,7 @@ export function AutosavedField({
   const id = useId();
   const { onBlur, onChange, value } = useAutosavedText(saved, onSave);
   const props = {
-    autoFocus: isFresh,
+    ref: isFresh ? takeFocus : undefined,
     id,
     onBlur,
     onFocus: isFresh ? selectAll : undefined,
@@ -45,13 +46,10 @@ export function AutosavedField({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={id}>
-        {label}
-        {isOptional ? (
-          <Text as="span" size="label" tone="muted">
-            {" "}
-            (optional)
-          </Text>
-        ) : null}
+        <span>
+          {label}
+          {isOptional ? <OptionalMark /> : null}
+        </span>
       </Label>
       {isMultiline ? (
         <Textarea

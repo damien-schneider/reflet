@@ -48,7 +48,7 @@ export function CommentComposer({
   viewer,
   workspaceName,
 }: CommentComposerProps) {
-  const [drafts, setDrafts] = useAtom(commentDraftsAtom);
+  const [drafts, setDraft] = useAtom(commentDraftsAtom);
   const signInFor = useSignInFor();
   const create = useMutation(api.feedback.comments.create);
   const text = drafts[feedbackId] ?? "";
@@ -91,9 +91,7 @@ export function CommentComposer({
         label="Comment"
         layout="inline"
         onSend={({ text: body }) => post(body)}
-        onValueChange={(value) =>
-          setDrafts((current) => ({ ...current, [feedbackId]: value }))
-        }
+        onValueChange={(value) => setDraft({ id: feedbackId, text: value })}
         placeholder="Add a comment…"
         sendLabel="Post"
         value={text}

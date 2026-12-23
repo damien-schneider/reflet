@@ -4,7 +4,10 @@ import {
   portalLookVars,
 } from "@/features/portal-settings/lib/portal-look";
 import type { PortalValues } from "@/features/portal-settings/lib/portal-values";
-import { toPortalDraft } from "@/features/portal-settings/lib/portal-values";
+import {
+  canSavePortal,
+  toPortalDraft,
+} from "@/features/portal-settings/lib/portal-values";
 
 vi.mock("next/font/local", () => ({
   default: () => ({ style: { fontFamily: "TestInter" } }),
@@ -31,6 +34,13 @@ it("previews on Free what visitors of a Free portal get", () => {
   const free = toPortalDraft(VALUES, false);
   expect(free.hideBranding).toBe(false);
   expect(free.primaryColor).toBeUndefined();
+});
+
+it("holds back a wrong color, except on Free where nobody can change it", () => {
+  const wrong = { ...VALUES, buttonColor: "#12345" };
+  expect(canSavePortal(VALUES, true)).toBe(true);
+  expect(canSavePortal(wrong, true)).toBe(false);
+  expect(canSavePortal(wrong, false)).toBe(true);
 });
 
 it("sends a cover image only when the cover is an image", () => {

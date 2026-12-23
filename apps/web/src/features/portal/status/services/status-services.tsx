@@ -56,7 +56,7 @@ export function StatusServices({
           }
           scrub={scrub}
           service={service}
-          uptime={uptime?.[service._id]}
+          uptime={uptime && (uptime[service._id]?.days ?? [])}
         />
       </li>
     );

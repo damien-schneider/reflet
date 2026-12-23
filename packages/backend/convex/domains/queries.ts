@@ -4,9 +4,10 @@ import {
   publicOrganizationValidator,
   toPublicOrganization,
 } from "../organizations/queries";
-import { requireAuthUser } from "../shared/access";
+import { viewerMembership } from "../shared/access";
 import { isOrgAdmin } from "../shared/membership";
 import { findDomainOwner } from "./claims";
+import { domainProblem, readDomainProblem } from "./domain_problem";
 
 export const getByCustomDomain = query({
   args: { domain: v.string() },
@@ -20,15 +21,7 @@ export const getByCustomDomain = query({
 export const getDomainStatus = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
+    const membership = await viewerMembership(ctx, args.organizationId);
     if (!membership) {
       return null;
     }
@@ -43,7 +36,7 @@ export const getDomainStatus = query({
       customDomainChallengeToken: isOrgAdmin(membership.role)
         ? org.customDomainChallengeToken
         : undefined,
-      customDomainError: org.customDomainError,
+      customDomainError: readDomainProblem(org.customDomainError),
       customDomainLastCheckedAt: org.customDomainLastCheckedAt,
       customDomainStatus: org.customDomainStatus,
       customDomainVerification: org.customDomainVerification,
@@ -56,7 +49,7 @@ export const getDomainStatus = query({
     v.object({
       customDomain: v.optional(v.string()),
       customDomainChallengeToken: v.optional(v.string()),
-      customDomainError: v.optional(v.string()),
+      customDomainError: v.optional(domainProblem),
       customDomainLastCheckedAt: v.optional(v.number()),
       customDomainStatus: v.optional(
         v.union(
@@ -91,6 +84,7 @@ export const getPendingDomains = internalQuery({
     const pending: Array<{
       organizationId: (typeof orgs)[0]["_id"];
       domain: string;
+      isRefused: boolean;
       lastCheckedAt: number | undefined;
     }> = [];
 
@@ -105,6 +99,7 @@ export const getPendingDomains = internalQuery({
 
       pending.push({
         domain: org.customDomain,
+        isRefused: org.customDomainStatus === "error",
         lastCheckedAt: org.customDomainLastCheckedAt,
         organizationId: org._id,
       });
@@ -115,6 +110,8 @@ export const getPendingDomains = internalQuery({
   returns: v.array(
     v.object({
       domain: v.string(),
+      /** The host does not have it, so it is added again before a check. */
+      isRefused: v.boolean(),
       lastCheckedAt: v.optional(v.number()),
       organizationId: v.id("organizations"),
     })

@@ -17,8 +17,8 @@ import { UptimeStrip } from "@/features/marketing/product/demos/status/uptime-st
 const LAST_INDEX = DAY_COUNT - 1;
 
 const LEGEND = [
-  { label: "Up", mark: "bg-olive/50 size-1" },
-  { label: "Slow", mark: "bg-slow h-3 w-1" },
+  { label: "Up", mark: "bg-mark-soft size-1" },
+  { label: "Slow", mark: "bg-mark-slow h-3 w-1" },
   { label: "Down", mark: "bg-down h-3 w-1" },
 ] as const;
 

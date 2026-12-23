@@ -68,7 +68,7 @@ export function ComposerWell({
     <div
       {...getRootProps({
         className: cn(
-          "bg-well ring-ring/55 min-w-0 transition-shadow duration-(--duration-fast) ring-inset focus-within:ring-[1.5px]",
+          "bg-well ring-field-ring min-w-0 transition-shadow duration-(--duration-fast) ring-inset focus-within:ring-[1.5px]",
           isDragActive && "bg-selected ring-[1.5px]",
           isInline
             ? "flex items-end gap-2 rounded-lg p-0.5 pl-4"

@@ -1,16 +1,22 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { PlusIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { Page } from "@/components/page/page-frame";
+import { MatchCount } from "@/components/state/match-count";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { NewRequestDialog } from "@/features/feedback/new-request/new-request-dialog";
 import { useNewRequestDialog } from "@/features/feedback/new-request/use-new-request-dialog";
 import { useViewerId } from "@/features/feedback/properties/use-viewer-id";
 import { audienceCounts } from "@/features/feedback/requests/filters/audience-counts";
 import { RequestControls } from "@/features/feedback/requests/filters/request-controls";
-import { requestMatcher } from "@/features/feedback/requests/filters/request-filters";
+import {
+  isNarrowed,
+  requestMatcher,
+} from "@/features/feedback/requests/filters/request-filters";
 import { useRequestFilters } from "@/features/feedback/requests/filters/use-request-filters";
 import { RequestsMenu } from "@/features/feedback/requests/head/requests-menu";
 import { RequestsWaysIn } from "@/features/feedback/requests/head/requests-summary";
@@ -25,8 +31,9 @@ import { useWorkspaceRequests } from "@/features/feedback/requests/use-workspace
 import { SortingNotice } from "@/features/feedback/sorting/sorting-notice";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 import { WorkspaceGate } from "@/features/feedback/workspace/workspace-gate";
+import { useSingleKey } from "@/hooks/use-single-key";
 
-const TITLE = "All requests";
+const TITLE = PAGE_NAMES[""];
 
 interface RequestsContentProps {
   onNewRequest: () => void;
@@ -46,6 +53,7 @@ function RequestsContent({ onNewRequest, workspace }: RequestsContentProps) {
     return <FirstRun onNewRequest={onNewRequest} workspace={workspace} />;
   }
   const matches = (requests ?? []).filter(requestMatcher(filters, viewerId));
+  const isCounted = requests !== undefined && isNarrowed(filters);
   return (
     <div className="flex flex-1 flex-col gap-6">
       <RequestControls
@@ -56,6 +64,7 @@ function RequestsContent({ onNewRequest, workspace }: RequestsContentProps) {
         stages={stages}
         workspace={workspace}
       />
+      <MatchCount count={isCounted ? matches.length : null} noun="request" />
       {requests === undefined ? (
         <ListSkeleton label="Loading requests" rows={8} shape="request" />
       ) : null}
@@ -85,16 +94,18 @@ function Requests({ workspace }: { workspace: RequestWorkspace }) {
     organizationId: workspace.id,
   });
   const newRequest = useNewRequestDialog();
+  const shortcut = useSingleKey("n");
   return (
     <Page
       actions={
         <div className="flex items-center gap-2">
           <RequestsMenu workspace={workspace} />
           <Button
-            aria-keyshortcuts="n"
+            aria-keyshortcuts={shortcut}
             onClick={newRequest.show}
             variant="solid"
           >
+            <PlusIcon aria-hidden="true" />
             New request
           </Button>
         </div>

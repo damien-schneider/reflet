@@ -93,13 +93,17 @@ export const toStored = (edits: FieldEdits): Partial<ReleaseText> => ({
     (edits.title.value.trim() ? edits.title.value : UNTITLED_RELEASE_TITLE),
 });
 
-/** "Draft 4.2", "Release 4.1", "New release" */
+/** "Draft 4.2", "Scheduled 4.2", "Release 4.1", "New release" */
 export const releaseCrumb = (
-  release: Pick<Doc<"releases">, "publishedAt" | "version"> | undefined
+  release:
+    | Pick<Doc<"releases">, "publishedAt" | "scheduledPublishAt" | "version">
+    | undefined
 ): string => {
   if (!release) {
     return "New release";
   }
-  const kind = release.publishedAt === undefined ? "Draft" : "Release";
+  const unpublished =
+    release.scheduledPublishAt === undefined ? "Draft" : "Scheduled";
+  const kind = release.publishedAt === undefined ? unpublished : "Release";
   return release.version ? `${kind} ${release.version}` : kind;
 };

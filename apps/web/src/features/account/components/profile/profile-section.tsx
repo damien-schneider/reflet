@@ -66,7 +66,7 @@ export function ProfileSection({ user }: ProfileSectionProps) {
 
   return (
     <SettingsSection
-      description="What your team and your customers see beside what you write."
+      description="What people see beside what you write."
       layout="beside"
       title="Name and picture"
     >

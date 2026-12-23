@@ -18,13 +18,11 @@ export function NobodyWroteYet({
           <Button
             disabled={isSaving}
             onClick={() => turn(true)}
-            size="sm"
             variant="solid"
           >
             Accept messages
           </Button>
         }
-        className="flex-1"
         description="Turn messages on, and people can write to you from your support page, the chat on your site or by email."
         icon={<TrayIcon aria-hidden="true" />}
         title="Your inbox is closed"
@@ -37,7 +35,6 @@ export function NobodyWroteYet({
         <ButtonLink
           href={`/${organization.slug}/support`}
           rel="noopener"
-          size="sm"
           target="_blank"
           variant="surface"
         >
@@ -45,7 +42,6 @@ export function NobodyWroteYet({
           <ArrowUpRightIcon aria-hidden="true" />
         </ButtonLink>
       }
-      className="flex-1"
       description="Send yourself the first message to see how one arrives. Conversations are grouped by who has to answer next."
       icon={<TrayIcon aria-hidden="true" />}
       title="No messages yet"

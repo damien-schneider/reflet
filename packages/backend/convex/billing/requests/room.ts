@@ -5,15 +5,17 @@ import type { MutationCtx } from "../../_generated/server";
 import { internalMutation } from "../../_generated/server";
 import { getOrgTier } from "../org_subscription";
 import { PLAN_LIMITS } from "../plan_limits";
-import { countedRequests, countRequests } from "./count";
+import {
+  COUNTED_ON_THE_SPOT,
+  countedRequests,
+  countRequests,
+  storedCount,
+} from "./count";
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const PAGE = 200;
 const NEARLY_FULL = 0.8;
-/** Counting reads whole requests, so more than these are counted beforehand. */
-const COUNTED_ON_THE_SPOT = 500;
-
 const isRecent = (count: Doc<"requestCounts">, limit: number): boolean => {
   const goodFor =
     count.requests < limit * NEARLY_FULL ? DAY_MS : 10 * MINUTE_MS;
@@ -30,10 +32,7 @@ async function lastCount(
   organizationId: Id<"organizations">,
   limit: number
 ): Promise<number> {
-  const known = await ctx.db
-    .query("requestCounts")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .unique();
+  const known = await storedCount(ctx, organizationId);
   if (known && isRecent(known, limit)) {
     return known.requests;
   }
@@ -94,12 +93,7 @@ export const recount = internalMutation({
       });
       return null;
     }
-    const known = await ctx.db
-      .query("requestCounts")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", organizationId)
-      )
-      .unique();
+    const known = await storedCount(ctx, organizationId);
     if (known) {
       await ctx.db.patch(known._id, { requests: args.requests });
     }

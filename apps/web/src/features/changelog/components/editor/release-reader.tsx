@@ -25,7 +25,13 @@ export function ReleaseReader({ orgSlug, release }: ReleaseReaderProps) {
   });
   return (
     <DetailPage
-      bar={<ReleaseBar label={releaseCrumb(release)} orgSlug={orgSlug} />}
+      bar={
+        <ReleaseBar
+          label={releaseCrumb(release)}
+          orgSlug={orgSlug}
+          title={storedText(release).title}
+        />
+      }
     >
       <ReadOnlyNotice
         className="mt-3 mb-8"

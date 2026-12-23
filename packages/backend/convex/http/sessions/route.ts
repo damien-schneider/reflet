@@ -5,9 +5,10 @@ import type { httpAction } from "../../_generated/server";
 import type { SessionActor } from "../../sessions/access";
 import type { SessionApiPath } from "../../sessions/constants";
 import { rateLimiter } from "../../shared/rate_limits";
+import { apiRoute } from "../api_route";
 import type { ApiEndpoint } from "../endpoint";
-import { apiRoute, errorResponse, jsonResponse } from "../helpers";
 import { readJsonBody } from "../public_api/route";
+import { errorResponse, jsonResponse } from "../responses";
 import type { SessionMember } from "./member_auth";
 import { authenticateSessionMember } from "./member_auth";
 

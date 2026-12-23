@@ -11,6 +11,7 @@ import { SetupSteps } from "@/features/agents/components/setup/setup-steps";
 import { ActivityPanel } from "@/features/agents/components/work/activity-panel";
 import { ClaimsPanel } from "@/features/agents/components/work/claims-panel";
 import { QueuePanel } from "@/features/agents/components/work/queue-panel";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
 
@@ -39,7 +40,7 @@ export function AgentsPage() {
         </ButtonLink>
       }
       description="Let coding agents pick up feedback, fix it and report back through the Reflet CLI."
-      title="Agents and CLI"
+      title={PAGE_NAMES["/project/agents"]}
     >
       <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-7">

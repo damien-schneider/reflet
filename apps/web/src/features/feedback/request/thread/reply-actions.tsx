@@ -13,7 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-function ActionButton({
+export function ReplyAction({
   children,
   label,
   onClick,
@@ -60,21 +60,21 @@ export function ReplyActions({
 }: ReplyActionsProps) {
   return (
     <>
-      <ActionButton label={`Reply to ${name}`} onClick={onReply}>
+      <ReplyAction label={`Reply to ${name}`} onClick={onReply}>
         <ArrowBendUpLeftIcon aria-hidden="true" />
-      </ActionButton>
+      </ReplyAction>
       {onEdit ? (
-        <ActionButton label={`Edit this ${noun}`} onClick={onEdit}>
+        <ReplyAction label={`Edit this ${noun}`} onClick={onEdit}>
           <PencilSimpleIcon aria-hidden="true" />
-        </ActionButton>
+        </ReplyAction>
       ) : null}
       {onDelete ? (
-        <ActionButton
+        <ReplyAction
           label={`Delete this ${noun} by ${name}`}
           onClick={onDelete}
         >
           <TrashIcon aria-hidden="true" />
-        </ActionButton>
+        </ReplyAction>
       ) : null}
     </>
   );

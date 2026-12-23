@@ -1,5 +1,6 @@
 "use client";
 
+import { MagnifyingGlassIcon, TrashIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useState } from "react";
@@ -69,8 +70,8 @@ export function TrashList({ workspace }: { workspace: RequestWorkspace }) {
   if (requests.length === 0) {
     return (
       <EmptyState
-        className="py-16"
-        description="A deleted request waits here for 30 days, in case you want it back."
+        description="If you delete a request by mistake, you can restore it here."
+        icon={<TrashIcon aria-hidden="true" />}
         title="The trash is empty"
       />
     );
@@ -87,7 +88,10 @@ export function TrashList({ workspace }: { workspace: RequestWorkspace }) {
         />
       ) : null}
       {shown.length === 0 ? (
-        <EmptyState className="py-16" title="Nothing in the trash matches" />
+        <EmptyState
+          icon={<MagnifyingGlassIcon aria-hidden="true" />}
+          title="Nothing in the trash matches"
+        />
       ) : (
         <ul
           aria-label="Deleted requests"

@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { ChatIcon } from "./icons";
+import { LightbulbIcon } from "./icons";
 
 const ICON_AND_TEXT = "icon_text";
 
@@ -17,7 +17,7 @@ export function Launcher({
 }) {
   const isIconOnly = shape === "icon";
   const parts: ReactNode[] = [
-    (isIconOnly || shape === ICON_AND_TEXT) && <ChatIcon key="icon" />,
+    (isIconOnly || shape === ICON_AND_TEXT) && <LightbulbIcon key="icon" />,
     !isIconOnly && <span key="label">{label}</span>,
   ];
   return (

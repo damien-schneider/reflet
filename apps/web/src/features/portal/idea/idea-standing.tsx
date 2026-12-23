@@ -49,7 +49,7 @@ export function IdeaStanding({
         </Notice>
       ) : null}
       <dl className="flex flex-col gap-1.5">
-        <Fact name="Status">{stagePublicWording(idea.status)}</Fact>
+        <Fact name="Stage">{stagePublicWording(idea.status)}</Fact>
         {release?.publishedAt ? (
           <Fact name="Shipped in">
             <TextLink render={<Link href={links.release(release._id)} />}>

@@ -2,21 +2,19 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import { Form } from "@ctrl-ui/react/ui/form";
 import {
-  ResponsiveDialog,
   ResponsiveDialogBody,
   ResponsiveDialogClose,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
   ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
 } from "@ctrl-ui/react/ui/responsive-dialog";
 import { CaretRight } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useId, useState } from "react";
+import { FormDialog } from "@/components/ui/form/form-dialog";
 import { AddressField } from "@/features/status/components/add-monitor/address-field";
 import {
+  hasFailed,
   submitWords,
   useAddMonitor,
 } from "@/features/status/components/add-monitor/use-add-monitor";
@@ -29,10 +27,6 @@ import {
   PublicField,
   SlowField,
 } from "@/features/status/components/sheet/monitor-fields";
-import {
-  nameFromUrl,
-  toFullUrl,
-} from "@/features/status/lib/health/monitor-draft";
 import { submitWith } from "@/lib/submit-with";
 
 interface AddMonitorDialogProps extends AddMonitorFormProps {
@@ -58,17 +52,19 @@ function AddMonitorForm({
   const [showsMore, setShowsMore] = useState(false);
   const moreId = useId();
   const fields = { draft: form.draft, onChange: form.change };
-  const suggestedName = form.draft.url.trim()
-    ? nameFromUrl(toFullUrl(form.draft.url))
-    : "Taken from the address";
   return (
-    <form className="contents" onSubmit={submitWith(form.submit)}>
+    <Form
+      className="contents"
+      errors={form.errors}
+      onSubmit={submitWith(form.submit)}
+    >
       <ResponsiveDialogBody className="flex flex-col gap-5">
-        <AddressField autoFocus form={form} />
+        <AddressField form={form} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <NameField {...fields} placeholder={suggestedName} />
+          <NameField {...fields} />
           <GroupField {...fields} groupNames={groupNames} />
         </div>
+        <PublicField {...fields} isFailing={hasFailed(form.test)} />
         <Button
           aria-controls={moreId}
           aria-expanded={showsMore}
@@ -93,25 +89,19 @@ function AddMonitorForm({
           </div>
           <AlertAfterField {...fields} />
           <AnswerFields {...fields} />
-          <PublicField {...fields} />
         </div>
       </ResponsiveDialogBody>
       <ResponsiveDialogFooter>
         <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
         <Button
-          disabled={
-            form.draft.url.trim() === "" ||
-            form.isSaving ||
-            form.test.state === "running"
-          }
-          tone="primary"
+          disabled={form.isSaving || form.test.state === "running"}
           type="submit"
           variant="solid"
         >
           {submitWords(form)}
         </Button>
       </ResponsiveDialogFooter>
-    </form>
+    </Form>
   );
 }
 
@@ -122,17 +112,13 @@ export function AddMonitorDialog({
   ...form
 }: AddMonitorDialogProps) {
   return (
-    <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
-      <ResponsiveDialogContent dialogClassName="[--cui-popup-dialog-max-inline-size:34rem]">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>Add a monitor</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
-            Reflet asks the address first, then keeps asking and tells you when
-            it stops answering.
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
-        <AddMonitorForm {...form} onAdded={() => onOpenChange(false)} />
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+    <FormDialog
+      description="Reflet checks the address now, then keeps checking and tells you when it stops answering."
+      onOpenChange={onOpenChange}
+      open={open}
+      title="Add a monitor"
+    >
+      <AddMonitorForm {...form} onAdded={() => onOpenChange(false)} />
+    </FormDialog>
   );
 }

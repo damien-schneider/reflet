@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { githubRefusal } from "@reflet/backend/convex/integrations/github/github_failure";
+import { describe, expect, it, vi } from "vitest";
 import { describeSync } from "@/features/github/lib/github-connection";
 import { toWebhookSetupError } from "@/features/github/lib/github-settings-errors";
 import {
@@ -30,25 +31,30 @@ describe("the last sync", () => {
       describeSync({
         isSyncing: false,
         lastSyncAt: NOW - 3_600_000,
-        lastSyncError: "The repository is gone.",
+        lastSyncError: "access_lost",
         lastSyncStatus: "error",
         now: NOW,
       })
     ).toEqual({
       isFailed: true,
-      text: "The last sync failed (Today, 2:00 pm). The repository is gone.",
+      text: "The last sync failed (Today, 2:00 pm). GitHub no longer lets Reflet into this repository. Connect it again.",
     });
   });
 });
 
 describe("a refused connection for new releases", () => {
-  it("offers to reconnect only when that helps", () => {
+  const refusal = (status: number, text: string) =>
+    githubRefusal(new Response(text, { status }), "testing");
+
+  it("offers to reconnect only when that helps", async () => {
+    vi.spyOn(console, "error").mockReturnValue(undefined);
+
     expect(
-      toWebhookSetupError(new Error("Resource not accessible by integration"))
+      toWebhookSetupError(await refusal(403, "Resource not accessible"))
         .canReconnect
     ).toBe(true);
     const local = toWebhookSetupError(
-      new Error("url is not reachable over the public internet")
+      await refusal(422, "url is not reachable over the public internet")
     );
     expect(local.canReconnect).toBe(false);
     expect(local.message).toContain("local address");

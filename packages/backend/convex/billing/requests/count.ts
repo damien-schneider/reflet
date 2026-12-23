@@ -1,5 +1,18 @@
-import type { Id } from "../../_generated/dataModel";
+import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
+
+/** Counting reads whole requests, so more than these are counted beforehand. */
+export const COUNTED_ON_THE_SPOT = 500;
+
+/** What `room.recount` found the last time it ran. */
+export const storedCount = (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+): Promise<Doc<"requestCounts"> | null> =>
+  ctx.db
+    .query("requestCounts")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .unique();
 
 /**
  * The requests that take up room in a plan, in ranges of one index: what is on

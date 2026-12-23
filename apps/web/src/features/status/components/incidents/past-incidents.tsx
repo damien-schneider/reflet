@@ -6,7 +6,7 @@ import { usePaginatedQuery, useQuery } from "convex/react";
 import { useState } from "react";
 import { ArrowLink } from "@/components/list/arrow-link";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { IncidentEntry } from "@/features/status/components/incidents/incident-entry";
 import type {
   HealthScope,

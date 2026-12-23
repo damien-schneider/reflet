@@ -12,16 +12,21 @@ import { CaretDown } from "@phosphor-icons/react";
 import { useState } from "react";
 import { PickTimeDialog } from "@/features/changelog/components/publication/facts/pick-time-dialog";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
-import { suggestedTimes } from "@/features/changelog/lib/editor/publish-times";
+import {
+  suggestedTimes,
+  upcoming,
+} from "@/features/changelog/lib/editor/publish-times";
 import { useMinute } from "@/hooks/use-minute";
 import { nearMomentLabel } from "@/lib/moment-label";
+
+const ON_PRESS = "When you press publish";
 
 interface PublishTimeProps {
   editing: Pick<ReleaseEditing, "choice" | "publication" | "text">;
   milestone: { name: string; targetDate?: number } | null;
 }
 
-/** When it goes online. A scheduled release moves as soon as you pick. */
+/** When it goes online. Picking a moment is enough: it is scheduled at once. */
 export function PublishTime({ editing, milestone }: PublishTimeProps) {
   const { choice, publication, text } = editing;
   const [isPicking, setIsPicking] = useState(false);
@@ -29,23 +34,13 @@ export function PublishTime({ editing, milestone }: PublishTimeProps) {
   const times = now === null ? [] : suggestedTimes(now, milestone);
   const scheduledAt = text.release?.scheduledPublishAt;
   const label =
-    choice.publishAt === null
-      ? "When you press publish"
-      : nearMomentLabel(choice.publishAt);
-
-  const handlePick = (at: number) => {
-    if (scheduledAt === undefined) {
-      choice.setPlannedAt(at);
-    } else if (at !== scheduledAt) {
-      publication.reschedule(scheduledAt, at, choice.announcement);
-    }
-  };
+    scheduledAt === undefined ? ON_PRESS : nearMomentLabel(scheduledAt);
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          disabled={publication.isBusy}
+          disabled={publication.isBusy || !choice.isReady}
           render={
             <Button
               aria-label={`Publishes: ${label}`}
@@ -58,30 +53,41 @@ export function PublishTime({ editing, milestone }: PublishTimeProps) {
           }
         />
         <DropdownMenuContent align="start">
-          {scheduledAt === undefined ? (
-            <DropdownMenuItem onClick={() => choice.setPlannedAt(null)}>
-              When you press publish
+          {scheduledAt === undefined ? null : (
+            <DropdownMenuItem
+              onClick={() =>
+                publication.cancelSchedule(scheduledAt, choice.announcement)
+              }
+            >
+              {ON_PRESS}
             </DropdownMenuItem>
-          ) : null}
+          )}
           {times.map((time) => (
             <DropdownMenuItem
               key={time.label}
-              onClick={() => handlePick(time.at)}
+              onClick={() =>
+                publication.schedule({
+                  announcement: choice.announcement,
+                  from: upcoming(scheduledAt),
+                  to: time.at,
+                })
+              }
             >
               {time.label}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setIsPicking(true)}>
+          <DropdownMenuItem
+            onClick={() => publication.whenTitled(() => setIsPicking(true))}
+          >
             Pick a day and time…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <PickTimeDialog
+        editing={editing}
         onOpenChange={setIsPicking}
-        onPick={handlePick}
         open={isPicking}
-        value={choice.publishAt}
       />
     </>
   );

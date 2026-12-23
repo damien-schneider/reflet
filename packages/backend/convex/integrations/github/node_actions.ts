@@ -8,10 +8,10 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
 import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
+import { githubFailureOf, githubRefusal } from "./github_failure";
 import { shouldPushToGithub } from "./release_sync_state";
 
 const HTTP_NOT_FOUND = 404;
-const HTTP_FORBIDDEN = 403;
 
 const githubReleaseResponseSchema = z.object({
   html_url: z.string(),
@@ -24,7 +24,8 @@ const installationTokenResponseSchema = z.object({
 });
 
 interface PushFailure {
-  error: string;
+  /** A sentence of Reflet. Left out when GitHub refused: the type says why. */
+  error?: string;
   errorType: string;
 }
 
@@ -118,11 +119,7 @@ async function sendReleaseToGithub(
     return outcome;
   }
   if (!outcome.ok) {
-    return {
-      error: `GitHub rejected the release: ${outcome.status} ${await outcome.text()}`,
-      errorType:
-        outcome.status === HTTP_FORBIDDEN ? "permission_denied" : "unknown",
-    };
+    throw await githubRefusal(outcome, "writing a release");
   }
 
   const githubRelease = githubReleaseResponseSchema.parse(await outcome.json());
@@ -198,12 +195,13 @@ export const pushReleaseToGithub = internalAction({
         await markPushFailed(ctx, release._id, failure);
       }
     } catch (error) {
+      console.error("[github] A release was not pushed", error);
       await markPushFailed(ctx, release._id, {
-        error: error instanceof Error ? error.message : "Push to GitHub failed",
-        errorType: "unknown",
+        errorType: githubFailureOf(error),
       });
     }
   },
+  returns: v.null(),
 });
 
 export const getInstallationTokenInternal = internalAction({
@@ -247,10 +245,7 @@ export const getInstallationTokenInternal = internalAction({
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(
-        `Failed to get installation token: ${response.statusText} - ${errorText}`
-      );
+      throw await githubRefusal(response, "opening the installation");
     }
 
     const data = installationTokenResponseSchema.parse(await response.json());
@@ -259,4 +254,5 @@ export const getInstallationTokenInternal = internalAction({
       token: data.token,
     };
   },
+  returns: v.object({ expiresAt: v.string(), token: v.string() }),
 });

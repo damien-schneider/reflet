@@ -2,7 +2,7 @@ import { docsPageTitle } from "@/components/docs/catalogue/docs-page-entry";
 import { DOCS_PAGES } from "@/components/docs/catalogue/navigation";
 import { START_PAGES } from "@/components/docs/catalogue/start-pages";
 import type { KnownPage } from "@/features/not-found/lib/closest-pages";
-import { getAllBlogPosts } from "@/lib/blog";
+import { getBlogSlugs, readBlogMeta, readBlogSource } from "@/lib/blog-sources";
 
 /** Where most people want to go. */
 export const USUAL_PAGES: readonly KnownPage[] = [
@@ -66,12 +66,16 @@ const OTHER_PAGES: readonly KnownPage[] = [
   },
 ];
 
+/** The pages with a short address, which one mistyped word may stand for. */
+export const MAIN_PAGES: readonly KnownPage[] = [
+  ...USUAL_PAGES,
+  ...OTHER_PAGES,
+];
+
 /** Every public page a mistyped address may stand for. */
-export async function knownPages(): Promise<KnownPage[]> {
-  const posts = await getAllBlogPosts();
+export function knownPages(): KnownPage[] {
   return [
-    ...USUAL_PAGES,
-    ...OTHER_PAGES,
+    ...MAIN_PAGES,
     ...DOCS_PAGES.filter(({ href }) => href !== START_PAGES.overview.href).map(
       (page) => ({
         description: page.summary,
@@ -79,10 +83,9 @@ export async function knownPages(): Promise<KnownPage[]> {
         title: docsPageTitle(page),
       })
     ),
-    ...posts.map(({ meta, slug }) => ({
-      description: meta.description,
-      href: `/blog/${slug}`,
-      title: meta.title,
-    })),
+    ...getBlogSlugs().map((slug) => {
+      const { description, title } = readBlogMeta(readBlogSource(slug));
+      return { description, href: `/blog/${slug}`, title };
+    }),
   ];
 }

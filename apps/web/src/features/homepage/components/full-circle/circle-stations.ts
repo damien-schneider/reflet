@@ -1,3 +1,5 @@
+import { STATUS_DEFINITIONS } from "@reflet/backend/convex/organizations/status_definitions";
+
 interface Station {
   copy: string;
   /** What the middle of the dial says while this station is picked. */
@@ -24,7 +26,7 @@ export const CIRCLE_STATIONS = [
     time: "9:41",
   },
   {
-    copy: "Your coding agent claims it for two hours, fixes it and opens the pull request. The merge moves it to Shipped.",
+    copy: `Your coding agent claims it for two hours, fixes it and opens the pull request. The merge moves it to ${STATUS_DEFINITIONS.completed.name}.`,
     figure: "10:31",
     figureNote: "the fix is merged",
     name: "Fix",

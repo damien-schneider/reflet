@@ -23,7 +23,6 @@ function NothingOpen({
     view === "active" && !groups?.some(({ id }) => id === "waiting");
   return (
     <EmptyState
-      className="flex-1"
       description={
         isAnswered
           ? "New messages show up in the list."

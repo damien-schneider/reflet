@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import { consumeAiGenerationFor } from "../../ai/usage_gate";
+import { goneError } from "../../shared/gone";
 import { supportMessageSenderType } from "../../shared/validators";
 
 const MAX_MESSAGES = 20;
@@ -17,7 +18,7 @@ export const prepare = internalMutation({
     const organization =
       conversation && (await ctx.db.get(conversation.organizationId));
     if (!(conversation && organization)) {
-      throw new ConvexError("Conversation not found");
+      throw goneError("conversation");
     }
     await consumeAiGenerationFor(ctx, {
       organizationId: organization._id,

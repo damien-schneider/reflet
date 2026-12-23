@@ -64,6 +64,7 @@ describe("useTiptapMarkdownEditor", () => {
     mockEditor.storage.characterCount.characters.mockReturnValue(95);
     const { result } = renderHook(() =>
       useTiptapMarkdownEditor({
+        "aria-label": "Text",
         maxLength: 100,
         onChange: vi.fn(),
         value: "",
@@ -76,6 +77,7 @@ describe("useTiptapMarkdownEditor", () => {
     mockEditor.storage.characterCount.characters.mockReturnValue(50);
     const { result } = renderHook(() =>
       useTiptapMarkdownEditor({
+        "aria-label": "Text",
         maxLength: 100,
         onChange: vi.fn(),
         value: "",
@@ -88,6 +90,7 @@ describe("useTiptapMarkdownEditor", () => {
     mockEditor.storage.characterCount.characters.mockReturnValue(100);
     const { result } = renderHook(() =>
       useTiptapMarkdownEditor({
+        "aria-label": "Text",
         maxLength: 100,
         onChange: vi.fn(),
         value: "",
@@ -98,14 +101,22 @@ describe("useTiptapMarkdownEditor", () => {
 
   it("isAtLimit is false when no maxLength", () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
     expect(result.current.isAtLimit).toBe(false);
   });
 
   it("isNearLimit is false when no maxLength", () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
     expect(result.current.isNearLimit).toBe(false);
   });
@@ -114,7 +125,12 @@ describe("useTiptapMarkdownEditor", () => {
     mockEditor.storage.markdown.getMarkdown.mockReturnValue("old content");
 
     const { rerender } = renderHook(
-      ({ value }) => useTiptapMarkdownEditor({ onChange: vi.fn(), value }),
+      ({ value }) =>
+        useTiptapMarkdownEditor({
+          "aria-label": "Text",
+          onChange: vi.fn(),
+          value,
+        }),
       { initialProps: { value: "old content" } }
     );
 
@@ -129,7 +145,12 @@ describe("useTiptapMarkdownEditor", () => {
   it("updates editable state when disabled changes", () => {
     const { rerender } = renderHook(
       ({ disabled }) =>
-        useTiptapMarkdownEditor({ disabled, onChange: vi.fn(), value: "" }),
+        useTiptapMarkdownEditor({
+          "aria-label": "Text",
+          disabled,
+          onChange: vi.fn(),
+          value: "",
+        }),
       { initialProps: { disabled: false } }
     );
 
@@ -140,7 +161,12 @@ describe("useTiptapMarkdownEditor", () => {
   it("updates editable state when editable prop changes", () => {
     const { rerender } = renderHook(
       ({ editable }) =>
-        useTiptapMarkdownEditor({ editable, onChange: vi.fn(), value: "" }),
+        useTiptapMarkdownEditor({
+          "aria-label": "Text",
+          editable,
+          onChange: vi.fn(),
+          value: "",
+        }),
       { initialProps: { editable: true } }
     );
 
@@ -150,7 +176,11 @@ describe("useTiptapMarkdownEditor", () => {
 
   it("handleImageUpload triggers file input click", () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
 
     // Create a mock input element
@@ -166,7 +196,11 @@ describe("useTiptapMarkdownEditor", () => {
 
   it("handleVideoUpload triggers file input click", () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
 
     const mockClick = vi.fn();
@@ -181,7 +215,11 @@ describe("useTiptapMarkdownEditor", () => {
 
   it("handleImageChange uploads file and resets input", async () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
 
     const file = new File(["test"], "test.png", { type: "image/png" });
@@ -196,7 +234,11 @@ describe("useTiptapMarkdownEditor", () => {
 
   it("handleImageChange does nothing without a file", async () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
 
     const event = {
@@ -209,7 +251,11 @@ describe("useTiptapMarkdownEditor", () => {
 
   it("handleVideoChange uploads file and resets input", async () => {
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
 
     const file = new File(["video"], "test.mp4", { type: "video/mp4" });
@@ -228,7 +274,11 @@ describe("useTiptapMarkdownEditor", () => {
       storage: { markdown: { getMarkdown: vi.fn(() => "") } },
     });
     const { result } = renderHook(() =>
-      useTiptapMarkdownEditor({ onChange: vi.fn(), value: "" })
+      useTiptapMarkdownEditor({
+        "aria-label": "Text",
+        onChange: vi.fn(),
+        value: "",
+      })
     );
     expect(result.current.characterCount).toBe(0);
     mockEditor.storage = origStorage;

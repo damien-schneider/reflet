@@ -2,9 +2,11 @@
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { CheckCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { AlsoWaiting } from "@/features/feedback/review/also-waiting";
 import { ReviewAnswers } from "@/features/feedback/review/review-answers";
 import { ReviewCard } from "@/features/feedback/review/review-card";
@@ -25,6 +27,7 @@ import { WorkspaceGate } from "@/features/feedback/workspace/workspace-gate";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
 import { countOf, wordFor } from "@/lib/count-words";
 
+const CRUMB = PAGE_NAMES["/feedback/review"];
 const TITLE = "Should people see this?";
 
 const summaryText = (count: number): string =>
@@ -42,12 +45,12 @@ function NothingWaits({ workspace }: { workspace: RequestWorkspace }) {
           See all requests
         </ButtonLink>
       }
-      className="py-16"
       description={
         approvesFirst
           ? "New requests from outside your team land here first."
           : "New requests go public on their own. The ones that look like spam land here."
       }
+      icon={<CheckCircleIcon aria-hidden="true" />}
       title="Nothing waits for approval"
     >
       {isAdmin && !approvesFirst ? (
@@ -102,7 +105,7 @@ function Review({ workspace }: { workspace: RequestWorkspace }) {
   }
   if (!current) {
     return (
-      <RequestsSubpage crumb="Review" slug={slug} title="Review">
+      <RequestsSubpage crumb={CRUMB} slug={slug} title={CRUMB}>
         <NothingWaits workspace={workspace} />
       </RequestsSubpage>
     );
@@ -125,7 +128,7 @@ function Review({ workspace }: { workspace: RequestWorkspace }) {
           ) : null}
         </>
       }
-      crumb="Review"
+      crumb={CRUMB}
       slug={slug}
       summary={summaryText(waiting.length)}
       title={TITLE}
@@ -165,7 +168,7 @@ function Review({ workspace }: { workspace: RequestWorkspace }) {
 function ReviewLoading({ slug }: { slug: string }) {
   return (
     <RequestsSubpage
-      crumb="Review"
+      crumb={CRUMB}
       slug={slug}
       summary={null}
       title={TITLE}

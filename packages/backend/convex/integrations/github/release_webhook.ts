@@ -63,4 +63,5 @@ export const processReleaseWebhook = internalMutation({
       await applyGithubEdit(ctx, previous, mirror);
     }
   },
+  returns: v.null(),
 });

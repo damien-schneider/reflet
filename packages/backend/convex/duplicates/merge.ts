@@ -4,6 +4,7 @@ import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { requestCard } from "../feedback/rows/request_card";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { cardReader, stayReason } from "./compare";
 import { mergeFeedbackInto } from "./merge_feedback";
 import {
@@ -69,7 +70,9 @@ async function requireOpenPair(
 ): Promise<{ pair: Doc<"duplicatePairs">; userId: string }> {
   const pair = await ctx.db.get(pairId);
   if (!pair) {
-    throw new Error("Duplicate pair not found");
+    throw new ConvexError(
+      "These two requests aren’t in the list anymore. Reload the page."
+    );
   }
   const { user } = await requireOrgMember(ctx, pair.organizationId);
   if (pair.status === "merged") {
@@ -121,7 +124,7 @@ export const mergeFeedback = mutation({
   handler: async (ctx, args) => {
     const source = await ctx.db.get(args.sourceFeedbackId);
     if (!source) {
-      throw new Error("Feedback not found");
+      throw goneError("request");
     }
     const { user } = await requireOrgAdmin(
       ctx,
@@ -143,7 +146,7 @@ export const undoMerge = mutation({
   handler: async (ctx, args) => {
     const merge = await ctx.db.get(args.mergeId);
     if (!merge) {
-      throw new Error("Merge not found");
+      throw goneError("merge");
     }
     const { user } = await requireOrgAdmin(
       ctx,

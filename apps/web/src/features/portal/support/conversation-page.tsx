@@ -2,7 +2,7 @@
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import { ArrowLeftIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
@@ -10,14 +10,14 @@ import { useSetAtom } from "jotai";
 import Link from "next/link";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RequestLinkRow } from "@/components/request/request-link-row";
-import { EmptyState } from "@/components/state/empty-state";
-import { useWayBack } from "@/features/portal/hooks/use-portal-pages";
+import { MissingItem } from "@/components/state/missing-item";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
 import type {
   Portal,
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { BackButton } from "@/features/portal/shell/frame/back-bar";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { PortalMark } from "@/features/portal/shell/portal-mark";
 import { SupportCard } from "@/features/portal/support/support-card";
@@ -35,19 +35,9 @@ type Conversation = NonNullable<
 >;
 
 function ConversationHead({ href, title }: { href: string; title: string }) {
-  const goBack = useWayBack(href);
   return (
     <header className="flex items-center gap-3">
-      <ButtonLink
-        aria-label="All conversations"
-        className="shrink-0 pointer-coarse:size-11"
-        iconOnly
-        render={<Link href={href} onClick={goBack} />}
-        size="md"
-        variant="surface"
-      >
-        <ArrowLeftIcon aria-hidden="true" />
-      </ButtonLink>
+      <BackButton href={href} label="all conversations" />
       <Heading
         className="line-clamp-2 min-w-0 flex-1 break-words"
         level={1}
@@ -102,7 +92,7 @@ function ConversationMissing({ portal }: { portal: Portal }) {
   const viewer = usePortalViewer(portal);
   const signInFor = useSetAtom(signInForAtom);
   return (
-    <EmptyState
+    <MissingItem
       action={
         viewer.kind === "visitor" ? (
           <Button onClick={() => signInFor(null)} size="lg" variant="solid">
@@ -110,14 +100,13 @@ function ConversationMissing({ portal }: { portal: Portal }) {
           </Button>
         ) : undefined
       }
-      className="flex-1"
       description={
         viewer.kind === "visitor"
           ? "It opens in the browser it was started in, from the link in our emails, or with the account that wrote it."
-          : "It was removed, or it belongs to another account."
+          : "It was deleted, or it belongs to another account."
       }
       headingLevel={1}
-      title="Conversation unavailable"
+      thing="conversation"
     >
       <ButtonLink
         render={<Link href={portal.links.support} />}
@@ -126,7 +115,7 @@ function ConversationMissing({ portal }: { portal: Portal }) {
       >
         Go to support
       </ButtonLink>
-    </EmptyState>
+    </MissingItem>
   );
 }
 
@@ -209,13 +198,13 @@ export function ConversationPage({
   return (
     <SupportGate request={request}>
       {(portal) => (
-        <PortalColumn className="pt-6">
+        <PortalPage width="column">
           {id ? (
             <ConversationOf id={id} portal={portal} />
           ) : (
             <ConversationMissing portal={portal} />
           )}
-        </PortalColumn>
+        </PortalPage>
       )}
     </SupportGate>
   );

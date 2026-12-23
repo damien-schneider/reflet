@@ -102,12 +102,12 @@ describe("UptimeRow", () => {
     expect(screen.queryByText("Dec 4")).not.toBeInTheDocument();
   });
 
-  it("says so when nothing was checked yet", () => {
-    function Empty() {
+  it("says so when nothing was checked yet, but not while the days load", () => {
+    function Empty({ isLoading = false }: { isLoading?: boolean }) {
       const scrub = useUptimeScrub(30);
       return (
         <UptimeRow
-          buckets={[]}
+          buckets={isLoading ? undefined : []}
           createdAt={NOW}
           name="New"
           now="none"
@@ -115,7 +115,10 @@ describe("UptimeRow", () => {
         />
       );
     }
-    render(<Empty />);
+    const { rerender } = render(<Empty isLoading />);
+    expect(screen.getByText("New")).toBeVisible();
+    expect(screen.queryByText("No checks yet")).not.toBeInTheDocument();
+    rerender(<Empty />);
     expect(screen.getByText("No checks yet")).toBeVisible();
   });
 

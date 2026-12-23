@@ -1,23 +1,22 @@
 import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { ActionCtx, MutationCtx } from "../_generated/server";
 import { hmacSha256Hex } from "./hmac";
 import { networkOf } from "./outbound/ip_ranges";
 import { rateLimiter } from "./rate_limits";
 
+type LimitName = keyof NonNullable<typeof rateLimiter.limits>;
+
 interface VisitorLimits {
   organizationId: Id<"organizations">;
-  perOrg: "emailSubscriptionPerOrg" | "freeRequestPerOrg" | "proRequestPerOrg";
+  perOrg: Extract<LimitName, `${string}PerOrg`>;
   /** Only somebody who proved who they are. Everybody else is their network. */
   personId: string | undefined;
-  perVisitor:
-    | "emailSubscriptionPerVisitor"
-    | "freeRequestPerVisitor"
-    | "proRequestPerVisitor";
+  perVisitor: Extract<LimitName, `${string}PerVisitor`>;
 }
 
 /** A code for where the caller sits. The address itself is never stored. */
 const networkCodeOfCaller = async (
-  ctx: MutationCtx
+  ctx: MutationCtx | ActionCtx
 ): Promise<string | null> => {
   const { ip } = await ctx.meta.getRequestMetadata();
   const secret = process.env.BETTER_AUTH_SECRET || "local";
@@ -29,7 +28,7 @@ const networkCodeOfCaller = async (
  * visitor is asked first, so that one person can’t use up what is for all.
  */
 export async function whoIsOverLimit(
-  ctx: MutationCtx,
+  ctx: MutationCtx | ActionCtx,
   limits: VisitorLimits
 ): Promise<"everybody" | "visitor" | null> {
   const { organizationId } = limits;

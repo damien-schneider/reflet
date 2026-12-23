@@ -1,5 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
+import type { GithubFailure } from "@reflet/backend/convex/integrations/github/github_failure";
 import type { FunctionReturnType } from "convex/server";
+import { GITHUB_FAILURE_TEXT } from "@/features/github/lib/github-settings-errors";
 import { momentLabel } from "@/lib/moment-label";
 
 export type GitHubStatus = NonNullable<
@@ -29,7 +31,7 @@ export const PROMOTE_OPTIONS = [
 interface SyncFacts {
   isSyncing: boolean;
   lastSyncAt?: number;
-  lastSyncError?: string;
+  lastSyncError?: GithubFailure;
   lastSyncStatus?: GitHubStatus["lastSyncStatus"];
   /** Now, for "Today, 9:41". */
   now: number;
@@ -50,7 +52,7 @@ export function describeSync({
   if (lastSyncStatus === "error") {
     return {
       isFailed: true,
-      text: `The last sync failed${when ? ` (${when})` : ""}. ${lastSyncError ?? "GitHub gave no reason."}`,
+      text: `The last sync failed${when ? ` (${when})` : ""}. ${GITHUB_FAILURE_TEXT[lastSyncError ?? "unknown"]}`,
     };
   }
   return when ? { isFailed: false, text: `Last synced: ${when}` } : null;

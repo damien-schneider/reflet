@@ -46,6 +46,40 @@ export const startSurveyResponse = async (
   });
 };
 
+/** What this person began on this channel and never sent, to carry on with. */
+export const loadUnfinishedResponse = async (
+  ctx: MutationCtx,
+  args: {
+    channel: ResponseChannel;
+    respondentId: string;
+    surveyId: Id<"surveys">;
+  }
+) => {
+  const responses = await ctx.db
+    .query("surveyResponses")
+    .withIndex("by_survey_respondent", (q) =>
+      q.eq("surveyId", args.surveyId).eq("respondentId", args.respondentId)
+    )
+    .order("desc")
+    .collect();
+  const unfinished = responses.find(
+    (response) =>
+      (response.channel ?? "in_app") === args.channel &&
+      isOpenToAnswers(response)
+  );
+  if (!unfinished) {
+    return null;
+  }
+  const answers = await ctx.db
+    .query("surveyAnswers")
+    .withIndex("by_response", (q) => q.eq("responseId", unfinished._id))
+    .collect();
+  return {
+    answers: answers.map(({ questionId, value }) => ({ questionId, value })),
+    responseId: unfinished._id,
+  };
+};
+
 /** Loads a response the caller may act on: same organization (when known) and same channel. */
 export const loadChannelResponse = async (
   ctx: MutationCtx,

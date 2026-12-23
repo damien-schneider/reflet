@@ -50,6 +50,7 @@ describe("AddMonitorDialog", () => {
       expect(sentTo(createMonitor)).toEqual([
         expect.objectContaining({
           degradedResponseTimeMs: 500,
+          isPublic: false,
           name: "httpbin.org/get",
           url: "https://httpbin.org/get",
         }),
@@ -76,6 +77,45 @@ describe("AddMonitorDialog", () => {
     expect(sentTo(createMonitor)).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Add anyway" }));
     expect(sentTo(createMonitor)).toHaveLength(1);
+  });
+
+  it("asks for a name visitors know before the monitor can be public", async () => {
+    const { user } = setup();
+    await user.type(address(), "api.example.com/health");
+    await user.click(
+      screen.getByRole("switch", { name: "Show on the public page" })
+    );
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+
+    const name = screen.getByLabelText("Name");
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription(/such as Website/);
+    expect(sentTo(testMonitor)).toEqual([]);
+
+    await user.type(name, "api.example.com");
+    expect(name).toHaveAccessibleDescription(/instead of the address/);
+    await user.clear(name);
+    await user.type(name, "Public API");
+    await user.click(screen.getByRole("button", { name: "Add monitor" }));
+    await waitFor(() =>
+      expect(sentTo(createMonitor)).toEqual([
+        expect.objectContaining({ isPublic: true, name: "Public API" }),
+      ])
+    );
+  });
+
+  it("warns that customers would see it in trouble at once", async () => {
+    answer(testMonitor, { ...GOOD, failureReason: "No answer", isUp: false });
+    const { user } = setup();
+    await user.type(address(), "api.example.com");
+    await user.click(screen.getByRole("button", { name: "Test" }));
+    await screen.findByText(/No answer/);
+    expect(screen.queryByText(/in trouble at once/)).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("switch", { name: "Show on the public page" })
+    );
+    expect(screen.getByText(/in trouble at once/)).toBeVisible();
   });
 
   it("forgets the answer once the address changes", async () => {

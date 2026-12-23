@@ -20,12 +20,6 @@ interface StopSliderProps {
   value: number;
 }
 
-/** Tall enough to hold the label, with the corners of a field. */
-const TRACK_STYLE = {
-  "--cui-range-track-radius": "var(--radius-md)",
-  "--cui-range-track-size": "2.25rem",
-};
-
 /** Close to a named value the slider settles on it. */
 const SNAP_DISTANCE = 1;
 
@@ -69,7 +63,6 @@ export function StopSlider({
         max={max}
         min={min}
         onValueChange={handleDrag}
-        style={TRACK_STYLE}
         value={value}
         variant="plain"
       />

@@ -66,7 +66,7 @@ describe("the groups of a search", () => {
 
   it.each([
     ["custom domain", "Domains"],
-    ["logo", "Portal"],
+    ["logo", "Portal appearance"],
     ["cli", "Agents and CLI"],
     ["invoice", "Billing"],
   ])("find a page by what it is about: %s", (query, page) => {

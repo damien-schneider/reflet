@@ -22,23 +22,34 @@ import { useSetAtom } from "jotai";
 import Link from "next/link";
 import { ProductIcon } from "@/components/brand/product-icon";
 import { PersonAvatar } from "@/components/person/person-avatar";
-import { signOut } from "@/features/auth/lib/sign-out";
+import { accountPageHref } from "@/features/account/lib/account-pages";
+import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { ThemeSubmenu } from "@/features/dashboard/components/menus/theme-submenu";
 import { NotificationsPopover } from "@/features/notifications/notifications-popover";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { signInForAtom } from "@/store/portal";
 
-const leave = async () => {
-  if (await signOut()) {
-    window.location.reload();
-  }
-};
+/** The team has its own account pages. A customer stays with the company. */
+const accountHrefs = (
+  { links }: Portal,
+  isTeam: boolean
+): Record<"notifications" | "profile", string> =>
+  isTeam
+    ? {
+        notifications: accountPageHref("notifications"),
+        profile: accountPageHref("profile"),
+      }
+    : {
+        notifications: links.notificationSettings,
+        profile: links.account,
+      };
 
-function PortalNotifications() {
+function PortalNotifications({ settingsHref }: { settingsHref: string }) {
   const unread = useQuery(api.notifications.queries.getUnreadCount) ?? 0;
   return (
     <NotificationsPopover
+      settingsHref={settingsHref}
       side="bottom"
       trigger={
         <Button
@@ -74,6 +85,13 @@ function AccountMenu({
   viewer: PortalViewer & { kind: "person" };
 }) {
   const { isTeam, person } = viewer;
+  const signOut = useSignOut();
+  const leave = async () => {
+    if (await signOut()) {
+      window.location.reload();
+    }
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -105,7 +123,9 @@ function AccountMenu({
             </DropdownMenuItem>
           ) : null}
           {isOnOurAddress(portal) ? (
-            <DropdownMenuItem render={<Link href="/dashboard/account" />}>
+            <DropdownMenuItem
+              render={<Link href={accountHrefs(portal, isTeam).profile} />}
+            >
               <UserCircleIcon aria-hidden="true" />
               Account settings
             </DropdownMenuItem>
@@ -143,7 +163,11 @@ export function PortalAccount({
   }
   return (
     <div className="flex items-center gap-1">
-      {isOnOurAddress(portal) ? <PortalNotifications /> : null}
+      {isOnOurAddress(portal) ? (
+        <PortalNotifications
+          settingsHref={accountHrefs(portal, viewer.isTeam).notifications}
+        />
+      ) : null}
       <AccountMenu portal={portal} viewer={viewer} />
     </div>
   );

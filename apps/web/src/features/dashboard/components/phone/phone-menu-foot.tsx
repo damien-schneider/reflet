@@ -14,6 +14,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { useQuery } from "convex/react";
 import { ProductIcon } from "@/components/brand/product-icon";
+import { RefletMark } from "@/components/brand/reflet-mark";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import { AccountMenu } from "@/features/dashboard/components/menus/account-menu";
 import { WorkspaceMenu } from "@/features/dashboard/components/menus/workspace-menu";
@@ -78,7 +79,11 @@ export function PhoneMenuFoot({
                 aria-label={`Workspace: ${org?.name ?? "choose one"}`}
                 className={ROW_CLASS}
               >
-                <OrgAvatar org={org ?? { name: "R" }} size="sm" />
+                {org ? (
+                  <OrgAvatar org={org} size="sm" />
+                ) : (
+                  <RefletMark className="size-5" />
+                )}
                 <span className="flex-1">{org?.name ?? "Workspaces"}</span>
                 <CaretUpDown aria-hidden="true" />
               </SidebarMenuButton>

@@ -5,11 +5,14 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
 import { useAtom, useAtomValue } from "jotai";
+import { useRef } from "react";
 import { ShortcutList } from "@/features/dashboard/components/shortcuts/shortcut-list";
+import { SingleKeySwitch } from "@/features/dashboard/components/shortcuts/single-key-switch";
 import { useGoKeys } from "@/features/dashboard/hooks/use-go-keys";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
 import { shortcutGroups } from "@/features/dashboard/lib/navigation/shortcut-groups";
@@ -26,11 +29,16 @@ export function ShortcutSheet({ sections }: ShortcutSheetProps) {
   const [isOpen, setIsOpen] = useAtom(shortcutSheetOpenAtom);
   const pageGroups = useAtomValue(pageShortcutsAtom);
   const modifier = useModifierKeyLabel();
+  const listRef = useRef<HTMLDivElement>(null);
   useGoKeys(sections);
 
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogContent style={{ "--cui-popup-dialog-max-inline-size": "42rem" }}>
+      <DialogContent
+        // A list to read and to scroll. The first control only turns it off.
+        initialFocus={listRef}
+        style={{ "--cui-popup-dialog-max-inline-size": "42rem" }}
+      >
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
@@ -38,12 +46,19 @@ export function ShortcutSheet({ sections }: ShortcutSheetProps) {
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="max-h-[70dvh]">
-          <div className="gap-10 sm:columns-2">
+          <div
+            className="gap-10 outline-none sm:columns-2"
+            ref={listRef}
+            tabIndex={-1}
+          >
             {shortcutGroups(pageGroups, sections, modifier).map((group) => (
               <ShortcutList key={group.title} {...group} />
             ))}
           </div>
         </DialogBody>
+        <DialogFooter>
+          <SingleKeySwitch modifier={modifier} />
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

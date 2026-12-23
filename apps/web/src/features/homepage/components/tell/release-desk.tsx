@@ -100,7 +100,7 @@ export function ReleaseDesk() {
         </Audience>
         <Audience
           className="lg:max-w-108 lg:self-end"
-          copy="A notification when its status changes, with a Reflet account."
+          copy="A notification when its stage changes, with a Reflet account."
           isTold
           name="Whoever posted it on your board"
           told="Already told, when the fix was merged"

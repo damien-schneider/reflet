@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { GroupHead } from "@/components/list/group-head";
 import { EmptyState } from "@/components/state/empty-state";
 import { SurveyRow } from "@/features/surveys/components/list/survey-row";
@@ -45,7 +46,7 @@ export function SurveyGroups({
             Show all surveys
           </Button>
         }
-        className="flex-1"
+        icon={<ProductIcon name="surveys" />}
         title={NOTHING_WORDS[filter]}
       />
     );

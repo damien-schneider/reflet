@@ -15,7 +15,7 @@ interface UseAnnouncementOptions {
   release: Doc<"releases"> | undefined;
 }
 
-/** The switches of "When you publish", and the day it happens. */
+/** The switches of "When you publish". */
 export function useAnnouncement({
   changeAnnouncement,
   org,
@@ -28,7 +28,6 @@ export function useAnnouncement({
     organizationId: org._id,
   });
   const [choice, setChoice] = useState<Partial<Announcement>>({});
-  const [plannedAt, setPlannedAt] = useState<number | null>(null);
   const scheduledAt = release?.scheduledPublishAt;
   const repository = release?.syncedFromGithub
     ? undefined
@@ -57,10 +56,7 @@ export function useAnnouncement({
     announcement,
     change,
     isReady: stages !== undefined && connection !== undefined,
-    /** When it goes out: the schedule, or the day picked for it. */
-    publishAt: scheduledAt ?? plannedAt,
     repository,
-    setPlannedAt,
     stages: stages ?? [],
   };
 }

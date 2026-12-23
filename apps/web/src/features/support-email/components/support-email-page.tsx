@@ -7,6 +7,7 @@ import { useQuery } from "convex/react";
 import type { Step } from "@/components/developer/step-list";
 import { StepList } from "@/components/developer/step-list";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
 import { SendingDomain } from "@/features/support-email/components/domain/sending-domain";
@@ -91,7 +92,7 @@ export function SupportEmailPage() {
   return (
     <SettingsPage
       description="Answer the email your customers send you, right from your inbox."
-      title="Support email"
+      title={PAGE_NAMES["/project/support-email"]}
     >
       {isAdmin ? (
         <>

@@ -6,9 +6,12 @@ import { addResizeHandles } from "@/components/ui/tiptap/image/image-resize";
 export function createImageNodeView({
   editor,
   getPos,
+  mayLoad,
   node,
-}: Pick<NodeViewRendererProps, "editor" | "getPos" | "node">) {
-  const { dom, img, update } = createImageFrame(node);
+}: Pick<NodeViewRendererProps, "editor" | "getPos" | "node"> & {
+  mayLoad: (src: string) => boolean;
+}) {
+  const { dom, img, update } = createImageFrame({ attrs: node.attrs, mayLoad });
 
   if (editor.isEditable) {
     addResizeHandles({

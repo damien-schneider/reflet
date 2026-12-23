@@ -121,6 +121,19 @@ describe("Notifications popover", () => {
     );
   });
 
+  it("says which workspace a row is about once there are several", async () => {
+    const aboutAcme = { ...UNREAD_COMMENT, organizationName: "Acme" };
+    answerPart(list, [aboutAcme]);
+    const { popover } = await openNotifications();
+    const row = within(popover).getByRole("link", { name: /New comment/ });
+    expect(row).not.toHaveTextContent("Acme");
+    answerPart(api.organizations.queries.list, [
+      { name: "Acme" },
+      { name: "Quiet Labs" },
+    ]);
+    expect(row).toHaveTextContent("Acme");
+  });
+
   it("gives the focus back to its button when Escape closes it", async () => {
     const { user } = await openNotifications();
     await user.keyboard("{Escape}");

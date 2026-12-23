@@ -6,10 +6,11 @@ import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { MAX_WIDGET_Z_INDEX } from "../shared/constants";
+import { goneError } from "../shared/gone";
+import { parsePrimaryColor } from "../shared/primary_color";
 import { widgetPosition } from "../shared/validators";
 
 const VISITORS_PER_RUN = 200;
-const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export const requireWidgetAdmin = async (
   ctx: MutationCtx,
@@ -17,20 +18,10 @@ export const requireWidgetAdmin = async (
 ): Promise<Doc<"widgets">> => {
   const widget = await ctx.db.get(widgetId);
   if (!widget) {
-    throw new Error("Widget not found");
+    throw goneError("widget");
   }
   await requireOrgAdmin(ctx, widget.organizationId, "manage widgets");
   return widget;
-};
-
-const parsePrimaryColor = (color: string): string => {
-  const trimmed = color.trim();
-  if (!HEX_COLOR.test(trimmed)) {
-    throw new ConvexError(
-      "Enter the primary color as a hex value, like #5c6d4f."
-    );
-  }
-  return trimmed;
 };
 
 const parseZIndex = (zIndex: number): number => {
@@ -102,7 +93,7 @@ export const updateSettings = mutation({
       .withIndex("by_widget", (q) => q.eq("widgetId", widgetId))
       .unique();
     if (!settings) {
-      throw new Error("Widget settings not found");
+      throw goneError("widget");
     }
 
     await ctx.db.patch(settings._id, settingsPatch(changes));

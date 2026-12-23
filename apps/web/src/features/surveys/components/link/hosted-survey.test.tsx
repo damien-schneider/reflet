@@ -2,6 +2,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConvexError } from "convex/values";
+import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HostedSurvey } from "@/features/surveys/components/link/hosted-survey";
 import type { OpenLink } from "@/features/surveys/lib/respond/link-types";
@@ -18,6 +19,8 @@ vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const link = api.surveys.link;
 const RESPONSE = toId("surveyResponses", "response_1");
+
+const STARTED = { answers: [], responseId: RESPONSE };
 
 const organization: OpenLink["organization"] = {
   isPublic: true,
@@ -77,7 +80,8 @@ const heading = (name: string | RegExp) =>
 
 beforeEach(() => {
   resetConvex();
-  answer(link.start, RESPONSE);
+  window.sessionStorage.clear();
+  answer(link.start, STARTED);
   answer(link.complete, { endingId: "end" });
 });
 
@@ -112,6 +116,10 @@ describe("a link that takes no answers", () => {
     expect(
       screen.getByRole("heading", { name: "This survey is full" })
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Acme" })).toHaveAttribute(
+      "href",
+      "/acme"
+    );
   });
 
   it("does not ask twice", () => {
@@ -228,8 +236,89 @@ describe("answering a survey", () => {
     refuse(link.start);
     render(<HostedSurvey surveyId="survey_1" />);
     const retry = await screen.findByRole("button", { name: "Try again" });
-    answer(link.start, RESPONSE);
+    answer(link.start, STARTED);
     await userEvent.click(retry);
     await heading("What do you use Acme for?");
+  });
+});
+
+describe("coming back to a survey", () => {
+  const carryOn = () =>
+    answer(link.start, {
+      answers: [
+        { questionId: toId("surveyQuestions", "q1"), value: "Reports" },
+      ],
+      responseId: RESPONSE,
+    });
+  /** A store of its own, as a page that was loaded again has. */
+  const openPage = () =>
+    render(
+      <Provider store={createStore()}>
+        <HostedSurvey surveyId="survey_1" />
+      </Provider>
+    );
+
+  it("goes on where they left, with what they were writing", async () => {
+    answer(link.get, open);
+    const { unmount } = openPage();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Reports" })
+    );
+    await heading("What would you change?");
+    expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox"), "The exp");
+    unmount();
+
+    carryOn();
+    openPage();
+    await heading("What would you change?");
+    expect(
+      screen.getByText("Welcome back. Your earlier answers are saved.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("The exp");
+    expect(screen.getByRole("textbox")).not.toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+    await heading("Thank you");
+    expect(sentTo(link.answer).at(-1)).toMatchObject({ value: "The exp" });
+    expect(window.sessionStorage.getItem("reflet:unsent-survey-answers")).toBe(
+      "{}"
+    );
+  });
+});
+
+describe("an answer that takes its time", () => {
+  const sending = async () => {
+    answer(link.get, open);
+    answer(link.answer, () => new Promise(() => undefined));
+    render(<HostedSurvey surveyId="survey_1" />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Reports" })
+    );
+    await waitFor(() => expect(sentTo(link.answer)).toHaveLength(1));
+  };
+
+  it("says that it is offline, and that the answer still goes out", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await sending();
+    expect(
+      screen.getByText("You’re offline. Your answer is sent when you’re back.")
+    ).toBeInTheDocument();
+
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    fireEvent(window, new Event("online"));
+    expect(screen.queryByText(/You’re offline/)).not.toBeInTheDocument();
+  });
+
+  it("asks for patience only once the answer is late", async () => {
+    await sending();
+    expect(screen.queryByText(/Still sending/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Still sending. Keep this page open.",
+        undefined,
+        { timeout: 3000 }
+      )
+    ).toBeInTheDocument();
   });
 });

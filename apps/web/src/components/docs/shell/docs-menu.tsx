@@ -33,7 +33,7 @@ function MenuGroup({
               <Link
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "focus-visible:outline-ring ease-standard flex min-h-7.5 items-center rounded-sm px-2.5 transition-colors duration-(--duration-fast) focus-visible:outline-2 pointer-coarse:min-h-11",
+                  "ease-standard flex min-h-7.5 items-center rounded-sm px-2.5 transition-colors duration-(--duration-fast) pointer-coarse:min-h-11",
                   isCurrent ? "bg-selected" : "hover:bg-hover"
                 )}
                 href={href}

@@ -1,7 +1,19 @@
 /// <reference types="vite/client" />
 import { describe, expect, test } from "vitest";
+import {
+  LONGEST_CHAT_MESSAGE,
+  LONGEST_COMMENT,
+  LONGEST_DETAILS,
+  LONGEST_TITLE,
+} from "../../../../widget-core/src/api/limits";
 import type { Doc } from "../../_generated/dataModel";
 import { hashSecretKey } from "../../feedback/api_auth";
+import {
+  MAX_COMMENT_LENGTH,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_SUPPORT_MESSAGE_LENGTH,
+  MAX_TITLE_LENGTH,
+} from "../../shared/constants";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
@@ -92,6 +104,16 @@ describe("GET /api/v1/widget/config", () => {
     expect(config.workspace).toEqual({ name: "Acme", slug: "acme" });
   });
 
+  test("says whether the team reads ideas before they go public", async () => {
+    const byDefault = await setup();
+    const strict = await setup({ feedbackSettings: { requireApproval: true } });
+    const answers = [byDefault, strict].map(async ({ get }) => {
+      const config = await (await get("/api/v1/widget/config")).json();
+      return config.needsApproval;
+    });
+    expect(await Promise.all(answers)).toEqual([false, true]);
+  });
+
   test("needs a key", async () => {
     const { get } = await setup();
     const response = await get("/api/v1/widget/config", "fb_pub_nope");
@@ -104,6 +126,20 @@ describe("GET /api/v1/widget/config", () => {
       method: "OPTIONS",
     });
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+});
+
+test("widgets let people write as much as the server accepts", () => {
+  expect({
+    comment: LONGEST_COMMENT,
+    details: LONGEST_DETAILS,
+    message: LONGEST_CHAT_MESSAGE,
+    title: LONGEST_TITLE,
+  }).toEqual({
+    comment: MAX_COMMENT_LENGTH,
+    details: MAX_DESCRIPTION_LENGTH,
+    message: MAX_SUPPORT_MESSAGE_LENGTH,
+    title: MAX_TITLE_LENGTH,
   });
 });
 

@@ -13,7 +13,7 @@ import { useConversationActions } from "@/features/inbox/hooks/use-conversation-
 import { useInboxList } from "@/features/inbox/hooks/use-inbox-list";
 import { useInboxLocation } from "@/features/inbox/hooks/use-inbox-location";
 import { useOpenFirst } from "@/features/inbox/hooks/use-open-first";
-import { neighbourOf } from "@/features/inbox/lib/inbox-groups";
+import { isNamedByView, neighbourOf } from "@/features/inbox/lib/inbox-groups";
 import type { InboxLocation } from "@/features/inbox/lib/inbox-location";
 import { inboxQuery } from "@/features/inbox/lib/inbox-location";
 import type {
@@ -82,9 +82,15 @@ function WorkspaceHead({
   team: InboxTeam;
   workspace: Workspace;
 }) {
+  const groups = list.groups ?? [];
   return (
     <InboxListHead
       canSearch={!list.isNew}
+      count={
+        isNamedByView(groups, navigation.view)
+          ? groups[0]?.rows.length
+          : undefined
+      }
       isClosedView={navigation.view === "closed"}
       onLeaveClosed={() =>
         navigation.go({ conversationId: null, view: "active" })

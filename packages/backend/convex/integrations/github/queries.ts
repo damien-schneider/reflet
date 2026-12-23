@@ -1,8 +1,19 @@
 import { v } from "convex/values";
 import { internalQuery, query } from "../../_generated/server";
+import { changelogTables } from "../../changelog/tableFields";
+import { organizationTables } from "../../organizations/tableFields";
 import { isOrgMemberViewer } from "../../shared/access";
+import { storedRow } from "../../shared/stored_row";
+import { githubSyncStatus } from "../../shared/validators";
 import { findGithubConnection } from "./find_connection";
-import { groupBySync } from "./release_sync_state";
+import { githubFailure, readGithubFailure } from "./github_failure";
+import { groupBySync, releasesBySync } from "./release_sync_state";
+import { githubTables } from "./tableFields";
+
+const githubConnectionRow = storedRow(
+  "githubConnections",
+  githubTables.githubConnections
+);
 
 /**
  * Get GitHub connection for an organization
@@ -26,6 +37,10 @@ export const getConnection = query({
       connection;
     return safeConnection;
   },
+  returns: v.union(
+    v.null(),
+    githubConnectionRow.omit("accessibleRepositories", "webhookSecret")
+  ),
 });
 
 /**
@@ -57,6 +72,7 @@ export const listGithubReleases = query({
 
     return releases;
   },
+  returns: v.array(storedRow("githubReleases", githubTables.githubReleases)),
 });
 
 export const getConnectionStatus = query({
@@ -86,13 +102,31 @@ export const getConnectionStatus = query({
       isConnected: connection.status === "connected",
       isOwnerLeft: connection.status === "owner_left",
       lastSyncAt: connection.lastSyncAt,
-      lastSyncError: connection.lastSyncError,
+      lastSyncError: readGithubFailure(connection.lastSyncError),
       lastSyncStatus: connection.lastSyncStatus,
       linkedByUserId: connection.linkedByUserId,
       repositoryFullName: connection.repositoryFullName,
       webhookCleanupError: connection.webhookCleanupError,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      accountAvatarUrl: v.optional(v.string()),
+      accountLogin: v.optional(v.string()),
+      autoSyncEnabled: v.boolean(),
+      hasRepository: v.boolean(),
+      hasWebhook: v.boolean(),
+      isConnected: v.boolean(),
+      isOwnerLeft: v.optional(v.boolean()),
+      lastSyncAt: v.optional(v.number()),
+      lastSyncError: v.optional(githubFailure),
+      lastSyncStatus: v.optional(githubSyncStatus),
+      linkedByUserId: v.optional(v.string()),
+      repositoryFullName: v.optional(v.string()),
+      webhookCleanupError: v.optional(v.string()),
+    })
+  ),
 });
 
 export const getReleaseSyncStatus = query({
@@ -124,6 +158,7 @@ export const getReleaseSyncStatus = query({
 
     return groupBySync(githubReleases, refletReleases);
   },
+  returns: releasesBySync,
 });
 
 /**
@@ -198,6 +233,7 @@ export const getConnectionInternal = internalQuery({
 
     return connection;
   },
+  returns: v.union(v.null(), githubConnectionRow),
 });
 
 export const getReleasePushContext = internalQuery({
@@ -220,4 +256,16 @@ export const getReleasePushContext = internalQuery({
       release,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      connection: v.union(v.null(), githubConnectionRow),
+      headSha: v.optional(v.string()),
+      organization: v.union(
+        v.null(),
+        storedRow("organizations", organizationTables.organizations)
+      ),
+      release: storedRow("releases", changelogTables.releases),
+    })
+  ),
 });

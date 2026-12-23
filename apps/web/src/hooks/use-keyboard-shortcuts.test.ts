@@ -1,6 +1,9 @@
 import { renderHook } from "@testing-library/react";
+import { createStore, Provider } from "jotai";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { singleKeysAtom } from "@/store/page-shortcuts";
 
 describe("useKeyboardShortcuts", () => {
   it("calls handler when registered key is pressed", () => {
@@ -131,5 +134,47 @@ describe("useKeyboardShortcuts", () => {
       new KeyboardEvent("keydown", { key: "/", shiftKey: true })
     );
     expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("does not act on the Escape that closed a menu", () => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ escape: handler }));
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    document.body.append(menu);
+    menu.addEventListener("keydown", () => menu.blur());
+    menu.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, key: "Escape" })
+    );
+    expect(handler).not.toHaveBeenCalled();
+    menu.remove();
+  });
+
+  it("keeps Escape and Ctrl keys when letters alone are turned off", () => {
+    const letter = vi.fn();
+    const other = vi.fn();
+    const store = createStore();
+    store.set(singleKeysAtom, false);
+    renderHook(
+      () =>
+        useKeyboardShortcuts({
+          "/": letter,
+          escape: other,
+          j: letter,
+          "meta+enter": other,
+        }),
+      {
+        wrapper: ({ children }) => createElement(Provider, { store }, children),
+      }
+    );
+    for (const key of ["j", "/", "Escape"]) {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    }
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { ctrlKey: true, key: "Enter" })
+    );
+    expect(letter).not.toHaveBeenCalled();
+    expect(other).toHaveBeenCalledTimes(2);
+    window.localStorage.clear();
   });
 });

@@ -23,6 +23,8 @@ import type { ChangeView } from "@/features/portal/ideas/list/use-ideas-view";
 import { countOf } from "@/lib/count-words";
 import { orderStages } from "@/lib/stage";
 
+const ALL_STAGES = "All stages";
+
 const toggled = (ids: readonly string[], id: string): string[] =>
   ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
 
@@ -43,21 +45,21 @@ const filterLabel = ({
   const chosenTags = chosenOf(tags, view.tagIds);
   const [stage] = chosenStages;
   const [tag] = chosenTags;
-  const status =
+  const stageText =
     chosenStages.length > 1
-      ? `${chosenStages.length} statuses`
+      ? countOf(chosenStages.length, "stage")
       : (stage?.name ?? (view.hidesFinished ? "Still open" : null));
   const label = chosenTags.length === 1 ? tag?.name : null;
   const tagText =
     chosenTags.length > 0 ? (label ?? countOf(chosenTags.length, "tag")) : null;
-  return [status, tagText].filter(Boolean).join(", ") || "All statuses";
+  return [stageText, tagText].filter(Boolean).join(", ") || ALL_STAGES;
 };
 
 function StageChoices({ onChange, stages, view }: IdeasFilterProps) {
   const chosen = new Set(view.statusIds);
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>Status</DropdownMenuLabel>
+      <DropdownMenuLabel>Stage</DropdownMenuLabel>
       {orderStages(stages).map((stage) => (
         <DropdownMenuCheckboxItem
           checked={chosen.has(stage._id)}
@@ -103,11 +105,11 @@ function TagChoices({ onChange, tags, view }: IdeasFilterProps) {
   );
 }
 
-/** Statuses and tags in one menu: words on a desktop, a sign on a phone. */
+/** Stages and tags in one menu: words on a desktop, a sign on a phone. */
 export function IdeasFilter(props: IdeasFilterProps) {
   const { onChange, tags } = props;
   const label = filterLabel(props);
-  const isActive = label !== "All statuses";
+  const isActive = label !== ALL_STAGES;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

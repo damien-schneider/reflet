@@ -41,3 +41,9 @@ export const isUnverified = ({ code }: AuthError) =>
 
 export const isDeadLink = ({ code }: AuthError) =>
   code === "INVALID_TOKEN" || code === "TOKEN_EXPIRED";
+
+/** Why Google or GitHub sent somebody back: a Cancel there, mostly. */
+export const socialFailure = (code: string | string[]): string =>
+  code === "account_not_linked"
+    ? "This email already has an account. Enter it below and sign in with your password."
+    : "That didn’t sign you in. Try again, or use your email.";

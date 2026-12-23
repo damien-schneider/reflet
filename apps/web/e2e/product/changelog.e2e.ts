@@ -36,6 +36,14 @@ test("a release is written, saved, published and taken offline", async ({
   await page.reload();
   await expect(title).toHaveText("Exports for everyone", FIRST_RENDER);
 
+  // One choice schedules it, and Undo makes it a draft again.
+  await page.getByRole("button", { name: /^Publishes: When you/ }).click();
+  await page.getByRole("menuitem", { name: "Tomorrow at 9:00 am" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cancel the schedule" })
+  ).toBeVisible(FIRST_RENDER);
+  await page.getByRole("button", { name: "Undo" }).click();
+
   // A free workspace is told before it publishes that no email leaves.
   await expect(page.getByText("Nobody gets an email.")).toBeVisible();
   await expect(
@@ -74,6 +82,6 @@ test("the old tabs of the changelog open the pages they became", async ({
   await page.goto(`/dashboard/${slug}/changelog?tab=widget`);
   await expect(page).toHaveURL(`/dashboard/${slug}/changelog/embed`);
   await expect(
-    page.getByRole("heading", { name: "What’s new, in your app" })
+    page.getByRole("heading", { name: "Changelog in your app" })
   ).toBeVisible(FIRST_RENDER);
 });

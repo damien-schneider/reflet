@@ -16,7 +16,7 @@ import {
 import type { StageStatus } from "@/lib/stage";
 import { stageLabel } from "@/lib/stage";
 
-const FIRST_STATUS: StageStatus = "under_review";
+const FIRST_STATUS: StageStatus = "open";
 const AUTHOR = { name: "Sofia Klein" };
 
 /** Move a request, and see the public roadmap follow. */

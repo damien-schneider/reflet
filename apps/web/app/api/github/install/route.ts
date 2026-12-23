@@ -3,6 +3,7 @@ import {
   redirectToAppInstallation,
   requestUserAuthorization,
 } from "../connect-flow";
+import { backToGithubPage } from "../github-page";
 
 /**
  * Starts a GitHub connection with user authorization, so an account that
@@ -25,8 +26,16 @@ export async function GET(request: Request): Promise<NextResponse> {
     setupAction: null,
   };
 
-  if (searchParams.get("account") === "new") {
-    return await redirectToAppInstallation(step);
+  try {
+    return searchParams.get("account") === "new"
+      ? await redirectToAppInstallation(step)
+      : await requestUserAuthorization(request.url, step);
+  } catch (error) {
+    console.error("GitHub connection did not start:", error);
+    return backToGithubPage({
+      orgSlug: step.orgSlug,
+      problem: "not_set_up",
+      requestUrl: request.url,
+    });
   }
-  return await requestUserAuthorization(request.url, step);
 }

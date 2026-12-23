@@ -11,8 +11,9 @@ import { PostRows } from "@/features/blog/components/index/post-rows";
 import { formatPostDate } from "@/features/blog/lib/blog-labels";
 import { postSections } from "@/features/blog/lib/post-sections";
 import { relatedPosts } from "@/features/blog/lib/related-posts";
-import type { BlogPostMeta } from "@/lib/blog";
-import { getAllBlogPosts, readBlogSource } from "@/lib/blog";
+import { getAllBlogPosts } from "@/lib/blog";
+import type { BlogPostMeta } from "@/lib/blog-sources";
+import { readBlogSource } from "@/lib/blog-sources";
 import { getBlogPostJsonLd, getBreadcrumbJsonLd } from "@/lib/seo-json-ld";
 
 /** With fewer sections the post is short enough to see at once. */

@@ -85,14 +85,19 @@ describe("what merging does, in words", () => {
   });
 
   it("says that replies stay behind", () => {
-    expect(historyLine(NIGHT, 0)).toBe(
+    const none = { notesStaying: 0, repliesStaying: 0 };
+    expect(historyLine(NIGHT, none)).toBe(
       "Eva’s request is listed in its history."
     );
-    expect(historyLine(NIGHT, 2)).toBe(
+    expect(historyLine(NIGHT, { ...none, repliesStaying: 2 })).toBe(
       "Eva’s request is listed in its history. Its 2 replies don’t move."
     );
-    expect(historyLine({ author: visitor() }, 1)).toBe(
-      "The other request is listed in its history. Its 1 reply doesn’t move."
+    const oneNote = { ...none, notesStaying: 1 };
+    expect(historyLine({ author: visitor() }, oneNote)).toBe(
+      "The other request is listed in its history. Its 1 team note doesn’t move."
+    );
+    expect(historyLine(NIGHT, { ...oneNote, repliesStaying: 1 })).toBe(
+      "Eva’s request is listed in its history. Its 1 reply and 1 team note don’t move."
     );
   });
 });

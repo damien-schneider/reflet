@@ -1,12 +1,11 @@
+import type { Icon } from "@phosphor-icons/react";
 import {
   CalendarBlankIcon,
   CheckCircleIcon,
   LinkBreakIcon,
   PauseCircleIcon,
 } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
-import { EmptyState } from "@/components/state/empty-state";
-import { SurveyFrame } from "@/features/surveys/components/link/survey-frame";
+import { SoloStatus } from "@/features/portal/shell/solo-status";
 import type {
   ClosedLink,
   LinkPage,
@@ -14,7 +13,7 @@ import type {
 
 interface MessageCopy {
   description: string;
-  icon: ReactNode;
+  icon: Icon;
   title: string;
 }
 
@@ -29,7 +28,7 @@ const closedCopy = ({ closure, opensAt }: ClosedLink): MessageCopy => {
     case "not_started":
       return {
         description: "Come back then to answer it.",
-        icon: <CalendarBlankIcon aria-hidden="true" />,
+        icon: CalendarBlankIcon,
         title:
           opensAt === undefined
             ? "This survey hasn’t opened yet"
@@ -38,21 +37,21 @@ const closedCopy = ({ closure, opensAt }: ClosedLink): MessageCopy => {
     case "ended":
       return {
         description: "It’s no longer taking answers. Thanks for stopping by.",
-        icon: <CheckCircleIcon aria-hidden="true" />,
+        icon: CheckCircleIcon,
         title: "This survey has ended",
       };
     case "full":
       return {
         description:
           "It reached the number of answers it was collecting. Thanks for stopping by.",
-        icon: <CheckCircleIcon aria-hidden="true" />,
+        icon: CheckCircleIcon,
         title: "This survey is full",
       };
     default:
       return {
         description:
           "Ask the person who shared it when it will be open for answers.",
-        icon: <PauseCircleIcon aria-hidden="true" />,
+        icon: PauseCircleIcon,
         title: "This survey isn’t taking answers",
       };
   }
@@ -63,7 +62,7 @@ const copyFor = (link: LinkPage | null): MessageCopy => {
     return {
       description:
         "The link may be mistyped or turned off. Ask the person who shared it for a new link.",
-      icon: <LinkBreakIcon aria-hidden="true" />,
+      icon: LinkBreakIcon,
       title: "This survey isn’t available",
     };
   }
@@ -72,16 +71,27 @@ const copyFor = (link: LinkPage | null): MessageCopy => {
     : {
         description:
           "Thanks, your answers are already saved. There’s nothing more to do.",
-        icon: <CheckCircleIcon aria-hidden="true" />,
+        icon: CheckCircleIcon,
         title: "You already answered this survey",
       };
 };
 
 /** Why there is nothing to answer behind this link. */
 export function LinkMessage({ link }: { link: LinkPage | null }) {
+  const { description, icon, title } = copyFor(link);
+  const org = link?.organization;
   return (
-    <SurveyFrame organization={link?.organization}>
-      <EmptyState headingLevel={1} {...copyFor(link)} />
-    </SurveyFrame>
+    <SoloStatus
+      icon={icon}
+      shell={{
+        href: org?.isPublic ? `/${org.slug}` : undefined,
+        look: org,
+        org,
+      }}
+      title={title}
+      tone={link ? "brand" : "danger"}
+    >
+      {description}
+    </SoloStatus>
   );
 }

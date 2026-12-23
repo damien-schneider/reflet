@@ -3,14 +3,15 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { MAX_COMMENT_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { useState } from "react";
+import { FormRefusal } from "@/components/ui/form/form-refusal";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { isModEnter } from "@/lib/mod-enter";
+import { takeFocus } from "@/lib/take-focus";
 import { withPending } from "@/lib/with-pending";
 
 interface ReplyEditorProps {
@@ -56,7 +57,6 @@ export function ReplyEditor(props: ReplyEditorProps) {
     <div className="flex flex-col gap-2 pt-1">
       <Textarea
         aria-label={`Edit your ${props.noun ?? "reply"}`}
-        autoFocus
         maxLength={MAX_COMMENT_LENGTH}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
@@ -69,6 +69,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
             save();
           }
         }}
+        ref={takeFocus}
         rows={3}
         value={text}
       />
@@ -85,11 +86,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
         <Button onClick={props.onDone} variant="ghost">
           Cancel
         </Button>
-        {problem ? (
-          <Text role="alert" size="label" tone="danger">
-            {problem}
-          </Text>
-        ) : null}
+        <FormRefusal>{problem}</FormRefusal>
       </div>
     </div>
   );

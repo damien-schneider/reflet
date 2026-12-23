@@ -18,7 +18,7 @@ test("adds a monitor after testing it, then reports and resolves an incident", a
   const slug = await createOrganization(page, makeOrgName("Status Org"));
   await page.goto(`/dashboard/${slug}/status`);
   await expect(
-    page.getByRole("heading", { level: 1, name: "No monitors yet" })
+    page.getByRole("heading", { exact: true, level: 1, name: "Status" })
   ).toBeVisible({ timeout: 45_000 });
 
   await test.step("an address that doesn’t answer is explained, not saved", async () => {

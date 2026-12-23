@@ -1,14 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { useIsDraftOffered } from "@/features/feedback/request/reply/use-offered-draft";
 import { useReplyDraft } from "@/features/feedback/request/reply/use-reply-draft";
 import { useSuggestedReply } from "@/features/feedback/request/reply/use-suggested-reply";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import { replyAuthor } from "@/features/feedback/request/thread/replies";
-import { PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { personFirstName, personName } from "@/lib/person";
 
 /** The reply being written, wherever it was started from. */
@@ -27,14 +26,7 @@ export function useRequestReply(request: RequestDetail, isAdmin: boolean) {
   });
   const isDraftOffered = useIsDraftOffered(request, drafts);
   const focus = () => inputRef.current?.focus();
-  useHotkeys(
-    "r",
-    (event) => {
-      event.preventDefault();
-      focus();
-    },
-    PAGE_KEYS
-  );
+  useKeyboardShortcuts({ r: focus });
 
   const replyTo = (reply: Reply) => {
     const author = replyAuthor(reply);

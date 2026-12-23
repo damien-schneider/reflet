@@ -1,12 +1,14 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
-import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
+import { Form } from "@ctrl-ui/react/ui/form";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { Notice } from "@/components/state/notice";
+import { FormField } from "@/components/ui/form/form-field";
+import { useProblems } from "@/components/ui/form/use-problems";
 import {
   AlertAfterField,
   AnswerFields,
@@ -21,6 +23,7 @@ import type { MonitorDraft } from "@/features/status/lib/health/monitor-draft";
 import {
   draftFromMonitor,
   monitorChanges,
+  nameProblemOf,
 } from "@/features/status/lib/health/monitor-draft";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { submitWith } from "@/lib/submit-with";
@@ -40,9 +43,15 @@ function useSettingsForm(monitor: Monitor) {
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const changes = monitorChanges(monitor, draft);
+  // One that is public under its address already may keep its name.
+  const isNameRead = "isPublic" in changes || "name" in changes;
+  const { errors, isReady } = useProblems({
+    name: isNameRead ? nameProblemOf(draft) : null,
+    url: draft.url.trim() ? null : "Enter the address to check.",
+  });
 
   const save = () => {
-    if (isSaving) {
+    if (isSaving || !isReady()) {
       return;
     }
     withPending(setIsSaving, async () => {
@@ -65,6 +74,7 @@ function useSettingsForm(monitor: Monitor) {
       setDraft({ ...draft, ...change }),
     draft,
     error,
+    errors,
     hasChanges: Object.keys(changes).length > 0,
     isSaving,
     reset: () => {
@@ -84,23 +94,25 @@ export function MonitorSettings({
   const form = useSettingsForm(monitor);
   const fields = { draft: form.draft, onChange: form.change };
   return (
-    <form className="flex flex-col gap-5" onSubmit={submitWith(form.save)}>
+    <Form
+      className="gap-5"
+      errors={form.errors}
+      onSubmit={submitWith(form.save)}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <NameField {...fields} />
         <GroupField {...fields} groupNames={groupNames} />
       </div>
-      <Field>
-        <FieldLabel>Address</FieldLabel>
+      <FormField label="Address" name="url">
         <Input
           autoCapitalize="off"
           autoComplete="off"
           inputMode="url"
           onChange={(event) => form.change({ url: event.target.value })}
-          required
           spellCheck={false}
           value={form.draft.url}
         />
-      </Field>
+      </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <IntervalField {...fields} isPro={isPro} plansHref={plansHref} />
         <SlowField {...fields} />
@@ -124,6 +136,6 @@ export function MonitorSettings({
           </Button>
         </div>
       ) : null}
-    </form>
+    </Form>
   );
 }

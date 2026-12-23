@@ -1,5 +1,6 @@
 "use client";
 
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import { use } from "react";
 import { EmptyState } from "@/components/state/empty-state";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
@@ -12,8 +13,8 @@ function NoAccess() {
     <>
       <h1 className="sr-only">Inbox</h1>
       <EmptyState
-        className="flex-1"
         description="Only admins and owners can open the inbox. Ask an owner to change your role."
+        icon={<LockSimpleIcon aria-hidden="true" />}
         title="No access to the inbox"
       />
     </>

@@ -1,26 +1,27 @@
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
-import type { ActionCtx, MutationCtx } from "../../_generated/server";
+import type { ActionCtx } from "../../_generated/server";
 import {
   internalAction,
   internalMutation,
   internalQuery,
 } from "../../_generated/server";
-import { SYSTEM_ACTOR_ID } from "../../shared/actors";
+import { feedbackTables } from "../../feedback/tableFields";
 import { apiError } from "../../shared/api_errors";
-import { emitWebhookEvent } from "../../webhooks/mutations";
+import { storedRow } from "../../shared/stored_row";
 import { findGithubConnection } from "./find_connection";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
 import type { IssueScreenshot } from "./issue_body";
 import { buildIssueBody } from "./issue_body";
+import type { GithubIssueRef } from "./promotion/linked_issue";
+import {
+  attachIssueToFeedback,
+  githubIssueRef,
+} from "./promotion/linked_issue";
 import type { RemoteIssue } from "./promotion/remote_issue";
 import { createIssue, findIssueOf } from "./promotion/remote_issue";
-
-export interface GithubIssueRef {
-  htmlUrl: string;
-  issueNumber: number;
-}
+import { githubTables } from "./tableFields";
 
 interface PromoteContext {
   connection: Doc<"githubConnections"> & { repositoryFullName: string };
@@ -28,41 +29,6 @@ interface PromoteContext {
   labels: string[];
   organizationSlug: string | undefined;
   screenshots: IssueScreenshot[];
-}
-
-export async function attachIssueToFeedback(
-  ctx: MutationCtx,
-  feedback: Doc<"feedback">,
-  issue: Doc<"githubIssues">
-): Promise<void> {
-  const now = Date.now();
-  await ctx.db.patch(issue._id, {
-    lastSyncedAt: now,
-    refletFeedbackId: feedback._id,
-  });
-  await ctx.db.patch(feedback._id, {
-    githubHtmlUrl: issue.htmlUrl,
-    githubIssueId: issue.githubIssueId,
-    githubIssueNumber: issue.githubIssueNumber,
-    githubPromotion: undefined,
-    updatedAt: now,
-  });
-  await ctx.db.insert("activityLogs", {
-    action: "github_issue_linked",
-    authorId: SYSTEM_ACTOR_ID,
-    createdAt: now,
-    details: JSON.stringify({
-      htmlUrl: issue.htmlUrl,
-      issueNumber: issue.githubIssueNumber,
-    }),
-    feedbackId: feedback._id,
-    organizationId: feedback.organizationId,
-  });
-  await emitWebhookEvent(ctx, {
-    event: "feedback.github_issue_created",
-    feedbackId: feedback._id,
-    organizationId: feedback.organizationId,
-  });
 }
 
 export const getPromoteContext = internalQuery({
@@ -115,6 +81,21 @@ export const getPromoteContext = internalQuery({
       screenshots,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      connection: v.union(
+        v.null(),
+        storedRow("githubConnections", githubTables.githubConnections)
+      ),
+      feedback: storedRow("feedback", feedbackTables.feedback),
+      labels: v.array(v.string()),
+      organizationSlug: v.optional(v.string()),
+      screenshots: v.array(
+        v.object({ filename: v.string(), url: v.union(v.null(), v.string()) })
+      ),
+    })
+  ),
 });
 
 export const linkGithubIssue = internalMutation({
@@ -177,6 +158,7 @@ export const linkGithubIssue = internalMutation({
       await attachIssueToFeedback(ctx, feedback, row);
     }
   },
+  returns: v.null(),
 });
 
 /** The issue of a request as GitHub holds it, created now unless it is there. */
@@ -301,6 +283,7 @@ export const promoteFeedback = internalAction({
       throw error;
     }
   },
+  returns: githubIssueRef,
 });
 
 export const getCloseContext = internalQuery({
@@ -320,6 +303,14 @@ export const getCloseContext = internalQuery({
       repositoryFullName: connection.repositoryFullName,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      installationId: v.string(),
+      issue: storedRow("githubIssues", githubTables.githubIssues),
+      repositoryFullName: v.string(),
+    })
+  ),
 });
 
 export const markIssueClosed = internalMutation({
@@ -332,6 +323,7 @@ export const markIssueClosed = internalMutation({
       state: "closed",
     });
   },
+  returns: v.null(),
 });
 
 export const closeIssue = internalAction({
@@ -372,4 +364,5 @@ export const closeIssue = internalAction({
       { issueId: args.issueId }
     );
   },
+  returns: v.null(),
 });

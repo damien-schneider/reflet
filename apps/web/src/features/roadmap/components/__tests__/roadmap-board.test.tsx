@@ -99,6 +99,24 @@ describe("the board", () => {
   });
 });
 
+describe("adding a request to a lane", () => {
+  it("starts at the plus and comes back to it", async () => {
+    const user = renderBoard();
+    const add = screen.getByRole("button", {
+      name: "Add a request to Planned",
+    });
+    await user.click(add);
+    expect(
+      screen.getByRole("textbox", { name: "What do people need?" })
+    ).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("form", { name: "New request in Planned" })
+    ).not.toBeInTheDocument();
+    expect(add).toHaveFocus();
+  });
+});
+
 describe("moving a card without a mouse", () => {
   it("lists the stages behind the button of the card", async () => {
     const user = renderBoard();

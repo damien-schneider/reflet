@@ -14,6 +14,7 @@ import {
   SESSION_LIMITS,
   SESSION_LIST_LIMIT,
 } from "../constants";
+import { evidenceViewValidator, sessionGapValidator } from "../validators";
 import {
   loadContinuation,
   loadContributedEvidence,
@@ -27,6 +28,15 @@ import {
   shapeMarks,
   shapeSegments,
 } from "./detail";
+import { intentionHistoryEntry, intentionUpdate } from "./intention_views";
+import {
+  handoffView,
+  markView,
+  proposalView,
+  segmentView,
+  sessionLimitsView,
+  sessionSummaryView,
+} from "./session_views";
 import { shapeSessionSummary } from "./summary";
 
 export const identity = internalQuery({
@@ -53,6 +63,21 @@ export const identity = internalQuery({
       },
     };
   },
+  returns: v.object({
+    analysisConfigured: v.boolean(),
+    limits: sessionLimitsView,
+    liveLimits: sessionLimitsView,
+    organizationId: v.id("organizations"),
+    organizationName: v.string(),
+    speakersConfigured: v.boolean(),
+    transcriptionConfigured: v.boolean(),
+    user: v.object({
+      email: v.union(v.null(), v.string()),
+      id: v.string(),
+      image: v.union(v.null(), v.string()),
+      name: v.union(v.null(), v.string()),
+    }),
+  }),
 });
 
 export const list = internalQuery({
@@ -93,6 +118,7 @@ export const list = internalQuery({
       ),
     };
   },
+  returns: v.object({ sessions: v.array(sessionSummaryView) }),
 });
 
 const loadSessionRecords = (ctx: QueryCtx, sessionId: Id<"sessions">) =>
@@ -156,4 +182,19 @@ export const detail = internalQuery({
       },
     };
   },
+  returns: v.object({
+    continuation: v.union(v.null(), intentionUpdate),
+    contributedEvidence: v.array(evidenceViewValidator),
+    evidence: v.array(evidenceViewValidator),
+    handoffs: v.array(handoffView),
+    history: v.array(intentionHistoryEntry),
+    marks: v.array(markView),
+    proposals: v.array(proposalView),
+    segments: v.array(segmentView),
+    session: sessionSummaryView.extend({
+      canEdit: v.boolean(),
+      gaps: v.array(sessionGapValidator),
+      startUrl: v.union(v.null(), v.string()),
+    }),
+  }),
 });

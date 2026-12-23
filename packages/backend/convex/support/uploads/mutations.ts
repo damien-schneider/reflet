@@ -3,13 +3,11 @@ import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { mutation } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
+import { isOrgAdminViewer } from "../../shared/access";
+import { goneError } from "../../shared/gone";
 import { rateLimiter } from "../../shared/rate_limits";
 import type { SupportCredential } from "../access";
-import {
-  isOrgAdminViewer,
-  requireConversationAccess,
-  supportCredential,
-} from "../access";
+import { requireConversationAccess, supportCredential } from "../access";
 import { GUEST_ID_PATTERN } from "../conversation_writes";
 
 interface UploadRequest {
@@ -25,7 +23,7 @@ const newConversationSender = async (
 ): Promise<string> => {
   const organization = await ctx.db.get(organizationId);
   if (!organization?.supportEnabled) {
-    throw new ConvexError("Support is not enabled for this workspace.");
+    throw new ConvexError("This team doesn’t answer messages here right now.");
   }
   const user = await authComponent.safeGetAuthUser(ctx);
   if (user) {
@@ -49,7 +47,7 @@ const uploadSender = async (
   }
   const conversation = await ctx.db.get(request.conversationId);
   if (conversation?.organizationId !== request.organizationId) {
-    throw new Error("Conversation not found");
+    throw goneError("conversation");
   }
   const { viewerId } = await requireConversationAccess(
     ctx,

@@ -1,9 +1,11 @@
 import type { Infer } from "convex/values";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import type { AuthUser } from "../shared/access";
+import type { OrgAccess } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { findConversationIdByThreadToken } from "./thread_tokens";
 
@@ -64,24 +66,32 @@ export const requireConversationAccess = async (
 ): Promise<ConversationAccess> => {
   const access = await resolveConversationAccess(ctx, conversation, credential);
   if (!access) {
-    throw new Error("You don’t have access to this conversation");
+    throw new ConvexError(
+      "You can’t open this conversation. Sign in with the account you wrote from."
+    );
   }
   return access;
 };
 
-export const findOrgAdminViewer = async (
+export const requireConversation = async (
   ctx: QueryCtx,
-  organizationId: Id<"organizations">
-): Promise<AuthUser | null> => {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  if (!user) {
-    return null;
+  conversationId: Id<"supportConversations">
+): Promise<Doc<"supportConversations">> => {
+  const conversation = await ctx.db.get(conversationId);
+  if (!conversation) {
+    throw goneError("conversation");
   }
-  const membership = await getOrgMembership(ctx, organizationId, user._id);
-  return isOrgAdmin(membership?.role) ? user : null;
+  return conversation;
 };
 
-export const isOrgAdminViewer = async (
+/** `action` ends the sentence "Only admins can …". */
+export const requireConversationAdmin = async (
   ctx: QueryCtx,
-  organizationId: Id<"organizations">
-): Promise<boolean> => (await findOrgAdminViewer(ctx, organizationId)) !== null;
+  conversationId: Id<"supportConversations">,
+  action: string
+): Promise<OrgAccess & { conversation: Doc<"supportConversations"> }> => {
+  const conversation = await requireConversation(ctx, conversationId);
+  const { organizationId } = conversation;
+  const access = await requireOrgAdmin(ctx, organizationId, action);
+  return { ...access, conversation };
+};

@@ -2,8 +2,9 @@ import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Doc } from "../../../_generated/dataModel";
 import { internalMutation, internalQuery } from "../../../_generated/server";
+import { storedRow } from "../../../shared/stored_row";
 import type { sendingDomainStatus } from "../tableFields";
-import { sendingDomainRecord } from "../tableFields";
+import { sendingDomainRecord, supportEmailTables } from "../tableFields";
 
 type SendingDomainStatus = Infer<typeof sendingDomainStatus>;
 
@@ -32,6 +33,10 @@ const UNVERIFIED_STATUSES: SendingDomainStatus[] = [
 export const getSendingDomain = internalQuery({
   args: { sendingDomainId: v.id("supportSendingDomains") },
   handler: (ctx, { sendingDomainId }) => ctx.db.get(sendingDomainId),
+  returns: v.union(
+    v.null(),
+    storedRow("supportSendingDomains", supportEmailTables.supportSendingDomains)
+  ),
 });
 
 export const listDomainsDueForCheck = internalQuery({

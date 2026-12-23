@@ -1,29 +1,15 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
 import { Checkbox } from "@ctrl-ui/react/ui/checkbox";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@ctrl-ui/react/ui/field";
+import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogClose,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from "@ctrl-ui/react/ui/responsive-dialog";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useId } from "react";
-import { Notice } from "@/components/state/notice";
+import { DateTimeField } from "@/components/date/date-time-field";
+import { DialogForm } from "@/components/ui/form/dialog-form";
+import { FormDialog } from "@/components/ui/form/form-dialog";
+import { FormField } from "@/components/ui/form/form-field";
 import { ServicesField } from "@/features/status/components/incidents/services-field";
 import type { MaintenanceForm } from "@/features/status/components/maintenance/use-maintenance-form";
 import { useMaintenanceForm } from "@/features/status/components/maintenance/use-maintenance-form";
@@ -36,11 +22,8 @@ import type {
   Maintenance,
   Monitor,
 } from "@/features/status/lib/health/health-types";
+import { yourTimeLabel } from "@/lib/day-time";
 import { submitOnModEnter } from "@/lib/mod-enter";
-import { submitWith } from "@/lib/submit-with";
-
-const timeZone = () =>
-  Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll("_", " ");
 
 function WindowFields({
   form,
@@ -49,37 +32,28 @@ function WindowFields({
   form: MaintenanceForm;
   hasStarted: boolean;
 }) {
-  const isBackwards = form.problem === "ends-before-start";
+  const { endsAt, startsAt } = form.draft;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field disabled={hasStarted}>
-        <FieldLabel>Starts</FieldLabel>
-        <Input
-          disabled={hasStarted}
-          onChange={(event) => form.change({ startsAt: event.target.value })}
-          required
-          type="datetime-local"
-          value={form.draft.startsAt}
-        />
-        <FieldDescription>
-          {hasStarted
+      <DateTimeField
+        disabled={hasStarted}
+        hint={
+          hasStarted
             ? "It has started, so only the end can change."
-            : `Your time, ${timeZone()}.`}
-        </FieldDescription>
-      </Field>
-      <Field invalid={isBackwards}>
-        <FieldLabel>Ends</FieldLabel>
-        <Input
-          aria-invalid={isBackwards}
-          onChange={(event) => form.change({ endsAt: event.target.value })}
-          required
-          type="datetime-local"
-          value={form.draft.endsAt}
-        />
-        <FieldError match={isBackwards}>
-          The end must come after the start.
-        </FieldError>
-      </Field>
+            : yourTimeLabel()
+        }
+        label="Starts"
+        name="startsAt"
+        onChange={(startsAt) => form.change({ startsAt })}
+        value={startsAt}
+      />
+      <DateTimeField
+        from={startsAt.day ?? undefined}
+        label="Ends"
+        name="endsAt"
+        onChange={(endsAt) => form.change({ endsAt })}
+        value={endsAt}
+      />
     </div>
   );
 }
@@ -93,39 +67,34 @@ function MaintenanceFields({
   maintenance?: Maintenance;
   monitors: readonly Monitor[];
 }) {
-  const messageId = useId();
   const notifyId = useId();
   const people = emailedPeople(form.audience);
   return (
-    <ResponsiveDialogBody className="flex flex-col gap-5">
-      <Field>
-        <FieldLabel>What is planned</FieldLabel>
+    <>
+      <FormField label="What is planned" name="title">
         <Input
           autoComplete="off"
-          autoFocus={!maintenance}
           maxLength={MAX_TITLE_LENGTH}
           onChange={(event) => form.change({ title: event.target.value })}
           placeholder="Database upgrade"
           value={form.draft.title}
         />
-      </Field>
+      </FormField>
       <WindowFields form={form} hasStarted={maintenance?.isActive ?? false} />
       <ServicesField
         onChange={(affected) => form.change({ affected })}
         selected={form.draft.affected}
         services={monitors}
       />
-      <Field>
-        <FieldLabel htmlFor={messageId}>What people should know</FieldLabel>
+      <FormField isOptional label="What people should know" name="message">
         <Textarea
-          id={messageId}
           onChange={(event) => form.change({ message: event.target.value })}
           onKeyDown={submitOnModEnter}
           placeholder="Reports stay readable. New ones can’t be saved until we’re done."
           rows={3}
           value={form.draft.message}
         />
-      </Field>
+      </FormField>
       {maintenance && people ? (
         <Field orientation="horizontal">
           <Checkbox
@@ -138,8 +107,7 @@ function MaintenanceFields({
           </FieldLabel>
         </Field>
       ) : null}
-      {form.error ? <Notice tone="error">{form.error}</Notice> : null}
-    </ResponsiveDialogBody>
+    </>
   );
 }
 
@@ -153,9 +121,6 @@ interface MaintenanceDialogProps {
 }
 
 const submitWords = (form: MaintenanceForm, isEdit: boolean): string => {
-  if (form.isPending) {
-    return "Saving…";
-  }
   if (isEdit) {
     return "Save changes";
   }
@@ -171,29 +136,24 @@ function MaintenanceDialogForm({
 }: Pick<MaintenanceDialogProps, "maintenance" | "monitors" | "scope"> & {
   onDone: () => void;
 }) {
-  const form = useMaintenanceForm({ maintenance, monitors, onDone, scope });
+  const form = useMaintenanceForm({ maintenance, monitors, scope });
   return (
-    <form className="contents" onSubmit={submitWith(form.submit)}>
+    <DialogForm
+      aside={maintenance ? undefined : consequenceWords(form.audience)}
+      failure="Couldn’t save the maintenance. Your changes are still here. Try again."
+      // The saved window is what somebody who cancels an edit goes back to.
+      onCancel={maintenance ? form.forget : undefined}
+      onDone={onDone}
+      onSubmit={form.saveDraft}
+      problems={form.problems}
+      submitLabel={submitWords(form, maintenance !== undefined)}
+    >
       <MaintenanceFields
         form={form}
         maintenance={maintenance}
         monitors={monitors}
       />
-      <ResponsiveDialogFooter className="flex-wrap">
-        <Text as="p" className="min-w-48 flex-1" size="label" tone="muted">
-          {maintenance ? null : consequenceWords(form.audience)}
-        </Text>
-        <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
-        <Button
-          disabled={!form.canSubmit || form.isPending}
-          tone="primary"
-          type="submit"
-          variant="solid"
-        >
-          {submitWords(form, maintenance !== undefined)}
-        </Button>
-      </ResponsiveDialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 
@@ -205,24 +165,19 @@ export function MaintenanceDialog({
   scope,
 }: MaintenanceDialogProps) {
   return (
-    <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
-      <ResponsiveDialogContent dialogClassName="[--cui-popup-dialog-max-inline-size:36rem]">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            {maintenance ? "Edit maintenance" : "Schedule maintenance"}
-          </ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
-            Checks that fail while it runs open no incident and don’t lower
-            uptime.
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
-        <MaintenanceDialogForm
-          maintenance={maintenance}
-          monitors={monitors}
-          onDone={() => onOpenChange(false)}
-          scope={scope}
-        />
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+    <FormDialog
+      description="Checks that fail while it runs open no incident and don’t lower uptime."
+      isWide
+      onOpenChange={onOpenChange}
+      open={open}
+      title={maintenance ? "Edit maintenance" : "Schedule maintenance"}
+    >
+      <MaintenanceDialogForm
+        maintenance={maintenance}
+        monitors={monitors}
+        onDone={() => onOpenChange(false)}
+        scope={scope}
+      />
+    </FormDialog>
   );
 }

@@ -4,33 +4,34 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle, LinkBreak } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { AuthCard, AuthCardHead } from "@/features/auth/components/auth-card";
 import { AuthPage } from "@/features/auth/components/auth-page";
 import { AuthStatusCard } from "@/features/auth/components/auth-status-card";
 import { AuthSubmit } from "@/features/auth/components/auth-submit";
 import { BackToSignIn } from "@/features/auth/components/pages/back-to-sign-in";
-import {
-  NewPasswordFields,
-  useMismatch,
-} from "@/features/auth/components/unified-auth/steps/new-password-fields";
+import { NewPasswordFields } from "@/features/auth/components/unified-auth/steps/new-password-fields";
 import { authErrorMessage, isDeadLink } from "@/features/auth/lib/auth-errors";
 import type { NewPasswordForm } from "@/features/auth/lib/auth-schemas";
-import { newPasswordSchema } from "@/features/auth/lib/auth-schemas";
+import {
+  newPasswordSchema,
+  passwordsDiffer,
+} from "@/features/auth/lib/auth-schemas";
+import type { AuthTrip } from "@/features/auth/lib/auth-trip";
+import { authPath } from "@/features/auth/lib/auth-trip";
 import { authClient } from "@/lib/auth-client";
 
 const RESET_FAILED =
   "Couldn’t change your password. Check your connection and try again.";
 
-function DeadLink() {
+function DeadLink({ trip }: { trip: AuthTrip }) {
   return (
     <AuthStatusCard
       actions={
         <ButtonLink
           className="w-full"
-          render={<Link href="/auth/forgot-password" />}
+          render={<Link href={authPath("forgot-password", trip)} />}
           size="lg"
           variant="solid"
         >
@@ -46,23 +47,24 @@ function DeadLink() {
   );
 }
 
-function PasswordChanged() {
+/** Also for somebody still signed in: that page lets them straight through. */
+function PasswordChanged({ trip }: { trip: AuthTrip }) {
   return (
     <AuthStatusCard
       actions={
         <ButtonLink
           className="w-full"
-          render={<Link href="/dashboard" />}
+          render={<Link href={authPath("sign-in", trip)} />}
           size="lg"
           variant="solid"
         >
-          Sign in
+          Continue
         </ButtonLink>
       }
       icon={CheckCircle}
       title="Password changed"
     >
-      Sign in with your new password.
+      Use the new one the next time you sign in.
     </AuthStatusCard>
   );
 }
@@ -93,17 +95,25 @@ function useResetPassword(token: string) {
   return { error, outcome, reset };
 }
 
-function NewPassword({ token }: { token: string }) {
+function NewPassword({ token, trip }: { token: string; trip: AuthTrip }) {
   const { error, outcome, reset } = useResetPassword(token);
-  const form = useForm<NewPasswordForm>({
-    defaultValues: { confirmPassword: "", password: "" },
-    resolver: zodResolver(newPasswordSchema),
+  const { control, formState, handleSubmit, register } =
+    useForm<NewPasswordForm>({
+      defaultValues: { confirmPassword: "", password: "" },
+      resolver: zodResolver(newPasswordSchema),
+    });
+  const [password, confirmPassword] = useWatch({
+    control,
+    name: ["password", "confirmPassword"],
   });
-  const isMismatch = useMismatch(form);
-  const { errors, isSubmitting } = form.formState;
+  const isMismatch = passwordsDiffer({ confirmPassword, password });
+  const { errors, isSubmitting } = formState;
 
-  if (outcome) {
-    return outcome === "changed" ? <PasswordChanged /> : <DeadLink />;
+  if (outcome === "changed") {
+    return <PasswordChanged trip={trip} />;
+  }
+  if (outcome === "dead") {
+    return <DeadLink trip={trip} />;
   }
 
   return (
@@ -115,14 +125,15 @@ function NewPassword({ token }: { token: string }) {
         <form
           className="flex flex-col gap-4"
           noValidate
-          onSubmit={form.handleSubmit(reset)}
+          onSubmit={handleSubmit(reset)}
         >
           <NewPasswordFields
+            confirm={register("confirmPassword", { deps: "password" })}
             confirmError={errors.confirmPassword?.message}
-            control={form.control}
+            isMismatch={isMismatch}
             label="New password"
+            password={register("password")}
             passwordError={errors.password?.message}
-            register={form.register}
           />
           <AuthSubmit
             error={error}
@@ -131,20 +142,23 @@ function NewPassword({ token }: { token: string }) {
           >
             {isSubmitting ? "Saving…" : "Save new password"}
           </AuthSubmit>
-          <BackToSignIn />
+          <BackToSignIn trip={trip} />
         </form>
       </AuthCard>
     </AuthPage>
   );
 }
 
-export function ResetPassword() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token");
+interface ResetPasswordProps {
+  /** Missing when the server refused the link in the email. */
+  token?: string;
+  trip: AuthTrip;
+}
 
-  return searchParams.has("error") || !token ? (
-    <DeadLink />
+export function ResetPassword({ token, trip }: ResetPasswordProps) {
+  return token ? (
+    <NewPassword token={token} trip={trip} />
   ) : (
-    <NewPassword token={token} />
+    <DeadLink trip={trip} />
   );
 }

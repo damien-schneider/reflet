@@ -21,7 +21,7 @@ describe("the line under the reply field", () => {
       },
     });
     expect(replyAudience(detail({ author: visitor() }), silent)?.text).toBe(
-      "Whoever asked has no account here, so nothing tells them."
+      "Whoever asked has no account here, so they won’t be notified."
     );
   });
 
@@ -31,7 +31,7 @@ describe("the line under the reply field", () => {
       author: { ...author, whyNoStageNotification: "cannot_open" },
     });
     expect(replyAudience(detail(), silent)?.text).toBe(
-      "Ada can’t open this request, so nothing tells them."
+      "Ada can’t open this request, so they won’t be notified."
     );
   });
 

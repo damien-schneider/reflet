@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { DetailPage } from "@/components/page/detail-page";
 import { useFilePicker } from "@/components/ui/use-file-picker";
 import { AnswerPane } from "@/features/feedback/request/answer/answer-pane";
@@ -13,14 +12,18 @@ import { RequestComposer } from "@/features/feedback/request/reply/request-compo
 import { usePasteScreenshot } from "@/features/feedback/request/report/use-paste-screenshot";
 import { useScreenshots } from "@/features/feedback/request/report/use-screenshots";
 import { RequestStory } from "@/features/feedback/request/request-story";
+import {
+  useNeighbourKeys,
+  useNeighbours,
+} from "@/features/feedback/request/use-neighbours";
 import { useRequestReply } from "@/features/feedback/request/use-request-reply";
-import { PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
-import { REQUEST_SHORTCUTS } from "@/features/feedback/workspace/shortcut-lists";
+import { requestShortcuts } from "@/features/feedback/workspace/shortcut-lists";
 import type {
   RequestDetail,
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
 import { PersonSheet } from "@/features/people/person-sheet";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
 
 interface RequestViewProps {
@@ -34,13 +37,9 @@ type Panel = "edit" | "merge" | RequestSheet;
 function usePanel(mayEdit: boolean) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const isEditing = panel === "edit";
-  useHotkeys(
-    "e",
-    (event) => {
-      event.preventDefault();
-      setPanel("edit");
-    },
-    { ...PAGE_KEYS, enabled: mayEdit && !isEditing }
+  useKeyboardShortcuts(
+    { e: () => setPanel("edit") },
+    { enabled: mayEdit && !isEditing }
   );
   return {
     close: () => setPanel(null),
@@ -63,17 +62,32 @@ function useRequestScreenshots(request: RequestDetail) {
   return { picker, screenshots };
 }
 
+/** The requests around this one, and the keys that work here. */
+function useWalk({ request, workspace }: RequestViewProps, canEdit: boolean) {
+  const neighbours = useNeighbours(workspace.slug, request._id);
+  useNeighbourKeys(neighbours);
+  usePageShortcuts(
+    requestShortcuts({
+      canEdit,
+      hasNeighbours: neighbours.position !== null,
+      isAdmin: workspace.isAdmin,
+      isMerged: request.mergedInto !== null,
+    })
+  );
+  return neighbours;
+}
+
 /** The words, what came with them and what was said since. */
 export function RequestView({ request, workspace }: RequestViewProps) {
   const { isAdmin, slug } = workspace;
   const isMerged = request.mergedInto !== null;
-  const mayEdit = !isMerged && (isAdmin || request.isAuthor);
+  const mayEdit = !isMerged && request.canChange;
   const mayMerge = !isMerged && isAdmin;
   const panel = usePanel(mayEdit);
   const reply = useRequestReply(request, isAdmin);
   const { picker, screenshots } = useRequestScreenshots(request);
   const about = { request, workspace };
-  usePageShortcuts(REQUEST_SHORTCUTS[isAdmin ? "admin" : "member"]);
+  const neighbours = useWalk(about, mayEdit);
 
   return (
     <>
@@ -91,6 +105,7 @@ export function RequestView({ request, workspace }: RequestViewProps) {
         bar={
           <RequestBar
             {...about}
+            neighbours={neighbours}
             onAddScreenshot={picker.open}
             onEdit={mayEdit ? () => panel.open("edit") : undefined}
             onMerge={mayMerge ? () => panel.open("merge") : undefined}

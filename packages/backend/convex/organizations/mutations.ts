@@ -7,6 +7,8 @@ import { versionIncrementValidator } from "../changelog/semver";
 import { DEFAULT_TAGS } from "../feedback/tag_definitions";
 import { requireAuthUser, requireOrgAdmin } from "../shared/access";
 import { MAX_GIT_BRANCH_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
+import { parsePrimaryColor } from "../shared/primary_color";
 import { validateInputLength } from "../shared/validators";
 import { startFirstVisit } from "./first_visit";
 import { assertValidSlug, deriveSlugFromName, slugify } from "./slug";
@@ -209,7 +211,7 @@ export const update = mutation({
 
     const org = await ctx.db.get(args.id);
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
     await assertPlanAllowsBranding(ctx, args);
 
@@ -218,12 +220,22 @@ export const update = mutation({
       isPublic: args.isPublic,
       organization: org,
     });
-    const { id, changelogSettings, feedbackSettings, logo, ...updates } = args;
+    const {
+      id,
+      changelogSettings,
+      feedbackSettings,
+      logo,
+      primaryColor,
+      ...updates
+    } = args;
     await ctx.db.patch(id, {
       ...updates,
       ...(name !== undefined && { name }),
       slug: await resolveSlugUpdate(ctx, org, args.slug),
       ...(logo !== undefined && { logo: logo ?? undefined }),
+      ...(primaryColor !== undefined && {
+        primaryColor: parsePrimaryColor(primaryColor),
+      }),
       ...(changelogSettings && {
         changelogSettings: { ...org.changelogSettings, ...changelogSettings },
       }),

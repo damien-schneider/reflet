@@ -1,4 +1,5 @@
 import { PLAN_LIMITS } from "@reflet/backend/convex/billing/plan_limits";
+import { NOT_COUNTED } from "@/features/homepage/components/pricing/pricing-plans";
 
 /** Shown on the homepage and given to search engines: one list for both. */
 export const COMMON_QUESTIONS = [
@@ -18,8 +19,7 @@ export const COMMON_QUESTIONS = [
     question: "Who is told when something ships?",
   },
   {
-    answer:
-      "Your public board stops taking new posts until you clear some or move to Pro. Nothing you already have is deleted, and the trash doesn’t count.",
+    answer: `No new ones come in, from your board, your app or your team, until you clear some or move to Pro. Nothing you already have is deleted. ${NOT_COUNTED}`,
     question: `What happens at ${PLAN_LIMITS.free.maxFeedback} requests on Free?`,
   },
   {

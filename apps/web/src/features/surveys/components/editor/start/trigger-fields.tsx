@@ -70,9 +70,9 @@ export function TriggerFields({ settings, surveyId }: TriggerFieldsProps) {
           <FieldDescription>
             Your app sends exactly this name when the moment happens.
           </FieldDescription>
-          <FieldError match={Boolean(issues.eventName)}>
-            {issues.eventName}
-          </FieldError>
+          {issues.eventName ? (
+            <FieldError match>{issues.eventName}</FieldError>
+          ) : null}
         </Field>
       ) : null}
       {triggerType === "time_delay" ? (

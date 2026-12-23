@@ -1,15 +1,24 @@
 import type { QuestionStats } from "@/features/surveys/lib/flow/model";
 import { countText } from "@/lib/count-words";
 
-/** "Reached 57 · 4 left here". Nothing before the first answer. */
+/** Two words of one fact stay on one line of a card. */
+const together = (count: number, words: string): string =>
+  `${countText(count)} ${words}`.replaceAll(" ", "\u00a0");
+
+/** "Reached 57 · 4 left here · 2 still answering". Nothing before the first answer. */
 export const reachWords = (stats: QuestionStats | undefined): string | null => {
   if (!stats) {
     return null;
   }
-  const reached = `Reached ${countText(stats.reached)}`;
-  return stats.dropOffs > 0
-    ? `${reached} · ${countText(stats.dropOffs)} left here`
-    : reached;
+  return [
+    `Reached\u00a0${countText(stats.reached)}`,
+    stats.left > 0 ? together(stats.left, "left here") : null,
+    stats.stillAnswering > 0
+      ? together(stats.stillAnswering, "still answering")
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 };
 
 export const startedWords = (started: number | null): string | null =>

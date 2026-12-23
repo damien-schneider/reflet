@@ -13,7 +13,7 @@ const SITE_URL_PATTERN = /^NEXT_PUBLIC_CONVEX_SITE_URL=(.+)$/m;
 const PUBLIC_KEY_PATTERN = /fb_pub_/;
 const PUBLIC_KEY_VALUE_PATTERN = /fb_pub_\S+/;
 const QUOTES_PATTERN = /^["']|["']$/g;
-const NOT_PUBLIC_PATTERN = /not public/;
+const PRIVATE_PATTERN = /workspace is private/;
 
 const ONE_PIXEL_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -184,7 +184,7 @@ test("the install page turns live with the first report, and opens it", async ({
 
   const { Reflet } = await import("reflet-sdk");
   const reader = new Reflet({ baseUrl: convexSiteUrl(), publicKey });
-  await expect(reader.list()).rejects.toThrow(NOT_PUBLIC_PATTERN);
+  await expect(reader.list()).rejects.toThrow(PRIVATE_PATTERN);
 });
 
 test("the public API answers cross-origin preflight for the widget", async () => {

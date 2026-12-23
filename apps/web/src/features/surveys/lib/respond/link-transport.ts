@@ -1,6 +1,6 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import type { SurveyTransport } from "@reflet/survey-core/client";
+import type { SavedAnswer, SurveyTransport } from "@reflet/survey-core/client";
 import { SurveyRejectedError } from "@reflet/survey-core/client";
 import type { ReactMutation } from "convex/react";
 import { ConvexError } from "convex/values";
@@ -24,11 +24,17 @@ const withServerReason = async <T>(call: () => Promise<T>): Promise<T> => {
   }
 };
 
+interface LinkRun {
+  respondentId: string;
+  survey: OpenLink["survey"];
+  /** What this browser remembers of the answer that is still being written. */
+  unsent: { forget: () => void; read: () => SavedAnswer | undefined };
+}
+
 /** Sends one respondent's answers through the public link endpoints. */
 export const createLinkTransport = (
   mutations: LinkMutations,
-  survey: OpenLink["survey"],
-  respondentId: string
+  { respondentId, survey, unsent }: LinkRun
 ): SurveyTransport => {
   let responseId: Id<"surveyResponses"> | null = null;
   const currentResponseId = () => {
@@ -50,6 +56,7 @@ export const createLinkTransport = (
           value,
         })
       );
+      unsent.forget();
     },
     complete: () =>
       withServerReason(() =>
@@ -57,10 +64,11 @@ export const createLinkTransport = (
       ),
     dismiss: () => Promise.resolve(),
     start: async () => {
-      responseId = await withServerReason(() =>
+      const started = await withServerReason(() =>
         mutations.startResponse({ respondentId, surveyId: survey._id })
       );
-      return { responseId };
+      ({ responseId } = started);
+      return { ...started, unsent: unsent.read() };
     },
   };
 };

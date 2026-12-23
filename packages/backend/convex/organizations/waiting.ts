@@ -3,10 +3,10 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
 import { isWaitingForAnswer, teamIdsOf } from "../feedback/first_answer";
 import { publicationState } from "../feedback/property_values";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { isOrgMemberViewer, viewerMembership } from "../shared/access";
+import { isOrgAdmin } from "../shared/membership";
 import { listActiveIncidents } from "../status/lib/incidents/activeIncidents";
 import { listActiveMaintenances } from "../status/lib/maintenanceWindows";
 import {
@@ -192,20 +192,12 @@ const serviceStatus = v.object({
   worstSeverity: v.union(incidentSeverity, v.null()),
 });
 
-const findMembership = async (
-  ctx: QueryCtx,
-  organizationId: Id<"organizations">
-) => {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  return user && (await getOrgMembership(ctx, organizationId, user._id));
-};
-
 /** What waits in each section, for the dots and tips of the rail. */
 export const get = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<Infer<typeof waitingSummary> | null> => {
     const { organizationId } = args;
-    const membership = await findMembership(ctx, organizationId);
+    const membership = await viewerMembership(ctx, organizationId);
     if (!membership) {
       return null;
     }
@@ -230,7 +222,7 @@ export const get = query({
 export const getStatus = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<Infer<typeof serviceStatus> | null> =>
-    (await findMembership(ctx, args.organizationId))
+    (await isOrgMemberViewer(ctx, args.organizationId))
       ? await summarizeStatus(ctx, args.organizationId)
       : null,
   returns: v.union(serviceStatus, v.null()),

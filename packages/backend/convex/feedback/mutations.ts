@@ -1,13 +1,15 @@
 import type { Infer } from "convex/values";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import { requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { rateLimiter } from "../shared/rate_limits";
 import { feedbackStatus } from "../shared/validators";
 import { requireOurFiles } from "../uploads/public_files";
+import { requireRequest } from "./access/request";
 import { afterApproval } from "./after_create";
 import { announcedAtOf } from "./creation/announce";
 import { rewordAsOutsider } from "./creation/author_change";
@@ -46,11 +48,13 @@ export const create = mutation({
     const { attachments, description, organizationId, tagId, title } = args;
     const organization = await ctx.db.get(organizationId);
     if (!organization) {
-      throw new Error("Workspace not found");
+      throw goneError("workspace");
     }
     const author = await getOrgMembership(ctx, organizationId, user._id);
     if (!(author || organization.isPublic)) {
-      throw new Error("You don’t have access to submit feedback");
+      throw new ConvexError(
+        "This board isn’t public. Ask the team behind it for access."
+      );
     }
     const choices = {
       assigneeId: args.assigneeId,
@@ -140,7 +144,9 @@ function authorTextOf(
 ): Pick<Edit["changes"], "attachments" | "description" | "title"> {
   const { attachments, description, title, ...adminOnly } = changes;
   if (Object.values(adminOnly).some((value) => value !== undefined)) {
-    throw new Error("Only admins can update these fields");
+    throw new ConvexError(
+      "You can change the title, the text and the files. Ask an admin for the rest."
+    );
   }
   return {
     ...(attachments === undefined ? {} : { attachments }),
@@ -177,10 +183,7 @@ export const update = mutation({
     const user = await requireAuthUser(ctx);
     validateFeedbackSubmission(changes);
 
-    const feedback = await ctx.db.get(id);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
+    const feedback = await requireRequest(ctx, id);
     const membership = await getOrgMembership(
       ctx,
       feedback.organizationId,
@@ -190,7 +193,9 @@ export const update = mutation({
     if (isOrgAdmin(membership?.role)) {
       await applyAdminEdit(ctx, feedback, edit);
     } else if (feedback.authorId !== user._id) {
-      throw new Error("You don’t have permission to update this feedback");
+      throw new ConvexError(
+        "Only its author or an admin can change this request."
+      );
     } else if (membership) {
       await applyMemberEdit(ctx, feedback, edit);
     } else {

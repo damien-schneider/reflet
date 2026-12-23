@@ -4,6 +4,7 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowClockwise, Check } from "@phosphor-icons/react";
+import { STATUS_DEFINITIONS } from "@reflet/backend/convex/organizations/status_definitions";
 import { useRef } from "react";
 import { useSequence } from "@/components/marketing/motion/use-sequence";
 import {
@@ -78,8 +79,8 @@ export function AgentTranscript() {
           </Heading>
         </div>
         <Text as="p" tone="muted">
-          GitHub tells Reflet, and the request moves to Shipped. 50 minutes
-          after the report.
+          GitHub tells Reflet, and the request moves to{" "}
+          {STATUS_DEFINITIONS.completed.name}. 50 minutes after the report.
         </Text>
       </div>
     </div>

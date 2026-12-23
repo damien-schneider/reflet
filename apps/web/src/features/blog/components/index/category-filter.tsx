@@ -19,7 +19,7 @@ function FilterLink({ active, count, href, label }: FilterLinkProps) {
   return (
     <Link
       aria-current={active ? "true" : undefined}
-      className="group/filter focus-visible:outline-ring flex min-h-8 items-center gap-1.5 rounded-sm focus-visible:outline-2 pointer-coarse:min-h-11"
+      className="group/filter flex min-h-8 items-center gap-1.5 rounded-sm pointer-coarse:min-h-11"
       href={href}
       scroll={false}
     >

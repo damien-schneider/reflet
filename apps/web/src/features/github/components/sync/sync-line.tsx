@@ -17,7 +17,7 @@ interface SyncLineProps {
   onSync: () => void;
   state: {
     lastSyncAt?: number;
-    lastSyncError?: string;
+    lastSyncError?: GitHubStatus["lastSyncError"];
     lastSyncStatus?: GitHubStatus["lastSyncStatus"];
   };
 }

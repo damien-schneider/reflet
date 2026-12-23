@@ -18,12 +18,20 @@ import { stageLabel } from "@/lib/stage";
 
 interface LaneHeadProps {
   access: BoardAccess;
+  /** Gets the focus back once the composer is closed. */
+  addRef: React.Ref<HTMLButtonElement>;
   isAdding: boolean;
   lane: Lane;
   onAdd: () => void;
 }
 
-export function LaneHead({ access, isAdding, lane, onAdd }: LaneHeadProps) {
+export function LaneHead({
+  access,
+  addRef,
+  isAdding,
+  lane,
+  onAdd,
+}: LaneHeadProps) {
   const { requests, stage } = lane;
   const label = `Add a request to ${stage.name}`;
   return (
@@ -33,7 +41,7 @@ export function LaneHead({ access, isAdding, lane, onAdd }: LaneHeadProps) {
         className="flex"
         title={stageLabel(stage.semanticStatus)}
       >
-        <StageIcon showLabel={false} status={stage.semanticStatus} />
+        <StageIcon label={null} status={stage.semanticStatus} />
       </span>
       <Heading
         className="truncate"
@@ -78,6 +86,7 @@ export function LaneHead({ access, isAdding, lane, onAdd }: LaneHeadProps) {
                 aria-label={label}
                 iconOnly
                 onClick={onAdd}
+                ref={addRef}
                 variant="ghost"
               />
             }

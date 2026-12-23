@@ -6,8 +6,8 @@ import type { QueryCtx } from "../_generated/server";
 import { action, internalQuery } from "../_generated/server";
 import { findGithubConnection } from "../integrations/github/find_connection";
 import { GITHUB_API_URL } from "../integrations/github/github_constants";
-import { requireOrgAdmin } from "../shared/access";
 import { findMaintainerNotes } from "./release_commits";
+import { requireReleaseAdmin } from "./releases/access";
 import type { CommitWindow } from "./retroactive_pipeline/github";
 import {
   fetchAllTags,
@@ -53,14 +53,10 @@ async function findPreviousHeadSha(
 export const getSourceContext = internalQuery({
   args: { releaseId: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    await requireOrgAdmin(
+    const { release } = await requireReleaseAdmin(
       ctx,
-      release.organizationId,
-      "read release source material"
+      args.releaseId,
+      "write a release with AI"
     );
     const connection = await findGithubConnection(ctx, release.organizationId);
     if (!connection?.repositoryFullName) {
@@ -79,12 +75,21 @@ export const getSourceContext = internalQuery({
       version: release.version,
     };
   },
+  returns: v.object({
+    installationId: v.string(),
+    organizationId: v.id("organizations"),
+    previousHeadSha: v.optional(v.string()),
+    repositoryFullName: v.string(),
+    targetBranch: v.string(),
+    version: v.optional(v.string()),
+  }),
 });
 
 export const getMaintainerNotes = internalQuery({
   args: { organizationId: v.id("organizations"), tagName: v.string() },
   handler: async (ctx, args) =>
     (await findMaintainerNotes(ctx, args.organizationId, args.tagName)) ?? null,
+  returns: v.union(v.string(), v.null()),
 });
 
 async function resolveCommitSha(

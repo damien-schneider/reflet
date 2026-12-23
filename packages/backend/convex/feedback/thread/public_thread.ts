@@ -1,11 +1,29 @@
+import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
+import { publicAuthor } from "../detail_validator";
 import type { PersonResolver } from "../people/person";
 import { externalPerson } from "../people/person";
 import { teamCommentAuthor } from "../team_comment_author";
 import { DELETED_COMMENT_BODY, withoutEmptyPlaces } from "./deleted_comment";
 
 const MAX_COMMENTS = 1000;
+
+const publicComment = v.object({
+  author: v.union(v.null(), publicAuthor),
+  body: v.string(),
+  createdAt: v.number(),
+  deletedAt: v.optional(v.number()),
+  id: v.id("comments"),
+  isOfficial: v.boolean(),
+  isTeam: v.boolean(),
+  updatedAt: v.number(),
+});
+
+/** What `publicThread` returns. */
+export const publicThreadValidator = v.array(
+  publicComment.extend({ replies: v.array(publicComment) })
+);
 
 interface ThreadReader {
   includeEmails: boolean;

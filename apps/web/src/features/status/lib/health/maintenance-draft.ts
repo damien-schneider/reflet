@@ -1,39 +1,18 @@
-import type {
-  Maintenance,
-  MonitorId,
-} from "@/features/status/lib/health/health-types";
-
-export interface MaintenanceDraft {
-  affected: Set<MonitorId>;
-  endsAt: string;
-  message: string;
-  startsAt: string;
-  title: string;
-}
+import type { Maintenance } from "@/features/status/lib/health/health-types";
+import type { DayTime } from "@/lib/day-time";
+import { dayTimeOf, momentOf } from "@/lib/day-time";
+import type { MaintenanceDraft } from "@/store/status-drafts";
 
 const HOUR_MS = 3_600_000;
-const MINUTE_MS = 60_000;
-
-/** The value a `datetime-local` input takes, on the reader's own clock. */
-const toLocalInput = (at: number): string => {
-  const offsetMs = new Date(at).getTimezoneOffset() * MINUTE_MS;
-  return new Date(at - offsetMs).toISOString().slice(0, 16);
-};
-
-/** `null` while the field is empty or half typed. */
-export const fromLocalInput = (value: string): number | null => {
-  const at = new Date(value).getTime();
-  return Number.isNaN(at) ? null : at;
-};
 
 /** The next full hour, for an hour: nobody plans work for 10:07. */
 export const newMaintenanceDraft = (now: number): MaintenanceDraft => {
   const startsAt = Math.ceil((now + 1) / HOUR_MS) * HOUR_MS;
   return {
-    affected: new Set(),
-    endsAt: toLocalInput(startsAt + HOUR_MS),
+    affected: [],
+    endsAt: dayTimeOf(startsAt + HOUR_MS),
     message: "",
-    startsAt: toLocalInput(startsAt),
+    startsAt: dayTimeOf(startsAt),
     title: "",
   };
 };
@@ -41,47 +20,60 @@ export const newMaintenanceDraft = (now: number): MaintenanceDraft => {
 export const draftFromMaintenance = (
   maintenance: Maintenance
 ): MaintenanceDraft => ({
-  affected: new Set(maintenance.affectedMonitorIds),
-  endsAt: toLocalInput(maintenance.endsAt),
+  affected: maintenance.affectedMonitorIds,
+  endsAt: dayTimeOf(maintenance.endsAt),
   message: maintenance.message ?? "",
-  startsAt: toLocalInput(maintenance.startsAt),
+  startsAt: dayTimeOf(maintenance.startsAt),
   title: maintenance.title,
 });
 
-export type WindowProblem = "ends-before-start" | "missing" | null;
-
-export const windowProblem = ({
-  endsAt,
-  startsAt,
-}: Pick<MaintenanceDraft, "endsAt" | "startsAt">): WindowProblem => {
-  const start = fromLocalInput(startsAt);
-  const end = fromLocalInput(endsAt);
-  if (start === null || end === null) {
-    return "missing";
+const endProblem = (start: number | null, end: number | null) => {
+  if (end === null) {
+    return "Say when it ends.";
   }
-  return end > start ? null : "ends-before-start";
+  return start !== null && end <= start
+    ? "The end must come after the start."
+    : null;
 };
 
-const sameServices = (a: ReadonlySet<string>, b: readonly string[]) =>
-  a.size === b.length && b.every((id) => a.has(id));
+/** What is missing or wrong, by field. */
+export const maintenanceProblems = ({
+  endsAt,
+  startsAt,
+  title,
+}: Pick<MaintenanceDraft, "endsAt" | "startsAt" | "title">) => {
+  const start = momentOf(startsAt);
+  const end = momentOf(endsAt);
+  return {
+    endsAt: endProblem(start, end),
+    startsAt: start === null ? "Say when it starts." : null,
+    title: title.trim() ? null : "Say what is planned, in a few words.",
+  };
+};
+
+/** Undefined while it reads the same. Fields hold no seconds, so those don't count. */
+const movedTo = (before: number, value: DayTime): number | undefined => {
+  const at = momentOf(value);
+  return at === null || at === momentOf(dayTimeOf(before)) ? undefined : at;
+};
+
+const sameServices = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && b.every((id) => a.includes(id));
 
 /** Only what changed; `null` clears the message. */
 export const maintenanceChanges = (
   before: Maintenance,
   draft: MaintenanceDraft
 ) => {
-  const startsAt = fromLocalInput(draft.startsAt) ?? before.startsAt;
-  const endsAt = fromLocalInput(draft.endsAt) ?? before.endsAt;
-  const original = draftFromMaintenance(before);
   const title = draft.title.trim();
   const message = draft.message.trim();
   return {
+    endsAt: movedTo(before.endsAt, draft.endsAt),
+    startsAt: movedTo(before.startsAt, draft.startsAt),
     ...(title !== before.title && { title }),
     ...(message !== (before.message ?? "") && { message: message || null }),
-    ...(draft.startsAt !== original.startsAt && { startsAt }),
-    ...(draft.endsAt !== original.endsAt && { endsAt }),
     ...(!sameServices(draft.affected, before.affectedMonitorIds) && {
-      affectedMonitorIds: [...draft.affected],
+      affectedMonitorIds: draft.affected,
     }),
   };
 };

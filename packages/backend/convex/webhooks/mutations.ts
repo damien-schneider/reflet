@@ -4,6 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { randomSecretHex } from "../shared/hmac";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
 import { queueDelivery } from "./deliveries";
@@ -88,7 +89,7 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const webhook = await ctx.db.get(args.webhookId);
     if (!webhook) {
-      throw new ConvexError("Webhook not found");
+      throw goneError("webhook");
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
     if (args.url !== undefined) {
@@ -131,7 +132,7 @@ export const sendTest = mutation({
   handler: async (ctx, args) => {
     const webhook = await ctx.db.get(args.webhookId);
     if (!webhook) {
-      throw new ConvexError("Webhook not found");
+      throw goneError("webhook");
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
     return await queueDelivery(ctx, {

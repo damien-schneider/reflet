@@ -3,6 +3,7 @@
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { EmptyState } from "@/components/state/empty-state";
 import { usePortal } from "@/features/portal/hooks/use-portal";
 import type {
@@ -36,9 +37,9 @@ export function SupportGate({
           See all ideas
         </ButtonLink>
       }
-      className="flex-1"
       description={`${portal.org.name} doesn’t answer messages here. You can still share an idea.`}
       headingLevel={1}
+      icon={<ProductIcon name="inbox" />}
       title="Support unavailable"
     />
   );

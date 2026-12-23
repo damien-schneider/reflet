@@ -1,4 +1,5 @@
 import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import { z } from "zod";
 import { GITHUB_API_URL } from "./github_constants";
 import { fetchAllPages } from "./github_pagination";
@@ -50,8 +51,8 @@ function chooseInstallation(
       (candidate) => String(candidate.id) === requestedInstallationId
     );
     if (!requested) {
-      throw new Error(
-        "Your GitHub account cannot access this GitHub App installation"
+      throw new ConvexError(
+        "Your GitHub account can’t open this installation. Sign in to GitHub with the account that installed Reflet."
       );
     }
     return requested;

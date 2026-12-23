@@ -3,6 +3,7 @@ import {
   authErrorMessage,
   isDeadLink,
   isUnverified,
+  socialFailure,
 } from "@/features/auth/lib/auth-errors";
 import {
   emailSchema,
@@ -10,6 +11,7 @@ import {
   passwordsDiffer,
   signInSchema,
 } from "@/features/auth/lib/auth-schemas";
+import { authPath, readAuthTrip } from "@/features/auth/lib/auth-trip";
 import { mailboxOf } from "@/features/auth/lib/mailbox";
 import { safeRedirectPath } from "@/features/auth/lib/safe-redirect-path";
 
@@ -102,6 +104,13 @@ describe("authErrorMessage", () => {
   });
 });
 
+describe("socialFailure", () => {
+  it("sends somebody with a password to the password", () => {
+    expect(socialFailure("account_not_linked")).toMatch(/with your password/);
+    expect(socialFailure("access_denied")).toMatch(/Try again/);
+  });
+});
+
 describe("safeRedirectPath", () => {
   it("keeps a path on this site, query included", () => {
     expect(safeRedirectPath("/acme/feedback?sort=top")).toBe(
@@ -113,7 +122,33 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("https://evil.test")).toBeUndefined();
     expect(safeRedirectPath("//evil.test")).toBeUndefined();
     expect(safeRedirectPath("/\\evil.test")).toBeUndefined();
+    expect(safeRedirectPath("/\t/evil.test")).toBeUndefined();
+    expect(safeRedirectPath("/.//evil.test")).toBeUndefined();
     expect(safeRedirectPath(undefined)).toBeUndefined();
+  });
+});
+
+describe("an auth trip", () => {
+  it("survives the way through an address", () => {
+    const trip = {
+      email: "ada+test@acme.com",
+      redirectTo: "/auth/devtools?state=x&client=y",
+    };
+    const { pathname, searchParams } = new URL(
+      authPath("reset-password", trip),
+      "https://reflet.test"
+    );
+    expect(pathname).toBe("/auth/reset-password");
+    expect(readAuthTrip(Object.fromEntries(searchParams))).toEqual(trip);
+  });
+
+  it("leaves nothing behind when nothing is known", () => {
+    expect(authPath("sign-in", { email: "" })).toBe("/auth/sign-in");
+    expect(readAuthTrip({ email: "", redirect: ["/a", "/b"] })).toEqual({});
+  });
+
+  it("does not carry anybody to another site", () => {
+    expect(readAuthTrip({ redirect: "https://evil.test" })).toEqual({});
   });
 });
 

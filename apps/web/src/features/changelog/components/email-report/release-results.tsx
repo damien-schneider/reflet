@@ -8,7 +8,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
 import { RowCard, RowCell, RowTitle } from "@/components/list/rows/row-card";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { releaseNumbers } from "@/features/changelog/lib/email-report/email-report";
 import type { ReleaseRow } from "@/features/changelog/lib/releases/release-copy";
 import { releaseName } from "@/features/changelog/lib/releases/release-copy";

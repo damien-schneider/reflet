@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { Form } from "@ctrl-ui/react/ui/form";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { UptimeBoard } from "@/components/status/uptime/uptime-board";
@@ -68,26 +69,22 @@ function FirstMonitor({ scope }: { scope: HealthScope }) {
     organizationId: scope.organizationId,
   });
   return (
-    <form
-      className="flex max-w-lg flex-col gap-4"
+    <Form
+      className="max-w-lg gap-4"
+      errors={form.errors}
       onSubmit={submitWith(form.submit)}
     >
       <AddressField form={form} />
       <Button
         className="self-start"
-        disabled={
-          form.draft.url.trim() === "" ||
-          form.isSaving ||
-          form.test.state === "running"
-        }
-        size="md"
-        tone="primary"
+        disabled={form.isSaving || form.test.state === "running"}
+        focusableWhenDisabled
         type="submit"
         variant="solid"
       >
         {submitWords(form)}
       </Button>
-    </form>
+    </Form>
   );
 }
 

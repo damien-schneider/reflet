@@ -11,6 +11,7 @@ import {
   buildFlowNodes,
   reachableInsertAnchor,
 } from "@/features/surveys/lib/flow/map/elements";
+import { placeFlow } from "@/features/surveys/lib/flow/map/places";
 import { buildFlowModel } from "@/features/surveys/lib/flow/model";
 import type { QuestionId } from "@/store/surveys";
 
@@ -87,25 +88,26 @@ describe("reachableInsertAnchor", () => {
 
 describe("the drawn flow", () => {
   const model = buildFlowModel(aSurvey(branchingFlow, { endings }), undefined);
+  const drawn = { model, places: placeFlow(model.layout, {}) };
 
   it("names every branch and leaves a single way unlabelled", () => {
-    expect(buildFlowEdges(model).map((edge) => edge.data?.label)).toEqual([
+    expect(buildFlowEdges(drawn).map((edge) => edge.data?.label)).toEqual([
       null,
       "Score 6 or less",
       "Everyone else",
       null,
     ]);
-    expect(buildFlowEdges(model)[1]?.data?.place).toBe(
+    expect(buildFlowEdges(drawn)[1]?.data?.place).toBe(
       "between “How likely?” and “What’s missing?”"
     );
   });
 
   it("marks the branch being edited and the step that is open", () => {
     expect(
-      buildFlowEdges(model, "low").filter(({ selected }) => selected)
+      buildFlowEdges(drawn, "low").filter(({ selected }) => selected)
     ).toHaveLength(1);
     expect(
-      buildFlowNodes(model, "why-low").find(({ selected }) => selected)?.id
+      buildFlowNodes(drawn, "why-low").find(({ selected }) => selected)?.id
     ).toBe("why-low");
   });
 });

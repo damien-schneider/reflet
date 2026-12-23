@@ -1,6 +1,6 @@
 "use client";
 
-import { Text } from "@ctrl-ui/react/ui/typography";
+import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { PLAN_PRICES } from "@reflet/backend/convex/billing/plan_limits";
 import { useState } from "react";
 import { MarketingContainer } from "@/components/marketing/marketing-container";
@@ -14,6 +14,7 @@ import { YearlySwitch } from "@/features/homepage/components/pricing/yearly-swit
 import { PageHead } from "@/features/marketing/page/page-head";
 import { ComparePlans } from "@/features/marketing/pricing/compare/compare-plans";
 
+const TITLE_ID = "plans-title";
 const MONTHS_PER_YEAR = 12;
 const PAID_MONTHLY = PLAN_PRICES.pro.monthly * MONTHS_PER_YEAR;
 const SAVED = formatPrice(PAID_MONTHLY - PLAN_PRICES.pro.yearly);
@@ -42,7 +43,10 @@ export function PricingPlans() {
         lead="Start for free. Upgrade when your team needs more room or your own branding. Every plan gets the widget, the SDK, the CLI and AI triage."
         title={["Great products.", "Down-to-earth pricing."]}
       />
-      <section aria-label="Plans" data-testid="marketing-pricing">
+      <section aria-labelledby={TITLE_ID} data-testid="marketing-pricing">
+        <Heading className="sr-only" id={TITLE_ID} level={2}>
+          Plans
+        </Heading>
         <MarketingContainer className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-[27.5rem_27.5rem_minmax(0,1fr)]">
           {PRICING_PLANS.map((plan) => (
             <PlanCard isYearly={isYearly} key={plan.tier} plan={plan} />

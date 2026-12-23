@@ -7,7 +7,9 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useId, useState } from "react";
 import { GroupHead } from "@/components/list/group-head";
+import { repliesText } from "@/components/request/replies-text";
 import { DeleteReplyDialog } from "@/features/feedback/request/thread/delete-reply-dialog";
+import { DeletedReply } from "@/features/feedback/request/thread/deleted-reply";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import {
   answeredName,
@@ -20,7 +22,6 @@ import type {
   RequestDetail,
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
-import { countOf } from "@/lib/count-words";
 
 interface RequestThreadProps {
   onReplyTo: (reply: Reply) => void;
@@ -45,9 +46,6 @@ function ThreadSkeleton() {
   );
 }
 
-const repliesLabel = (count: number): string =>
-  countOf(count, "reply", "replies");
-
 function ThreadList({
   onReplyTo,
   replies,
@@ -62,14 +60,21 @@ function ThreadList({
       <ol aria-live="polite" className="flex flex-col gap-5">
         {shown.map((reply) => (
           <li key={reply._id}>
-            <ReplyItem
-              answers={answeredName(reply, replies)}
-              askerName={firstNameOf(request.author)}
-              onDelete={() => setDoomed(reply)}
-              onReply={() => onReplyTo(reply)}
-              reply={reply}
-              workspace={workspace}
-            />
+            {reply.deletedAt ? (
+              <DeletedReply
+                deletedAt={reply.deletedAt}
+                onDelete={reply.canDelete ? () => setDoomed(reply) : undefined}
+              />
+            ) : (
+              <ReplyItem
+                answers={answeredName(reply, replies)}
+                askerName={firstNameOf(request.author)}
+                onDelete={() => setDoomed(reply)}
+                onReply={() => onReplyTo(reply)}
+                reply={reply}
+                workspace={workspace}
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -79,11 +84,12 @@ function ThreadList({
           onClick={() => setShowsAll(true)}
           variant="quiet"
         >
-          Show {hidden} earlier replies
+          Show {hidden} earlier
         </Button>
       ) : null}
       <DeleteReplyDialog
         answerCount={doomed ? countAnswers(doomed._id, replies) : 0}
+        isAdmin={workspace.isAdmin}
         onClose={() => setDoomed(null)}
         reply={doomed}
       />
@@ -111,7 +117,7 @@ export function RequestThread(props: RequestThreadProps) {
   return (
     <section aria-labelledby={headId} className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <GroupHead id={headId} label={repliesLabel(replies.length)} />
+        <GroupHead id={headId} label={repliesText(props.request)} />
         {replies.length > 1 ? (
           <Text as="span" size="label" tone="muted">
             newest first

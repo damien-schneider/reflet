@@ -74,18 +74,22 @@ it("asks for a name, then shows the secret until it is saved", async () => {
   const dialog = screen.getByRole("dialog", { name: "New key" });
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-  expect(within(dialog).getByRole("alert")).toHaveTextContent("a name");
+  const name = within(dialog).getByRole("textbox", { name: "Name" });
+  expect(name).toBeInvalid();
+  expect(name).toHaveAccessibleDescription(/^Give the key a name/);
+  expect(name).toHaveFocus();
   expect(allSent()).toEqual([]);
 
-  fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), {
-    target: { value: " Staging " },
-  });
+  fireEvent.change(name, { target: { value: " Staging " } });
+  expect(name).toBeValid();
   fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
 
   const card = await screen.findByRole("region", {
     name: "Save the secret key for Staging now",
   });
   expect(within(card).getByText("fb_sec_2")).toBeVisible();
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(card).toHaveFocus();
   expect(sentTo(api_admin.generateApiKeys)).toEqual([
     {
       allowedDomains: undefined,
@@ -97,6 +101,49 @@ it("asks for a name, then shows the secret until it is saved", async () => {
 
   fireEvent.click(within(card).getByRole("button", { name: "I saved it" }));
   expect(screen.queryByText("fb_sec_2")).not.toBeInTheDocument();
+});
+
+it("limits a new key to the site that is still in the field", async () => {
+  answer(api_admin.getApiKeys, []);
+  answerPart(api_admin.generateApiKeys, {
+    publicKey: "fb_pub_2",
+    secretKey: "fb_sec_2",
+  });
+  renderInWorkspace(<KeysPage />);
+  press("New key");
+  const dialog = within(screen.getByRole("dialog", { name: "New key" }));
+  const type = (name: string, value: string) =>
+    fireEvent.change(dialog.getByRole("textbox", { name }), {
+      target: { value },
+    });
+  type("Name", "Shop");
+  type("Allowed domains, optional", "not a site");
+  fireEvent.click(dialog.getByRole("button", { name: "Create key" }));
+  expect(
+    dialog.getByRole("textbox", { name: "Allowed domains, optional" })
+  ).toHaveAccessibleDescription(/like example\.com/);
+  expect(allSent()).toEqual([]);
+
+  type("Allowed domains, optional", "https://shop.example.com/");
+  fireEvent.click(dialog.getByRole("button", { name: "Create key" }));
+  await waitFor(() =>
+    expect(sentTo(api_admin.generateApiKeys)).toEqual([
+      expect.objectContaining({ allowedDomains: ["shop.example.com"] }),
+    ])
+  );
+});
+
+it("starts in the name, and goes back to the button when it closes", async () => {
+  answer(api_admin.getApiKeys, []);
+  renderInWorkspace(<KeysPage />);
+  const button = screen.getByRole("button", { name: "New key" });
+  button.focus();
+  fireEvent.click(button);
+  const name = screen.getByRole("textbox", { name: "Name" });
+  await waitFor(() => expect(name).toHaveFocus());
+
+  fireEvent.keyDown(name, { key: "Escape" });
+  await waitFor(() => expect(button).toHaveFocus());
 });
 
 it("turns a key off at once and offers the way back", async () => {

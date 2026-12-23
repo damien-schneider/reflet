@@ -1,4 +1,6 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { AuthCard, AuthCardHead } from "@/features/auth/components/auth-card";
@@ -9,7 +11,7 @@ const TONE_CLASS = {
   danger: "text-destructive-text",
 } as const;
 
-interface StatusCardProps {
+export interface StatusCardProps {
   /** What to do next. */
   actions?: ReactNode;
   children: ReactNode;
@@ -36,6 +38,23 @@ export function StatusCard({
       </span>
       <AuthCardHead title={title}>{children}</AuthCardHead>
       {actions ? <div className="flex flex-col gap-3">{actions}</div> : null}
+    </AuthCard>
+  );
+}
+
+/** The same card while the link is still being read. */
+export function PendingCard({ children }: { children: ReactNode }) {
+  return (
+    <AuthCard>
+      <div
+        className="flex min-h-40 flex-col items-center justify-center gap-4"
+        role="status"
+      >
+        <Spinner aria-hidden="true" size="md" />
+        <Text as="p" tone="muted">
+          {children}
+        </Text>
+      </div>
     </AuthCard>
   );
 }

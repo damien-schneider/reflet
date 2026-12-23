@@ -3,7 +3,7 @@ import { components } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
-import { findUserIdByEmail } from "../auth/helpers";
+import { findUserIdByEmail } from "../auth/user_by_email";
 import { insertOrganization } from "../organizations/mutations";
 import { DAY, seedCustomers } from "./people";
 import { seedRequests } from "./requests";

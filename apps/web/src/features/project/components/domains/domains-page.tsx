@@ -6,6 +6,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { Notice } from "@/components/state/notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { CustomDomain } from "@/features/project/components/domains/custom-domain";
 import { PortalAddress } from "@/features/project/components/domains/portal-address";
 import { useProjectContext } from "@/features/project/components/project-context";
@@ -50,7 +51,7 @@ export function DomainsPage() {
   return (
     <SettingsPage
       description="Where people open your board, roadmap and changelog."
-      title="Domains"
+      title={PAGE_NAMES["/project/domains"]}
     >
       {settings && !isPublic ? <PrivateNotice /> : null}
       <SettingsSection

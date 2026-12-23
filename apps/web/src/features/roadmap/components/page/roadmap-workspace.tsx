@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/state/empty-state";
+import { MatchCount } from "@/components/state/match-count";
 import { BoardDnd } from "@/features/roadmap/components/board/board-dnd";
 import { RoadmapBoard } from "@/features/roadmap/components/board/roadmap-board";
 import { StageNavigator } from "@/features/roadmap/components/board/stage-navigator";
@@ -30,8 +32,10 @@ export function RoadmapWorkspace({
     lanes.map(({ stage }) => stage._id)
   );
   const isWiderThanScreen = visibleIds.length < lanes.length;
-  const hasNoMatch =
-    controls.isFiltered && lanes.every((lane) => lane.requests.length === 0);
+  const matching = controls.isFiltered
+    ? lanes.reduce((sum, lane) => sum + lane.requests.length, 0)
+    : null;
+  const hasNoMatch = matching === 0;
 
   return (
     <BoardDnd allRequests={requests} lanes={lanes} move={access.move}>
@@ -51,6 +55,7 @@ export function RoadmapWorkspace({
           }
           requests={requests}
         />
+        <MatchCount count={matching} noun="request" />
         {hasNoMatch ? (
           <EmptyState
             action={
@@ -58,8 +63,8 @@ export function RoadmapWorkspace({
                 Show everything
               </Button>
             }
-            className="flex-1"
             description="Change the search or the menus above, or start over."
+            icon={<MagnifyingGlassIcon aria-hidden="true" />}
             title={
               controls.filters.search
                 ? `No request matches “${controls.filters.search}”`

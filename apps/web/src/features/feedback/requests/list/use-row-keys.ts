@@ -1,9 +1,9 @@
 "use client";
 
-import { useHotkeys } from "react-hotkeys-hook";
-import { isInPopup, PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
+import type { ListMenuKind } from "@/features/feedback/requests/list/actions/use-list-menu";
 import { LIST_SHORTCUTS } from "@/features/feedback/workspace/shortcut-lists";
 import type { RequestId } from "@/features/feedback/workspace/types";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
 
 const ROW = "[data-request-id]";
@@ -37,31 +37,36 @@ export const focusRow = (id: RequestId): void => {
 
 interface RowKeyHandlers {
   onClearSelection: () => void;
-  /** Undefined where only admins may choose. */
-  onOwner?: (id: RequestId) => void;
-  onStage: (id: RequestId) => void;
   onToggle: (id: RequestId) => void;
+  /** For the row you are on. The selection comes first when there is one. */
+  openMenu: (kind: ListMenuKind, id: RequestId | undefined) => void;
 }
 
-/** J and K walk the rows, S, A and X act on the row you are on. */
+/** J and K walk the rows, X selects the one you are on, S and A change it. */
 export function useRowKeys(
   rows: readonly { _id: RequestId }[],
-  handlers: RowKeyHandlers
+  isAdmin: boolean,
+  { onClearSelection, onToggle, openMenu }: RowKeyHandlers
 ) {
-  const onCurrentRow = (act: ((id: RequestId) => void) | undefined) => {
+  const currentId = (): RequestId | undefined => {
     const id = currentRow()?.dataset.requestId;
-    const row = rows.find((candidate) => candidate._id === id);
-    if (row) {
-      act?.(row._id);
-    }
+    return rows.find((candidate) => candidate._id === id)?._id;
   };
-  usePageShortcuts(LIST_SHORTCUTS[handlers.onOwner ? "admin" : "member"]);
-  useHotkeys("j", () => step(1), PAGE_KEYS);
-  useHotkeys("k", () => step(-1), PAGE_KEYS);
-  useHotkeys("s", () => onCurrentRow(handlers.onStage), PAGE_KEYS);
-  useHotkeys("a", () => onCurrentRow(handlers.onOwner), PAGE_KEYS);
-  useHotkeys("x", () => onCurrentRow(handlers.onToggle), PAGE_KEYS);
-  useHotkeys("escape", handlers.onClearSelection, {
-    ignoreEventWhen: isInPopup,
+  usePageShortcuts(LIST_SHORTCUTS[isAdmin ? "admin" : "member"]);
+  useKeyboardShortcuts({
+    escape: onClearSelection,
+    j: () => step(1),
+    k: () => step(-1),
+    s: () => openMenu("stage", currentId()),
+    x: () => {
+      const id = currentId();
+      if (id) {
+        onToggle(id);
+      }
+    },
   });
+  useKeyboardShortcuts(
+    { a: () => openMenu("owner", currentId()) },
+    { enabled: isAdmin }
+  );
 }

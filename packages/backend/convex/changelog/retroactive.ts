@@ -5,7 +5,12 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
 import { requireGithubConnection } from "../integrations/github/find_connection";
+import {
+  githubFailure,
+  readGithubFailure,
+} from "../integrations/github/github_failure";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import {
   deleteRelease,
   publishRelease,
@@ -23,7 +28,7 @@ async function loadRetroactiveDrafts(
   for (const releaseId of releaseIds) {
     const release = await ctx.db.get(releaseId);
     if (!release) {
-      throw new Error("Release not found");
+      throw goneError("release");
     }
     drafts.push(release);
   }
@@ -40,11 +45,11 @@ async function loadRetroactiveDrafts(
 
   for (const draft of drafts) {
     if (draft.organizationId !== firstDraft.organizationId) {
-      throw new Error("All releases must belong to the same workspace");
+      throw goneError("release");
     }
     if (!draft.retroactivelyGenerated || draft.publishedAt) {
-      throw new Error(
-        `Release "${draft.title}" is not an unpublished retroactive draft`
+      throw new ConvexError(
+        `“${draft.title}” is online already. Reload the page and choose again.`
       );
     }
   }
@@ -75,7 +80,7 @@ export const startRetroactiveChangelog = mutation({
     const { user } = await requireOrgAdmin(
       ctx,
       args.organizationId,
-      "start retroactive changelog generation"
+      "write past releases with AI"
     );
     await consumeAiGenerationFor(ctx, {
       organizationId: args.organizationId,
@@ -128,7 +133,7 @@ const requireJobAdmin = async (
 ): Promise<Doc<"retroactiveJobs">> => {
   const job = await ctx.db.get(jobId);
   if (!job) {
-    throw new ConvexError("Retroactive job not found");
+    throw goneError("run");
   }
   await requireOrgAdmin(ctx, job.organizationId, action);
   return job;
@@ -140,7 +145,7 @@ export const cancelRetroactiveChangelog = mutation({
     const job = await requireJobAdmin(
       ctx,
       args.jobId,
-      "cancel retroactive changelog jobs"
+      "stop writing past releases"
     );
     if (!isFinalStatus(job.status)) {
       await ctx.db.patch(job._id, {
@@ -179,13 +184,16 @@ export const getRetroactiveJob = query({
       return null;
     }
     const latest = await latestJob(ctx, args.organizationId);
-    return latest?.dismissedAt === undefined ? latest : null;
+    return latest && latest.dismissedAt === undefined
+      ? { ...latest, error: readGithubFailure(latest.error) }
+      : null;
   },
   returns: v.union(
     v.object({
       ...changelogTables.retroactiveJobs.validator.fields,
       _creationTime: v.number(),
       _id: v.id("retroactiveJobs"),
+      error: v.optional(githubFailure),
     }),
     v.null()
   ),

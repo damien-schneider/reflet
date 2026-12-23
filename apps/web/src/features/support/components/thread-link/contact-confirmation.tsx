@@ -1,33 +1,27 @@
 "use client";
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
-import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import { EnvelopeSimpleOpenIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { EmptyState } from "@/components/state/empty-state";
-import { LinkShell } from "@/features/support/components/thread-link/link-shell";
-import { convexErrorMessage } from "@/lib/convex-error-message";
+import { PendingCard } from "@/features/auth/components/auth-status-card";
+import { portalLinks } from "@/features/portal/lib/portal-links";
+import { SoloCard, SoloStatus } from "@/features/portal/shell/solo-status";
+import { useLinkShell } from "@/features/support/components/thread-link/link-shell";
 
 type Confirmation =
   | { kind: "checking" }
   | { kind: "confirmed"; orgName: string; orgSlug: string }
-  | { kind: "failed"; message: string };
-
-const INCOMPLETE_LINK =
-  "This link is incomplete. Use the confirmation link from your email.";
-const EXPIRED_LINK =
-  "This link may have expired. Send a new message to get a new one.";
+  | { kind: "failed" };
 
 function useConfirmation(token: string | null): Confirmation {
   const confirm = useMutation(api.support.email.contacts.confirmContact);
-  const [confirmation, setConfirmation] = useState<Confirmation>(
-    token ? { kind: "checking" } : { kind: "failed", message: INCOMPLETE_LINK }
-  );
+  const [confirmation, setConfirmation] = useState<Confirmation>({
+    kind: token ? "checking" : "failed",
+  });
   const askedForRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -37,12 +31,7 @@ function useConfirmation(token: string | null): Confirmation {
     askedForRef.current = token;
     confirm({ token })
       .then((org) => setConfirmation({ kind: "confirmed", ...org }))
-      .catch((error: unknown) =>
-        setConfirmation({
-          kind: "failed",
-          message: convexErrorMessage(error, EXPIRED_LINK),
-        })
-      );
+      .catch(() => setConfirmation({ kind: "failed" }));
   }, [confirm, token]);
 
   return confirmation;
@@ -50,36 +39,30 @@ function useConfirmation(token: string | null): Confirmation {
 
 export function ContactConfirmationPending() {
   return (
-    <LinkShell>
-      <div
-        className="flex flex-1 flex-col items-center justify-center gap-3"
-        role="status"
-      >
-        <Spinner size="lg" />
-        <Text as="p" tone="muted">
-          Confirming your email…
-        </Text>
-      </div>
-    </LinkShell>
+    <SoloCard>
+      <PendingCard>Confirming your email…</PendingCard>
+    </SoloCard>
   );
 }
 
-function Failed({ message }: { message: string }) {
+function Confirmed({ name, slug }: { name: string; slug: string }) {
   return (
-    <LinkShell>
-      <EmptyState
-        action={
-          <ButtonLink render={<Link href="/" />} size="lg" variant="surface">
-            Go to homepage
-          </ButtonLink>
-        }
-        className="flex-1"
-        description={message}
-        headingLevel={1}
-        icon={<LinkBreakIcon aria-hidden="true" />}
-        title="Couldn’t confirm"
-      />
-    </LinkShell>
+    <SoloStatus
+      action={
+        <ButtonLink
+          render={<Link href={portalLinks(`/${slug}`).support} />}
+          size="lg"
+          variant="solid"
+        >
+          Go to support
+        </ButtonLink>
+      }
+      icon={EnvelopeSimpleOpenIcon}
+      shell={useLinkShell({ name, slug })}
+      title="Email confirmed"
+    >
+      We’ll email you when {name} replies.
+    </SoloStatus>
   );
 }
 
@@ -90,27 +73,17 @@ export function ContactConfirmation() {
     return <ContactConfirmationPending />;
   }
   if (confirmation.kind === "failed") {
-    return <Failed message={confirmation.message} />;
+    return (
+      <SoloStatus
+        icon={LinkBreakIcon}
+        title="This link no longer works"
+        tone="danger"
+      >
+        It was already used, or it is incomplete. If you confirmed before, you
+        get the team’s answers by email. If not, write to them again to get a
+        new link.
+      </SoloStatus>
+    );
   }
-  const { orgName, orgSlug } = confirmation;
-  return (
-    <LinkShell team={{ name: orgName, slug: orgSlug }}>
-      <EmptyState
-        action={
-          <ButtonLink
-            render={<Link href={`/${orgSlug}/support`} />}
-            size="lg"
-            variant="solid"
-          >
-            Go to support
-          </ButtonLink>
-        }
-        className="flex-1"
-        description={`We’ll email you when ${orgName} replies.`}
-        headingLevel={1}
-        icon={<EnvelopeSimpleOpenIcon aria-hidden="true" />}
-        title="Email confirmed"
-      />
-    </LinkShell>
-  );
+  return <Confirmed name={confirmation.orgName} slug={confirmation.orgSlug} />;
 }

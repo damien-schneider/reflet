@@ -82,7 +82,11 @@ const ROOT_STYLES = `
 .root:has(.panel) { width: min(var(--rf-width), calc(var(--rf-viewport-width, 100vw) - 24px)); }
 .root[data-position$="right"] { right: calc(var(--rf-viewport-right, 0px) + max(12px, min(var(--rf-offset), calc((var(--rf-viewport-width, 100vw) - var(--rf-width)) / 2)))); }
 .root[data-position$="left"] { left: calc(var(--rf-viewport-left, 0px) + max(12px, min(var(--rf-offset), calc((var(--rf-viewport-width, 100vw) - var(--rf-width)) / 2)))); }
-.root[data-position^="bottom"] { bottom: calc(var(--rf-viewport-bottom, 0px) + max(var(--rf-offset), env(safe-area-inset-bottom))); }
+.root[data-position^="bottom"] { bottom: calc(var(--rf-viewport-bottom, 0px) + max(var(--rf-offset), env(safe-area-inset-bottom)) + var(--rf-stacked, 0px)); }
+/** Above what other Reflet widgets keep in the same corner, and away while one of them is open. */
+.root:has(.launcher) { --rf-stacked: var(--rf-lift, 0px); transition: bottom 200ms; }
+:host([data-covered]) .launcher { visibility: hidden; }
+@media (max-width: 480px) { :host([data-crowded]) .launcher { visibility: hidden; } }
 .root[data-position^="top"] { top: calc(var(--rf-viewport-top, 0px) + max(var(--rf-offset), env(safe-area-inset-top))); align-items: flex-start; }
 .root[data-position="bottom-right"] .panel { transform-origin: bottom right; }
 .root[data-position="bottom-left"] .panel { transform-origin: bottom left; }

@@ -1,4 +1,4 @@
-import { Resend, vOnEmailEventArgs } from "@convex-dev/resend";
+import { Resend, vEmailId, vOnEmailEventArgs } from "@convex-dev/resend";
 import { v } from "convex/values";
 import { components, internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
@@ -15,6 +15,7 @@ export const handleEmailEvent = internalMutation({
   handler: async (ctx, args) => {
     await recordEmailEvent(ctx, args, { complaintScope: "global" });
   },
+  returns: v.null(),
 });
 
 export const sendEmail = internalMutation({
@@ -67,4 +68,5 @@ export const sendEmail = internalMutation({
 
     return emailId;
   },
+  returns: vEmailId,
 });

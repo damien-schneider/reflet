@@ -22,7 +22,11 @@ const keyOf = ({ first, second }: Comparison): string =>
 const hrefOf = (slug: string, pair: QueuedPair | undefined): string =>
   compareHref(
     slug,
-    pair && { firstId: pair.feedbackA._id, secondId: pair.feedbackB._id }
+    pair && {
+      firstId: pair.feedbackA._id,
+      isQueued: true,
+      secondId: pair.feedbackB._id,
+    }
   );
 
 /** Two requests from the address that Reflet did not pair by itself. */
@@ -50,6 +54,8 @@ interface FoundComparison {
   comparison: Comparison | null | undefined;
   /** The address names two requests. */
   isAsked: boolean;
+  /** Going through what Reflet found, instead of two from somewhere else. */
+  isInQueue: boolean;
   next?: QueuedPair;
   /** Null for two that were picked by hand. */
   position: { index: number; total: number } | null;
@@ -66,6 +72,7 @@ function useFoundComparison({
   const firstParam = params.get("a");
   const secondParam = params.get("b");
   const isAsked = firstParam !== null && secondParam !== null;
+  const isInQueue = !isAsked || params.has("queue");
   const pairs = useQuery(api.duplicates.merge.getPendingDuplicates, {
     organizationId: id,
   });
@@ -81,11 +88,12 @@ function useFoundComparison({
   if (!(pairs && queued)) {
     const nothing = pairs ? null : undefined;
     const comparison = isPicked ? picked : nothing;
-    return { comparison, isAsked, position: null, search };
+    return { comparison, isAsked, isInQueue, position: null, search };
   }
   return {
     comparison: fromQueue(queued, isAdmin),
     isAsked,
+    isInQueue,
     next: pairs[index + 1],
     position: { index: index + 1, total: pairs.length },
     previous: pairs[index - 1],
@@ -126,7 +134,7 @@ function useHeldComparison({
 
 export interface CompareState
   extends PagerSteps,
-    Pick<FoundComparison, "comparison" | "position"> {
+    Pick<FoundComparison, "comparison" | "isInQueue" | "position"> {
   /** To the pair that waits next, or to the empty page. */
   goOn: () => void;
   onSettling: (step: "done" | "failed" | "started") => void;
@@ -138,7 +146,7 @@ export function useComparison(workspace: RequestWorkspace): CompareState {
   const router = useRouter();
   const found = useFoundComparison(workspace);
   const { comparison, onSettling } = useHeldComparison(found);
-  const { next, position, previous } = found;
+  const { isInQueue, next, position, previous } = found;
   const goTo = (pair: QueuedPair | undefined) =>
     router.replace(hrefOf(workspace.slug, pair));
 
@@ -147,6 +155,7 @@ export function useComparison(workspace: RequestWorkspace): CompareState {
     goNext: next && (() => goTo(next)),
     goOn: () => goTo(next ?? previous),
     goPrevious: previous && (() => goTo(previous)),
+    isInQueue,
     onSettling,
     pairKey: comparison ? keyOf(comparison) : "none",
     position,

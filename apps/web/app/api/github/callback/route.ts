@@ -1,5 +1,6 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
+import type { ConnectProblem } from "@/features/github/lib/connect-problem";
 import { fetchAuthAction } from "@/lib/auth-server";
 import { toOrgId } from "@/lib/convex-helpers";
 import type { GithubConnectContext } from "../connect-context";
@@ -9,39 +10,7 @@ import {
   redirectToAppInstallation,
   requestUserAuthorization,
 } from "../connect-flow";
-
-function buildRedirectUrl(
-  requestUrl: string,
-  orgSlug: string | null,
-  setupAction: string | null
-): URL {
-  let redirectPath: string;
-  if (orgSlug) {
-    redirectPath = `/dashboard/${orgSlug}/project/github`;
-  } else {
-    redirectPath = "/dashboard";
-  }
-
-  const redirectUrl = new URL(redirectPath, requestUrl);
-  redirectUrl.searchParams.set("success", "connected");
-  if (setupAction === "install") {
-    redirectUrl.searchParams.set("step", "select_repo");
-  }
-  return redirectUrl;
-}
-
-function redirectWithError(
-  requestUrl: string,
-  error: string,
-  message?: string
-): NextResponse {
-  const redirectUrl = new URL("/dashboard", requestUrl);
-  redirectUrl.searchParams.set("error", error);
-  if (message) {
-    redirectUrl.searchParams.set("message", message);
-  }
-  return NextResponse.redirect(redirectUrl);
-}
+import { backToGithubPage } from "../github-page";
 
 function withGithubAnswer(
   context: GithubConnectContext,
@@ -87,9 +56,7 @@ async function connect({
   }
 
   await clearConnectContext();
-  return NextResponse.redirect(
-    buildRedirectUrl(requestUrl, context.orgSlug, context.setupAction)
-  );
+  return backToGithubPage({ orgSlug: context.orgSlug, requestUrl });
 }
 
 /**
@@ -104,17 +71,19 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   const storedContext = await readConnectContext();
   if (!storedContext) {
-    return redirectWithError(request.url, "github_connection_expired");
+    return backToGithubPage({ orgSlug: null, requestUrl: request.url });
   }
-
-  const githubError = searchParams.get("error");
-  if (githubError) {
+  const giveUp = async (problem: ConnectProblem): Promise<NextResponse> => {
     await clearConnectContext();
-    return redirectWithError(
-      request.url,
-      "github_connection_failed",
-      searchParams.get("error_description") ?? githubError
-    );
+    return backToGithubPage({
+      orgSlug: storedContext.orgSlug,
+      problem,
+      requestUrl: request.url,
+    });
+  };
+
+  if (searchParams.has("error")) {
+    return await giveUp("refused");
   }
 
   const isStateForThisBrowser =
@@ -124,12 +93,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     : storedContext;
 
   if (context.setupAction === "request") {
-    await clearConnectContext();
-    return redirectWithError(
-      request.url,
-      "github_connection_failed",
-      "An organization owner must approve the Reflet App installation first"
-    );
+    return await giveUp("needs_owner");
   }
 
   try {
@@ -140,11 +104,6 @@ export async function GET(request: Request): Promise<NextResponse> {
     });
   } catch (error) {
     console.error("GitHub callback error:", error);
-    await clearConnectContext();
-    return redirectWithError(
-      request.url,
-      "github_connection_failed",
-      error instanceof Error ? error.message : "Unknown error"
-    );
+    return await giveUp("failed");
   }
 }

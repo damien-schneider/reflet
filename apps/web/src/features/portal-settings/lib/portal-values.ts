@@ -4,6 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { PortalDraft } from "@/components/preview/preview-bridge";
 import type { PortalAppearance } from "@/features/portal-settings/lib/portal-look";
 import { PORTAL_BUTTON_COLOR } from "@/features/portal-settings/lib/portal-look";
+import { toHexColor } from "@/lib/color-utils";
 
 type Workspace = NonNullable<
   FunctionReturnType<typeof api.organizations.queries.getBySlug>
@@ -45,6 +46,10 @@ export const toPortalValues = (
   logo: workspace.logo ?? null,
   spacing: portal.spacing,
 });
+
+/** On Free nobody can change the color, so it never blocks a save. */
+export const canSavePortal = (values: PortalValues, isPro: boolean): boolean =>
+  !isPro || toHexColor(values.buttonColor) !== undefined;
 
 /** Free shows the standard color and the badge, whatever is saved. */
 export const toPortalDraft = (

@@ -25,6 +25,7 @@ export const unsubscribeFromThread = internalMutation({
   handler: async (ctx, args) => {
     await unsubscribeThread(ctx, args.token);
   },
+  returns: v.null(),
 });
 
 const verifiedInboundPayload = (

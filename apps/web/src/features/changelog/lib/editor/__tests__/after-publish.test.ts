@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { githubStateOf } from "@/features/changelog/lib/editor/github-release";
+import {
+  githubStateOf,
+  pushProblemText,
+} from "@/features/changelog/lib/editor/github-release";
 import { previewFrom } from "@/features/changelog/lib/editor/preview-view";
 import { commitCountText } from "@/features/changelog/lib/editor/release-notes";
 import type { ReleaseReport } from "@/features/changelog/lib/editor/report";
@@ -63,6 +66,24 @@ describe("the twin on GitHub", () => {
     expect(
       githubStateOf({ ...failed, githubPushErrorType: "permission_denied" })
     ).toBe("no_access");
+    expect(
+      githubStateOf({ ...failed, githubPushErrorType: "access_lost" })
+    ).toBe("no_access");
+  });
+
+  it("gives Reflet’s own reason, and never the words of GitHub", () => {
+    expect(
+      pushProblemText({
+        githubPushError: "Set a version first.",
+        githubPushErrorType: "missing_version",
+      })
+    ).toBe("Set a version first.");
+    expect(
+      pushProblemText({
+        githubPushError: "GitHub rejected the release: 422 {json}",
+        githubPushErrorType: "unknown",
+      })
+    ).not.toContain("json");
   });
 
   it("knows when there is none", () => {

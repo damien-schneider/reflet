@@ -4,6 +4,7 @@ import { internal } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
 import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
+import { githubRefusal } from "./github_failure";
 
 const HTTP_NOT_FOUND = 404;
 
@@ -13,10 +14,6 @@ interface RepositoryWebhook {
   installationId: string;
   repositoryFullName: string;
   webhookId: string;
-}
-
-function cleanupErrorMessage(repositoryFullName: string, reason: string) {
-  return `Reflet couldn’t remove its webhook from ${repositoryFullName} (${reason}). Delete it in that repository’s Settings → Webhooks.`;
 }
 
 /**
@@ -37,16 +34,12 @@ export async function deleteRepositoryWebhook(
       `${GITHUB_API_URL}/repos/${hook.repositoryFullName}/hooks/${hook.webhookId}`,
       { headers: githubApiHeaders(token), method: "DELETE" }
     );
-    if (response.ok || response.status === HTTP_NOT_FOUND) {
-      return;
+    if (!(response.ok || response.status === HTTP_NOT_FOUND)) {
+      throw await githubRefusal(response, "removing the webhook");
     }
-    const reason = `GitHub answered ${response.status} ${response.statusText}`;
-    console.error("GitHub webhook removal failed", hook, reason);
-    return cleanupErrorMessage(hook.repositoryFullName, reason);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : "unknown error";
-    console.error("GitHub webhook removal failed", hook, reason);
-    return cleanupErrorMessage(hook.repositoryFullName, reason);
+    console.error("[github] The webhook was not removed", hook, error);
+    return `Reflet couldn’t remove its webhook from ${hook.repositoryFullName}. Delete it in that repository’s Settings → Webhooks.`;
   }
 }
 
@@ -99,13 +92,11 @@ export const createWebhook = internalAction({
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(
-        `Failed to create webhook: ${response.statusText} - ${errorText}`
-      );
+      throw await githubRefusal(response, "creating the webhook");
     }
 
     const webhook = createdWebhookSchema.parse(await response.json());
     return { webhookId: String(webhook.id) };
   },
+  returns: v.object({ webhookId: v.string() }),
 });

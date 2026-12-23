@@ -2,10 +2,17 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Plus, X } from "@phosphor-icons/react";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { OptionalMark } from "@/components/ui/form/form-field";
 import { parseDomain } from "@/features/api-keys/lib/key-domains";
 
 interface DomainChipProps {
@@ -40,108 +47,100 @@ function DomainChip({ domain, isRaised, onRemove }: DomainChipProps) {
 
 interface DomainEditorProps {
   domains: readonly string[];
-  /** What the list does, under the field. An error takes its place. */
+  /** Typed, but not on the list yet. A form that saves takes it along. */
+  draft: string;
+  /** What the list does, under the field. */
   hint: React.ReactNode;
+  isOptional?: boolean;
   /** White chips and field, on a tinted row. */
   isRaised?: boolean;
   label: string;
   onAdd: (domain: string) => void;
+  onDraftChange: (draft: string) => void;
   onRemove: (domain: string) => void;
 }
 
-type DomainFieldProps = Pick<
-  DomainEditorProps,
-  "domains" | "hint" | "isRaised" | "label" | "onAdd"
-> & { id: string };
+interface DomainFieldProps
+  extends Pick<DomainEditorProps, "draft" | "isRaised" | "label"> {
+  onAdd: () => void;
+  onChange: (draft: string) => void;
+}
 
 function DomainField({
-  domains,
-  hint,
-  id,
+  draft,
   isRaised,
   label,
   onAdd,
+  onChange,
 }: DomainFieldProps) {
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const add = () => {
-    const result = parseDomain(text, domains);
-    if (result.error !== undefined) {
-      setError(result.error);
-      return;
-    }
-    onAdd(result.domain);
-    setText("");
-    setError(null);
-  };
-
   return (
-    <>
-      <div className="flex items-center gap-2">
-        <Input
-          aria-describedby={`${id}-hint`}
-          aria-invalid={error ? true : undefined}
-          autoCapitalize="none"
-          autoComplete="off"
-          className={cn(isRaised && "[--cui-field-background:var(--card)]")}
-          id={id}
-          inputMode="url"
-          onChange={(event) => {
-            setText(event.target.value);
-            setError(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              add();
-            }
-          }}
-          placeholder="example.com"
-          size="sm"
-          spellCheck={false}
-          value={text}
-        />
-        <Button
-          aria-label={`Add to ${label.toLowerCase()}`}
-          onClick={add}
-          variant="surface"
-        >
-          <Plus aria-hidden="true" />
-          Add
-        </Button>
-      </div>
-      <Text
-        as="p"
-        className="text-pretty"
-        id={`${id}-hint`}
-        role={error ? "alert" : undefined}
-        size="caption"
-        tone={error ? "danger" : "muted"}
+    <div className="flex w-full items-center gap-2">
+      <Input
+        autoCapitalize="none"
+        autoComplete="off"
+        className={cn(isRaised && "[--cui-field-background:var(--card)]")}
+        inputMode="url"
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            onAdd();
+          }
+        }}
+        placeholder="example.com"
+        size="sm"
+        spellCheck={false}
+        value={draft}
+      />
+      <Button
+        aria-label={`Add to ${label.toLowerCase()}`}
+        onClick={onAdd}
+        variant="surface"
       >
-        {error ?? hint}
-      </Text>
-    </>
+        <Plus aria-hidden="true" />
+        Add
+      </Button>
+    </div>
   );
 }
 
 /** The sites a public key answers on, one chip each. */
 export function DomainEditor({
   domains,
+  draft,
   hint,
+  isOptional = false,
   isRaised = false,
   label,
   onAdd,
+  onDraftChange,
   onRemove,
 }: DomainEditorProps) {
-  const id = useId();
+  const [error, setError] = useState<string | null>(null);
+
+  const change = (next: string) => {
+    onDraftChange(next);
+    setError(null);
+  };
+
+  const add = () => {
+    const result = parseDomain(draft, domains);
+    if (result.error !== undefined) {
+      setError(result.error);
+      return;
+    }
+    onAdd(result.domain);
+    change("");
+  };
+
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <label htmlFor={id}>
-        <Text size="label" weight="medium">
+    <Field invalid={error !== null} name="domains">
+      <FieldLabel>
+        <span>
           {label}
-        </Text>
-      </label>
+          {isOptional ? <OptionalMark /> : null}
+        </span>
+      </FieldLabel>
       {domains.length > 0 ? (
         <ul aria-label={label} className="flex flex-wrap gap-1.5">
           {domains.map((domain) => (
@@ -155,13 +154,20 @@ export function DomainEditor({
         </ul>
       ) : null}
       <DomainField
-        domains={domains}
-        hint={hint}
-        id={id}
+        draft={draft}
         isRaised={isRaised}
         label={label}
-        onAdd={onAdd}
+        onAdd={add}
+        onChange={change}
       />
-    </div>
+      <FieldDescription>{hint}</FieldDescription>
+      {error ? (
+        <FieldError match role="alert">
+          {error}
+        </FieldError>
+      ) : (
+        <FieldError />
+      )}
+    </Field>
   );
 }

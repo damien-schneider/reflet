@@ -17,7 +17,8 @@ interface GroupHeadProps {
   note?: string;
 }
 
-function GroupCount({ count }: Pick<GroupHeadProps, "count">) {
+/** Also beside a title that names the only group there is. */
+export function GroupCount({ count }: Pick<GroupHeadProps, "count">) {
   return count === undefined ? null : (
     <Text as="span" size="label" tone="muted" weight="normal">
       {count}

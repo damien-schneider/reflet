@@ -12,6 +12,7 @@ import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard } from "@/components/list/rows/row-card";
 import { Notice } from "@/components/state/notice";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { InvitationRow } from "@/features/members/components/invitation-row";
 import { InviteForm } from "@/features/members/components/invite-form";
 import { MemberRow } from "@/features/members/components/member-row";
@@ -32,9 +33,10 @@ function RoleGuide() {
   return (
     <SettingsSection layout="beside" title="What each role can do">
       <Text as="p" className="max-w-prose text-pretty" tone="muted">
-        Members read the board, write requests, comment and vote. Admins also
-        change stages, answer people, publish releases and edit these settings.
-        The owner alone picks admins and handles billing.
+        Members work on requests: they write, vote, answer as the team and move
+        them from stage to stage. Admins also run the inbox, the changelog,
+        surveys, the status page and these settings. The owner alone picks
+        admins and handles billing.
       </Text>
     </SettingsSection>
   );
@@ -150,7 +152,7 @@ export function MembersPage() {
   const [leaving, setLeaving] = useState<Member | null>(null);
 
   return (
-    <SettingsPage description={SUMMARY} title="Members">
+    <SettingsPage description={SUMMARY} title={PAGE_NAMES["/project/members"]}>
       {isAdmin && members && invitations ? (
         <InvitePanel
           canInviteAdmins={viewer?.role === "owner"}

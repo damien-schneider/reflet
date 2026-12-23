@@ -1,3 +1,4 @@
+import { LONGEST_CHAT_MESSAGE } from "@reflet/widget-core/api/limits";
 import type { Markup } from "@reflet/widget-core/dom/markup";
 import { html } from "@reflet/widget-core/dom/markup";
 import {
@@ -80,7 +81,7 @@ const renderFiles = (files: File[]): Markup =>
 const renderComposer = ({ draft, fileError, files }: ChatState): Markup =>
   html`<form class="write" data-form="message">${files.length > 0 && renderFiles(files)}${
     fileError && html`<p class="error" role="alert">${fileError}</p>`
-  }<div class="composer"><textarea class="field" id="message" rows="1" placeholder="Message the team" aria-label="Message the team" maxlength="10000" enterkeyhint="send">${draft}</textarea><label class="icon-button attach">${paperclipIcon}<span class="sr">Add a file</span><input class="sr" type="file" accept="${Object.keys(FILES.types).join(",")}" multiple></label><button class="button" type="submit">Send</button></div></form>`;
+  }<div class="composer"><textarea class="field" id="message" rows="1" placeholder="Message the team" aria-label="Message the team" maxlength="${LONGEST_CHAT_MESSAGE}" enterkeyhint="send">${draft}</textarea><label class="icon-button attach">${paperclipIcon}<span class="sr">Add a file</span><input class="sr" type="file" accept="${Object.keys(FILES.types).join(",")}" multiple></label><button class="button" type="submit">Send</button></div></form>`;
 
 export const renderPanel = (state: ChatState): Markup => {
   const { hideBranding, organizationLogo, organizationName, position } =

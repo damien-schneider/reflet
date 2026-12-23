@@ -24,16 +24,26 @@ const ROW_CLASS =
   "flex gap-3 rounded-(--radius-popup-item) px-3 py-2.5 text-start";
 
 interface NotificationItemProps {
+  /** For somebody who hears from more than one workspace. */
+  hasWorkspace: boolean;
   notification: NotificationListItem;
   /** Runs when the person opens the notification's link. */
   onOpen: (notification: NotificationListItem) => void;
 }
 
 export function NotificationItem({
+  hasWorkspace,
   notification,
   onOpen,
 }: NotificationItemProps) {
-  const content = <NotificationContent notification={notification} />;
+  // An invitation has the workspace in its title.
+  const workspace =
+    hasWorkspace && notification.kind === "notification"
+      ? notification.organizationName
+      : undefined;
+  const content = (
+    <NotificationContent notification={notification} workspace={workspace} />
+  );
   return (
     <li>
       {notification.href ? (
@@ -56,7 +66,10 @@ export function NotificationItem({
 
 function NotificationContent({
   notification: { createdAt, isRead, message, title, type },
-}: Pick<NotificationItemProps, "notification">) {
+  workspace,
+}: Pick<NotificationItemProps, "notification"> & {
+  workspace: string | undefined;
+}) {
   return (
     <>
       <span className="text-muted-foreground relative mt-0.5 size-5 shrink-0">
@@ -89,6 +102,11 @@ function NotificationContent({
         >
           {message}
         </Text>
+        {workspace ? (
+          <Text as="span" className="truncate" size="caption" tone="muted">
+            {workspace}
+          </Text>
+        ) : null}
       </span>
     </>
   );

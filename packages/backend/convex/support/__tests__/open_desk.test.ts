@@ -95,7 +95,7 @@ describe("support desk reached by public key", () => {
         emoji,
         messageId: message!._id,
       })
-    ).rejects.toThrow(/Emoji/);
+    ).rejects.toThrow(/emoji/i);
   });
 
   test("a reaction tells each viewer only whether it is theirs", async () => {

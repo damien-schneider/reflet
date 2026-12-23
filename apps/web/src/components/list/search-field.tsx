@@ -8,6 +8,7 @@ import { Kbd } from "@ctrl-ui/react/ui/kbd";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useSingleKey } from "@/hooks/use-single-key";
 import { useTypedValue } from "@/hooks/use-typed-value";
 
 interface SearchFieldProps {
@@ -29,11 +30,11 @@ interface SearchFieldProps {
 function SearchEnd({
   isEmpty,
   onClear,
-  slashToFocus,
+  shortcut,
 }: {
   isEmpty: boolean;
   onClear: () => void;
-  slashToFocus: boolean;
+  shortcut: string | undefined;
 }) {
   if (!isEmpty) {
     return (
@@ -50,10 +51,10 @@ function SearchEnd({
       </InputGroupAddon>
     );
   }
-  return slashToFocus ? (
+  return shortcut ? (
     <InputGroupAddon aria-hidden="true">
       <span className="group-focus-within/search:hidden max-md:hidden">
-        <Kbd>/</Kbd>
+        <Kbd>{shortcut}</Kbd>
       </span>
     </InputGroupAddon>
   ) : null;
@@ -70,6 +71,8 @@ export function SearchField({
 }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { settle, text, type } = useTypedValue(value, onValueChange);
+  const slash = useSingleKey("/");
+  const shortcut = slashToFocus ? slash : undefined;
 
   useKeyboardShortcuts(
     { "/": () => inputRef.current?.focus() },
@@ -112,7 +115,7 @@ export function SearchField({
         <MagnifyingGlass aria-hidden="true" className="text-faint size-4" />
       </InputGroupAddon>
       <Input
-        aria-keyshortcuts={slashToFocus ? "/" : undefined}
+        aria-keyshortcuts={shortcut}
         aria-label={label}
         autoComplete="off"
         enterKeyHint="search"
@@ -130,11 +133,7 @@ export function SearchField({
         type="search"
         value={text}
       />
-      <SearchEnd
-        isEmpty={text === ""}
-        onClear={clear}
-        slashToFocus={slashToFocus}
-      />
+      <SearchEnd isEmpty={text === ""} onClear={clear} shortcut={shortcut} />
     </InputGroup>
   );
 }

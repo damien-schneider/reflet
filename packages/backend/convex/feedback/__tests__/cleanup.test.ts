@@ -153,7 +153,7 @@ test("only admins can delete trashed feedback for good, and only from the trash"
     as(member).mutation(api.feedback.trash.permanentlyDelete, {
       id: trashedId,
     })
-  ).rejects.toThrow("Only admins can delete feedback permanently");
+  ).rejects.toThrow("Only admins can delete requests for good");
   await expect(
     as(admin).mutation(api.feedback.trash.permanentlyDelete, { id: liveId })
   ).rejects.toThrow("Move the request to the trash before you delete it.");

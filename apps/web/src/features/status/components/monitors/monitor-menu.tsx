@@ -7,6 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
+import { toast } from "@ctrl-ui/react/ui/toast";
 import {
   ArrowDown,
   ArrowUp,
@@ -18,6 +19,7 @@ import {
   Play,
   Trash,
 } from "@phosphor-icons/react";
+import { publicNameProblem } from "@reflet/backend/convex/status/lib/monitors/monitor_name";
 import { useState } from "react";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
 import type { MonitorActions } from "@/features/status/hooks/use-monitor-actions";
@@ -63,6 +65,16 @@ export function MonitorMenu({
 }: MonitorMenuProps) {
   const [isConfirming, setIsConfirming] = useState(false);
   const isPaused = monitor.status === "paused";
+  const togglePublic = () => {
+    const problem = monitor.isPublic ? null : publicNameProblem(monitor.name);
+    if (problem) {
+      toast.error(problem, {
+        actionProps: { children: "Rename it", onClick: onEdit },
+      });
+      return;
+    }
+    actions.setPublic(monitor, !monitor.isPublic);
+  };
   return (
     <>
       <DropdownMenu>
@@ -89,9 +101,7 @@ export function MonitorMenu({
             )}
             {isPaused ? "Resume checks" : "Pause checks"}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => actions.setPublic(monitor, !monitor.isPublic)}
-          >
+          <DropdownMenuItem onClick={togglePublic}>
             {monitor.isPublic ? (
               <EyeSlash aria-hidden="true" />
             ) : (

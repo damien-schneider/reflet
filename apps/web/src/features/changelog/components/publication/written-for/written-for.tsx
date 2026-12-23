@@ -3,11 +3,11 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { Sparkle, X } from "@phosphor-icons/react";
+import { Plus, Sparkle, X } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { LinkRequest } from "@/features/changelog/components/publication/written-for/link-request";
+import { RequestPicker } from "@/components/request/find/request-picker";
 import { RequestRow } from "@/features/changelog/components/publication/written-for/request-row";
 import { SuggestedRequests } from "@/features/changelog/components/publication/written-for/suggested-requests";
 import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
@@ -114,11 +114,21 @@ export function WrittenFor({ editing }: { editing: ReleaseEditing }) {
         <MilestoneRest milestoneId={milestoneId} writtenFor={writtenFor} />
       ) : null}
       <div className="flex flex-wrap items-center gap-x-1">
-        <LinkRequest
+        <RequestPicker
+          linkTo="release"
+          onPick={({ _id }) => writtenFor.link([_id])}
           organizationId={org._id}
-          releaseId={text.releaseId}
-          writtenFor={writtenFor}
-        />
+        >
+          <Button
+            className="-ms-2 [--cui-button-padding-inline:0.5rem]"
+            variant="quiet"
+          >
+            <Plus aria-hidden="true" />
+            {writtenFor.requests.length > 0
+              ? "Link another request"
+              : "Link a request"}
+          </Button>
+        </RequestPicker>
         <FindRequests editing={editing} />
       </div>
     </section>

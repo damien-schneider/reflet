@@ -58,48 +58,61 @@ function SparkAxis({
   );
 }
 
-/** Responses per day. Point at a day and the line below names it. */
+const summaryOf = (days: readonly SparkDay[], busiest: number): string => {
+  const span = `in the last ${days.length} days`;
+  const busiestDay = days.find((day) => day.count === busiest);
+  return busiestDay && busiest > 0
+    ? `Responses per day ${span}. The busiest was ${dayWords(busiestDay.date)} with ${busiest}.`
+    : `No responses ${span}.`;
+};
+
+/** Responses per day. Point at a day, or tap it, and the line below names it. */
 export function ResponseSpark({ days }: { days: readonly SparkDay[] }) {
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
   const busiest = Math.max(0, ...days.map((day) => day.count));
-  const busiestDay = days.find((day) => day.count === busiest);
   const picked = pickedIndex === null ? undefined : days[pickedIndex];
 
-  const pick = (event: PointerEvent<HTMLDivElement>) => {
+  const pick = (event: PointerEvent<HTMLElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const index = Math.floor(((event.clientX - left) / width) * days.length);
     setPickedIndex(index in days ? index : null);
   };
+  /** A finger has left the moment it tapped, and still wants to read. */
+  const leave = ({ pointerType }: PointerEvent<HTMLElement>) => {
+    if (pointerType === "mouse") {
+      setPickedIndex(null);
+    }
+  };
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <div
-        aria-label={
-          busiestDay && busiest > 0
-            ? `Responses over the last ${days.length} days. The busiest was ${dayWords(busiestDay.date)} with ${busiest}.`
-            : `No responses in the last ${days.length} days.`
-        }
+      <ol
+        aria-label={summaryOf(days, busiest)}
         className="flex h-8.5 items-end gap-0.5"
-        onPointerLeave={() => setPickedIndex(null)}
+        onPointerDown={pick}
+        onPointerLeave={leave}
         onPointerMove={pick}
-        role="img"
       >
         {days.map((day) => {
           const style: BarStyle = { "--bar": heightOf(day.count, busiest) };
           return (
-            <span
+            <li
               className={cn(
                 "h-(--bar) min-h-0.5 flex-1 rounded-xs transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
                 day.count === 0 && "bg-pill",
-                day.count > 0 && (day.isRecent ? "bg-olive" : "bg-olive-soft"),
+                day.count > 0 && (day.isRecent ? "bg-olive" : "bg-mark-soft"),
                 picked && picked !== day && "opacity-50"
               )}
               key={day.date}
               style={style}
-            />
+            >
+              <span className="sr-only">
+                {dayWords(day.date)}: {responseWords(day.count)}
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ol>
       <div aria-hidden="true" className="flex h-4 items-center">
         <SparkAxis days={days} picked={picked} />
       </div>

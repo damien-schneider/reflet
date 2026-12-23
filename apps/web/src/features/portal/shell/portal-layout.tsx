@@ -5,6 +5,7 @@ import { PageScrollContext } from "@ctrl-ui/react/ui/page-layout";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useEffect } from "react";
+import type { KnownPage } from "@/features/not-found/lib/closest-pages";
 import { canonicalOrgHref } from "@/features/organizations/lib/canonical-org-href";
 import { useFinishAction } from "@/features/portal/hooks/use-finish-action";
 import { usePortalState } from "@/features/portal/hooks/use-portal";
@@ -26,6 +27,7 @@ import {
   COVER_CLASS,
   portalLookCss,
 } from "@/features/portal-settings/lib/portal-look";
+import { pageTitle } from "@/lib/page-title";
 
 /** Links made before a rename land on the same page under the new address. */
 function MovedPortal({
@@ -75,6 +77,8 @@ function PortalCover({ org }: Pick<Portal, "org">) {
 interface PortalLayoutProps {
   children: React.ReactNode;
   hasStatusPage: boolean;
+  /** Our own page the address may stand for when it is no workspace. */
+  likelyPage: KnownPage | null;
   request: PortalRequest;
 }
 
@@ -82,7 +86,9 @@ function ReadyPortal({
   children,
   hasStatusPage,
   portal,
-}: Omit<PortalLayoutProps, "request"> & { portal: Portal }) {
+}: Pick<PortalLayoutProps, "children" | "hasStatusPage"> & {
+  portal: Portal;
+}) {
   const viewer = usePortalViewer(portal);
   const monitoring = useQuery(api.status.monitors.getAggregateStatus, {
     organizationId: portal.org._id,
@@ -134,11 +140,12 @@ function ReadyPortal({
 export function PortalLayout({
   children,
   hasStatusPage,
+  likelyPage,
   request,
 }: PortalLayoutProps) {
   const state = usePortalState(request);
   if (state.kind === "missing") {
-    return <PortalMissing source={request.source} />;
+    return <PortalMissing likelyPage={likelyPage} source={request.source} />;
   }
   if (state.kind === "loading") {
     return <PortalSkeleton />;
@@ -148,8 +155,12 @@ export function PortalLayout({
     return <MovedPortal current={state.currentSlug} requested={requested} />;
   }
   return (
-    <ReadyPortal hasStatusPage={hasStatusPage} portal={state.portal}>
-      {children}
-    </ReadyPortal>
+    <>
+      {/* The server names the pages of a public portal. This one is private. */}
+      {request.org ? null : <title>{pageTitle(state.portal.org.name)}</title>}
+      <ReadyPortal hasStatusPage={hasStatusPage} portal={state.portal}>
+        {children}
+      </ReadyPortal>
+    </>
   );
 }

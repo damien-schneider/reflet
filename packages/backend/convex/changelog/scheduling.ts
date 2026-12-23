@@ -3,11 +3,11 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation } from "../_generated/server";
-import { requireOrgAdmin } from "../shared/access";
 import { SYSTEM_ACTOR_ID } from "../shared/actors";
 import { feedbackStatus } from "../shared/validators";
 import { requireOwnStage } from "./announcements/choice";
 import { publishRelease } from "./release_lifecycle";
+import { requireReleaseAdmin } from "./releases/access";
 import { announcementValidator } from "./tableFields";
 
 const MISSED_RELEASES_PER_RUN = 50;
@@ -22,19 +22,15 @@ export const schedulePublish = mutation({
   },
   handler: async (ctx, args) => {
     if (args.scheduledPublishAt < Date.now()) {
-      throw new ConvexError("Scheduled time must be in the future");
+      throw new ConvexError("Choose a time that is still to come.");
     }
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new ConvexError("Release not found");
-    }
-    const { user } = await requireOrgAdmin(
+    const { release, user } = await requireReleaseAdmin(
       ctx,
-      release.organizationId,
+      args.id,
       "schedule releases"
     );
     if (release.publishedAt) {
-      throw new ConvexError("Release is already published");
+      throw new ConvexError("This release is online already.");
     }
     await requireOwnStage(ctx, release, args.announcement);
 
@@ -62,17 +58,13 @@ export const schedulePublish = mutation({
 export const cancelScheduledPublish = mutation({
   args: { id: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new ConvexError("Release not found");
-    }
-    await requireOrgAdmin(
+    const { release } = await requireReleaseAdmin(
       ctx,
-      release.organizationId,
+      args.id,
       "cancel scheduled releases"
     );
     if (!release.scheduledPublishAt) {
-      throw new ConvexError("Release is not scheduled");
+      throw new ConvexError("This release isn’t scheduled anymore.");
     }
 
     if (release.scheduledJobId) {

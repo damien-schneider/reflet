@@ -13,10 +13,10 @@ describe("SectionBar", () => {
   it("names the page and opens the others of its section", async () => {
     render(<SectionBar isAdmin orgSlug="acme" />);
     await userEvent.click(
-      screen.getByRole("button", { name: "Settings: Portal" })
+      screen.getByRole("button", { name: "Settings: Portal appearance" })
     );
     expect(
-      await screen.findByRole("menuitem", { name: "Portal" })
+      await screen.findByRole("menuitem", { name: "Portal appearance" })
     ).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("menuitem", { name: "Members" })).toHaveAttribute(
       "href",

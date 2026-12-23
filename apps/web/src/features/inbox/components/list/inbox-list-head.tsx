@@ -14,28 +14,26 @@ import {
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { GroupCount } from "@/components/list/group-head";
 import { SearchField } from "@/components/list/search-field";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useSingleKey } from "@/hooks/use-single-key";
 
 interface HeadButtonProps {
   children: ReactNode;
-  keyshortcuts?: string;
   label: string;
+  /** The letter that does the same. */
+  letter?: string;
   onClick: () => void;
 }
 
-function HeadButton({
-  children,
-  keyshortcuts,
-  label,
-  onClick,
-}: HeadButtonProps) {
+function HeadButton({ children, letter, label, onClick }: HeadButtonProps) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
-            aria-keyshortcuts={keyshortcuts}
+            aria-keyshortcuts={useSingleKey(letter)}
             aria-label={label}
             iconOnly
             onClick={onClick}
@@ -54,6 +52,8 @@ function HeadButton({
 interface InboxListHeadProps {
   /** Nobody wrote yet: there is nothing to look through. */
   canSearch: boolean;
+  /** Said beside the title, when all that is listed is what it names. */
+  count?: number;
   isClosedView: boolean;
   onLeaveClosed: () => void;
   onSearch: (query: string) => void;
@@ -64,6 +64,7 @@ interface InboxListHeadProps {
 
 export function InboxListHead({
   canSearch,
+  count,
   isClosedView,
   onLeaveClosed,
   onSearch,
@@ -92,27 +93,22 @@ export function InboxListHead({
             </HeadButton>
           </span>
         ) : null}
-        <Heading
-          className="me-auto min-w-0 truncate"
-          level={2}
-          size="heading-3"
-        >
-          {isClosedView ? "Closed" : "Conversations"}
-        </Heading>
+        <div className="me-auto flex min-w-0 items-baseline gap-2">
+          <Heading className="truncate" level={2} size="heading-3">
+            {isClosedView ? "Closed" : "Conversations"}
+          </Heading>
+          <GroupCount count={count} />
+        </div>
         {canSearch ? (
           <HeadButton
-            keyshortcuts="/"
             label="Search"
+            letter="/"
             onClick={() => setIsSearchOpen(true)}
           >
             <MagnifyingGlassIcon aria-hidden="true" />
           </HeadButton>
         ) : null}
-        <HeadButton
-          keyshortcuts="C"
-          label="Write an email"
-          onClick={onWriteEmail}
-        >
+        <HeadButton label="Write an email" letter="C" onClick={onWriteEmail}>
           <PencilSimpleLineIcon aria-hidden="true" />
         </HeadButton>
         <span className="-me-2 flex min-w-0">{ownerMenu}</span>

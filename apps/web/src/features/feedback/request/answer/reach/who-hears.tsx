@@ -3,11 +3,8 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import {
-  BellIcon,
-  EnvelopeSimpleIcon,
-  MegaphoneSimpleIcon,
-} from "@phosphor-icons/react";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
 import type { HearsLine } from "@/features/feedback/request/answer/reach/hears-lines";
 import { hearsLines } from "@/features/feedback/request/answer/reach/hears-lines";
@@ -15,18 +12,26 @@ import { useReach } from "@/features/feedback/request/answer/reach/use-reach";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 
-const ICONS = {
-  changelog: MegaphoneSimpleIcon,
-  email: EnvelopeSimpleIcon,
-  notification: BellIcon,
-} as const;
+function ChannelIcon({
+  channel,
+  className,
+}: Pick<HearsLine, "channel"> & { className: string }) {
+  if (channel === "email") {
+    return <EnvelopeSimpleIcon aria-hidden="true" className={className} />;
+  }
+  return (
+    <ProductIcon
+      className={className}
+      name={channel === "changelog" ? "changelog" : "notifications"}
+    />
+  );
+}
 
 function HearsItem({ channel, isSilent, text }: HearsLine) {
-  const Icon = ICONS[channel];
   return (
     <li className="flex gap-2">
-      <Icon
-        aria-hidden="true"
+      <ChannelIcon
+        channel={channel}
         className={cn(
           "text-muted-foreground mt-0.75 size-3.75 shrink-0",
           isSilent && "opacity-50"

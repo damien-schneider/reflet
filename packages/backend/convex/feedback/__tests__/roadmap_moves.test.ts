@@ -320,7 +320,7 @@ describe("moving a request on the roadmap", () => {
         feedbackId,
         organizationStatusId: done,
       })
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
     await expect(move(foreignStage)).rejects.toThrow(
       "This stage isn’t in this workspace"
     );

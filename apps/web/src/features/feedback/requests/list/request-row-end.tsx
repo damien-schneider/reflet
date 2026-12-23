@@ -7,17 +7,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { Text } from "@ctrl-ui/react/ui/typography";
-import { ChatCircleIcon, UserPlusIcon } from "@phosphor-icons/react";
+import { UserPlusIcon } from "@phosphor-icons/react";
 import { RelativeAge } from "@/components/list/relative-age";
 import { PersonAvatar } from "@/components/person/person-avatar";
+import { ReplyCount } from "@/components/request/reply-count";
 import { StageGlyph } from "@/components/request/stage/stage-glyph";
 import { StageMenu } from "@/components/request/stage/stage-menu";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
-import type { RequestListActions } from "@/features/feedback/requests/list/use-request-list-actions";
+import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import { toPerson } from "@/features/feedback/workspace/request-person";
 import type { RequestRow } from "@/features/feedback/workspace/types";
-import { countOf } from "@/lib/count-words";
 import { personName } from "@/lib/person";
 
 export interface RowPartProps {
@@ -29,13 +28,10 @@ function RowStage({ actions, request }: RowPartProps) {
   const { organizationStatus: stage, status, title } = request;
   return (
     <StageMenu
+      {...actions.menuAt(request._id, "stage")}
       align="end"
       currentId={stage?._id}
-      onOpenChange={(isOpen) =>
-        actions.setMenu(isOpen ? { id: request._id, kind: "stage" } : null)
-      }
       onSelect={(next) => actions.move([request], next)}
-      open={actions.isMenuOpen(request._id, "stage")}
       stages={actions.stages}
     >
       <Button
@@ -76,13 +72,10 @@ function RowOwner({ actions, request }: RowPartProps) {
   }
   return (
     <OwnerMenu
+      {...actions.menuAt(request._id, "owner")}
       align="end"
       currentId={request.assigneeId ?? null}
-      onOpenChange={(isOpen) =>
-        actions.setMenu(isOpen ? { id: request._id, kind: "owner" } : null)
-      }
       onSelect={(next) => actions.assign([request], next)}
-      open={actions.isMenuOpen(request._id, "owner")}
       workspaceId={actions.workspace.id}
     >
       <Button
@@ -98,8 +91,6 @@ function RowOwner({ actions, request }: RowPartProps) {
   );
 }
 
-const repliesText = (count: number) => countOf(count, "reply", "replies");
-
 /** Where the request stands, who has it, how much was said and how old it is. */
 export function RequestRowEnd({ actions, request }: RowPartProps) {
   return (
@@ -108,19 +99,7 @@ export function RequestRowEnd({ actions, request }: RowPartProps) {
         <RowStage actions={actions} request={request} />
       </div>
       <div className="flex h-6 items-center gap-2 sm:ps-11">
-        <Text
-          as="span"
-          className="flex items-center gap-1.5"
-          size="label"
-          tone="muted"
-        >
-          <ChatCircleIcon
-            aria-hidden="true"
-            className="text-faint size-3.75 shrink-0"
-          />
-          <span aria-hidden="true">{request.commentCount}</span>
-          <span className="sr-only">{repliesText(request.commentCount)}</span>
-        </Text>
+        <ReplyCount counts={request} size="label" />
         <span
           className={cn(
             "relative z-1 flex size-6 items-center justify-center sm:ml-auto",

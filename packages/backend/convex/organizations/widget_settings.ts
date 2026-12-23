@@ -1,7 +1,8 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internalQuery, mutation, query } from "../_generated/server";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
 import { MAX_WIDGET_LABEL_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { validateInputLength, widgetPosition } from "../shared/validators";
 import { getEffectiveBranding } from "./branding";
 import { widgetLauncher, widgetPosters } from "./tableFields";
@@ -38,7 +39,7 @@ export const update = mutation({
     await requireOrgAdmin(ctx, organizationId, "change the widget");
     const org = await ctx.db.get(organizationId);
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
     const trimmedLabel = label?.trim();
     validateInputLength(trimmedLabel, MAX_WIDGET_LABEL_LENGTH, "Label");
@@ -72,6 +73,7 @@ export const getForPublicKey = internalQuery({
     return {
       hideBranding,
       isPublic: org.isPublic,
+      needsApproval: org.feedbackSettings?.requireApproval ?? false,
       primaryColor,
       widget: getWidgetConfig(org),
       workspace: org.isPublic
@@ -84,6 +86,7 @@ export const getForPublicKey = internalQuery({
     v.object({
       hideBranding: v.boolean(),
       isPublic: v.boolean(),
+      needsApproval: v.boolean(),
       primaryColor: v.optional(v.string()),
       widget: widgetConfigValidator,
       workspace: v.union(

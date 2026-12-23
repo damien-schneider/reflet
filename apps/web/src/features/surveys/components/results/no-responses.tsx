@@ -2,11 +2,12 @@
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { ArrowSquareOut } from "@phosphor-icons/react";
+import { ArrowUpRight, MagnifyingGlass } from "@phosphor-icons/react";
 import Link from "next/link";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { CommandRow } from "@/components/developer/command-row";
 import { EmptyState } from "@/components/state/empty-state";
-import { ShareDialog } from "@/features/surveys/components/share/share-dialog";
+import { ShareButton } from "@/features/surveys/components/share/share-dialog";
 import { useSurveyActions } from "@/features/surveys/hooks/survey/use-survey-actions";
 import { useSurveyUrl } from "@/features/surveys/hooks/survey/use-survey-url";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
@@ -23,8 +24,8 @@ export function QuietPeriod({ onShowAll }: { onShowAll: () => void }) {
           Show all time
         </Button>
       }
-      className="flex-1"
       description="There are older responses. Pick a longer period to see them."
+      icon={<MagnifyingGlass aria-hidden="true" />}
       title="Nobody answered in this period"
     />
   );
@@ -37,7 +38,7 @@ function LiveLink({ surveyId }: { surveyId: string }) {
       <CommandRow className="w-full" command={url} copyLabel="Copy link" />
       <ButtonLink href={url} rel="noopener" target="_blank" variant="quiet">
         Answer it yourself
-        <ArrowSquareOut aria-hidden="true" />
+        <ArrowUpRight aria-hidden="true" />
       </ButtonLink>
     </div>
   );
@@ -68,8 +69,8 @@ export function NoResponses({ orgSlug, survey }: NoResponsesProps) {
             </Button>
           ) : null
         }
-        className="flex-1"
         description={`${label}. ${line}`}
+        icon={<ProductIcon name="surveys" />}
         title="No responses yet"
       />
     );
@@ -77,13 +78,13 @@ export function NoResponses({ orgSlug, survey }: NoResponsesProps) {
 
   return (
     <EmptyState
-      action={survey.linkEnabled ? null : <ShareDialog survey={survey} />}
-      className="flex-1"
+      action={survey.linkEnabled ? null : <ShareButton survey={survey} />}
       description={
         survey.linkEnabled
           ? "Send this link to a few people. Answers show up here as they come in."
           : "It shows in your app once Reflet is installed there. You can also turn on a link to send."
       }
+      icon={<ProductIcon name="surveys" />}
       title="Waiting for the first answer"
     >
       {survey.linkEnabled ? <LiveLink surveyId={survey._id} /> : null}

@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
+import { viewerMembership } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import type { SupportVisitor } from "../support/visitor/visitor";
 import { loadVisitor, supportVisitor } from "../support/visitor/visitor";
@@ -139,9 +139,7 @@ export const get = query({
   args: { organizationId: v.id("organizations"), person: personRef },
   handler: async (ctx, args): Promise<PersonProfile | null> => {
     const { organizationId, person } = args;
-    const viewer = await authComponent.safeGetAuthUser(ctx);
-    const membership =
-      viewer && (await getOrgMembership(ctx, organizationId, viewer._id));
+    const membership = await viewerMembership(ctx, organizationId);
     if (!membership) {
       return null;
     }

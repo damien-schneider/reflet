@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
-import { ArrowSquareOut } from "@phosphor-icons/react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import Link from "next/link";
 import { PaneFooter } from "@/features/changelog/components/publication/pane-footer";
@@ -22,18 +22,18 @@ export function OnlineFooter({
   return (
     <PaneFooter>
       <ButtonLink
-        className="h-10.5 w-full"
+        className="w-full"
         render={
           <Link
             href={publicReleaseHref(orgSlug, release._id)}
             target="_blank"
           />
         }
-        size="md"
+        size="lg"
         variant="surface"
       >
         See it on your changelog
-        <ArrowSquareOut aria-hidden="true" />
+        <ArrowUpRight aria-hidden="true" />
       </ButtonLink>
       <Button
         className="self-center"

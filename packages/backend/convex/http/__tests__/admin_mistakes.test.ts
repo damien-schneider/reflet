@@ -31,7 +31,7 @@ const MISTAKES: Record<string, Mistake> = {
       feedbackId: targetFeedbackId,
       parentId: commentId,
     }),
-    error: "Parent comment not found",
+    error: "The comment you’re replying to no longer exists.",
     path: "comment/create",
     status: 400,
   },

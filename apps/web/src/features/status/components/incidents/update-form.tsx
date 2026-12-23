@@ -13,6 +13,7 @@ import {
   INCIDENT_STAGES,
   STAGE_LABEL,
 } from "@/components/status/incident/incident-format";
+import { useKeptDraft } from "@/features/status/hooks/use-kept-draft";
 import type { Audience } from "@/features/status/lib/health/audience-words";
 import { consequenceWords } from "@/features/status/lib/health/audience-words";
 import type { Incident } from "@/features/status/lib/health/health-types";
@@ -20,8 +21,11 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 import { submitOnModEnter } from "@/lib/mod-enter";
 import { submitWith } from "@/lib/submit-with";
 import { withPending } from "@/lib/with-pending";
+import type { UpdateDraft } from "@/store/status-drafts";
+import { updateDraftsAtom } from "@/store/status-drafts";
 
 const ALL_CLEAR = "Everything is back to normal.";
+const NO_UPDATE: UpdateDraft = { message: "", stage: null };
 
 const PLACEHOLDER: Record<IncidentStage, string> = {
   identified: "We found the cause and are working on a fix.",
@@ -57,18 +61,21 @@ interface UpdateFormProps {
 
 function useUpdateForm({ audience, incident }: UpdateFormProps) {
   const postUpdate = useMutation(api.status.incidents.postIncidentUpdate);
-  const [stage, setStage] = useState(() => nextStage(incident.status));
-  const [message, setMessage] = useState("");
+  const { change, draft, forget } = useKeptDraft({
+    draftsAtom: updateDraftsAtom,
+    id: incident._id,
+    start: () => NO_UPDATE,
+  });
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
+  const { message } = draft;
+  const stage = draft.stage ?? nextStage(incident.status);
+
   const pickStage = (next: IncidentStage) => {
-    setStage(next);
-    if (next === "resolved" && message.trim() === "") {
-      setMessage(ALL_CLEAR);
-    } else if (next !== "resolved" && message === ALL_CLEAR) {
-      setMessage("");
-    }
+    const untouched = message.trim() === "" || message === ALL_CLEAR;
+    const suggested = next === "resolved" ? ALL_CLEAR : "";
+    change({ message: untouched ? suggested : message, stage: next });
   };
 
   const submit = () => {
@@ -82,9 +89,8 @@ function useUpdateForm({ audience, incident }: UpdateFormProps) {
           message: message.trim(),
           status: stage,
         });
-        setMessage("");
+        forget();
         setError(null);
-        setStage(nextStage(stage));
       } catch (failure) {
         setError(
           convexErrorMessage(
@@ -102,7 +108,7 @@ function useUpdateForm({ audience, incident }: UpdateFormProps) {
     isPending,
     message,
     pickStage,
-    setMessage,
+    setMessage: (next: string) => change({ message: next }),
     stage,
     submit,
   };

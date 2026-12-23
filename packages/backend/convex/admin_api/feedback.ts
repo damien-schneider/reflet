@@ -20,6 +20,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
 } from "../shared/constants";
+import { getOrgMembership } from "../shared/membership";
 import { validateInputLength } from "../shared/validators";
 import {
   requireOwned,
@@ -148,13 +149,11 @@ export const assignFeedback = internalMutation({
     });
 
     if (args.assigneeId) {
-      const assigneeId = args.assigneeId;
-      const member = await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_org_user", (q) =>
-          q.eq("organizationId", args.organizationId).eq("userId", assigneeId)
-        )
-        .unique();
+      const member = await getOrgMembership(
+        ctx,
+        args.organizationId,
+        args.assigneeId
+      );
       if (!member) {
         throw new ConvexError("Assignee is not a member of this workspace");
       }

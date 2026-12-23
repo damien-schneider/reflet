@@ -1,6 +1,5 @@
 "use client";
 
-import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import {
   Select,
   SelectContent,
@@ -8,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import { useId } from "react";
+import { FormField } from "@/components/ui/form/form-field";
 
 interface SwatchOption {
   /** A CSS color for the dot. */
@@ -22,6 +21,7 @@ interface SwatchSelectFieldProps {
   /** Offered first, for "none". Its value is the empty string. */
   emptyLabel?: string;
   label: string;
+  name: string;
   onValueChange: (value: string) => void;
   options: readonly SwatchOption[];
   placeholder: string;
@@ -47,26 +47,25 @@ export function SwatchSelectField({
   disabled,
   emptyLabel,
   label,
+  name,
   onValueChange,
   options,
   placeholder,
   value,
 }: SwatchSelectFieldProps) {
-  const id = useId();
   const items = [
     ...(emptyLabel ? [{ label: emptyLabel, value: "" }] : []),
     ...options.map((option) => ({ label: option.label, value: option.value })),
   ];
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <FormField label={label} name={name}>
       <Select
         disabled={disabled}
         items={items}
         onValueChange={(next) => onValueChange(next ?? "")}
         value={value}
       >
-        <SelectTrigger className="w-full" id={id}>
+        <SelectTrigger className="w-full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
@@ -78,6 +77,6 @@ export function SwatchSelectField({
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </FormField>
   );
 }

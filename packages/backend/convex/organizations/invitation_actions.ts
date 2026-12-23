@@ -3,7 +3,9 @@ import { mutation } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
 import { normalizeEmail } from "../email/suppression";
-import { requireAuthUser } from "../shared/access";
+import { requireAuthUser, requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
+import { getOrgMembership } from "../shared/membership";
 import { deliverInvitation, INVITATION_TTL_MS } from "./invitations";
 
 // Deployments that skip email verification never set emailVerified for password sign-ups.
@@ -21,43 +23,35 @@ export const accept = mutation({
       .unique();
 
     if (!invitation) {
-      throw new ConvexError("Invitation not found");
+      throw new ConvexError(
+        "This invitation was withdrawn. Ask for a new one."
+      );
     }
-
-    if (invitation.status !== "pending") {
-      throw new ConvexError("This invitation has already been used or expired");
+    if (invitation.status === "accepted") {
+      throw new ConvexError("This invitation was used already.");
     }
-
-    if (invitation.expiresAt < Date.now()) {
-      await ctx.db.patch(invitation._id, { status: "expired" });
-      throw new ConvexError("This invitation has expired");
+    if (invitation.status !== "pending" || invitation.expiresAt < Date.now()) {
+      throw new ConvexError("This invitation has expired. Ask for a new one.");
     }
 
     if (normalizeEmail(user.email) !== invitation.email) {
       throw new ConvexError(
-        "This invitation was sent to a different email address"
+        "This invitation was sent to another email address. Sign in with that one."
       );
     }
     if (emailVerificationRequired && !user.emailVerified) {
       throw new ConvexError(
-        "Verify your email address to accept this invitation"
+        "Verify your email address first, then open the invitation again."
       );
     }
 
-    const existingMembership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", invitation.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (existingMembership) {
-      throw new ConvexError("You are already a member of this workspace");
+    if (await getOrgMembership(ctx, invitation.organizationId, user._id)) {
+      throw new ConvexError("You’re already a member of this workspace.");
     }
 
     const org = await ctx.db.get(invitation.organizationId);
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
 
     const currentMembers = await ctx.db
@@ -92,23 +86,11 @@ export const accept = mutation({
 export const cancel = mutation({
   args: { invitationId: v.id("invitations") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const invitation = await ctx.db.get(args.invitationId);
     if (!invitation) {
-      throw new ConvexError("Invitation not found");
+      throw goneError("invitation");
     }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", invitation.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("You don’t have permission to cancel invitations");
-    }
+    await requireOrgAdmin(ctx, invitation.organizationId, "cancel invitations");
 
     await ctx.db.delete(args.invitationId);
     return true;
@@ -121,26 +103,17 @@ const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 export const resend = mutation({
   args: { invitationId: v.id("invitations") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const invitation = await ctx.db.get(args.invitationId);
     if (!invitation) {
-      throw new ConvexError("Invitation not found");
+      throw goneError("invitation");
     }
-
+    const { user } = await requireOrgAdmin(
+      ctx,
+      invitation.organizationId,
+      "send invitations again"
+    );
     if (invitation.status !== "pending") {
-      throw new ConvexError("This invitation is no longer pending");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", invitation.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("You don’t have permission to resend invitations");
+      throw new ConvexError("This invitation was answered already.");
     }
 
     const lastSent = invitation.lastSentAt ?? invitation.createdAt;
@@ -151,13 +124,13 @@ export const resend = mutation({
         (RESEND_COOLDOWN_MS - timeSinceLastSent) / 1000
       );
       throw new ConvexError(
-        `Please wait ${remainingSeconds} seconds before resending`
+        `This invitation was just sent. Try again in ${remainingSeconds} seconds.`
       );
     }
 
     const org = await ctx.db.get(invitation.organizationId);
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
 
     const now = Date.now();

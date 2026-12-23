@@ -4,6 +4,7 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import type { GeneralFieldProps } from "@/features/project/components/general/general-field-props";
 import { IdentityFields } from "@/features/project/components/general/identity-fields";
 import { QuietRequestFields } from "@/features/project/components/general/quiet-request-fields";
@@ -27,7 +28,7 @@ import {
 import type { WorkspaceStage } from "@/lib/stage";
 import { generalDraftsAtom } from "@/store/settings-drafts";
 
-const TITLE = "General";
+const TITLE = PAGE_NAMES["/project/general"];
 const SUMMARY =
   "What your workspace is called, who sees it and what happens to a new request.";
 

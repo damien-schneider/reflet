@@ -181,6 +181,7 @@ export const processIssueWebhook = internalMutation({
       updatedAt: now,
     });
   },
+  returns: v.null(),
 });
 
 export const processPullRequestWebhook = internalMutation({

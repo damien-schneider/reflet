@@ -1,18 +1,11 @@
+import { DEFAULT_STATUSES } from "@reflet/backend/convex/organizations/status_definitions";
 import type { StageStatus, WorkspaceStage } from "@/lib/stage";
-import { stageLabel } from "@/lib/stage";
 
-const STAGE_ORDER = [
-  "open",
-  "under_review",
-  "planned",
-  "in_progress",
-  "completed",
-] as const satisfies readonly StageStatus[];
-
-export const STAGES = STAGE_ORDER.map(
-  (semanticStatus, order): WorkspaceStage => ({
+/** The stages a new workspace starts with. */
+export const STAGES = DEFAULT_STATUSES.map(
+  ({ name, order, semanticStatus }): WorkspaceStage => ({
     _id: semanticStatus,
-    name: stageLabel(semanticStatus),
+    name,
     order,
     semanticStatus,
   })

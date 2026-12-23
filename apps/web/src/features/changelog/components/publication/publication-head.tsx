@@ -1,11 +1,9 @@
 "use client";
 
-import { cn } from "@ctrl-ui/react/lib/cn";
-import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { PersonAvatar } from "@/components/person/person-avatar";
+import { PaneHead, PanePerson } from "@/components/page/pane/pane-head";
 import { personName } from "@/lib/person";
 
 interface PublicationHeadProps {
@@ -14,7 +12,7 @@ interface PublicationHeadProps {
   title: string;
 }
 
-/** "Publish", and whose release it is. The sheet has its own title. */
+/** "Publish", and whose release it is. */
 export function PublicationHead({
   organizationId,
   release,
@@ -27,29 +25,13 @@ export function PublicationHead({
     : null;
 
   return (
-    <header
-      className={cn(
-        "flex min-h-6 items-center justify-between gap-4",
-        !person && "max-lg:hidden"
-      )}
-    >
-      <Heading
-        className="max-lg:hidden"
-        level={2}
-        size="body"
-        weight="semibold"
-      >
-        {title}
-      </Heading>
+    <PaneHead title={title}>
       {person ? (
-        <span className="flex min-w-0 items-center gap-2">
-          <Text className="truncate" size="label" tone="muted">
-            {personName(person)}{" "}
-            {release?.publishedAt === undefined ? "writes it" : "wrote it"}
-          </Text>
-          <PersonAvatar person={person} size={22} />
-        </span>
+        <PanePerson person={person}>
+          {personName(person)}{" "}
+          {release?.publishedAt === undefined ? "writes it" : "wrote it"}
+        </PanePerson>
       ) : null}
-    </header>
+    </PaneHead>
   );
 }

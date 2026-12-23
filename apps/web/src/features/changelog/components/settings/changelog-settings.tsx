@@ -14,6 +14,7 @@ import { ReleaseSetup } from "@/features/changelog/components/setup/release-setu
 import { useChangelogSettings } from "@/features/changelog/hooks/settings/use-changelog-settings";
 import { useSetupSheet } from "@/features/changelog/hooks/settings/use-setup-sheet";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { OptionRow } from "@/features/project/components/option-row";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsSection } from "@/features/project/components/settings-page";
@@ -88,9 +89,8 @@ export function ChangelogSettingsPage() {
           </Button>
         ) : null
       }
-      crumb="Settings"
       summary="How versions count up, and what goes to and from GitHub."
-      title="Changelog settings"
+      title={PAGE_NAMES["/changelog/settings"]}
     >
       <div className="flex flex-col gap-12">
         {isAdmin ? null : (

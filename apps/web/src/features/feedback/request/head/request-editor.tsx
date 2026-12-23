@@ -5,46 +5,68 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useState } from "react";
-import type { RequestText } from "@/features/feedback/workspace/request-fields";
-import { RequestFields } from "@/features/feedback/workspace/request-fields";
+import { showUndoToast } from "@/components/state/undo-toast";
+import type { RequestText } from "@/features/feedback/workspace/fields/request-fields";
+import { RequestFields } from "@/features/feedback/workspace/fields/request-fields";
+import { titleProblem } from "@/features/feedback/workspace/fields/request-title";
 import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { submitWith } from "@/lib/submit-with";
 import { withPending } from "@/lib/with-pending";
-
-const MIN_TITLE = 3;
 
 interface RequestEditorProps {
   onDone: () => void;
   request: RequestDetail;
 }
 
+/** Only what differs, so nothing else is written over on the way back. */
+const changesBetween = (
+  before: RequestText,
+  after: RequestText
+): Partial<RequestText> => ({
+  ...(before.description === after.description
+    ? {}
+    : { description: after.description }),
+  ...(before.title === after.title ? {} : { title: after.title }),
+});
+
+const changedText = (changed: Partial<RequestText>): string => {
+  if (changed.title === undefined) {
+    return "Description changed";
+  }
+  return changed.description === undefined
+    ? "Title changed"
+    : "Request changed";
+};
+
 function useRequestEditor({ onDone, request }: RequestEditorProps) {
-  const { description, title } = request;
-  const [text, setText] = useState<RequestText>({ description, title });
+  const { _id: id, description, title } = request;
+  const before: RequestText = { description, title };
+  const [text, setText] = useState(before);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const update = useMutation(api.feedback.mutations.update);
-  const hasChanged = text.title !== title || text.description !== description;
+  const written = { ...text, title: text.title.trim() };
+  const changed = changesBetween(before, written);
+  const hasChanged = Object.keys(changed).length > 0;
 
   const save = async () => {
     if (!hasChanged) {
       onDone();
       return;
     }
-    if (text.title.trim().length < MIN_TITLE) {
-      setProblem("Give it a title of at least 3 letters.");
+    const issue = titleProblem(text.title);
+    if (issue) {
+      setProblem(issue);
       return;
     }
     try {
-      await withPending(setIsSaving, () =>
-        update({
-          description: text.description,
-          id: request._id,
-          title: text.title.trim(),
-        })
-      );
+      await withPending(setIsSaving, () => update({ ...changed, id }));
       onDone();
+      showUndoToast({
+        message: changedText(changed),
+        onUndo: () => update({ ...changesBetween(written, before), id }),
+      });
     } catch (error) {
       setProblem(
         convexErrorMessage(
@@ -75,6 +97,7 @@ export function RequestEditor(props: RequestEditorProps) {
       <h1 className="sr-only">{props.request.title}</h1>
       <RequestFields
         {...text}
+        by={props.request.author.kind}
         onChange={change}
         onSubmit={save}
         problem={problem}

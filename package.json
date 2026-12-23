@@ -19,7 +19,7 @@
       "@types/node": "^26.6.12",
       "@types/react": "^19.3.4",
       "@types/react-dom": "^19.3.0",
-      "ai": "^7.1.17",
+      "ai": "^7.1.18",
       "better-auth": "~1.7.31",
       "class-variance-authority": "^0.7.1",
       "clsx": "^2.1.1",
@@ -64,7 +64,7 @@
     "source-map-js": "^1.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@reflet/config": "workspace:*",
     "@types/node": "catalog:",
     "husky": "^9.1.7",

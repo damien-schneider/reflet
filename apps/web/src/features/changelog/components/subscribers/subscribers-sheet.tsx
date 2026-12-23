@@ -13,7 +13,7 @@ import {
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { Users } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CommandRow } from "@/components/developer/command-row";
 import { ArrowLink } from "@/components/list/arrow-link";
 import { SearchField } from "@/components/list/search-field";
@@ -57,7 +57,7 @@ function SheetContents({
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
   const links = changelogLinks(orgSlug);
   return (
-    <SheetBody className="gap-6">
+    <>
       {isPublic ? (
         <div className="flex flex-col items-start gap-2">
           <Text as="p" size="label" weight="medium">
@@ -87,7 +87,7 @@ function SheetContents({
           search={debouncedSearch}
         />
       </div>
-    </SheetBody>
+    </>
   );
 }
 
@@ -96,6 +96,7 @@ export function SubscribersSheet({
   subscribers,
   ...contents
 }: SubscribersSheetProps) {
+  const bodyRef = useRef<HTMLDivElement>(null);
   return (
     <Sheet>
       <SheetTrigger
@@ -106,12 +107,26 @@ export function SubscribersSheet({
           </Button>
         }
       />
-      <SheetContent className="w-full max-w-md" showCloseButton>
+      <SheetContent
+        className="w-full max-w-md"
+        // A list to read and to scroll. The first control is a copy button: its
+        // tooltip would open over the panel and take the first Escape.
+        initialFocus={bodyRef}
+        showCloseButton
+      >
         <SheetHeader>
           <SheetTitle>Subscribers</SheetTitle>
           <SheetDescription>{audienceSentence(subscribers)}</SheetDescription>
         </SheetHeader>
-        <SheetContents {...contents} />
+        <SheetBody>
+          <div
+            className="flex flex-col gap-6 outline-none"
+            ref={bodyRef}
+            tabIndex={-1}
+          >
+            <SheetContents {...contents} />
+          </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

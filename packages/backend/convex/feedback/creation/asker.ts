@@ -4,6 +4,7 @@ import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { normalizeEmail } from "../../email/suppression";
 import { MAX_EMAIL_LENGTH } from "../../shared/constants";
+import { goneError } from "../../shared/gone";
 import { isValidEmail, validateInputLength } from "../../shared/validators";
 
 const MAX_NAME_LENGTH = 100;
@@ -61,7 +62,7 @@ export async function resolveAsker(
   }
   const user = await ctx.db.get(asker.externalUserId);
   if (user?.organizationId !== organizationId) {
-    throw new ConvexError("Customer not found");
+    throw goneError("customer");
   }
   return user._id;
 }

@@ -5,6 +5,7 @@ import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { normalizeEmail } from "../email/suppression";
 import { MAX_SUPPORT_SUBJECT_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { rateLimiter } from "../shared/rate_limits";
 import { isValidEmail, validateInputLength } from "../shared/validators";
 import { resolveConversationAccess, supportCredential } from "./access";
@@ -215,10 +216,12 @@ export const create = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Workspace not found");
+      throw goneError("workspace");
     }
     if (!org.supportEnabled) {
-      throw new ConvexError("Support is not enabled for this workspace.");
+      throw new ConvexError(
+        "This team doesn’t answer messages here right now."
+      );
     }
 
     await rateLimiter.limit(ctx, "supportConversationPerOrg", {
@@ -263,7 +266,7 @@ const resolveNewConversationCustomer = (
     throw new ConvexError("Enter a valid email address.");
   }
   if (!(args.guestId && GUEST_ID_PATTERN.test(args.guestId))) {
-    throw new Error("Invalid guest session");
+    throw new ConvexError("Reload the page, then send your message again.");
   }
   return {
     guestEmail: normalizeEmail(args.guestEmail),

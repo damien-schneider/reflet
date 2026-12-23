@@ -12,6 +12,7 @@ import {
 import { requestAnalysis } from "../ai/analysis_request";
 import { REVISION_CONFLICT, SESSION_TEXT_LIMITS } from "../constants";
 import { truncateText } from "../formatters";
+import { intentionUpdate } from "../views/intention_views";
 import { loadIntentionUpdate } from "../views/intentions";
 import type { IntentionFieldName } from "./changes";
 import { applyChanges, intentionPatchOf, valuesOf } from "./changes";
@@ -173,6 +174,7 @@ export const accept = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });
 
 export const decideChange = internalMutation({
@@ -204,6 +206,7 @@ export const decideChange = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });
 
 export const answer = internalMutation({
@@ -234,4 +237,5 @@ export const answer = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });

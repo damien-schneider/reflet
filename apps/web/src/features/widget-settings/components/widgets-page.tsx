@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PreviewPage } from "@/components/page/preview-page";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { SectionBar } from "@/features/dashboard/components/section-bar";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SaveActions } from "@/features/project/components/save/save-actions";
 import { SaveNotice } from "@/features/project/components/save/save-notice";
@@ -31,7 +32,7 @@ import type {
 import { hasInvalidChat } from "@/features/widget-settings/lib/widget-values";
 import { widgetDraftsAtom } from "@/store/settings-drafts";
 
-const TITLE = "In your app";
+const TITLE = PAGE_NAMES["/project/widgets"];
 const PREVIEW_LABEL = "Draft preview";
 
 interface WidgetsEditorProps {

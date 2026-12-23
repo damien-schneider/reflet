@@ -1,11 +1,15 @@
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { MarketingContainer } from "@/components/marketing/marketing-container";
-import { COMMON_QUESTIONS } from "@/features/homepage/components/questions/questions-data";
 
 const TITLE_ID = "questions-title";
 
+interface QuestionsSectionProps {
+  questions: readonly { answer: string; question: string }[];
+  title: string;
+}
+
 /** Always open: six short answers are quicker to scan than six clicks. */
-export function QuestionsSection() {
+export function QuestionsSection({ questions, title }: QuestionsSectionProps) {
   return (
     <section aria-labelledby={TITLE_ID} className="scroll-mt-16" id="questions">
       <MarketingContainer>
@@ -16,15 +20,15 @@ export function QuestionsSection() {
             level={2}
             size="heading-1"
           >
-            Common questions
+            {title}
           </Heading>
           <dl className="grid gap-x-9 gap-y-10 md:grid-cols-2">
-            {COMMON_QUESTIONS.map(({ answer, question }) => (
+            {questions.map(({ answer, question }) => (
               <div className="flex flex-col gap-2" key={question}>
                 <Text as="dt" size="heading-4" weight="medium">
                   {question}
                 </Text>
-                <Text as="dd" tone="muted">
+                <Text as="dd" className="text-pretty" tone="muted">
                   {answer}
                 </Text>
               </div>

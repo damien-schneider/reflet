@@ -36,10 +36,12 @@ function useDropIndex(lane: Lane) {
 
 interface LaneCardsProps {
   access: BoardAccess;
+  /** The composer stands above the cards. */
+  isAdding: boolean;
   lane: Lane;
 }
 
-export function LaneCards({ access, lane }: LaneCardsProps) {
+export function LaneCards({ access, isAdding, lane }: LaneCardsProps) {
   const [limit, setLimit] = useState(CARDS_PER_STEP);
   const liftedId = useAtomValue(liftedRequestIdAtom);
   const dropIndex = useDropIndex(lane);
@@ -48,6 +50,11 @@ export function LaneCards({ access, lane }: LaneCardsProps) {
   const slot = liftedId && dropIndex !== null ? <DropSlot /> : null;
   const others = shown.filter(({ _id }) => _id !== liftedId);
   const cardBelowSlot = others[dropIndex ?? 0]?._id;
+  const arrangement = [
+    isAdding,
+    slot && dropIndex,
+    ...shown.map(({ _id }) => _id),
+  ].join();
 
   return (
     <ul
@@ -60,6 +67,7 @@ export function LaneCards({ access, lane }: LaneCardsProps) {
         <Fragment key={request._id}>
           {request._id === cardBelowSlot ? slot : null}
           <DraggableCard
+            arrangement={arrangement}
             canMove={access.canMove}
             href={access.requestHref(request._id)}
             onMove={(moved, stage) => access.move(moved, { stage })}

@@ -182,7 +182,7 @@ function SortableRow({
         {...listeners}
         aria-label={`Reorder ${name}`}
         className={cn(
-          "text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute z-1 flex h-5 w-4 cursor-grab touch-none items-center justify-center rounded-sm opacity-0 transition-opacity duration-150 group-focus-within/sortable:opacity-100 group-hover/sortable:opacity-100 focus-visible:outline-2 active:cursor-grabbing max-md:hidden",
+          "text-muted-foreground hover:text-foreground absolute z-1 flex h-5 w-4 cursor-grab touch-none items-center justify-center rounded-sm opacity-0 transition-opacity duration-150 group-focus-within/sortable:opacity-100 group-hover/sortable:opacity-100 active:cursor-grabbing max-md:hidden",
           handleClassName
         )}
         ref={setActivatorNodeRef}

@@ -1,11 +1,11 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { requireAuthUser, requireOrgMember } from "../shared/access";
 import { rateLimiter } from "../shared/rate_limits";
+import { requireRequest, requireVisibleRequest } from "./access/request";
 import { askerValidator, resolveAsker } from "./creation/asker";
-import { canViewFeedback } from "./public_projection";
 import { follow } from "./voting/follows";
-import { toggleVote, votesBy } from "./voting/toggle_vote";
+import { requireOpenToVotes, toggleVote, votesBy } from "./voting/toggle_vote";
 
 /**
  * Toggle the signed-in user's vote: the same type removes it, the other type
@@ -18,15 +18,7 @@ export const toggle = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    const feedback = await ctx.db.get(args.feedbackId);
-
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    if (!(await canViewFeedback(ctx, feedback))) {
-      throw new Error("You don’t have access to vote on this feedback");
-    }
+    const feedback = await requireVisibleRequest(ctx, args.feedbackId);
     await rateLimiter.limit(ctx, "feedbackInteractionPerUser", {
       key: user._id,
       throws: true,
@@ -46,12 +38,10 @@ export const toggle = mutation({
 export const addForCustomer = mutation({
   args: { feedbackId: v.id("feedback"), onBehalfOf: askerValidator },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.deletedAt || feedback.isMerged) {
-      throw new ConvexError("This request is gone");
-    }
+    const feedback = await requireRequest(ctx, args.feedbackId);
     const { organizationId } = feedback;
     const { user } = await requireOrgMember(ctx, organizationId);
+    requireOpenToVotes(feedback);
     await rateLimiter.limit(ctx, "feedbackInteractionPerUser", {
       key: user._id,
       throws: true,

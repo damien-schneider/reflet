@@ -1,13 +1,14 @@
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { Page } from "@/components/page/page-frame";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 
 const ROWS = ["w-20", "w-24", "w-28", "w-16"] as const;
 
 /** The shape of the page, so nothing jumps when the monitors arrive. */
 export function HealthSkeleton() {
   return (
-    <Page summary={null} title="Service health">
+    <Page summary={null} title={PAGE_NAMES["/status"]}>
       <div aria-busy="true" className="flex flex-col gap-6.5">
         <SectionHead title="Monitors" />
         {ROWS.map((width) => (

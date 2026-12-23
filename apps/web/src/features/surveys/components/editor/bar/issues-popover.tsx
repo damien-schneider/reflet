@@ -12,8 +12,7 @@ import { useState } from "react";
 import { useSelectStep } from "@/features/surveys/hooks/editor/use-step-selection";
 import type { LocatedIssue } from "@/features/surveys/lib/flow/locate-issues";
 
-const ROW_CLASS =
-  "flex w-full flex-col rounded-md px-2 py-1.5 text-start focus-visible:outline-2 focus-visible:outline-ring";
+const ROW_CLASS = "flex w-full flex-col rounded-md px-2 py-1.5 text-start";
 
 function IssueWords({ issue: { message, place } }: { issue: LocatedIssue }) {
   return (
@@ -47,7 +46,10 @@ export function IssuesPopover({ issues }: { issues: readonly LocatedIssue[] }) {
               className="text-destructive-text"
               weight="fill"
             />
-            {issues.length} to fix
+            <span>
+              {issues.length}
+              <span className="max-sm:sr-only"> to fix</span>
+            </span>
           </Button>
         }
       />

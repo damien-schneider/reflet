@@ -2,7 +2,7 @@ import type { Markup } from "@reflet/widget-core/dom/markup";
 import { html, NOTHING } from "@reflet/widget-core/dom/markup";
 import { closeButton, workspaceLogo } from "@reflet/widget-core/dom/parts";
 import { poweredBy } from "@reflet/widget-core/icons/brand";
-import { arrowLeftIcon, chatIcon } from "@reflet/widget-core/icons/icons";
+import { arrowLeftIcon, lightbulbIcon } from "@reflet/widget-core/icons/icons";
 import { countUnread } from "@reflet/widget-core/release/read-state";
 import type { BoardState, Tab, View } from "../board/state";
 import type { WidgetOptions } from "../config";
@@ -39,7 +39,7 @@ export const renderLauncher = (options: WidgetOptions): Markup => {
   }
   const side = position === "bottom-left" ? "left" : "right";
   const isIcon = launcher === "icon";
-  return html`<button class="launcher ${side}${isIcon && " icon"}" type="button" data-action="open" aria-haspopup="dialog">${launcher !== "text" && chatIcon}<span ${isIcon && html`class="sr"`}>${launcherLabel}</span></button>`;
+  return html`<button class="launcher ${side}${isIcon && " icon"}" type="button" data-action="open" aria-haspopup="dialog">${launcher !== "text" && lightbulbIcon}<span ${isIcon && html`class="sr"`}>${launcherLabel}</span></button>`;
 };
 
 const tabsOf = (options: WidgetOptions): { label: string; tab: Tab }[] => [

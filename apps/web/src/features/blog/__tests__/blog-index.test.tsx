@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BlogIndex } from "@/features/blog/components/index/blog-index";
-import type { BlogPost, BlogPostMeta } from "@/lib/blog";
+import type { BlogPost } from "@/lib/blog";
+import type { BlogPostMeta } from "@/lib/blog-sources";
 import { BASE_URL } from "@/lib/seo-config";
 import { visit } from "@/testing/fake-navigation";
 

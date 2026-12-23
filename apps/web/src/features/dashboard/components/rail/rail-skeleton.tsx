@@ -1,7 +1,12 @@
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 
 /** As many as everybody sees: the rest joins once the role is known. */
-const GROUPS = [["search"], ["feedback"], ["roadmap"], ["changelog"]] as const;
+const GROUPS = [
+  ["search"],
+  ["feedback", "surveys"],
+  ["roadmap"],
+  ["changelog", "status"],
+] as const;
 const FOOT = ["notifications", "developers", "settings"] as const;
 
 function TileSkeleton() {

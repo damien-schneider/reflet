@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { findUserIdByEmail } from "../auth/helpers";
+import { findUserIdByEmail } from "../auth/user_by_email";
 import { normalizeEmail } from "../email/suppression";
 import { nonUserActorName } from "../shared/actors";
 import { hasProvenAddress } from "./email_proof";

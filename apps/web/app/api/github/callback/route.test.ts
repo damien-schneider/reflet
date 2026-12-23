@@ -52,16 +52,14 @@ describe("GET /api/github/callback", () => {
 
   it("refuses a visit this browser did not start", async () => {
     vi.mocked(readConnectContext).mockResolvedValue(null);
-    expect(await comeBack({ code: "code", state: NONCE })).toBe(
-      "/dashboard?error=github_connection_expired"
-    );
+    expect(await comeBack({ code: "code", state: NONCE })).toBe("/dashboard");
     expect(exchangeCodeForUserToken).not.toHaveBeenCalled();
   });
 
-  it("passes on why GitHub refused", async () => {
+  it("goes back to the GitHub page when the visitor stopped on GitHub", async () => {
     expect(
       await comeBack({ error: "access_denied", error_description: "No thanks" })
-    ).toBe("/dashboard?error=github_connection_failed&message=No+thanks");
+    ).toBe("/dashboard/acme/project/github?problem=refused");
     expect(clearConnectContext).toHaveBeenCalled();
   });
 
@@ -70,7 +68,7 @@ describe("GET /api/github/callback", () => {
       setup_action: "request",
       state: NONCE,
     });
-    expect(location).toContain("An+organization+owner+must+approve");
+    expect(location).toBe("/dashboard/acme/project/github?problem=needs_owner");
     expect(clearConnectContext).toHaveBeenCalled();
   });
 
@@ -107,7 +105,7 @@ describe("GET /api/github/callback", () => {
       setupAction: "install",
     });
     expect(await comeBack({ code: "code", state: NONCE })).toBe(
-      "/dashboard/acme/project/github?success=connected&step=select_repo"
+      "/dashboard/acme/project/github"
     );
     expect(vi.mocked(fetchAuthAction).mock.lastCall?.[1]).toEqual({
       githubUserToken: "user-token",
@@ -128,13 +126,14 @@ describe("GET /api/github/callback", () => {
     expect(clearConnectContext).not.toHaveBeenCalled();
   });
 
-  it("comes back to the dashboard with the reason when it fails", async () => {
+  it("comes back to the GitHub page when it fails, and logs why", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(fetchAuthAction).mockRejectedValue(new Error("Not allowed"));
     expect(await comeBack({ code: "code", state: NONCE })).toBe(
-      "/dashboard?error=github_connection_failed&message=Not+allowed"
+      "/dashboard/acme/project/github?problem=failed"
     );
     expect(clearConnectContext).toHaveBeenCalled();
+    expect(log).toHaveBeenCalled();
     log.mockRestore();
   });
 });

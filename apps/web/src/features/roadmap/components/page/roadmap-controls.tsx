@@ -19,6 +19,9 @@ import {
   ownerOptions,
 } from "@/features/roadmap/lib/board-filters";
 
+/** A person or a milestone can have any name. */
+const LONGEST_NAME = "max-w-50";
+
 const AUDIENCE_OPTIONS = AUDIENCES.map((value) => ({
   label: AUDIENCE_LABELS[value],
   value,
@@ -51,12 +54,14 @@ export function RoadmapControls({
       menus={
         <>
           <TextMenu
+            className={LONGEST_NAME}
             label="Owner"
             onValueChange={(owner) => setFilter("owner", owner)}
             options={ownerOptions(requests)}
             value={filters.owner}
           />
           <TextMenu
+            className={LONGEST_NAME}
             footer={
               <DropdownMenuItem
                 render={<Link href={`${base}/roadmap/milestones`} />}

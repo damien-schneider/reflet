@@ -23,7 +23,6 @@ interface TitleKeys {
 
 interface TiptapTitleEditorProps extends TitleKeys {
   "aria-label"?: string;
-  autoFocus?: boolean;
   className?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -31,6 +30,7 @@ interface TiptapTitleEditorProps extends TitleKeys {
   /** "display" for a title that heads a page of its own. */
   size?: "display" | "heading-2";
   style?: React.CSSProperties;
+  takesFocus?: boolean;
   value: string;
 }
 
@@ -82,17 +82,17 @@ function useTitleKeys({ onEnter, onSubmit }: TitleKeys) {
 
 function useTitleEditor({
   "aria-label": ariaLabel = "Title",
-  autoFocus = false,
   disabled = false,
   onChange,
   onEnter,
   onSubmit,
   placeholder = "Untitled",
+  takesFocus = false,
   value,
 }: TitleEditorOptions) {
   const handleKeyDown = useTitleKeys({ onEnter, onSubmit });
   const editor = useEditor({
-    autofocus: autoFocus,
+    autofocus: takesFocus,
     content: toTitleDoc(value),
     editable: !disabled,
     editorProps: {

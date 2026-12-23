@@ -84,7 +84,7 @@ export class RefletWidget {
 
   destroy(): void {
     this.chat?.destroy();
-    this.host?.element.remove();
+    this.host?.remove();
     this.chat = null;
     this.host = null;
     this.announcer = null;
@@ -94,6 +94,7 @@ export class RefletWidget {
     const host = createHost({
       css: `${CHAT_CSS}:host([data-floating]){z-index:${config.zIndex}!important}`,
       id: HOST_ID,
+      kind: "chat",
     });
     host.setTheme({ color: config.primaryColor, theme: this.theme });
     this.host = host;

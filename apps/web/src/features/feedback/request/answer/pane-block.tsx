@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 
 interface PaneBlockProps {
-  /** One small button at the end of the head. */
+  /** One small quiet button at the end of the head. Its words end where the pane does. */
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -31,7 +31,7 @@ export function PaneBlock({
         <Heading id={id} level={3} size="caption" tone="muted" weight="medium">
           {label}
         </Heading>
-        {action ? <div className="-my-1 ml-auto">{action}</div> : null}
+        {action ? <div className="-my-1 -me-2 ml-auto">{action}</div> : null}
       </div>
       {children}
     </section>

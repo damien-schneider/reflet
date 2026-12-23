@@ -3,8 +3,8 @@ import type { NewRequestDraft } from "@/features/feedback/new-request/request-dr
 import {
   askerName,
   createArgs,
-  draftProblem,
   NEW_REQUEST,
+  newRequestDraft,
 } from "@/features/feedback/new-request/request-draft";
 import { STAGES, tag, workspace } from "@/features/feedback/testing/requests";
 
@@ -12,21 +12,6 @@ const draft = (change: Partial<NewRequestDraft>): NewRequestDraft => ({
   ...NEW_REQUEST,
   title: "Dark mode",
   ...change,
-});
-
-describe("what is missing before a request can be added", () => {
-  it("is a title that says something", () => {
-    expect(draftProblem(draft({ title: "   " }))).toBe(
-      "Say in a few words what people need."
-    );
-  });
-
-  it("is room in the title", () => {
-    expect(draftProblem(draft({ title: "a".repeat(103) }))).toBe(
-      "The title is 3 characters too long."
-    );
-    expect(draftProblem(draft({ title: ` ${"a".repeat(100)} ` }))).toBeNull();
-  });
 });
 
 describe("what is sent", () => {
@@ -51,7 +36,6 @@ describe("what is sent", () => {
             person: { email: "ada@halcyon.example", name: "Ada Okafor" },
             target: { email: "ada@halcyon.example" },
           },
-          attachments: ["https://files.example/one.png"],
           description: " At night ",
           isTeamOnly: true,
           owner: { id: "user-me", name: "Maya Chen" },
@@ -61,7 +45,6 @@ describe("what is sent", () => {
       )
     ).toEqual({
       assigneeId: "user-me",
-      attachments: ["https://files.example/one.png"],
       description: "At night",
       isInternal: true,
       onBehalfOf: { email: "ada@halcyon.example" },
@@ -80,5 +63,29 @@ describe("the name of whoever asked", () => {
     expect(
       askerName({ person: { email: "ada@halcyon.example" }, target })
     ).toBe("ada@halcyon.example");
+  });
+});
+
+describe("a draft the browser kept", () => {
+  it("fits when it was written here", () => {
+    const [, , planned] = STAGES;
+    const kept = draft({
+      asker: {
+        person: { email: "ada@halcyon.example", name: "Ada Okafor" },
+        target: { email: "ada@halcyon.example" },
+      },
+      stage: planned ?? null,
+      tags: [tag("t1", "Reports")],
+    });
+    const { success } = newRequestDraft.safeParse(
+      JSON.parse(JSON.stringify(kept))
+    );
+    expect(success).toBe(true);
+  });
+
+  it("is dropped when a newer version of Reflet cannot read it", () => {
+    expect(newRequestDraft.safeParse({ title: "Dark mode" }).success).toBe(
+      false
+    );
   });
 });

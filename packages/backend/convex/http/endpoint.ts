@@ -1,5 +1,5 @@
 import type { HttpRouter, PublicHttpAction } from "convex/server";
-import { corsOptionsHandler } from "./helpers";
+import { corsOptionsHandler } from "./responses";
 
 export interface ApiEndpoint {
   handler: PublicHttpAction;

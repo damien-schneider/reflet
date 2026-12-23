@@ -65,7 +65,7 @@ describe("admin_api_members", () => {
         email: "not-an-email",
         organizationId: orgId,
       })
-    ).rejects.toThrow("Invalid email address");
+    ).rejects.toThrow("This doesn’t look like an email address");
 
     await t.mutation(internal.admin_api.members.createInvitation, {
       email: "dup@example.com",
@@ -77,7 +77,7 @@ describe("admin_api_members", () => {
         email: "dup@example.com",
         organizationId: orgId,
       })
-    ).rejects.toThrow("An invitation has already been sent to this email");
+    ).rejects.toThrow("This person has an invitation already");
   });
 
   test("cancelInvitation should delete pending invitation", async () => {

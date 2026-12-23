@@ -18,7 +18,7 @@ function useRunAction() {
   const vote = useMutation(api.feedback.votes.toggle);
   const follow = useMutation(api.feedback.subscriptions.toggle);
   const comment = useMutation(api.feedback.comments.create);
-  const setDrafts = useSetAtom(commentDraftsAtom);
+  const setDraft = useSetAtom(commentDraftsAtom);
 
   const castVote = async (feedbackId: Id<"feedback">) => {
     const idea = await convex.query(api.feedback.queries.get, {
@@ -58,7 +58,7 @@ function useRunAction() {
       return;
     }
     await comment({ body: action.body, feedbackId, parentId: action.parentId });
-    setDrafts((drafts) => ({ ...drafts, [feedbackId]: "" }));
+    setDraft({ id: feedbackId, text: "" });
     toast.success("Your comment is posted");
   };
 }

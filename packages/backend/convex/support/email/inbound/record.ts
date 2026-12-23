@@ -314,6 +314,7 @@ export const recordInbound = internalMutation({
       await discardStoredFiles(ctx, args.attachments);
     }
   },
+  returns: v.null(),
 });
 
 export const rejectInbound = internalMutation({
@@ -330,4 +331,5 @@ export const rejectInbound = internalMutation({
       });
     }
   },
+  returns: v.null(),
 });

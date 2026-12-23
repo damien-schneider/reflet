@@ -4,11 +4,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { findUserIdByEmail } from "../auth/helpers";
+import { findUserIdByEmail } from "../auth/user_by_email";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
 import { normalizeEmail } from "../email/suppression";
-import { requireOrgAdmin } from "../shared/access";
+import { isOrgAdminViewer, requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { rateLimiter } from "../shared/rate_limits";
 import {
   invitationStatus,
@@ -42,19 +43,7 @@ const myInvitation = v.object({
 export const listPending = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return [];
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
+    if (!(await isOrgAdminViewer(ctx, args.organizationId))) {
       return [];
     }
 
@@ -173,14 +162,16 @@ const assertInvitationSlotAvailable = async (
   }
 
   if (pendingInvitations.some((invitation) => invitation.email === email)) {
-    throw new ConvexError("An invitation has already been sent to this email");
+    throw new ConvexError(
+      "This person has an invitation already. Send it again from the list."
+    );
   }
 
   for (const member of currentMembers) {
     const memberUser = await authComponent.getAnyUserById(ctx, member.userId);
     if (memberUser?.email?.toLowerCase() === email) {
       throw new ConvexError(
-        "This person is already a member of this workspace"
+        "This person is already a member of this workspace."
       );
     }
   }
@@ -263,12 +254,12 @@ export const inviteToOrganization = async (
 ): Promise<{ invitationId: Id<"invitations">; token: string }> => {
   const email = normalizeEmail(options.email);
   if (!isValidEmail(email)) {
-    throw new ConvexError("Invalid email address");
+    throw new ConvexError("This doesn’t look like an email address.");
   }
 
   const org = await ctx.db.get(options.organizationId);
   if (!org) {
-    throw new ConvexError("Workspace not found");
+    throw goneError("workspace");
   }
   await assertInvitationSlotAvailable(ctx, { email, org });
 
@@ -309,7 +300,7 @@ export const create = mutation({
       "invite members"
     );
     if (args.role === "admin" && membership.role !== "owner") {
-      throw new ConvexError("Only the owner can invite admins");
+      throw new ConvexError("Only the owner can invite admins.");
     }
     return await inviteToOrganization(ctx, { ...args, inviter: user });
   },

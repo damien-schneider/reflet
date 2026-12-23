@@ -32,7 +32,7 @@ export function DocsSearch() {
       <button
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K /"
-        className="bg-well hover:bg-pill focus-visible:outline-ring ease-standard hidden h-8.5 w-90 max-w-full min-w-0 items-center gap-2 rounded-md px-3 text-start transition-colors duration-(--duration-fast) focus-visible:outline-2 md:flex"
+        className="bg-well hover:bg-pill ease-standard hidden h-8.5 w-90 max-w-full min-w-0 items-center gap-2 rounded-md px-3 text-start transition-colors duration-(--duration-fast) md:flex"
         onClick={open}
         type="button"
       >

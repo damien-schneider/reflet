@@ -31,7 +31,8 @@ function useChangeEmail(onSent: () => void) {
       setSentTo(null);
       try {
         const { error } = await authClient.changeEmail({
-          callbackURL: `${window.location.origin}/dashboard/account`,
+          // The page that asked, in the dashboard or in a portal.
+          callbackURL: `${window.location.origin}${window.location.pathname}`,
           newEmail,
         });
         if (error) {

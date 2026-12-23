@@ -103,7 +103,7 @@ test("the list works without a mouse", async ({ page }) => {
 
   await selected.getByRole("button", { exact: true, name: "Stage" }).click();
   await page.getByRole("option", { name: PLANNED }).click();
-  await expect(page.getByText("2 moved to Planned.")).toBeVisible();
+  await expect(page.getByText("2 requests moved to Planned")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(selected).toBeHidden();
 

@@ -93,7 +93,7 @@ export function useMilestoneActions(organizationId: Id<"organizations">) {
         message:
           next === "completed"
             ? `${name} is marked as shipped`
-            : `${name} is open again.`,
+            : `${name} is open again`,
         onUndo: () => update({ id: _id, status }),
       });
     }, `Couldn’t change ${name}. Try again.`);

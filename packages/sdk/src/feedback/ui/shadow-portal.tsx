@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useHostVariables, useShadowRoot } from "../../shadow-root";
+import { useSharedCorner } from "../../shared-corner";
 import { WIDGET_MARKER } from "../core/capture";
 import { WIDGET_STYLES } from "./styles";
 import { stopClicksAtHost } from "./widget-events";
@@ -60,6 +61,7 @@ export function ShadowPortal({
     [offset, primaryColor, resolvedTheme]
   );
   useHostVariables(shadowRoot, variables);
+  useSharedCorner(shadowRoot, "feedback");
   useEffect(() => {
     shadowRoot?.host.setAttribute("data-theme", resolvedTheme);
   }, [shadowRoot, resolvedTheme]);

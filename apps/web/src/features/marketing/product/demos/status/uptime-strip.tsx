@@ -44,14 +44,14 @@ export function UptimeStrip({
             <span
               className={cn(
                 "w-0.5 shrink-0 rounded-full sm:w-1",
-                trouble.kind === "down" ? "bg-down" : "bg-slow"
+                trouble.kind === "down" ? "bg-down" : "bg-mark-slow"
               )}
               key={index}
               style={{ height: barHeight(trouble.minutes) }}
             />
           ) : (
             <span
-              className="bg-olive/50 size-0.5 shrink-0 rounded-full sm:size-1"
+              className="bg-mark-soft size-0.5 shrink-0 rounded-full sm:size-1"
               key={index}
             />
           );

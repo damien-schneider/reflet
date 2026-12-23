@@ -7,11 +7,12 @@ import { safeLinkUrl } from "@reflet/survey-core";
 import { useEffect, useRef } from "react";
 import type { SurveySessionHandle } from "reflet-sdk/surveys";
 import { QuestionField } from "@/features/surveys/components/respond/question-field";
+import { SendingNote } from "@/features/surveys/components/respond/sending-note";
 import { useOneTap } from "@/features/surveys/hooks/respond/use-one-tap";
 import { useModifierKeyLabel } from "@/hooks/use-modifier-key-label";
 
 interface QuestionStepProps {
-  /** False on the first question: nobody asked for the caret to move yet. */
+  /** False where the page opens: nobody asked for the caret to move yet. */
   hasFocus: boolean;
   question: SurveyQuestion;
   session: SurveySessionHandle;
@@ -57,7 +58,7 @@ function StepActions({
       ? safeLinkUrl(question.config?.buttonUrl)
       : null;
   return (
-    <div className="flex items-center gap-4 max-md:mt-auto max-md:pt-8">
+    <div className="flex items-center gap-4">
       {snapshot.canGoBack ? (
         <Button
           aria-label="Previous question"
@@ -127,6 +128,11 @@ export function QuestionStep({
         ref={headingRef}
         tabIndex={-1}
       >
+        {session.snapshot.isResumed ? (
+          <Text role="status" size="label" tone="muted">
+            Welcome back. Your earlier answers are saved.
+          </Text>
+        ) : null}
         <Heading
           className="text-balance"
           id={headingId}
@@ -156,7 +162,10 @@ export function QuestionStep({
           {session.snapshot.error}
         </Text>
       ) : null}
-      <StepActions question={question} session={session} />
+      <div className="max-md:mt-auto max-md:pt-8">
+        <SendingNote isSending={session.snapshot.isSubmitting} />
+        <StepActions question={question} session={session} />
+      </div>
     </section>
   );
 }

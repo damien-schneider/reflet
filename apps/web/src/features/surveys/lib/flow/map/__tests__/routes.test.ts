@@ -1,12 +1,12 @@
 import type { FlowQuestion } from "@reflet/survey-core";
 import { describe, expect, it } from "vitest";
 import { flowConnections } from "@/features/surveys/lib/flow/map/connections";
-import type { FlowLayoutNode } from "@/features/surveys/lib/flow/map/layout";
+import { layoutSurveyFlow } from "@/features/surveys/lib/flow/map/layout";
+import type { FlowPlace } from "@/features/surveys/lib/flow/map/places";
 import {
-  FLOW_NODE_MAX_HEIGHT,
   FLOW_NODE_WIDTH,
-  layoutSurveyFlow,
-} from "@/features/surveys/lib/flow/map/layout";
+  placeFlow,
+} from "@/features/surveys/lib/flow/map/places";
 import type { Point } from "@/features/surveys/lib/flow/map/routes";
 import {
   roundedPath,
@@ -34,23 +34,32 @@ const early: FlowQuestion[] = [
   question("three", 2),
 ];
 
-const crosses = (node: FlowLayoutNode, [from, to]: [Point, Point]) =>
+const SIZES = {
+  one: { height: 114 },
+  three: { height: 74 },
+  two: { height: 94 },
+};
+
+const placed = (questions: readonly FlowQuestion[]) =>
+  placeFlow(layoutSurveyFlow(questions, endings), SIZES);
+
+const crosses = (node: FlowPlace, [from, to]: [Point, Point]) =>
   Math.max(from.x, to.x) > node.x &&
   Math.min(from.x, to.x) < node.x + FLOW_NODE_WIDTH &&
   Math.max(from.y, to.y) > node.y &&
-  Math.min(from.y, to.y) < node.y + FLOW_NODE_MAX_HEIGHT;
+  Math.min(from.y, to.y) < node.bottom;
 
 describe("routeConnections", () => {
   it("leads every line around the cards", () => {
-    const layout = layoutSurveyFlow(early, endings);
+    const places = placed(early);
     const connections = flowConnections(early, endings);
-    const routes = routeConnections(layout, connections);
+    const routes = routeConnections(places, connections);
 
     expect(routes.size).toBe(connections.length);
     for (const [id, { bends }] of routes) {
       for (const [index, bend] of bends.slice(1).entries()) {
         const previous = bends[index];
-        for (const node of layout) {
+        for (const node of places) {
           expect(
             previous && crosses(node, [previous, bend]),
             `${id} runs over ${node.id}`
@@ -62,7 +71,7 @@ describe("routeConnections", () => {
 
   it("keeps the words of two branches with the same goal apart", () => {
     const routes = routeConnections(
-      layoutSurveyFlow(early, endings),
+      placed(early),
       flowConnections(early, endings)
     );
     const words = [...routes]
@@ -73,7 +82,7 @@ describe("routeConnections", () => {
 
   it("goes straight down between neighbours", () => {
     const routes = routeConnections(
-      layoutSurveyFlow([question("one", 0)], endings),
+      placed([question("one", 0)]),
       flowConnections([question("one", 0)], endings)
     );
     for (const { bends } of routes.values()) {

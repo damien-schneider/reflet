@@ -56,6 +56,10 @@ describe("an answer to another reply", () => {
     expect(
       answeredName(reply("z", { parentId: parentId("gone") }), replies)
     ).toBeNull();
+    const takenBack = reply("a", { author: undefined, deletedAt: NOW });
+    expect(
+      answeredName(reply("z", { parentId: parentId("a") }), [takenBack])
+    ).toBe("a deleted reply");
   });
 
   it("goes away with the reply it answers, at any depth", () => {

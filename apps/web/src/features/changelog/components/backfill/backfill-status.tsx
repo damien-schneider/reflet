@@ -15,6 +15,7 @@ import {
   jobProgress,
   jobResult,
 } from "@/features/changelog/lib/backfill/backfill-job";
+import { GITHUB_FAILURE_TEXT } from "@/features/github/lib/github-settings-errors";
 
 /** One line over the releases while the past ones come in, and how it went. */
 export function BackfillStatus({
@@ -65,7 +66,7 @@ export function BackfillStatus({
       tone={phase === "failed" ? "error" : "neutral"}
     >
       {phase === "failed"
-        ? `Couldn’t bring in your past releases. ${job.error ?? "Try again from the settings."}`
+        ? `Couldn’t bring in your past releases. ${GITHUB_FAILURE_TEXT[job.error ?? "unknown"]}`
         : jobResult(job)}
     </Notice>
   );

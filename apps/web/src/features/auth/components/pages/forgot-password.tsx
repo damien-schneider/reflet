@@ -3,7 +3,6 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EnvelopeSimple } from "@phosphor-icons/react";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { AuthCard, AuthCardHead } from "@/features/auth/components/auth-card";
@@ -13,28 +12,12 @@ import { AuthSubmit } from "@/features/auth/components/auth-submit";
 import { EmailField } from "@/features/auth/components/email-field";
 import { BackToSignIn } from "@/features/auth/components/pages/back-to-sign-in";
 import { MailboxLink } from "@/features/auth/components/pages/mailbox-link";
-import { authErrorMessage } from "@/features/auth/lib/auth-errors";
+import { sendResetLink } from "@/features/auth/lib/auth-emails";
 import type { EmailForm } from "@/features/auth/lib/auth-schemas";
 import { emailSchema } from "@/features/auth/lib/auth-schemas";
-import { authClient } from "@/lib/auth-client";
+import type { AuthTrip } from "@/features/auth/lib/auth-trip";
 
-const SEND_FAILED =
-  "Couldn’t send the link. Check your connection and try again.";
-
-/** Asks for the reset email. Answers why it could not be sent. */
-async function requestReset(email: string): Promise<string | null> {
-  try {
-    const { error } = await authClient.requestPasswordReset({
-      email,
-      redirectTo: "/auth/reset-password",
-    });
-    return error ? authErrorMessage(error, SEND_FAILED) : null;
-  } catch {
-    return SEND_FAILED;
-  }
-}
-
-function ResetSent({ email }: { email: string }) {
+function ResetSent({ email, redirectTo }: AuthTrip & { email: string }) {
   return (
     <AuthStatusCard
       actions={
@@ -43,7 +26,7 @@ function ResetSent({ email }: { email: string }) {
           <Text as="p" className="text-center" size="label" tone="muted">
             Nothing after a minute? Look in your spam folder.
           </Text>
-          <BackToSignIn />
+          <BackToSignIn trip={{ email, redirectTo }} />
         </>
       }
       icon={EnvelopeSimple}
@@ -58,8 +41,10 @@ function ResetSent({ email }: { email: string }) {
   );
 }
 
-export function ForgotPassword() {
-  const prefilledEmail = useSearchParams().get("email") ?? "";
+export function ForgotPassword({
+  email: knownEmail = "",
+  redirectTo,
+}: AuthTrip) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const {
     formState: { errors, isSubmitting },
@@ -67,12 +52,12 @@ export function ForgotPassword() {
     register,
     setError,
   } = useForm<EmailForm>({
-    defaultValues: { email: prefilledEmail },
+    defaultValues: { email: knownEmail },
     resolver: zodResolver(emailSchema),
   });
 
   const submit = async ({ email }: EmailForm) => {
-    const failure = await requestReset(email);
+    const failure = await sendResetLink({ email, redirectTo });
     if (failure) {
       setError("root", { message: failure });
       return;
@@ -81,7 +66,7 @@ export function ForgotPassword() {
   };
 
   if (sentTo) {
-    return <ResetSent email={sentTo} />;
+    return <ResetSent email={sentTo} redirectTo={redirectTo} />;
   }
 
   return (
@@ -102,7 +87,7 @@ export function ForgotPassword() {
           <AuthSubmit error={errors.root?.message} isSubmitting={isSubmitting}>
             {isSubmitting ? "Sending…" : "Send reset link"}
           </AuthSubmit>
-          <BackToSignIn />
+          <BackToSignIn trip={{ email: knownEmail, redirectTo }} />
         </form>
       </AuthCard>
     </AuthPage>

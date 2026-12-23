@@ -19,7 +19,7 @@ import { parseSearch } from "@/features/command-palette/lib/search-scope";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
 import type { SetupProgress } from "@/features/onboarding/hooks/use-setup-progress";
 import { useSetupProgress } from "@/features/onboarding/hooks/use-setup-progress";
-import { newRequestAtom } from "@/store/requests";
+import { newRequestsAtom } from "@/store/requests";
 
 const PERSONAL_PAGES: readonly Findable[] = [
   personalPage({
@@ -58,22 +58,24 @@ export const useSearchGroups = (
   { org, sections }: SearchPlace
 ): { groups: SearchGroup[]; isSearching: boolean } => {
   const router = useRouter();
-  const setRequestDraft = useSetAtom(newRequestAtom);
+  const changeNewRequest = useSetAtom(newRequestsAtom);
   const { answer, isSearching } = useContentSearch(org?._id, query);
   const actions = useSearchActions(org);
   const workspaces = useQuery(api.organizations.queries.list) ?? [];
 
-  const addRequest = (slug: string) => (title: string) => {
-    setRequestDraft((draft) => ({ ...draft, title }));
-    router.push(`/dashboard/${slug}?new=1`);
-  };
+  const addRequest =
+    ({ _id, slug }: MemberOrganization) =>
+    (title: string) => {
+      changeNewRequest({ change: { title }, place: _id });
+      router.push(`/dashboard/${slug}?new=1`);
+    };
   const progress = useSetupProgress(org);
   const setup = progress ? [setupPage(progress)] : [];
   const others = workspaces.filter(({ slug }) => slug !== org?.slug);
   const sources = {
     actions,
     content: answer,
-    onAddRequest: org ? addRequest(org.slug) : undefined,
+    onAddRequest: org ? addRequest(org) : undefined,
     pages: [...setup, ...workspacePages(sections), ...PERSONAL_PAGES],
     startPages: org ? [...setup, ...sectionPages(sections)] : PERSONAL_PAGES,
     workspaces: workspaceItems(others),

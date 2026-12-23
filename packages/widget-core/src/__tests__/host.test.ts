@@ -16,7 +16,7 @@ const press = (key: string, target: EventTarget, shiftKey = false) =>
 const setup = () => {
   document.body.innerHTML = `<button id="page">Page</button>`;
   const page = document.querySelector<HTMLButtonElement>("#page");
-  const host = createHost({ css: "", id: "widget" });
+  const host = createHost({ css: "", id: "widget", kind: "chat" });
   host.view.innerHTML = `<div class="panel"><button>First</button><input><button>Last</button></div><button class="launcher">Open</button>`;
   const panel = host.view.querySelector<HTMLElement>(".panel");
   const launcher = host.view.querySelector<HTMLElement>(".launcher");
@@ -60,7 +60,7 @@ describe("the host", () => {
   it("lives inside an element of the page when it is given one", () => {
     document.body.innerHTML = `<section id="here"><p>Loading</p></section>`;
     const target = document.querySelector<HTMLElement>("#here");
-    const host = createHost({ css: "", id: "widget", target });
+    const host = createHost({ css: "", id: "widget", kind: "chat", target });
 
     expect([...(target?.children ?? [])]).toEqual([host.element]);
     expect(host.element.dataset.floating).toBeUndefined();

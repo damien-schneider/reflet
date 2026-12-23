@@ -56,7 +56,7 @@ export function NumberField({
         </Text>
       </div>
       {hint ? <FieldDescription>{hint}</FieldDescription> : null}
-      <FieldError match={Boolean(error)}>{error}</FieldError>
+      {error ? <FieldError match>{error}</FieldError> : null}
     </Field>
   );
 }

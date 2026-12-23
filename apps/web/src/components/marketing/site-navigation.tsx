@@ -14,9 +14,13 @@ import { SiteNavLinks } from "@/components/marketing/site-nav-links";
 
 export function SiteNavigation() {
   return (
-    <header className="bg-background/90 sticky top-0 z-40 backdrop-blur-sm">
+    <header className="sticky top-0 isolate z-40">
+      <div
+        aria-hidden="true"
+        className="bg-background/90 pointer-events-none absolute inset-x-0 top-0 -bottom-5 -z-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.25rem),transparent)] backdrop-blur-sm"
+      />
       <a
-        className="bg-popover text-foreground shadow-floating focus:outline-ring absolute top-3 left-5 z-10 -translate-y-24 rounded-lg px-4 py-3 focus:translate-y-0 focus:outline-2"
+        className="bg-popover text-foreground shadow-floating absolute top-3 left-5 z-10 -translate-y-24 rounded-lg px-4 py-3 focus:translate-y-0"
         href={`#${MARKETING_MAIN_ID}`}
       >
         <Text size="label" weight="medium">
@@ -24,17 +28,14 @@ export function SiteNavigation() {
         </Text>
       </a>
       <MarketingContainer className="flex h-16 items-center gap-8 lg:h-19">
-        <Link
-          className="focus-visible:outline-ring flex rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
-          href="/"
-        >
+        <Link className="flex rounded-sm" href="/">
           <RefletLockup />
         </Link>
         <SiteNavLinks />
         <div className="ml-auto flex items-center gap-2 lg:gap-6">
           <Text className="max-lg:hidden" size="label" weight="medium">
             <a
-              className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1.5 rounded-sm py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 rounded-sm py-2 transition-colors"
               href={GITHUB_URL}
               rel="noopener"
               target="_blank"

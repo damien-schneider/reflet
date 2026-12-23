@@ -15,10 +15,10 @@ import {
 import {
   fetchAllTags,
   fetchGitHub,
-  getErrorMessage,
   githubBranchExists,
 } from "./retroactive_pipeline/github";
 import {
+  failJob,
   loadActiveJob,
   reportProgress,
 } from "./retroactive_pipeline/job_state";
@@ -36,7 +36,7 @@ async function openRepository(
     { organizationId: job.organizationId }
   );
   if (!connection?.repositoryFullName) {
-    throw new Error("No GitHub repository connected");
+    throw new Error("The job’s GitHub repository was disconnected");
   }
   const { token } = await ctx.runAction(
     internal.integrations.github.node_actions.getInstallationTokenInternal,
@@ -75,45 +75,30 @@ export const fetchTagsPhase = internalAction({
         { jobId: args.jobId }
       );
     } catch (error) {
-      await reportProgress(ctx, args.jobId, {
-        error: `Failed to fetch tags: ${getErrorMessage(error)}`,
-        status: "error",
-      });
+      await failJob(ctx, args.jobId, error);
     }
   },
+  returns: v.null(),
 });
 
-/**
- * The job's branch wins when it still exists; a stale one falls back to the
- * repo default. Doubles as the access check: a token that cannot read the repo
- * fails here with a clearer message than a later 404 on the commits endpoint.
- */
+/** The job's branch, or the repo default when it is gone. */
 async function resolveEffectiveBranch(
   token: string,
   repoFullName: string,
   targetBranch: string
 ): Promise<string> {
-  let defaultBranch: string;
-  try {
-    const { data } = await fetchGitHub(
-      `${GITHUB_API_URL}/repos/${repoFullName}`,
-      token,
-      repositorySchema
-    );
-    defaultBranch = data.default_branch;
-  } catch (repoError) {
-    throw new Error(
-      `GitHub App cannot access ${repoFullName}. Check that the repository is included in the App’s repository access settings. Error: ${getErrorMessage(repoError)}`
-    );
-  }
-
   if (await githubBranchExists(token, repoFullName, targetBranch)) {
     return targetBranch;
   }
-  console.warn(
-    `[retroactive] Branch "${targetBranch}" not found in ${repoFullName}, using default "${defaultBranch}"`
+  const { data } = await fetchGitHub(
+    `${GITHUB_API_URL}/repos/${repoFullName}`,
+    token,
+    repositorySchema
   );
-  return defaultBranch;
+  console.warn(
+    `[retroactive] Branch "${targetBranch}" not found in ${repoFullName}, using default "${data.default_branch}"`
+  );
+  return data.default_branch;
 }
 
 async function fetchCommitBatch(
@@ -175,10 +160,8 @@ export const fetchCommitsPhase = internalAction({
       });
       await fetchCommitBatch(ctx, job, args.cursor);
     } catch (error) {
-      await reportProgress(ctx, args.jobId, {
-        error: `Failed to fetch commits: ${getErrorMessage(error)}`,
-        status: "error",
-      });
+      await failJob(ctx, args.jobId, error);
     }
   },
+  returns: v.null(),
 });

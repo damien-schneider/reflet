@@ -12,6 +12,7 @@ import { useId } from "react";
 import { Composer } from "@/components/message/composer/composer";
 import type { ConversationId } from "@/features/inbox/lib/inbox-types";
 import { isRateLimitedError } from "@/lib/convex-error-message";
+import { takeFocus } from "@/lib/take-focus";
 import type { NewEmailDraft } from "@/store/inbox-drafts";
 import { EMPTY_EMAIL, newEmailDraftAtom } from "@/store/inbox-drafts";
 
@@ -62,10 +63,10 @@ export function NewEmailForm({ onStarted, organizationId }: NewEmailFormProps) {
         <FieldLabel htmlFor={`${id}-to`}>To</FieldLabel>
         <Input
           autoComplete="off"
-          autoFocus
           id={`${id}-to`}
           onChange={(event) => change({ to: event.currentTarget.value })}
           placeholder="name@example.com"
+          ref={takeFocus}
           type="email"
           value={draft.to}
         />

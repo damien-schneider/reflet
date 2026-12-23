@@ -188,7 +188,7 @@ test("a request that was merged or deleted takes no more votes", async () => {
         feedbackId,
         voteType: "upvote",
       })
-    ).rejects.toThrow("This request is gone");
+    ).rejects.toThrow(/no longer exists|was merged into another one/);
   }
   await expect(
     t.mutation(internal.feedback.api_public_write.voteFeedbackByOrganization, {
@@ -197,7 +197,7 @@ test("a request that was merged or deleted takes no more votes", async () => {
       hasPrivateAccess: false,
       organizationId,
     })
-  ).rejects.toThrow("This request is gone");
+  ).rejects.toThrow(/no longer exists|was merged into another one/);
   expect(await t.run((ctx) => ctx.db.query("feedbackVotes").collect())).toEqual(
     []
   );

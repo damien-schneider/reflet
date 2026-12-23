@@ -11,11 +11,13 @@ import { TopBar } from "@/components/page/top-bar";
 import { EmbedInstall } from "@/features/changelog/components/embed/embed-install";
 import { LookOptions } from "@/features/changelog/components/embed/look-options";
 import type { WidgetLook } from "@/features/changelog/lib/embed/widget-look";
-import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import {
+  PAGE_NAMES,
+  pageLink,
+} from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { WidgetPreview } from "@/features/widget-settings/components/widget-preview";
 
-const TITLE = "What’s new, in your app";
 const CHANGELOG_PATH = "/api/v1/feedback/changelog";
 
 type Choice = Omit<WidgetLook, "primaryColor">;
@@ -37,7 +39,7 @@ export function EmbedPage() {
     organizationId,
   });
   const [choice, setChoice] = useState<Choice>(FIRST_CHOICE);
-  const { list } = changelogLinks(orgSlug);
+  const list = pageLink(orgSlug, "/changelog");
   const look = org && {
     ...choice,
     primaryColor: org.primaryColor ?? DEFAULT_PRIMARY_COLOR,
@@ -47,11 +49,8 @@ export function EmbedPage() {
     <PreviewPage
       bar={
         <TopBar
-          back={{ href: list, label: "Releases" }}
-          crumbs={[
-            { href: list, label: "Changelog" },
-            { label: "In your app" },
-          ]}
+          back={list}
+          crumbs={[list, { label: PAGE_NAMES["/changelog/embed"] }]}
         />
       }
       preview={
@@ -67,7 +66,7 @@ export function EmbedPage() {
         ) : null
       }
       previewLabel="Preview"
-      title={TITLE}
+      title={PAGE_NAMES["/changelog/embed"]}
     >
       <Text as="p" className="text-pretty" tone="muted">
         People read your releases without leaving your product. New ones show up

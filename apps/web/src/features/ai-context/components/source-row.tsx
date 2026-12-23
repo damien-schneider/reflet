@@ -13,7 +13,7 @@ import { showUndoToast } from "@/components/state/undo-toast";
 import type { AiSource } from "@/features/ai-context/lib/source-facts";
 import {
   isReading,
-  readProblem,
+  PAGE_PROBLEM_TEXT,
   shortUrl,
 } from "@/features/ai-context/lib/source-facts";
 import { useProjectContext } from "@/features/project/components/project-context";
@@ -39,7 +39,7 @@ function SourceState({ source }: { source: AiSource }) {
           weight="fill"
         />
         <Text className="text-pretty" size="caption" tone="danger">
-          {readProblem(source)}
+          {PAGE_PROBLEM_TEXT[source.problem ?? "unreachable"]}
         </Text>
       </span>
     );

@@ -31,14 +31,11 @@ function GithubStart({
   const repository = connection?.repositoryFullName;
   return repository ? (
     <BackfillDialog organizationId={organizationId} repository={repository}>
-      <Button size="md" variant="ghost">
-        Bring in past releases from {repository}
-      </Button>
+      <Button variant="ghost">Bring in past releases from {repository}</Button>
     </BackfillDialog>
   ) : (
     <ButtonLink
       render={<Link href={changelogLinks(orgSlug).setup} />}
-      size="md"
       variant="ghost"
     >
       Set up releases from GitHub
@@ -59,8 +56,7 @@ export function NoReleases({
           <div className="flex flex-col items-center gap-2">
             <ButtonLink
               render={<Link href={changelogLinks(orgSlug).new} />}
-              size="md"
-              variant="surface"
+              variant="solid"
             >
               Write your first release
             </ButtonLink>
@@ -68,13 +64,12 @@ export function NoReleases({
           </div>
         ) : undefined
       }
-      className="flex-1"
       description={
         isPublic
           ? "Tell people what changed. It goes on your public changelog, and on Pro the people who asked for it get an email."
           : "Tell your team what changed. Customers can read it too, once your workspace is public."
       }
-      icon={<ProductIcon className="size-6" name="changelog" />}
+      icon={<ProductIcon name="changelog" />}
       title="No releases yet"
     />
   );

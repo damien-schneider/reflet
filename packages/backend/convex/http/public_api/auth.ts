@@ -8,8 +8,7 @@ import {
 import { hashSecretKey } from "../../feedback/api_auth";
 import { verifyUserToken } from "../../feedback/user_token";
 import type { WidgetConfig } from "../../organizations/widget_config";
-import { rateLimiter } from "../../shared/rate_limits";
-import { errorResponse } from "../helpers";
+import { errorResponse } from "../responses";
 import { isRequestFromAllowedDomain, requestHost } from "./allowed_domains";
 
 export type PublicApiCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
@@ -49,7 +48,7 @@ export function parseIntParam(value: string | null): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-async function checkOrganizationExists(
+export async function checkOrganizationExists(
   ctx: PublicApiCtx,
   organizationId: Id<"organizations">
 ): Promise<AccessCheck> {
@@ -84,47 +83,6 @@ export async function checkOrganizationAccess(
       response: errorResponse(
         "This workspace is private. Use a secret key to read it.",
         403
-      ),
-    };
-  }
-
-  return found;
-}
-
-type PublicKeyWriteLimit =
-  | "publicApiScreenshotUploadPerPublicKey"
-  | "publicApiSurveyAnswerPerPublicKey"
-  | "publicApiSurveyStartPerPublicKey"
-  | "publicApiWritePerPublicKey";
-
-// Widget ingest: a public key may write into a private org, never read from it.
-export async function checkWriteQuota(
-  ctx: PublicApiCtx,
-  auth: ApiAuthContext,
-  publicKeyLimit: PublicKeyWriteLimit = "publicApiWritePerPublicKey"
-): Promise<AccessCheck> {
-  const found = await checkOrganizationExists(ctx, auth.organizationId);
-  if (!found.allowed) {
-    return found;
-  }
-
-  const { ok } = await rateLimiter.limit(
-    ctx,
-    auth.hasPrivateAccess ? "publicApiWritePerSecretKey" : publicKeyLimit,
-    {
-      key:
-        "devtoolsTokenId" in auth.credential
-          ? auth.credential.devtoolsTokenId
-          : auth.credential.organizationApiKeyId,
-    }
-  );
-
-  if (!ok) {
-    return {
-      allowed: false,
-      response: errorResponse(
-        "Too many requests from this key. Try again in a minute.",
-        429
       ),
     };
   }

@@ -3,6 +3,7 @@ import { SURVEY_LAYER_CSS } from "@reflet/widget-core/survey/survey-css";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useShadowRoot } from "../shadow-root";
+import { useSharedCorner } from "../shared-corner";
 import { REFLET_Z_INDEX } from "../z-index";
 
 export const SURVEY_HOST_ATTRIBUTE = "data-reflet-survey";
@@ -21,6 +22,7 @@ export function SurveyPortal({
     attribute: SURVEY_HOST_ATTRIBUTE,
     styles: LAYER_STYLES,
   });
+  useSharedCorner(shadowRoot, "survey");
   if (!shadowRoot) {
     return null;
   }

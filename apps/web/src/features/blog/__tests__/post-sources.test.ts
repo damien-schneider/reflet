@@ -4,11 +4,9 @@ import { describe, expect, it } from "vitest";
 import { DOCS_PAGES } from "@/components/docs/catalogue/navigation";
 import { minutesToRead } from "@/features/blog/lib/post-sections";
 import { REFLET_FEATURES } from "@/features/blog/lib/reflet-features";
-import { blogPostMetaSchema, getBlogSlugs, readBlogSource } from "@/lib/blog";
+import { getBlogSlugs, readBlogMeta, readBlogSource } from "@/lib/blog-sources";
 import { TEAM_AUTHOR } from "@/lib/seo-config";
 
-const META = /^export const meta = \{\n([\s\S]*?)^\};$/m;
-const TEXT_FIELD = /^ {2}(\w+):\s+"((?:[^"\\]|\\.)*)",$/gm;
 const FENCED_CODE = /^```[\s\S]*?^```/gm;
 const FRONT = /^[\s\S]*?^export default function[\s\S]*?^\}$/m;
 const LINK = /\]\((\/[^)]*)\)/g;
@@ -24,24 +22,10 @@ const NO_SUCH_INTEGRATION =
   /Reflet (?:covers|connects to|syncs with|works with) (?:Slack|Discord|Jira|Linear|Intercom)/i;
 const BORROWED_STATISTIC = /\b(?:research|studies) (?:consistently )?shows?\b/i;
 
-const readMeta = (source: string) => {
-  const fields = META.exec(source)?.[1] ?? "";
-  return blogPostMetaSchema
-    .partial({ tags: true })
-    .parse(
-      Object.fromEntries(
-        Array.from(fields.matchAll(TEXT_FIELD), ([, name = "", value]) => [
-          name,
-          value,
-        ])
-      )
-    );
-};
-
 const posts = getBlogSlugs().map((slug) => {
   const source = readBlogSource(slug);
   return {
-    meta: readMeta(source),
+    meta: readBlogMeta(source),
     prose: source.replace(FRONT, "").replace(FENCED_CODE, ""),
     slug,
     source,

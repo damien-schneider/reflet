@@ -62,7 +62,7 @@ async function insertRequest(
   });
   const feedback = await ctx.db.get(feedbackId);
   if (!feedback) {
-    throw new Error("Feedback not found");
+    throw new Error("The new request vanished");
   }
   return feedback;
 }

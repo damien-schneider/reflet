@@ -42,57 +42,61 @@ function useAttempt() {
   return { attempt, isBusy };
 }
 
-/** Going online, now or on a day. */
+/** Going online now. */
 function usePublishing(
-  { hasTitle, hasVersion, onTitleMissing, saveRelease }: UsePublicationOptions,
+  { hasVersion, saveRelease }: UsePublicationOptions,
   attempt: Attempt
 ) {
   const publishRelease = useMutation(api.changelog.actions.publish);
-  const schedulePublish = useMutation(api.changelog.scheduling.schedulePublish);
-
-  const whenTitled = async (action: () => Promise<void>) => {
-    if (hasTitle) {
-      await action();
-      return;
-    }
-    toast.error("Give the release a title first.");
-    onTitleMissing();
-  };
-
   return {
     publish: (announcement: Announcement) =>
-      whenTitled(() =>
-        attempt(async () => {
-          await publishRelease({ announcement, id: await saveRelease() });
-          capture("release_published", { has_version: hasVersion });
-        }, "Couldn’t publish the release. Try again.")
-      ),
-    schedule: (scheduledPublishAt: number, announcement: Announcement) =>
-      whenTitled(() =>
-        attempt(async () => {
-          const id = await saveRelease();
-          await schedulePublish({ announcement, id, scheduledPublishAt });
-          capture("release_scheduled", { has_version: hasVersion });
-        }, "Couldn’t schedule the release. Try again.")
-      ),
+      attempt(async () => {
+        await publishRelease({ announcement, id: await saveRelease() });
+        capture("release_published", { has_version: hasVersion });
+      }, "Couldn’t publish the release. Try again."),
   };
 }
 
-/** Changes to a day that is already set. */
-function useSchedule(releaseId: Id<"releases"> | null, attempt: Attempt) {
+interface Schedule {
+  announcement: Announcement;
+  /** The day it had until now. */
+  from: number | undefined;
+  to: number;
+}
+
+/** Going online on a day. Picking one is enough: there is nothing to confirm. */
+function useSchedule(
+  { hasVersion, releaseId, saveRelease }: UsePublicationOptions,
+  attempt: Attempt
+) {
   const schedulePublish = useMutation(api.changelog.scheduling.schedulePublish);
   const cancelScheduled = useMutation(
     api.changelog.scheduling.cancelScheduledPublish
   );
 
-  const setDay = async (at: number, announcement: Announcement) => {
-    if (releaseId) {
-      await schedulePublish({
-        announcement,
-        id: releaseId,
-        scheduledPublishAt: at,
-      });
+  const setDay = async (
+    scheduledPublishAt: number,
+    announcement: Announcement
+  ) =>
+    schedulePublish({
+      announcement,
+      id: await saveRelease(),
+      scheduledPublishAt,
+    });
+
+  /** Rejects when the server refuses, so a form can say why. */
+  const setSchedule = async ({ announcement, from, to }: Schedule) => {
+    const id = await setDay(to, announcement);
+    if (from === undefined) {
+      capture("release_scheduled", { has_version: hasVersion });
     }
+    showUndoToast({
+      message: `${from === undefined ? "Goes online on" : "Moved to"} ${nearMomentLabel(to)}`,
+      onUndo: () =>
+        from === undefined
+          ? cancelScheduled({ id })
+          : setDay(from, announcement),
+    });
   };
 
   return {
@@ -111,14 +115,12 @@ function useSchedule(releaseId: Id<"releases"> | null, attempt: Attempt) {
         () => setDay(at, announcement),
         "Couldn’t save that choice. Try again."
       ),
-    reschedule: (from: number, to: number, announcement: Announcement) =>
-      attempt(async () => {
-        await setDay(to, announcement);
-        showUndoToast({
-          message: `Moved to ${nearMomentLabel(to)}`,
-          onUndo: () => setDay(from, announcement),
-        });
-      }, "Couldn’t move the release. Try again."),
+    schedule: (next: Schedule) =>
+      attempt(
+        () => setSchedule(next),
+        "Couldn’t schedule the release. Try again."
+      ),
+    setSchedule,
   };
 }
 
@@ -154,10 +156,26 @@ function useAfterPublish(options: UsePublicationOptions, attempt: Attempt) {
 
 export function usePublication(options: UsePublicationOptions) {
   const { attempt, isBusy } = useAttempt();
+  const { hasTitle, onTitleMissing } = options;
+  const { publish } = usePublishing(options, attempt);
+  const { schedule, ...day } = useSchedule(options, attempt);
+
+  /** Nothing goes online without a title. It is asked for before anything else. */
+  const whenTitled = <Result>(action: () => Result): Result | undefined => {
+    if (hasTitle) {
+      return action();
+    }
+    toast.error("Give the release a title first.");
+    onTitleMissing();
+  };
+
   return {
     isBusy,
-    ...usePublishing(options, attempt),
-    ...useSchedule(options.releaseId, attempt),
+    publish: (announcement: Announcement) =>
+      whenTitled(() => publish(announcement)),
+    schedule: (next: Schedule) => whenTitled(() => schedule(next)),
+    whenTitled,
+    ...day,
     ...useAfterPublish(options, attempt),
   };
 }

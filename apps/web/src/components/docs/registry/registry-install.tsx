@@ -19,7 +19,7 @@ export function RegistryInstall({ registryName }: { registryName: string }) {
         command={`npx shadcn add https://www.reflet.app/r/${registryName}.json`}
       />
       <details className="group/source" data-copy="skip">
-        <summary className="hover:text-foreground focus-visible:outline-ring flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm focus-visible:outline-2 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+        <summary className="hover:text-foreground flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
           <Text size="label" weight="medium">
             Or copy the file yourself
           </Text>

@@ -1,6 +1,7 @@
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
+import { githubFailureOf } from "../../integrations/github/github_failure";
 import type { JobProgress } from "../retroactive_mutations";
 import { MAX_SOURCE_COMMITS } from "../source";
 import type { ReleaseCommit } from "../tableFields";
@@ -34,6 +35,19 @@ export async function reportProgress(
     internal.changelog.retroactive_mutations.updateJobProgress,
     { ...progress, jobId }
   );
+}
+
+/** Ends the job. The team reads why; the raw error stays in the log. */
+export async function failJob(
+  ctx: ActionCtx,
+  jobId: JobId,
+  error: unknown
+): Promise<void> {
+  console.error("[retroactive] The job stopped", error);
+  await reportProgress(ctx, jobId, {
+    error: githubFailureOf(error),
+    status: "error",
+  });
 }
 
 /** Commits are stored in batches: one document must stay under 1 MB. */

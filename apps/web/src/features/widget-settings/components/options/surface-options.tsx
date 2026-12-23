@@ -1,12 +1,6 @@
 "use client";
 
 import {
-  ChatCircle,
-  Kanban,
-  Lightbulb,
-  Megaphone,
-} from "@phosphor-icons/react";
-import {
   ChatPanel,
   NoChat,
   SupportOffNotice,
@@ -55,14 +49,14 @@ export function SurfaceList(props: SurfaceProps) {
     <ul className="flex flex-col gap-1">
       <SurfaceRow
         {...row("feedback")}
-        icon={Lightbulb}
+        icon="feedback"
         isOn={values.enabled}
         label="Feedback"
         onToggle={(enabled) => onEdit({ enabled })}
       />
       <SurfaceRow
         {...row("chat")}
-        icon={ChatCircle}
+        icon="inbox"
         isOn={Boolean(chat && values.chats[chat._id]?.isActive)}
         label="Support chat"
         onToggle={
@@ -71,14 +65,14 @@ export function SurfaceList(props: SurfaceProps) {
       />
       <SurfaceRow
         {...row("notes")}
-        icon={Megaphone}
+        icon="changelog"
         isOn={values.showReleaseNotes}
         label="Release notes"
         onToggle={(showReleaseNotes) => onEdit({ showReleaseNotes })}
       />
       <SurfaceRow
         {...row("roadmap")}
-        icon={Kanban}
+        icon="roadmap"
         isOn={values.showRoadmap}
         label="Roadmap"
         onToggle={(showRoadmap) => onEdit({ showRoadmap })}

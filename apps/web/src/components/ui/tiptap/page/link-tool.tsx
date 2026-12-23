@@ -7,11 +7,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
-import { ToolbarButton } from "@ctrl-ui/react/ui/toolbar";
 import { LinkSimple } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
 import { useState } from "react";
 import { toLinkHref } from "@/components/ui/tiptap/page/link-href";
+import { ToolButton } from "@/components/ui/tiptap/page/tool-button";
 import { submitWith } from "@/lib/submit-with";
 
 const currentHref = (editor: Editor): string => {
@@ -66,12 +66,11 @@ export function LinkTool({ editor, isActive }: LinkToolProps) {
 
   return (
     <Popover onOpenChange={handleOpenChange} open={isOpen}>
-      <PopoverTrigger
-        render={
-          <ToolbarButton aria-label="Link" aria-pressed={isActive} iconOnly>
-            <LinkSimple aria-hidden="true" />
-          </ToolbarButton>
-        }
+      <ToolButton
+        icon={LinkSimple}
+        isPressed={isActive}
+        label="Link"
+        trigger={<PopoverTrigger />}
       />
       <PopoverContent
         align="start"

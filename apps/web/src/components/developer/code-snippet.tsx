@@ -1,5 +1,6 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { CodeScroll } from "@/components/code/code-scroll";
 import { CopyButton } from "@/components/copy-button";
 
 interface CodeSnippetProps {
@@ -37,18 +38,20 @@ export function CodeSnippet({
           </Text>
         </div>
       ) : null}
-      <pre
-        className={cn(
-          "overflow-x-auto py-3.5 ps-4.5",
-          // Without a title the button sits next to the first line.
-          title ? "rounded-[inherit] pe-4.5" : "me-11 rounded-s-[inherit]"
-        )}
-        data-language={language}
+      <CodeScroll
+        // Without a title the button sits next to the first line.
+        className={title ? "rounded-[inherit]" : "me-11 rounded-s-[inherit]"}
+        label={title}
       >
-        <Text as="code" className="whitespace-pre" mono size="label">
-          {children ?? code}
-        </Text>
-      </pre>
+        <pre
+          className="w-max min-w-full px-4.5 py-3.5"
+          data-language={language}
+        >
+          <Text as="code" className="whitespace-pre" mono size="label">
+            {children ?? code}
+          </Text>
+        </pre>
+      </CodeScroll>
     </div>
   );
 }

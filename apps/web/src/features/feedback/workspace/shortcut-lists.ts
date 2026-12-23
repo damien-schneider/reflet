@@ -1,13 +1,20 @@
 import type { Shortcut, ShortcutGroup } from "@/store/page-shortcuts";
 
 /** What the "?" sheet says about the pages of Feedback. */
+const WALK: Shortcut = {
+  keys: ["J", "K"],
+  label: "Next and previous",
+  link: "or",
+};
+const BACK: Shortcut = { keys: ["Esc"], label: "Back to the list" };
+
 const LIST_WALK: readonly Shortcut[] = [
-  { keys: ["J", "K"], label: "Next and previous", link: "or" },
+  WALK,
   { keys: ["Enter"], label: "Open the request" },
 ];
 const LIST_REST: readonly Shortcut[] = [
   { keys: ["S"], label: "Change the stage" },
-  { keys: ["X"], label: "Select" },
+  { keys: ["X"], label: "Select, to change several at once" },
   { keys: ["N"], label: "New request" },
   { keys: ["/"], label: "Search this list" },
 ];
@@ -23,36 +30,40 @@ export const LIST_SHORTCUTS = {
   member: { shortcuts: [...LIST_WALK, ...LIST_REST], title: "Requests" },
 } satisfies Record<string, ShortcutGroup>;
 
-const REQUEST_WALK: readonly Shortcut[] = [
-  { keys: ["J", "K"], label: "Next and previous", link: "or" },
-  { keys: ["R"], label: "Write a reply" },
-];
-const BACK: Shortcut = { keys: ["Esc"], label: "Back to the list" };
+interface RequestKeys {
+  canEdit: boolean;
+  /** Only somebody who came from the list has a next and a previous one. */
+  hasNeighbours: boolean;
+  isAdmin: boolean;
+  isMerged: boolean;
+}
 
-export const REQUEST_SHORTCUTS = {
-  admin: {
-    shortcuts: [
-      ...REQUEST_WALK,
-      { keys: ["S"], label: "Change the stage" },
-      CHOOSE_OWNER,
-      { keys: ["E"], label: "Edit the request" },
-      BACK,
-    ],
-    title: "This request",
-  },
-  member: { shortcuts: [...REQUEST_WALK, BACK], title: "This request" },
-} satisfies Record<string, ShortcutGroup>;
-
-const QUEUE_WALK: Shortcut = {
-  keys: ["J", "K"],
-  label: "Next and previous",
-  link: "or",
-};
+/** Only the keys that do something on this request. */
+export const requestShortcuts = ({
+  canEdit,
+  hasNeighbours,
+  isAdmin,
+  isMerged,
+}: RequestKeys): ShortcutGroup => ({
+  shortcuts: [
+    ...(hasNeighbours ? [WALK] : []),
+    ...(isMerged
+      ? []
+      : [
+          { keys: ["R"], label: "Write a reply" },
+          { keys: ["S"], label: "Change the stage" },
+        ]),
+    ...(isAdmin && !isMerged ? [CHOOSE_OWNER] : []),
+    ...(canEdit ? [{ keys: ["E"], label: "Edit the request" }] : []),
+    BACK,
+  ],
+  title: "This request",
+});
 
 export const REVIEW_SHORTCUTS = {
   admin: {
     shortcuts: [
-      QUEUE_WALK,
+      WALK,
       { keys: ["A"], label: "Approve" },
       { keys: ["P"], label: "Keep private" },
       { keys: ["R"], label: "Reject" },
@@ -60,10 +71,10 @@ export const REVIEW_SHORTCUTS = {
     ],
     title: "Review",
   },
-  member: { shortcuts: [QUEUE_WALK, BACK], title: "Review" },
+  member: { shortcuts: [WALK, BACK], title: "Review" },
 } satisfies Record<string, ShortcutGroup>;
 
 export const COMPARE_SHORTCUTS: ShortcutGroup = {
-  shortcuts: [QUEUE_WALK, BACK],
+  shortcuts: [WALK, BACK],
   title: "Similar requests",
 };

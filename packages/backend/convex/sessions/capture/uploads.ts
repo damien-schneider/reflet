@@ -116,4 +116,5 @@ export const uploadUrl = internalMutation({
     }
     return { uploadUrl: await ctx.storage.generateUploadUrl() };
   },
+  returns: v.object({ uploadUrl: v.string() }),
 });

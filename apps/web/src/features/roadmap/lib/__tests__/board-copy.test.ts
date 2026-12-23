@@ -3,7 +3,6 @@ import type { RoadmapSummary } from "@/features/roadmap/lib/board-copy";
 import {
   addressOf,
   moveEffect,
-  moveMessage,
   publicShare,
   rangeText,
   roadmapSentence,
@@ -60,13 +59,6 @@ it("says how much of the board customers see", () => {
 describe("what a move says", () => {
   const { backlog, done } = makeBoard();
   const linked = makeRequest("x", backlog, { githubIssueId: "12" });
-
-  it("names who hears, and says nothing when nobody does", () => {
-    expect(moveMessage(done, { name: "Sofia Klein" })).toBe(
-      "Moved to Shipped. Sofia Klein gets a notification."
-    );
-    expect(moveMessage(done, null)).toBe("Moved to Shipped.");
-  });
 
   it("warns that a finished stage closes the linked issue", () => {
     expect(moveEffect(linked, done)).toBe("Closes the linked GitHub issue");

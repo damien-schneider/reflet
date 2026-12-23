@@ -38,7 +38,7 @@ describe("SurveyGate", () => {
     answer(api.surveys.queries.get, survey);
     renderGate();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Survey not found" })
+      screen.getByRole("heading", { level: 1, name: "This survey isn’t here" })
     ).toBeVisible();
     expect(screen.queryByText("Globex onboarding")).not.toBeInTheDocument();
     expect(

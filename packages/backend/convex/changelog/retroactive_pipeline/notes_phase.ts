@@ -11,7 +11,7 @@ import { MAX_SOURCE_COMMITS } from "../source";
 import type { ReleaseCommit } from "../tableFields";
 import { generateReleaseProse } from "./assistant";
 import { getErrorMessage } from "./github";
-import { loadActiveJob, reportProgress } from "./job_state";
+import { failJob, loadActiveJob, reportProgress } from "./job_state";
 
 type Job = Doc<"retroactiveJobs">;
 type Group = NonNullable<Job["groups"]>[number];
@@ -127,6 +127,7 @@ export const generateNotesPhase = internalAction({
     }
     await scheduleNextGroupOrFinish(ctx, args, job.groups.length);
   },
+  returns: v.null(),
 });
 
 /** The tag a version was cut from, and the one before it. Tags: newest first. */
@@ -216,10 +217,8 @@ export const createReleasesPhase = internalAction({
     try {
       await createDrafts(ctx, job);
     } catch (error) {
-      await reportProgress(ctx, args.jobId, {
-        error: `Failed to create releases: ${getErrorMessage(error)}`,
-        status: "error",
-      });
+      await failJob(ctx, args.jobId, error);
     }
   },
+  returns: v.null(),
 });

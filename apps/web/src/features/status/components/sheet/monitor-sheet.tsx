@@ -14,7 +14,7 @@ import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import { ArrowUpRight, Pause, Play, Trash } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { agoWords } from "@/components/status/uptime/uptime-format";
 import { DeleteMonitorDialog } from "@/features/status/components/monitors/monitor-menu";
 import type { MonitorSettingsProps } from "@/features/status/components/sheet/monitor-settings";

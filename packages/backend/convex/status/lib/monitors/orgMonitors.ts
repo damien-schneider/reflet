@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../../_generated/server";
+import { goneError } from "../../../shared/gone";
 
 /** Above every plan's monitor limit, so in practice this is all of them. */
 const MAX_MONITORS_READ = 200;
@@ -23,7 +24,7 @@ export const parseOwnMonitorIds = async (
   for (const monitorId of uniqueIds) {
     const monitor = await ctx.db.get(monitorId);
     if (monitor?.organizationId !== organizationId) {
-      throw new Error("Monitor not found");
+      throw goneError("check");
     }
   }
   return uniqueIds;

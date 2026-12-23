@@ -1,10 +1,7 @@
 import type { MetadataRoute } from "next";
 import { LIGHT_GROUND } from "@/lib/color-utils";
-import {
-  DEFAULT_DESCRIPTION,
-  DEFAULT_TITLE,
-  SITE_NAME,
-} from "@/lib/seo-config";
+import { SITE_NAME } from "@/lib/page-title";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "@/lib/seo-config";
 
 const icon = (size: number, purpose: "any" | "maskable") => ({
   purpose,

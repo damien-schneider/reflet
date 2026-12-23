@@ -12,18 +12,29 @@ import {
   convexErrorMessage,
   isRateLimitedError,
 } from "@/lib/convex-error-message";
-import type { IdeaDraft } from "@/store/portal";
+import type { IdeaDraft } from "@/store/portal-drafts";
 
 const emailAddress = z.email();
 
+type IdeaField = "email" | "title";
+
+interface IdeaProblem {
+  /** Null when no field is to blame, but the way to us. */
+  field: IdeaField | null;
+  text: string;
+}
+
 /** Why it cannot go out yet, in words that say what to do. */
-export const draftProblem = ({ email, title }: IdeaDraft): string | null => {
+export const draftProblem = ({
+  email,
+  title,
+}: IdeaDraft): (IdeaProblem & { field: IdeaField }) | null => {
   if (title.trim() === "") {
-    return "Give your idea a title first.";
+    return { field: "title", text: "Write your idea first" };
   }
   return email.trim() === "" || emailAddress.safeParse(email.trim()).success
     ? null
-    : "Check the email address, or leave it empty.";
+    : { field: "email", text: "Check the email address, or leave it empty" };
 };
 
 const sendProblem = (error: unknown): string =>
@@ -35,19 +46,28 @@ const sendProblem = (error: unknown): string =>
       );
 
 interface PostIdeaOptions {
+  /** For focus: the person goes on typing where something is missing. */
+  onInvalid: (field: IdeaField) => void;
   onPosted: () => void;
   portal: Pick<Portal, "org">;
   viewer: PortalViewer;
 }
 
-export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
+const IDLE = { isPosting: false, postedId: null, problem: null };
+
+export function usePostIdea({
+  onInvalid,
+  onPosted,
+  portal,
+  viewer,
+}: PostIdeaOptions) {
   const postAsVisitor = useMutation(api.feedback.actions.createPublicOrg);
   const postAsPerson = useMutation(api.feedback.mutations.create);
   const [state, setState] = useState<{
     isPosting: boolean;
     postedId: Id<"feedback"> | null;
-    problem: string | null;
-  }>({ isPosting: false, postedId: null, problem: null });
+    problem: IdeaProblem | null;
+  }>(IDLE);
 
   const source =
     viewer.kind === "person" && viewer.isTeam ? "admin" : "public_board";
@@ -70,20 +90,20 @@ export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
   const post = async (draft: IdeaDraft) => {
     const problem = draftProblem(draft);
     if (problem) {
-      setState({ isPosting: false, postedId: null, problem });
+      setState({ ...IDLE, problem });
+      onInvalid(problem.field);
       return;
     }
-    setState({ isPosting: true, postedId: null, problem: null });
+    setState({ ...IDLE, isPosting: true });
     try {
       const postedId = await send(draft);
       capture("feedback_created", { source });
-      setState({ isPosting: false, postedId, problem: null });
+      setState({ ...IDLE, postedId });
       onPosted();
     } catch (error) {
       setState({
-        isPosting: false,
-        postedId: null,
-        problem: sendProblem(error),
+        ...IDLE,
+        problem: { field: null, text: sendProblem(error) },
       });
     }
   };
@@ -93,7 +113,7 @@ export function usePostIdea({ onPosted, portal, viewer }: PostIdeaOptions) {
     /** Typing answers a problem and starts the next idea. */
     forget: () => {
       if (state.postedId || state.problem) {
-        setState({ isPosting: false, postedId: null, problem: null });
+        setState(IDLE);
       }
     },
     post,

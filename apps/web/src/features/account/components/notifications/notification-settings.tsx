@@ -12,9 +12,10 @@ import {
 import type { PushState } from "@/features/account/components/notifications/push-devices";
 import { PushDevices } from "@/features/account/components/notifications/push-devices";
 import { usePreferences } from "@/features/account/hooks/use-preferences";
+import type { Audience } from "@/features/account/lib/notification-options";
 import {
-  EMAIL_OPTIONS,
-  OWN_PUSH_OPTIONS,
+  emailOptions,
+  ownPushOptions,
   TEAM_PUSH_OPTIONS,
 } from "@/features/account/lib/notification-options";
 import { SettingsSection } from "@/features/project/components/settings-page";
@@ -81,7 +82,48 @@ function PushSwitch({
   );
 }
 
-export function NotificationSettings() {
+/** What to push about, for an account that has push on. */
+function PushTopics({
+  audience,
+  onChange,
+  preferences,
+}: {
+  audience: Audience;
+  onChange: ReturnType<typeof usePreferences>["setPreference"];
+  preferences: ReturnType<typeof usePreferences>["preferences"];
+}) {
+  const isTeam = audience === "team";
+  return (
+    <>
+      {isTeam ? (
+        <SettingsSection
+          description="What push tells you about the workspaces you work in."
+          layout="beside"
+          title="Your team"
+        >
+          <PreferenceSwitches
+            onChange={onChange}
+            options={TEAM_PUSH_OPTIONS}
+            values={preferences}
+          />
+        </SettingsSection>
+      ) : null}
+      <SettingsSection
+        description={`What push tells you about ${isTeam ? "requests" : "ideas"} you sent yourself.`}
+        layout="beside"
+        title={isTeam ? "Your own requests" : "Your ideas"}
+      >
+        <PreferenceSwitches
+          onChange={onChange}
+          options={ownPushOptions(audience)}
+          values={preferences}
+        />
+      </SettingsSection>
+    </>
+  );
+}
+
+export function NotificationSettings({ audience }: { audience: Audience }) {
   const { preferences, setPreference, update } = usePreferences();
   const devices = useQuery(api.notifications.push_queries.getUserSubscriptions);
   const push = usePushNotifications();
@@ -90,7 +132,7 @@ export function NotificationSettings() {
   return (
     <>
       <SettingsSection
-        description="On your computer and your phone, also while Reflet is closed."
+        description="On your computer and your phone, also while this page is closed."
         layout="beside"
         title="Push"
       >
@@ -109,40 +151,21 @@ export function NotificationSettings() {
         )}
       </SettingsSection>
       {isPushOn ? (
-        <>
-          <SettingsSection
-            description="What push tells you about the workspaces you work in."
-            layout="beside"
-            title="Your team"
-          >
-            <PreferenceSwitches
-              onChange={setPreference}
-              options={TEAM_PUSH_OPTIONS}
-              values={preferences}
-            />
-          </SettingsSection>
-          <SettingsSection
-            description="What push tells you about requests you sent yourself."
-            layout="beside"
-            title="Your own requests"
-          >
-            <PreferenceSwitches
-              onChange={setPreference}
-              options={OWN_PUSH_OPTIONS}
-              values={preferences}
-            />
-          </SettingsSection>
-        </>
+        <PushTopics
+          audience={audience}
+          onChange={setPreference}
+          preferences={preferences}
+        />
       ) : null}
       <SettingsSection
         description="Sent to the address you sign in with."
         layout="beside"
-        title="Email"
+        title="Emails you get"
       >
         <PreferenceSwitches
           isDisabled={preferences === undefined}
           onChange={setPreference}
-          options={EMAIL_OPTIONS}
+          options={emailOptions(audience)}
           values={preferences}
         />
       </SettingsSection>

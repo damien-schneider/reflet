@@ -50,6 +50,6 @@ describe("organization members", () => {
         memberId: otherAdminMemberId,
         organizationId,
       })
-    ).rejects.toThrow("Only the owner can remove admins");
+    ).rejects.toThrow("Only the owner can remove an admin");
   });
 });

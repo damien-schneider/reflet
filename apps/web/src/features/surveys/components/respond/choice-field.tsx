@@ -7,6 +7,7 @@ import { MAX_OTHER_CHOICE_CHARS } from "@reflet/survey-core";
 import { useState } from "react";
 import type { FieldProps } from "@/features/surveys/components/respond/scale-field";
 import { toggledChoice } from "@/features/surveys/lib/respond/answer-keys";
+import { takeFocus } from "@/lib/take-focus";
 
 const MAX_KEYS = 9;
 
@@ -70,10 +71,10 @@ function OtherAnswer({
   return (
     <Input
       aria-label="Other answer"
-      autoFocus
       maxLength={MAX_OTHER_CHOICE_CHARS}
       onChange={(event) => onChange(event.currentTarget.value)}
       placeholder="Type your answer"
+      ref={takeFocus}
       size="lg"
       value={value}
     />

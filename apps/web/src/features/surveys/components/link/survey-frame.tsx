@@ -4,7 +4,7 @@ import {
   ProgressTrack,
 } from "@ctrl-ui/react/ui/progress";
 import type { ReactNode } from "react";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
 import { SoloShell } from "@/features/portal/shell/solo-shell";
 import type { LinkPage } from "@/features/surveys/lib/respond/link-types";
 
@@ -31,7 +31,10 @@ export function SurveyFrame({
       look={organization}
       org={organization}
     >
-      <PortalColumn className="pb-8 md:pb-24">
+      <PortalFrame
+        className="flex flex-1 flex-col pb-8 md:pb-24"
+        width="column"
+      >
         {progress === undefined ? (
           <div className="h-1" />
         ) : (
@@ -42,7 +45,7 @@ export function SurveyFrame({
           </Progress>
         )}
         <div className="flex flex-1 flex-col pt-8 md:pt-[11vh]">{children}</div>
-      </PortalColumn>
+      </PortalFrame>
     </SoloShell>
   );
 }

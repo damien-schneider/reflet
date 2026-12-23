@@ -10,12 +10,17 @@ const HOST_PATTERN =
 const isAddress = (name: string): boolean =>
   name.includes("://") || HOST_PATTERN.test(name);
 
+/** What to change about a name that visitors read, null when it is fine. */
+export const publicNameProblem = (name: string): string | null =>
+  isAddress(name)
+    ? "Visitors read this name. Use one they know, such as Website, instead of the address."
+    : null;
+
 export const parseMonitorName = (name: string, isPublic: boolean): string => {
   const parsed = parseRequiredText(name, MAX_TITLE_LENGTH, "Name");
-  if (isPublic && isAddress(parsed)) {
-    throw new ConvexError(
-      "Visitors read this name. Use one they know, such as Website, instead of the address."
-    );
+  const problem = isPublic ? publicNameProblem(parsed) : null;
+  if (problem) {
+    throw new ConvexError(problem);
   }
   return parsed;
 };

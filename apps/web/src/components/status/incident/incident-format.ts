@@ -92,7 +92,10 @@ export interface NoticeOfIncident {
   sentAt?: number;
 }
 
-/** Whether anyone was told by email, without a number we do not have. */
+/**
+ * Who was told by email, without a number we do not have. Nothing when nobody
+ * followed the page: the line under the page title says how many do today.
+ */
 export const noticeWords = ({
   count,
   isResolved,
@@ -101,11 +104,10 @@ export const noticeWords = ({
   if (sentAt === undefined) {
     return isResolved ? "Resolved before subscribers were emailed" : null;
   }
-  const time = `${formatUtcTime(sentAt)} UTC`;
-  if (count === undefined) {
-    return `Subscribers emailed at ${time}`;
+  if (count === 0) {
+    return null;
   }
-  return count === 0
-    ? "Nobody follows the public page yet"
-    : `${countOf(count, "subscriber")} emailed at ${time}`;
+  const who =
+    count === undefined ? "Subscribers" : countOf(count, "subscriber");
+  return `${who} emailed at ${formatUtcTime(sentAt)} UTC`;
 };

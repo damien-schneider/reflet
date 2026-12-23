@@ -53,6 +53,7 @@ export const selectRepository = mutation({
 
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const updateWebhook = internalMutation({
@@ -89,6 +90,7 @@ export const toggleAutoSync = mutation({
 
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const removeConnection = internalMutation({

@@ -3,7 +3,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { EmptyState } from "@/components/state/empty-state";
+import { MissingItem } from "@/components/state/missing-item";
 import { ConversationSkeleton } from "@/features/inbox/components/conversation/conversation-skeleton";
 import type { OpenConversationProps } from "@/features/inbox/components/conversation/open-conversation";
 import { OpenConversation } from "@/features/inbox/components/conversation/open-conversation";
@@ -12,15 +12,13 @@ import type { ConversationId } from "@/features/inbox/lib/inbox-types";
 /** The link points at nothing: deleted, or from another workspace. */
 export function ConversationGone({ onLeave }: { onLeave: () => void }) {
   return (
-    <EmptyState
+    <MissingItem
       action={
-        <Button onClick={onLeave} size="sm" variant="surface">
+        <Button onClick={onLeave} variant="surface">
           Show the inbox
         </Button>
       }
-      className="flex-1"
-      description="It was deleted, or the link belongs to another workspace."
-      title="This conversation isn’t here"
+      thing="conversation"
     />
   );
 }

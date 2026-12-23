@@ -1,4 +1,4 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { internalMutation, mutation } from "../_generated/server";
@@ -6,6 +6,7 @@ import { authComponent } from "../auth/auth";
 import { accountToldOfMove } from "../notifications/status_change";
 import { currentNeighbours, orderForDrop } from "../roadmap/lane_order";
 import { requireOrgMember } from "../shared/access";
+import { requireLiveRequest } from "./access/request";
 import { moveFeedbackQuietly, settleQuietMove } from "./status_change";
 
 /** How long an undo has before the author, GitHub and webhooks hear of a move. */
@@ -59,10 +60,7 @@ export const moveOnRoadmap = mutation({
     organizationStatusId: v.id("organizationStatuses"),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.deletedAt) {
-      throw new ConvexError("Request not found");
-    }
+    const feedback = await requireLiveRequest(ctx, args.feedbackId);
     const { user } = await requireOrgMember(ctx, feedback.organizationId);
     const undo = await wayBack(ctx, feedback);
 

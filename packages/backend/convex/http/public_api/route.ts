@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { httpAction } from "../../_generated/server";
-import { apiRoute, errorResponse } from "../helpers";
+import { apiRoute } from "../api_route";
+import { errorResponse } from "../responses";
 import type { ApiAuthContext, PublicApiCtx } from "./auth";
 import { authenticateApiRequest } from "./auth";
 

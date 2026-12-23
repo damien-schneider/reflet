@@ -2,7 +2,10 @@ import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { DetailPage } from "@/components/page/detail-page";
 import { TopBar } from "@/components/page/top-bar";
-import { requestsHref } from "@/features/feedback/workspace/request-links";
+import {
+  PAGE_NAMES,
+  pageLink,
+} from "@/features/dashboard/lib/navigation/page-names";
 
 function AnswerSkeleton() {
   return (
@@ -28,16 +31,14 @@ function AnswerSkeleton() {
 
 /** Laid out like the request, so nothing moves when it arrives. */
 export function RequestSkeleton({ slug }: { slug: string }) {
-  const listHref = requestsHref(slug);
+  const list = pageLink(slug, "");
+  const name = PAGE_NAMES["/feedback/*"];
   return (
     <DetailPage
       aside={<AnswerSkeleton />}
       asideLabel="Our answer"
       bar={
-        <TopBar
-          back={{ href: listHref, label: "all requests" }}
-          crumbs={[{ href: listHref, label: "Feedback" }]}
-        />
+        <TopBar back={list} crumbs={[list, { label: name }]} tabName={name} />
       }
     >
       <div aria-hidden="true" className="flex flex-col">

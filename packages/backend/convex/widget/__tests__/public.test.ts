@@ -258,7 +258,7 @@ describe("widget conversations", () => {
 
     await expect(
       t.mutation(api.widget.public.sendMessage, { ...VISITOR, body: "Hi" })
-    ).rejects.toThrow("Live chat is turned off");
+    ).rejects.toThrow("This chat is closed");
     expect(
       await t.run((ctx) => ctx.db.query("supportConversations").collect())
     ).toEqual([]);

@@ -28,7 +28,7 @@ export function ComparedCard({ posts }: { posts: readonly BlogPost[] }) {
         {posts.map(({ meta, slug }) => (
           <li key={slug}>
             <Link
-              className="group/vs hover:bg-hover focus-visible:outline-ring ease-standard flex min-h-8 items-center justify-between gap-3 rounded-lg px-3 transition-colors duration-(--duration-fast) focus-visible:outline-2 pointer-coarse:min-h-11"
+              className="group/vs hover:bg-hover ease-standard flex min-h-8 items-center justify-between gap-3 rounded-lg px-3 transition-colors duration-(--duration-fast) pointer-coarse:min-h-11"
               href={`/blog/${slug}`}
             >
               <Text size="label">{`Reflet vs ${meta.competitor}`}</Text>

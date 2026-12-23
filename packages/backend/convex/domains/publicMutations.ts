@@ -4,27 +4,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { requireAuthUser } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { findDomainOwner } from "./claims";
 import { validateDomainFormat } from "./vercel";
 
 const ROOT_DOMAIN = "reflet.app";
-
-async function requireDomainAdmin(
-  ctx: QueryCtx,
-  organizationId: Id<"organizations">
-): Promise<void> {
-  const user = await requireAuthUser(ctx);
-  const membership = await getOrgMembership(ctx, organizationId, user._id);
-  if (!membership) {
-    throw new ConvexError("You are not a member of this workspace.");
-  }
-  if (!isOrgAdmin(membership.role)) {
-    throw new ConvexError("Only admins and owners can manage custom domains.");
-  }
-}
 
 /** The address as it is stored, or an error a person can act on. */
 function requireOwnDomainName(input: string): string {
@@ -88,7 +73,7 @@ export const addDomain = mutation({
   },
   handler: async (ctx, { domain: input, organizationId }) => {
     const domain = requireOwnDomainName(input);
-    await requireDomainAdmin(ctx, organizationId);
+    await requireOrgAdmin(ctx, organizationId, "manage the custom domain");
     const org = await ctx.db.get(organizationId);
     if (!org) {
       throw new ConvexError("Workspace not found.");
@@ -114,7 +99,7 @@ export const addDomain = mutation({
 export const removeDomain = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireDomainAdmin(ctx, args.organizationId);
+    await requireOrgAdmin(ctx, args.organizationId, "manage the custom domain");
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
@@ -147,20 +132,19 @@ export const removeDomain = mutation({
 export const checkVerification = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireDomainAdmin(ctx, args.organizationId);
+    await requireOrgAdmin(ctx, args.organizationId, "manage the custom domain");
 
     const org = await ctx.db.get(args.organizationId);
     if (!org?.customDomain) {
       throw new ConvexError("No custom domain configured for this workspace.");
     }
 
+    const { addDomainAction, verifyDomainAction } = internal.domains.actions;
     await ctx.scheduler.runAfter(
       0,
-      internal.domains.actions.verifyDomainAction,
-      {
-        domain: org.customDomain,
-        organizationId: args.organizationId,
-      }
+      // A refused domain never reached the host: ask it again.
+      org.customDomainStatus === "error" ? addDomainAction : verifyDomainAction,
+      { domain: org.customDomain, organizationId: args.organizationId }
     );
   },
   returns: v.null(),

@@ -10,6 +10,7 @@ import {
   publishRelease,
   unpublishRelease,
 } from "./release_lifecycle";
+import { requireReleaseAdmin } from "./releases/access";
 import { announcementValidator } from "./tableFields";
 
 /**
@@ -23,13 +24,9 @@ export const publish = mutation({
     id: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    const { user } = await requireOrgAdmin(
+    const { release, user } = await requireReleaseAdmin(
       ctx,
-      release.organizationId,
+      args.id,
       "publish releases"
     );
     await requireOwnStage(ctx, release, args.announcement);
@@ -54,13 +51,13 @@ export const publish = mutation({
 export const undoPublish = mutation({
   args: { id: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new ConvexError("Release not found");
-    }
-    await requireOrgAdmin(ctx, release.organizationId, "publish releases");
+    const { release } = await requireReleaseAdmin(
+      ctx,
+      args.id,
+      "publish releases"
+    );
     if (!release.publishedAt) {
-      throw new ConvexError("Release is not published");
+      throw new ConvexError("This release is a draft already.");
     }
     if (!(await unpublishRelease(ctx, release))) {
       throw new ConvexError(
@@ -75,11 +72,11 @@ export const undoPublish = mutation({
 export const unpublish = mutation({
   args: { id: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    await requireOrgAdmin(ctx, release.organizationId, "unpublish releases");
+    const { release } = await requireReleaseAdmin(
+      ctx,
+      args.id,
+      "unpublish releases"
+    );
 
     await unpublishRelease(ctx, release);
 
@@ -91,11 +88,11 @@ export const unpublish = mutation({
 export const remove = mutation({
   args: { id: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    await requireOrgAdmin(ctx, release.organizationId, "delete releases");
+    const { release } = await requireReleaseAdmin(
+      ctx,
+      args.id,
+      "delete releases"
+    );
 
     await deleteRelease(ctx, release);
 
@@ -107,14 +104,10 @@ export const remove = mutation({
 export const pushToGithub = mutation({
   args: { releaseId: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    await requireOrgAdmin(
+    const { release } = await requireReleaseAdmin(
       ctx,
-      release.organizationId,
-      "push releases to GitHub"
+      args.releaseId,
+      "send releases to GitHub"
     );
 
     if (release.githubPushStatus === "pending") {
@@ -147,7 +140,11 @@ export const pushToGithub = mutation({
 export const triggerGithubSync = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrgAdmin(ctx, args.organizationId, "trigger sync");
+    await requireOrgAdmin(
+      ctx,
+      args.organizationId,
+      "sync releases with GitHub"
+    );
 
     await requireGithubConnection(ctx, args.organizationId);
 

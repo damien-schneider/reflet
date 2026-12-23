@@ -5,6 +5,7 @@ import { mutation, query } from "../_generated/server";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
 import { MAX_PORTAL_HEADLINE_LENGTH } from "../shared/constants";
 import { inspectFreshUpload } from "../shared/fresh_upload";
+import { goneError } from "../shared/gone";
 import { validateInputLength } from "../shared/validators";
 import {
   getPortalAppearance,
@@ -114,7 +115,7 @@ export const update = mutation({
     await requireOrgAdmin(ctx, organizationId, "change the portal");
     const org = await ctx.db.get(organizationId);
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
     const trimmedHeadline = headline?.trim();
     validateInputLength(trimmedHeadline, MAX_PORTAL_HEADLINE_LENGTH, "Header");

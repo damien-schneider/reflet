@@ -55,7 +55,7 @@ export function CharacterLimitField({
         type="number"
         value={draft ?? String(saved)}
       />
-      <FieldError match={Boolean(issue)}>{issue}</FieldError>
+      {issue ? <FieldError match>{issue}</FieldError> : null}
     </Field>
   );
 }

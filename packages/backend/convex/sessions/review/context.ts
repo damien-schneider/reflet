@@ -23,12 +23,16 @@ import {
   toLinkableEvent,
   toLinkableEvidence,
 } from "../linking";
-import { linkableEventKindValidator } from "../validators";
+import {
+  contextChoiceValidator,
+  linkableEventKindValidator,
+} from "../validators";
 import {
   loadSegmentView,
   loadSessionEvents,
   loadSessionEvidence,
 } from "../views/detail";
+import { segmentContextView, segmentView } from "../views/session_views";
 
 const CHOICES_BEFORE_MS = 30_000;
 const CHOICES_AFTER_MS = 10_000;
@@ -45,9 +49,7 @@ const requestedChoiceValidator = v.union(
   v.object({ evidenceId: v.string(), kind: v.literal("evidence") })
 );
 
-type ContextChoiceView =
-  | Exclude<ContextPin, { kind: "evidence" }>
-  | { evidenceId: Id<"sessionEvidence">; kind: "evidence" };
+type ContextChoiceView = Infer<typeof contextChoiceValidator>;
 
 const linkableEvents = (events: Doc<"sessionEventBatches">["events"]) =>
   events.flatMap((event) => {
@@ -131,6 +133,7 @@ export const setContext = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, updated) };
   },
+  returns: v.object({ segment: segmentView }),
 });
 
 const isSelected = (
@@ -222,4 +225,13 @@ export const contextChoices = internalQuery({
       })),
     };
   },
+  returns: v.object({
+    options: v.array(
+      v.object({
+        choice: contextChoiceValidator,
+        item: segmentContextView,
+        selected: v.boolean(),
+      })
+    ),
+  }),
 });

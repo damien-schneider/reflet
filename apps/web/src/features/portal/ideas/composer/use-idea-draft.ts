@@ -1,8 +1,8 @@
 "use client";
 
 import { useAtom } from "jotai";
-import type { IdeaDraft } from "@/store/portal";
-import { EMPTY_IDEA, ideaDraftsAtom } from "@/store/portal";
+import type { IdeaDraft } from "@/store/portal-drafts";
+import { EMPTY_IDEA, ideaDraftsAtom } from "@/store/portal-drafts";
 
 export type ChangeDraft = (change: Partial<IdeaDraft>) => void;
 

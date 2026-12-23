@@ -13,7 +13,7 @@ import { DotsThree, PencilSimple, Stop, Trash } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { affectedWords } from "@/components/status/incident/incident-format";
 import { formatUtcRange } from "@/components/status/uptime/uptime-format";
 import { DestructiveConfirmDialog } from "@/components/ui/destructive-confirm-dialog";
@@ -161,11 +161,6 @@ export function MaintenanceSection({
         id="maintenance"
         title="Scheduled maintenance"
       />
-      {maintenances?.length === 0 ? (
-        <Text as="p" size="label" tone="muted">
-          Nothing is scheduled.
-        </Text>
-      ) : null}
       {maintenances && maintenances.length > 0 ? (
         <ul className="flex flex-col gap-4">
           {maintenances.map((maintenance) => (
@@ -177,7 +172,11 @@ export function MaintenanceSection({
             />
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <Text as="p" className="min-h-lh" size="label" tone="muted">
+          {maintenances ? "Nothing is scheduled." : null}
+        </Text>
+      )}
       <MaintenanceDialog
         monitors={monitors}
         onOpenChange={setIsScheduling}

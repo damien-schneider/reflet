@@ -2,7 +2,6 @@
 
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
-import Link from "next/link";
 import { GithubMark } from "@/components/brand/github-mark";
 import { useGitHubConnect } from "@/features/github/hooks/use-github-connect";
 
@@ -32,11 +31,7 @@ export function ConnectActions({
       )}
     >
       {connect.href ? (
-        <ButtonLink
-          onClick={connect.track}
-          render={<Link href={connect.href} />}
-          variant="solid"
-        >
+        <ButtonLink href={connect.href} onClick={connect.track} variant="solid">
           {content}
         </ButtonLink>
       ) : (
@@ -46,8 +41,8 @@ export function ConnectActions({
       )}
       {connect.anotherAccountHref ? (
         <ButtonLink
+          href={connect.anotherAccountHref}
           onClick={connect.track}
-          render={<Link href={connect.anotherAccountHref} />}
           variant="ghost"
         >
           Use another GitHub account

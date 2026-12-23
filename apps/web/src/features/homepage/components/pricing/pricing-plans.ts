@@ -30,13 +30,17 @@ export function formatPrice(amount: number) {
   return new Intl.NumberFormat("en", priceFormat(amount)).format(amount);
 }
 
+/** What the limit on requests leaves out. */
+export const NOT_COUNTED =
+  "Spam, merged requests, the trash and what still waits for your review don’t count.";
+
 export const PRICING_PLANS: readonly PricingPlan[] = [
   {
     action: "Start for free",
     description: "For one person or a small team getting started.",
     features: [
       `${PLAN_LIMITS.free.maxMembers} teammates`,
-      `${COUNT.format(PLAN_LIMITS.free.maxFeedback)} requests, the trash doesn’t count`,
+      `${COUNT.format(PLAN_LIMITS.free.maxFeedback)} requests on your board`,
       "In-app widget and React SDK",
       "Public board, roadmap and changelog",
       "REST API and webhooks",
@@ -50,7 +54,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
     description: "For teams that ship often, under their own brand.",
     features: [
       "Unlimited teammates",
-      `${COUNT.format(PLAN_LIMITS.pro.maxFeedback)} requests`,
+      `${COUNT.format(PLAN_LIMITS.pro.maxFeedback)} requests on your board`,
       "Emails to the people who asked when it ships",
       "Your own domain",
       "Your colors and styling",

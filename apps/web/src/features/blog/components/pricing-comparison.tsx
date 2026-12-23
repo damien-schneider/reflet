@@ -38,7 +38,7 @@ export function PricingComparison({
     { id: "enterprise", name: "Enterprise" },
   ] as const;
   return (
-    <div className="-mx-3.5 my-8 overflow-x-auto tabular-nums">
+    <div className="-mx-3.5 my-8 tabular-nums">
       <Table>
         <VersusHead
           answerWidth="w-2/5"

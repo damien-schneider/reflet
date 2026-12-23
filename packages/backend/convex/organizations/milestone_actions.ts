@@ -5,6 +5,7 @@ import { mutation } from "../_generated/server";
 import { requireLinkable } from "../roadmap/linkable";
 import type { OrgAccess } from "../shared/access";
 import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import {
   linksOfMilestone,
   MAX_REQUESTS_PER_MILESTONE,
@@ -17,7 +18,7 @@ const requireMilestoneAdmin = async (
 ): Promise<OrgAccess & { milestone: Doc<"milestones"> }> => {
   const milestone = await ctx.db.get(milestoneId);
   if (!milestone) {
-    throw new ConvexError("Milestone not found");
+    throw goneError("milestone");
   }
   const access = await requireOrgAdmin(ctx, milestone.organizationId, action);
   return { ...access, milestone };
@@ -56,11 +57,11 @@ export const addFeedback = mutation({
     const { milestone, user } = await requireMilestoneAdmin(
       ctx,
       args.milestoneId,
-      "link feedback to milestones"
+      "add requests to a milestone"
     );
     const feedback = await ctx.db.get(args.feedbackId);
     if (feedback?.organizationId !== milestone.organizationId) {
-      throw new ConvexError("Feedback not found");
+      throw goneError("request");
     }
     requireLinkable(feedback);
     const existing = await findLink(ctx, args);
@@ -70,7 +71,7 @@ export const addFeedback = mutation({
     const links = await linksOfMilestone(ctx, args.milestoneId);
     if (links.length >= MAX_REQUESTS_PER_MILESTONE) {
       throw new ConvexError(
-        `A milestone can have up to ${MAX_REQUESTS_PER_MILESTONE} requests`
+        `A milestone holds up to ${MAX_REQUESTS_PER_MILESTONE} requests. Take one out first.`
       );
     }
     return await ctx.db.insert("milestoneFeedback", {

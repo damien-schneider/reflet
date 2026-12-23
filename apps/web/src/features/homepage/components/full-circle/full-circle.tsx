@@ -52,7 +52,7 @@ export function FullCircle() {
           >
             <Button
               aria-pressed={picked === index}
-              className="-ml-4"
+              className="-ml-4.5"
               onBlur={() => pick(null)}
               onClick={() => pick(index)}
               onFocus={() => pick(index)}

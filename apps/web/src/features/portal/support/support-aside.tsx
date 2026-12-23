@@ -1,16 +1,12 @@
 "use client";
 
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import type { Icon } from "@phosphor-icons/react";
-import {
-  ArrowUpRightIcon,
-  LightbulbIcon,
-  MapTrifoldIcon,
-  PulseIcon,
-} from "@phosphor-icons/react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
+import { ProductIcon } from "@/components/brand/product-icon";
+import type { ProductIconName } from "@/components/brand/product-icon-shapes";
 import { AvatarStack } from "@/components/person/avatar-stack";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
@@ -23,22 +19,22 @@ import {
 
 interface AsideLinkProps {
   href: string;
-  icon: Icon;
+  icon: ProductIconName;
   label: string;
   /** What is wrong right now, so nobody has to go and look. */
   trouble?: string;
 }
 
-function AsideLink({ href, icon: LinkMark, label, trouble }: AsideLinkProps) {
+function AsideLink({ href, icon, label, trouble }: AsideLinkProps) {
   return (
     <li>
       <Link
         className="group/link flex min-h-9.5 items-center gap-3 rounded-md pointer-coarse:min-h-11"
         href={href}
       >
-        <LinkMark
-          aria-hidden="true"
+        <ProductIcon
           className="text-muted-foreground size-5 shrink-0"
+          name={icon}
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <Text as="span" weight="medium">
@@ -110,21 +106,17 @@ export function SupportAside({ portal, profile, viewer }: SupportAsideProps) {
         {health && health.status !== "no_monitors" ? (
           <AsideLink
             href={links.status}
-            icon={PulseIcon}
+            icon="status"
             label="Check system status"
             trouble={troubleWords(health.status)}
           />
         ) : null}
         <AsideLink
           href={links.roadmap}
-          icon={MapTrifoldIcon}
+          icon="roadmap"
           label="View the roadmap"
         />
-        <AsideLink
-          href={links.home}
-          icon={LightbulbIcon}
-          label="Suggest an idea"
-        />
+        <AsideLink href={links.home} icon="feedback" label="Suggest an idea" />
       </ul>
     </aside>
   );

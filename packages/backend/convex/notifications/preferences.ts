@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import { requireAuthUser } from "../shared/access";
 
 export const NOTIFICATION_SETTINGS_PATH =
   "/dashboard/account?tab=notifications";
@@ -114,10 +115,7 @@ export const updatePreferences = mutation({
     pushEnabled: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new Error("Not authenticated");
-    }
+    const user = await requireAuthUser(ctx);
 
     const existing = await ctx.db
       .query("userNotificationPreferences")
@@ -167,10 +165,7 @@ export const updatePreferences = mutation({
 export const dismissPushPrompt = mutation({
   args: {},
   handler: async (ctx) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new Error("Not authenticated");
-    }
+    const user = await requireAuthUser(ctx);
 
     const existing = await ctx.db
       .query("userNotificationPreferences")

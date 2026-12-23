@@ -1,5 +1,11 @@
 /* What holds a page together: the shell, the page frame, tables and tabs. */
 @layer components {
+  /* The page takes focus after a navigation or the skip link: nothing to press.
+     data-focus-ring="none" would also silence every control inside it. */
+  :root[data-theme="reflet"] :where([data-app-shell-content]):focus-visible {
+    outline: none;
+  }
+
   :root[data-theme="reflet"]
     :where(
       [data-control-family="tabs"][data-slot="root"]:not(

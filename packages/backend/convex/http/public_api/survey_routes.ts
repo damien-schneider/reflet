@@ -3,9 +3,9 @@ import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
 import type { ApiEndpoint } from "../endpoint";
 import { registerEndpoints } from "../endpoint";
-import { errorResponse, jsonResponse } from "../helpers";
+import { errorResponse, jsonResponse } from "../responses";
 import type { ApiAuthContext, PublicApiCtx } from "./auth";
-import { checkWriteQuota, parseEnumParam } from "./auth";
+import { parseEnumParam } from "./auth";
 import { publicApiRoute, readJsonBody } from "./route";
 import {
   MAX_RESPONDENT_ID_LENGTH,
@@ -13,16 +13,17 @@ import {
   submitSurveyAnswerSchema,
   surveyResponseIdSchema,
 } from "./schemas";
+import { checkWriteQuota } from "./write_quota";
 
 const respondentIdParam = (url: URL): string | undefined =>
   url.searchParams.get("respondentId")?.slice(0, MAX_RESPONDENT_ID_LENGTH) ||
   undefined;
 
 const checkSurveyStartQuota = (ctx: PublicApiCtx, auth: ApiAuthContext) =>
-  checkWriteQuota(ctx, auth, "publicApiSurveyStartPerPublicKey");
+  checkWriteQuota(ctx, auth, "surveyStart");
 
 const checkSurveyAnswerQuota = (ctx: PublicApiCtx, auth: ApiAuthContext) =>
-  checkWriteQuota(ctx, auth, "publicApiSurveyAnswerPerPublicKey");
+  checkWriteQuota(ctx, auth, "surveyAnswer");
 
 const SURVEY_ENDPOINTS: ApiEndpoint[] = [
   {

@@ -22,10 +22,12 @@ export type ServiceOption = Pick<Monitor, "_id" | "isPublic" | "name">;
 /** A notice that touches only team-only services never leaves the team. */
 export const isTeamOnly = (
   services: readonly ServiceOption[],
-  selected: ReadonlySet<MonitorId>
+  selected: readonly MonitorId[]
 ): boolean =>
-  selected.size > 0 &&
-  !services.some((service) => service.isPublic && selected.has(service._id));
+  selected.length > 0 &&
+  !services.some(
+    (service) => service.isPublic && selected.includes(service._id)
+  );
 
 export interface Audience {
   channels: readonly Pick<AlertChannel, "kind" | "label">[];

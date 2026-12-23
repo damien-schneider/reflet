@@ -5,10 +5,8 @@ import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
-import { authClient } from "@/lib/auth-client";
+import { sendResetLink } from "@/features/auth/lib/auth-emails";
 import { withPending } from "@/lib/with-pending";
-
-const SEND_LINK_FAILED = "Couldn’t send the link. Try again.";
 
 /** For an account that has only ever signed in with Google or GitHub. */
 export function SetPasswordLink({ email }: { email: string | undefined }) {
@@ -20,19 +18,16 @@ export function SetPasswordLink({ email }: { email: string | undefined }) {
       return;
     }
     await withPending(setIsSending, async () => {
-      try {
-        const { error } = await authClient.requestPasswordReset({
-          email,
-          redirectTo: "/auth/reset-password",
-        });
-        if (error) {
-          toast.error(error.message || SEND_LINK_FAILED);
-          return;
-        }
-        setSentTo(email);
-      } catch {
-        toast.error(SEND_LINK_FAILED);
+      const failure = await sendResetLink({
+        email,
+        // The page that asked, in the dashboard or in a portal.
+        redirectTo: window.location.pathname,
+      });
+      if (failure) {
+        toast.error(failure);
+        return;
       }
+      setSentTo(email);
     });
   };
 

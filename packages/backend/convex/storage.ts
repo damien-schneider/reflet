@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { requireAuthUser } from "./shared/access";
 import { rateLimiter } from "./shared/rate_limits";
@@ -31,7 +31,7 @@ export const getStorageUrl = mutation({
     await requireAuthUser(ctx);
     const file = await ctx.db.system.get(args.storageId);
     if (!file || Date.now() - file._creationTime > RESOLVE_WINDOW_MS) {
-      throw new Error("Upload not found");
+      throw new ConvexError("This file took too long. Add it again.");
     }
     return await giveOutAddress(ctx, args.storageId);
   },

@@ -13,6 +13,10 @@ import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
+import {
+  PAGE_NAMES,
+  pageLink,
+} from "@/features/dashboard/lib/navigation/page-names";
 import { MilestoneFormDialog } from "@/features/roadmap/components/milestones/milestone-form-dialog";
 import { MilestoneRow } from "@/features/roadmap/components/milestones/milestone-row";
 import type { MilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
@@ -55,18 +59,19 @@ function NoMilestones({ onCreate }: { onCreate?: () => void }) {
     <EmptyState
       action={
         onCreate ? (
-          <Button onClick={onCreate} size="md" variant="surface">
-            New milestone
+          <Button onClick={onCreate} variant="solid">
+            Plan your first milestone
           </Button>
         ) : undefined
       }
-      className="flex-1"
       description="A milestone is a name, a date and the requests that ship together. You see at a glance if it will make it."
       icon={<FlagBanner aria-hidden="true" />}
       title="No milestones yet"
     />
   );
 }
+
+const TITLE = PAGE_NAMES["/roadmap/milestones"];
 
 interface MilestonesPageProps {
   isAdmin: boolean;
@@ -86,6 +91,7 @@ export function MilestonesPage({
   const allActions = useMilestoneActions(organizationId);
   const actions = isAdmin ? allActions : null;
   const base = `/dashboard/${orgSlug}`;
+  const roadmap = pageLink(orgSlug, "/roadmap");
 
   return (
     <Page
@@ -97,17 +103,9 @@ export function MilestonesPage({
           </Button>
         ) : null
       }
-      bar={
-        <TopBar
-          back={{ href: `${base}/roadmap`, label: "Roadmap" }}
-          crumbs={[
-            { href: `${base}/roadmap`, label: "Roadmap" },
-            { label: "Milestones" },
-          ]}
-        />
-      }
+      bar={<TopBar back={roadmap} crumbs={[roadmap, { label: TITLE }]} />}
       summary={milestones ? milestonesSentence(milestones) : null}
-      title="Milestones"
+      title={TITLE}
     >
       <div className="flex flex-1 flex-col gap-8">
         {isAdmin ? null : (

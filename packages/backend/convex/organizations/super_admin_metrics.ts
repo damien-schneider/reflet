@@ -1,3 +1,4 @@
+// For the platform admin console, which lives outside this repository (shared/platform_admin.ts).
 import { v } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";

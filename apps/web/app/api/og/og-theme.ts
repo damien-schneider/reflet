@@ -7,7 +7,7 @@ export const OG_COLORS = {
   cream: "#f9f9e1",
   graphite: "#3c3c30",
   ground: LIGHT_GROUND,
-  muted: "#6e6f67",
+  muted: "#61625a",
   prose: "#4a4b44",
   title: "#3c3c30",
 } as const;

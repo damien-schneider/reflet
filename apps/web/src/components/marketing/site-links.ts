@@ -1,17 +1,19 @@
+import { authPath } from "@/features/auth/lib/auth-trip";
+
 export const MARKETING_MAIN_ID = "main-content";
 
-/** Signed-out visitors meet the sign-in form here, everybody else their app. */
-export const START_HREF = "/dashboard";
+/** The form for both. Whoever is signed in already goes straight to their app. */
+export const START_HREF = authPath("sign-in");
 
-/** The same, then the page where Pro is paid, with the period picked here. */
-const START_PRO_HREF = "/dashboard/start-pro";
-
+/** For Pro, on to the page where it is paid, with the period picked here. */
 export const startPlanHref = (
   tier: "free" | "pro",
   isYearly: boolean
 ): string =>
   tier === "pro"
-    ? `${START_PRO_HREF}/${isYearly ? "yearly" : "monthly"}`
+    ? authPath("sign-in", {
+        redirectTo: `/dashboard/start-pro/${isYearly ? "yearly" : "monthly"}`,
+      })
     : START_HREF;
 
 export const GITHUB_URL = "https://github.com/damien-schneider/reflet";

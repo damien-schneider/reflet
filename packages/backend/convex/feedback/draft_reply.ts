@@ -1,5 +1,5 @@
 import { generateText } from "ai";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import {
   internalAction,
@@ -9,7 +9,9 @@ import {
 } from "../_generated/server";
 import { FEEDBACK_WRITER_SYSTEM_PROMPT } from "../ai/feedback_writer_prompt";
 import { textModel } from "../ai/openrouter";
-import { requireAuthUser } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
+import { requireRequestAdmin } from "./access/request";
+import { feedbackTables } from "./tableFields";
 
 export const getFeedbackForDraftReply = internalQuery({
   args: { feedbackId: v.id("feedback") },
@@ -26,29 +28,19 @@ export const getFeedbackForDraftReply = internalQuery({
       organizationName: org?.name,
     };
   },
+  returns: v.union(
+    v.object({
+      feedback: storedRow("feedback", feedbackTables.feedback),
+      organizationName: v.optional(v.string()),
+    }),
+    v.null()
+  ),
 });
 
 export const initiateDraftReply = mutation({
   args: { feedbackId: v.id("feedback") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("Only admins can draft a reply with AI.");
-    }
-
+    await requireRequestAdmin(ctx, args.feedbackId, "draft a reply with AI");
     await ctx.db.patch(args.feedbackId, {
       aiDraftReply: undefined,
       aiDraftReplyGeneratedAt: undefined,
@@ -63,6 +55,7 @@ export const initiateDraftReply = mutation({
 
     return { started: true };
   },
+  returns: v.object({ started: v.boolean() }),
 });
 
 export const saveDraftReply = internalMutation({
@@ -76,7 +69,9 @@ export const saveDraftReply = internalMutation({
       aiDraftReplyGeneratedAt: Date.now(),
       updatedAt: Date.now(),
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const generateDraftReplyAction = internalAction({
@@ -140,4 +135,5 @@ Write only the reply text, no additional commentary.`,
 
     return { success: true };
   },
+  returns: v.object({ success: v.boolean() }),
 });

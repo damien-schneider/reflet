@@ -57,7 +57,7 @@ function IncidentTitle({
         <button
           aria-controls={controls}
           aria-expanded={isOpen}
-          className="focus-visible:outline-ring group/title cursor-pointer rounded-sm text-start outline-offset-2 before:absolute before:inset-x-0 before:-inset-y-1 focus-visible:outline-2"
+          className="group/title cursor-pointer rounded-sm text-start before:absolute before:inset-x-0 before:-inset-y-1"
           onClick={onToggle}
           type="button"
         >
@@ -124,7 +124,7 @@ export function IncidentItem({
         aria-hidden="true"
         className={cn(
           "absolute -start-3.5 top-1 h-3.5 w-1 rounded-full",
-          incident.severity === "minor" ? "bg-slow" : "bg-down"
+          incident.severity === "minor" ? "bg-mark-slow" : "bg-down"
         )}
       />
       <div className="relative flex flex-col gap-0.5">

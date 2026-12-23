@@ -28,31 +28,42 @@ export const TEAM_PUSH_OPTIONS = [
   },
 ] as const satisfies readonly NotificationOption<string>[];
 
-/** What a person hears about the requests they sent themselves. */
-export const OWN_PUSH_OPTIONS = [
-  {
-    hint: "When a request you sent moves to another stage.",
-    key: "notifyOnStatusChange",
-    label: "Stage changes",
-  },
-  {
-    hint: "When someone comments on a request you sent.",
-    key: "notifyOnNewComment",
-    label: "New comments",
-  },
-  {
-    hint: "When a request you sent reaches 10, 25, 50 votes and up.",
-    key: "notifyOnVoteMilestone",
-    label: "Vote milestones",
-  },
-  {
-    hint: "When a team answers a message you sent.",
-    key: "notifyOnNewSupportMessage",
-    label: "Support replies",
-  },
-] as const satisfies readonly NotificationOption<string>[];
+/** A team works on requests. The people who send them call them ideas. */
+export type Audience = "customer" | "team";
 
-export const EMAIL_OPTIONS = [
+const SENT: Record<Audience, { one: string; shipped: string }> = {
+  customer: { one: "an idea", shipped: "An idea shipped" },
+  team: { one: "a request", shipped: "A request shipped" },
+};
+
+/** What a person hears about what they sent themselves. */
+export const ownPushOptions = (audience: Audience) => {
+  const { one } = SENT[audience];
+  return [
+    {
+      hint: `When ${one} you sent moves to another stage.`,
+      key: "notifyOnStatusChange",
+      label: "Stage changes",
+    },
+    {
+      hint: `When someone comments on ${one} you sent.`,
+      key: "notifyOnNewComment",
+      label: "New comments",
+    },
+    {
+      hint: `When ${one} you sent reaches 10, 25, 50 votes and up.`,
+      key: "notifyOnVoteMilestone",
+      label: "Vote milestones",
+    },
+    {
+      hint: "When a team answers a message you sent.",
+      key: "notifyOnNewSupportMessage",
+      label: "Support replies",
+    },
+  ] as const satisfies readonly NotificationOption<string>[];
+};
+
+const TEAM_EMAIL_OPTIONS = [
   {
     hint: "One email until you open the conversation, not one per message.",
     key: "emailOnInboxMessage",
@@ -68,14 +79,22 @@ export const EMAIL_OPTIONS = [
     key: "emailOnWeeklyDigest",
     label: "Weekly digest",
   },
-  {
-    hint: "When a request you sent or voted for ships.",
-    key: "emailOnFeedbackShipped",
-    label: "A request shipped",
-  },
 ] as const satisfies readonly NotificationOption<string>[];
+
+/** Only the last one is about somebody who has no team here. */
+export const emailOptions = (audience: Audience) => {
+  const { one, shipped } = SENT[audience];
+  return [
+    ...(audience === "team" ? TEAM_EMAIL_OPTIONS : []),
+    {
+      hint: `When ${one} you sent or voted for ships.`,
+      key: "emailOnFeedbackShipped",
+      label: shipped,
+    },
+  ] as const satisfies readonly NotificationOption<string>[];
+};
 
 export type PreferenceKey =
   | (typeof TEAM_PUSH_OPTIONS)[number]["key"]
-  | (typeof OWN_PUSH_OPTIONS)[number]["key"]
-  | (typeof EMAIL_OPTIONS)[number]["key"];
+  | ReturnType<typeof ownPushOptions>[number]["key"]
+  | ReturnType<typeof emailOptions>[number]["key"];

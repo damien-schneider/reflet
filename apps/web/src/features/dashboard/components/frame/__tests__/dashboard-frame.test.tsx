@@ -10,6 +10,7 @@ vi.mock("@/features/dashboard/components/frame/frame-overlays", () => ({
   FrameOverlays: () => null,
 }));
 
+import { TopBar } from "@/components/page/top-bar";
 import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
 import { answer, answerPart, resetConvex } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
@@ -111,7 +112,9 @@ describe("the rail", () => {
   it("shows members only what they can open", () => {
     openAt("/dashboard/acme", { role: "member" });
     expect(screen.queryByRole("link", { name: "Inbox" })).toBeNull();
-    expect(inRail("Feedback")).toBeVisible();
+    for (const name of ["Feedback", "Surveys", "Status"]) {
+      expect(inRail(name)).toBeVisible();
+    }
   });
 
   it("leads back to Getting started while it is open", () => {
@@ -142,6 +145,48 @@ describe("the rail", () => {
       screen.getByRole("heading", { name: "You can’t open this workspace" })
     ).toBeVisible();
     expect(screen.queryByText("The page")).toBeNull();
+  });
+});
+
+describe("a new page", () => {
+  it("names the tab after the page and the workspace", () => {
+    openAt("/dashboard/acme/inbox");
+    expect(document.title).toBe("Inbox · Acme | Reflet");
+    visit("/dashboard/acme/roadmap/milestones", { orgSlug: "acme" });
+    expect(document.title).toBe("Milestones · Acme | Reflet");
+  });
+
+  it("leaves the tab to a page about one thing, which has one title too", () => {
+    visit("/dashboard/acme/feedback/r1", { orgSlug: "acme" });
+    answerPart(queries.getBySlug, acme);
+    answerPart(queries.list, [acme]);
+    render(
+      <AppShell open={false}>
+        <DashboardFrame>
+          <TopBar crumbs={[{ label: "Dark mode" }]} tabName="Dark mode" />
+        </DashboardFrame>
+      </AppShell>
+    );
+    expect(document.title).toBe("Dark mode | Reflet");
+    expect(document.head.querySelectorAll("title")).toHaveLength(1);
+  });
+
+  it("takes the focus that left with the link", async () => {
+    openAt("/dashboard/acme/surveys");
+    const user = userEvent.setup();
+    const pressed = document.createElement("a");
+    pressed.href = "#survey";
+    screen.getByText("The page").append(pressed);
+    pressed.focus();
+    pressed.remove();
+    visit("/dashboard/acme/surveys/s1", { orgSlug: "acme" });
+    expect(screen.getByRole("main")).toHaveFocus();
+
+    await user.tab();
+    const focused = document.activeElement;
+    expect(focused).not.toBe(document.body);
+    visit("/dashboard/acme/roadmap", { orgSlug: "acme" });
+    expect(focused).toHaveFocus();
   });
 });
 

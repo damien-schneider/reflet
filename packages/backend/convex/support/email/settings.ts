@@ -6,6 +6,7 @@ import { mutation, query } from "../../_generated/server";
 import { normalizeEmail } from "../../email/suppression";
 import { requireOrgAdmin } from "../../shared/access";
 import { MAX_EMAIL_LENGTH } from "../../shared/constants";
+import { goneError } from "../../shared/gone";
 import { randomSecretHex } from "../../shared/hmac";
 import { rateLimiter } from "../../shared/rate_limits";
 import { isValidEmail } from "../../shared/validators";
@@ -130,7 +131,7 @@ export const createInboundAlias = mutation({
     await requireOrgAdmin(ctx, organizationId, "manage support email");
     const organization = await ctx.db.get(organizationId);
     if (!organization) {
-      throw new Error("Workspace not found");
+      throw goneError("workspace");
     }
     const settings = await ensureSettings(ctx, organizationId);
     if (settings.inboundAlias) {
@@ -173,7 +174,7 @@ export const sendForwardingTest = mutation({
     await requireOrgAdmin(ctx, organizationId, "manage support email");
     const organization = await ctx.db.get(organizationId);
     if (!organization) {
-      throw new Error("Workspace not found");
+      throw goneError("workspace");
     }
     const settings = await findSupportEmailSettings(ctx, organizationId);
     if (!(settings?.inboundAlias && settings.forwardingAddress)) {

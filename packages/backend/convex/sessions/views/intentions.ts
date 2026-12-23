@@ -1,13 +1,14 @@
+import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import type { SessionActor } from "../access";
 import { canReadSession } from "../access";
 import { lastHandoffOf } from "../brief/intention_section";
 import { needsShareConsent } from "../intentions/contributions";
+import type { contributionState, proposalLinks } from "./intention_views";
 import { authorNameOf } from "./summary";
 
-type ContributionState =
-  "recording" | "analyzing" | "ready" | "no_change" | "failed";
+type ContributionState = Infer<typeof contributionState>;
 
 const hasNews = (contribution: Doc<"sessionContributions">): boolean =>
   contribution.changes.length > 0 ||
@@ -15,7 +16,7 @@ const hasNews = (contribution: Doc<"sessionContributions">): boolean =>
   contribution.question !== undefined ||
   contribution.verdict !== undefined;
 
-const contributionState = (
+const stateOf = (
   contribution: Doc<"sessionContributions">,
   session: Doc<"sessions">
 ): ContributionState => {
@@ -115,7 +116,7 @@ export async function loadIntentionUpdate(
       sharedAt: contribution.sharedAt ?? null,
       stale:
         intention !== null && intention.revision !== contribution.baseRevision,
-      state: contributionState(contribution, session),
+      state: stateOf(contribution, session),
       verdict: contribution.verdict ?? null,
     },
     intention: readable
@@ -202,28 +203,7 @@ async function loadSuggestion(
   };
 }
 
-export interface ProposalLinks {
-  attachment: {
-    contributionId: Id<"sessionContributions">;
-    intentionId: Id<"sessionProposals">;
-    need: string;
-  } | null;
-  intentionSuggestion: {
-    intentionId: Id<"sessionProposals">;
-    need: string;
-    needsShareConsent: boolean;
-    reason: string;
-    sessionId: Id<"sessions">;
-    sessionTitle: string;
-  } | null;
-  lastHandoff: {
-    at: number;
-    need: string;
-    response: string | null;
-    revision: number;
-    unknowns: string[] | null;
-  } | null;
-}
+export type ProposalLinks = Infer<typeof proposalLinks>;
 
 export async function loadProposalLinks(
   ctx: QueryCtx,

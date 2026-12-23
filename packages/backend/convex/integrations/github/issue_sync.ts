@@ -6,6 +6,7 @@ import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import { feedbackStatus } from "../../shared/validators";
 import { requireGithubConnection } from "./find_connection";
+import { githubFailure } from "./github_failure";
 import { promoteTrigger } from "./tableFields";
 import { syncLinkedFeedback } from "./webhook_events";
 
@@ -28,6 +29,7 @@ export const toggleIssuesSync = mutation({
 
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const setPromoteTrigger = mutation({
@@ -56,12 +58,13 @@ export const setPromoteTrigger = mutation({
     });
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const updateIssuesSyncStatus = internalMutation({
   args: {
     connectionId: v.id("githubConnections"),
-    error: v.optional(v.string()),
+    error: v.optional(githubFailure),
     status: v.union(
       v.literal("idle"),
       v.literal("syncing"),
@@ -77,9 +80,11 @@ export const updateIssuesSyncStatus = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
-const syncedIssue = v.object({
+/** An issue as GitHub has it now. */
+export const syncedIssue = v.object({
   body: v.optional(v.string()),
   githubAssignees: v.optional(v.array(v.string())),
   githubAuthor: v.optional(v.string()),
@@ -157,4 +162,5 @@ export const saveSyncedIssues = internalMutation({
 
     return { synced: args.issues.length };
   },
+  returns: v.object({ synced: v.number() }),
 });

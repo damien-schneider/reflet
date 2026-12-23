@@ -258,5 +258,5 @@ test("members and outsiders cannot change the stages of a workspace", async () =
       id: soon,
       moveToStatusId: foreignStage,
     })
-  ).rejects.toThrow("Statuses must be from the same workspace");
+  ).rejects.toThrow("This stage no longer exists");
 });

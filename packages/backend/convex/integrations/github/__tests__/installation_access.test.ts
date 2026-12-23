@@ -138,7 +138,7 @@ describe("connectInstallation", () => {
         installationId: ALICE_INSTALLATION_ID,
         organizationId,
       })
-    ).rejects.toThrow("cannot access this GitHub App installation");
+    ).rejects.toThrow("can’t open this installation");
 
     expect(await orgConnection()).toBeNull();
     expect(await userConnections()).toEqual([]);

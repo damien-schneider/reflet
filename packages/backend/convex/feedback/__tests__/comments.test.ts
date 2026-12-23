@@ -53,10 +53,10 @@ describe("editing", () => {
 
     await expect(
       admin.mutation(api.feedback.comments.update, { body: "No", id })
-    ).rejects.toThrow("You can only edit your own comments");
+    ).rejects.toThrow("Only its author can change this comment");
     await expect(
       member.mutation(api.feedback.comments.remove, { id })
-    ).rejects.toThrow("You don’t have permission to delete this comment");
+    ).rejects.toThrow("Only its author or an admin can delete this comment");
 
     const rights = async (viewer: Pick<typeof admin, "query">) => {
       const [comment] = await viewer.query(api.feedback.comments.list, {
@@ -128,7 +128,7 @@ describe("team notes", () => {
         feedbackId,
         isInternal: true,
       })
-    ).rejects.toThrow("Only members can leave a team note");
+    ).rejects.toThrow("Only the team can leave a team note");
 
     const noteId = await member.mutation(api.feedback.comments.create, {
       body: "For us",
@@ -141,7 +141,7 @@ describe("team notes", () => {
         feedbackId,
         parentId: noteId,
       })
-    ).rejects.toThrow("Parent comment not found");
+    ).rejects.toThrow("you’re replying to no longer exists");
     const externalUserId = await seedExternalUser(t, organizationId);
     await expect(
       t.mutation(internal.feedback.api_public_write.addCommentByOrganization, {
@@ -152,7 +152,7 @@ describe("team notes", () => {
         organizationId,
         parentId: noteId,
       })
-    ).rejects.toThrow("Parent comment not found");
+    ).rejects.toThrow("you’re replying to no longer exists");
     await expect(
       t.mutation(internal.admin_api.comments.createComment, {
         body: "Done",
@@ -160,7 +160,7 @@ describe("team notes", () => {
         organizationId,
         parentId: noteId,
       })
-    ).rejects.toThrow("Parent comment not found");
+    ).rejects.toThrow("you’re replying to no longer exists");
   });
 
   test("a member who left can no longer touch the notes they wrote", async () => {
@@ -179,10 +179,10 @@ describe("team notes", () => {
     });
     await expect(
       member.mutation(api.feedback.comments.update, { body: "Ours", id })
-    ).rejects.toThrow("Comment not found");
+    ).rejects.toThrow("This comment no longer exists");
     await expect(
       member.mutation(api.feedback.comments.remove, { id })
-    ).rejects.toThrow("Comment not found");
+    ).rejects.toThrow("This comment no longer exists");
   });
 });
 
@@ -340,5 +340,5 @@ test("nobody comments on a request in the trash", async () => {
   await t.run((ctx) => ctx.db.patch(feedbackId, { deletedAt: Date.now() }));
   await expect(
     admin.mutation(api.feedback.comments.create, { body: "Late", feedbackId })
-  ).rejects.toThrow("Feedback not found");
+  ).rejects.toThrow("This request no longer exists");
 });

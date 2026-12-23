@@ -9,6 +9,7 @@ import type { GithubState } from "@/features/changelog/lib/editor/github-release
 import {
   GITHUB_COPY,
   githubStateOf,
+  pushProblemText,
 } from "@/features/changelog/lib/editor/github-release";
 import { buildGitHubInstallUrl } from "@/features/github/lib/github-install-url";
 import { authClient } from "@/lib/auth-client";
@@ -38,11 +39,11 @@ function GithubText({
   state: GithubState;
 }) {
   const isProblem = state === "failed" || state === "no_access";
-  const { githubHtmlUrl, githubPushError } = release;
+  const { githubHtmlUrl } = release;
   return (
     <Text as="p" size="label" tone={isProblem ? "warning" : "muted"}>
       {GITHUB_COPY[state].text}{" "}
-      {state === "failed" && githubPushError ? `${githubPushError} ` : null}
+      {state === "failed" ? `${pushProblemText(release)} ` : null}
       {githubHtmlUrl ? (
         <TextLink
           href={githubHtmlUrl}

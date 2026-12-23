@@ -2,29 +2,33 @@
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
+import { CheckCircle, ClockCountdown, LinkBreak } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
+import { AuthStatusCard } from "@/features/auth/components/auth-status-card";
 import { JoinWorkspace } from "@/features/organizations/components/invitation/join-workspace";
-import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
 
 /** Why a link does not work any more, and what to do about it. */
 const DEAD_ENDS = {
   accepted: {
     description: "You can open the workspace from your dashboard.",
+    icon: CheckCircle,
     link: { href: "/dashboard", label: "Open the dashboard" },
     title: "This invitation was already accepted",
   },
   expired: {
     description: "Ask an admin of the workspace to send you a new one.",
-    link: { href: "/", label: "Go to the homepage" },
+    icon: ClockCountdown,
+    link: { href: "/pending-invitations", label: "See your invitations" },
     title: "This invitation has expired",
   },
   missing: {
     description:
       "It doesn’t exist, or somebody canceled it. Ask an admin of the workspace to send you a new one.",
-    link: { href: "/", label: "Go to the homepage" },
+    icon: LinkBreak,
+    link: { href: "/pending-invitations", label: "See your invitations" },
     title: "This invitation doesn’t work",
   },
 } as const;
@@ -78,17 +82,24 @@ export function InvitationPage({ token }: { token: string }) {
   }
   const deadEnd = findDeadEnd(invitation, openedAt);
   if (deadEnd) {
-    const { description, link, title } = DEAD_ENDS[deadEnd];
+    const { description, icon, link, title } = DEAD_ENDS[deadEnd];
     return (
-      <OutsidePage description={description} title={title}>
-        <ButtonLink
-          className="self-start"
-          render={<Link href={link.href} />}
-          variant="surface"
-        >
-          {link.label}
-        </ButtonLink>
-      </OutsidePage>
+      <AuthStatusCard
+        actions={
+          <ButtonLink
+            render={<Link href={link.href} />}
+            size="lg"
+            variant="surface"
+          >
+            {link.label}
+          </ButtonLink>
+        }
+        icon={icon}
+        title={title}
+        tone={deadEnd === "accepted" ? "brand" : "danger"}
+      >
+        {description}
+      </AuthStatusCard>
     );
   }
   return invitation ? (

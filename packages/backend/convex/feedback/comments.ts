@@ -5,16 +5,15 @@ import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { requireAuthUser } from "../shared/access";
 import { MAX_COMMENT_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { rateLimiter } from "../shared/rate_limits";
 import { validateInputLength } from "../shared/validators";
 import { requireOurFiles } from "../uploads/public_files";
+import { requireRequest, requireVisibleRequest } from "./access/request";
 import { teamIdsOf } from "./first_answer";
 import { createPersonResolver } from "./people/person";
-import {
-  canViewFeedback,
-  isFeedbackPubliclyVisible,
-} from "./public_projection";
+import { isFeedbackPubliclyVisible } from "./public_projection";
 import { validateAttachments } from "./submission_limits";
 import { listedComment, listThread } from "./thread/list_thread";
 import { postComment } from "./thread/post_comment";
@@ -87,20 +86,14 @@ export const create = mutation({
     const user = await requireAuthUser(ctx);
     validateComment(args);
 
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.deletedAt) {
-      throw new Error("Feedback not found");
-    }
-    if (!(await canViewFeedback(ctx, feedback))) {
-      throw new Error("You don’t have access to comment on this feedback");
-    }
+    const feedback = await requireVisibleRequest(ctx, args.feedbackId);
     const membership = await getOrgMembership(
       ctx,
       feedback.organizationId,
       user._id
     );
     if (args.isInternal && !membership) {
-      throw new Error("Only members can leave a team note");
+      throw new ConvexError("Only the team can leave a team note.");
     }
     if (!membership) {
       await requireOurFiles(ctx, args.attachments);
@@ -130,19 +123,16 @@ async function requireComment(ctx: MutationCtx, commentId: Id<"comments">) {
   const user = await requireAuthUser(ctx);
   const comment = await ctx.db.get(commentId);
   if (!comment) {
-    throw new Error("Comment not found");
+    throw goneError("comment");
   }
-  const feedback = await ctx.db.get(comment.feedbackId);
-  if (!feedback) {
-    throw new Error("Feedback not found");
-  }
+  const feedback = await requireRequest(ctx, comment.feedbackId);
   const membership = await getOrgMembership(
     ctx,
     feedback.organizationId,
     user._id
   );
   if (comment.isInternal && !membership) {
-    throw new Error("Comment not found");
+    throw goneError("comment");
   }
   return {
     comment,
@@ -166,7 +156,7 @@ export const update = mutation({
       args.id
     );
     if (!isAuthor) {
-      throw new Error("You can only edit your own comments");
+      throw new ConvexError("Only its author can change this comment.");
     }
     const attachments = args.attachments ?? comment.attachments;
     validateComment({ attachments, body: args.body });
@@ -198,7 +188,9 @@ export const remove = mutation({
       args.id
     );
     if (!(isAdmin || isAuthor)) {
-      throw new Error("You don’t have permission to delete this comment");
+      throw new ConvexError(
+        "Only its author or an admin can delete this comment."
+      );
     }
     await (isAdmin ? removeThread : withdrawComment)(ctx, feedback, comment);
     return true;

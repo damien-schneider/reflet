@@ -1,8 +1,8 @@
 import type { Infer, Validator } from "convex/values";
 import { v } from "convex/values";
 import { query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { viewerMembership } from "../shared/access";
+import { isOrgAdmin } from "../shared/membership";
 import type { ContentSearch } from "./content_search_groups";
 import {
   conversationResult,
@@ -54,9 +54,7 @@ export const searchWorkspace = query({
   },
   handler: async (ctx, args): Promise<Infer<typeof searchResults> | null> => {
     const { organizationId, scope } = args;
-    const user = await authComponent.safeGetAuthUser(ctx);
-    const membership =
-      user && (await getOrgMembership(ctx, organizationId, user._id));
+    const membership = await viewerMembership(ctx, organizationId);
     if (!membership) {
       return null;
     }

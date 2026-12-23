@@ -12,11 +12,11 @@ export const AUDIENCES = [
 /** Whose requests: from customers, written by the team, hidden, held back. */
 export type RequestAudience = (typeof AUDIENCES)[number];
 
-const SORTS = ["votes", "newest", "oldest", "comments"] as const;
+const SORTS = ["waiting", "votes", "newest", "oldest", "comments"] as const;
 
 export type RequestSort = (typeof SORTS)[number];
 
-export const DEFAULT_SORT: RequestSort = "votes";
+export const DEFAULT_SORT: RequestSort = "waiting";
 
 export const OWNER_ME = "me";
 export const OWNER_NONE = "none";

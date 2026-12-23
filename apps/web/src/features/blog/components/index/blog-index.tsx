@@ -53,7 +53,7 @@ export function BlogList({ category, posts }: BlogListProps) {
       <div className="flex items-center justify-between gap-6">
         <CategoryFilter category={category} posts={posts} />
         <ButtonLink
-          className="-me-2 shrink-0 self-start"
+          className="-me-2 min-h-8 shrink-0 self-start pointer-coarse:min-h-11"
           render={
             <a href={`${BASE_URL}/feed.xml`}>
               <Rss aria-hidden="true" />

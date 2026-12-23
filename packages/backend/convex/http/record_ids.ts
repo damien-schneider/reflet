@@ -4,7 +4,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import { internalQuery } from "../_generated/server";
-import { strArr } from "./helpers";
+import { strArr } from "./fields";
 
 const recordTable = v.union(
   v.literal("comments"),

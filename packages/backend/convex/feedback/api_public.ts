@@ -17,7 +17,8 @@ import { findSimilarIdeas } from "./portal_ideas";
 import { isFeedbackPublishable } from "./property_values";
 import { isFeedbackPubliclyVisible } from "./public_projection";
 import { excerptOf } from "./rows/excerpt";
-import { publicThread } from "./thread/public_thread";
+import { tagColorValidator } from "./tag_colors";
+import { publicThread, publicThreadValidator } from "./thread/public_thread";
 
 const DEFAULT_CHANGELOG_LIMIT = 20;
 const MAX_CHANGELOG_LIMIT = 100;
@@ -152,6 +153,7 @@ export const listCommentsByOrganization = internalQuery({
       teamIds,
     });
   },
+  returns: publicThreadValidator,
 });
 
 /** What a stage shows in public: its newest requests, as the team ordered them. */
@@ -213,6 +215,30 @@ export const getRoadmapByOrganization = internalQuery({
 
     return { lanes };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      lanes: v.array(
+        v.object({
+          color: tagColorValidator,
+          id: v.id("organizationStatuses"),
+          items: v.array(
+            v.object({
+              commentCount: v.number(),
+              excerpt: v.string(),
+              id: v.id("feedback"),
+              status: feedbackStatus,
+              title: v.string(),
+              voteCount: v.number(),
+            })
+          ),
+          name: v.string(),
+          semanticStatus: feedbackStatus,
+          slug: v.string(),
+        })
+      ),
+    })
+  ),
 });
 
 export const getChangelogByOrganization = internalQuery({
@@ -273,6 +299,22 @@ export const getChangelogByOrganization = internalQuery({
       })
     );
   },
+  returns: v.array(
+    v.object({
+      description: v.optional(v.string()),
+      id: v.id("releases"),
+      items: v.array(
+        v.object({
+          id: v.id("feedback"),
+          status: feedbackStatus,
+          title: v.string(),
+        })
+      ),
+      publishedAt: v.optional(v.number()),
+      title: v.string(),
+      version: v.optional(v.string()),
+    })
+  ),
 });
 
 export const searchSimilarFeedback = internalQuery({

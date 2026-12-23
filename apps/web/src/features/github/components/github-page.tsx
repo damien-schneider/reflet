@@ -2,7 +2,10 @@
 
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
+import { useSearchParams } from "next/navigation";
 import { ListSkeleton } from "@/components/list/list-skeleton";
+import { Notice } from "@/components/state/notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import {
   NotConnected,
   OwnerLeft,
@@ -11,6 +14,10 @@ import { RepositorySection } from "@/features/github/components/connection/repos
 import { IssuesSection } from "@/features/github/components/sync/issues-section";
 import { ReleasesSection } from "@/features/github/components/sync/releases-section";
 import { RequestsSection } from "@/features/github/components/sync/requests-section";
+import {
+  CONNECT_PROBLEM_PARAM,
+  connectProblemText,
+} from "@/features/github/lib/connect-problem";
 import type { GitHubStatus } from "@/features/github/lib/github-connection";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
@@ -51,6 +58,14 @@ function GitHubContent({ status }: { status: GitHubStatus }) {
   );
 }
 
+/** The way to GitHub ended early. */
+function ConnectNotice() {
+  const problem = connectProblemText(
+    useSearchParams().get(CONNECT_PROBLEM_PARAM)
+  );
+  return problem ? <Notice tone="limit">{problem}</Notice> : null;
+}
+
 export function GitHubPage() {
   const { organizationId } = useProjectContext();
   const status = useQuery(api.integrations.github.queries.getConnectionStatus, {
@@ -58,7 +73,8 @@ export function GitHubPage() {
   });
 
   return (
-    <SettingsPage description={SUMMARY} title="GitHub">
+    <SettingsPage description={SUMMARY} title={PAGE_NAMES["/project/github"]}>
+      <ConnectNotice />
       {status ? (
         <GitHubContent status={status} />
       ) : (

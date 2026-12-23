@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   groupConversations,
+  isNamedByView,
   neighbourOf,
   nextWaiting,
   withOpenConversation,
@@ -39,6 +40,15 @@ describe("groupConversations", () => {
       { ...row("new", "resolved", 10), closedAt: 200 },
     ]);
     expect(ids(groups)).toEqual([["new", "old"]]);
+  });
+});
+
+describe("isNamedByView", () => {
+  it("drops the group head only where the title already says it", () => {
+    const closed = groupConversations([row("tomas", "resolved")]);
+    expect(isNamedByView(closed, "closed")).toBe(true);
+    expect(isNamedByView(closed, "active")).toBe(false);
+    expect(isNamedByView(GROUPS, "closed")).toBe(false);
   });
 });
 

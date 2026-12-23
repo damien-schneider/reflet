@@ -4,11 +4,9 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import Link from "next/link";
-import { AttachmentList } from "@/components/message/attachment-list";
 import { StageIcon } from "@/components/request/stage/stage-icon";
-import { EmptyState } from "@/components/state/empty-state";
-import { WrittenText } from "@/components/written/written-text";
-import { picturesOf } from "@/features/feedback/request/thread/pictures";
+import { MissingItem } from "@/components/state/missing-item";
+import { PostedPictures, PostedText } from "@/components/written/posted-text";
 import { usePortal } from "@/features/portal/hooks/use-portal";
 import { IdeaDiscussion } from "@/features/portal/idea/comments/idea-discussion";
 import { IdeaHead } from "@/features/portal/idea/idea-head";
@@ -21,7 +19,7 @@ import type {
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
 import { BackBar } from "@/features/portal/shell/frame/back-bar";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 
 function IdeaSkeleton() {
@@ -37,16 +35,15 @@ function IdeaSkeleton() {
 
 function IdeaMissing({ home }: { home: string }) {
   return (
-    <EmptyState
+    <MissingItem
       action={
         <ButtonLink render={<Link href={home} />} size="lg" variant="surface">
           See all ideas
         </ButtonLink>
       }
-      className="flex-1"
-      description="It may be gone, or the team hasn’t published it. Check the link, or look for it on the board."
+      description="It was deleted, or the team hasn’t published it. Check the link, or look for it on the board."
       headingLevel={1}
-      title="Feedback not found"
+      thing="idea"
     />
   );
 }
@@ -69,9 +66,9 @@ function ReadyIdea({
       <article className="mt-3 flex flex-col gap-5">
         <IdeaHead idea={idea} viewer={viewer} />
         {idea.description.trim() ? (
-          <WrittenText keepsLines text={idea.description} />
+          <PostedText by={idea.author.kind} text={idea.description} />
         ) : null}
-        <AttachmentList attachments={picturesOf(idea.attachments)} />
+        <PostedPictures by={idea.author.kind} urls={idea.attachments} />
         <IdeaStanding idea={idea} links={links} />
       </article>
       <IdeaDiscussion
@@ -110,8 +107,8 @@ function IdeaOf({
 export function IdeaPage({ id, request, seed }: IdeaPageProps) {
   const portal = usePortal(request);
   return portal ? (
-    <PortalColumn>
+    <PortalPage width="column">
       <IdeaOf id={id} portal={portal} seed={seed} />
-    </PortalColumn>
+    </PortalPage>
   ) : null;
 }

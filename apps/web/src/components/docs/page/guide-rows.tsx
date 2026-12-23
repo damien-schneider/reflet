@@ -16,7 +16,7 @@ export function GuideRows({ guides }: { guides: readonly Guide[] }) {
       {guides.map(({ description, href, title }) => (
         <li key={href}>
           <Link
-            className="group/guide hover:bg-hover focus-visible:outline-ring ease-standard flex items-center gap-4 rounded-xl px-4 py-3 transition-colors duration-(--duration-fast) focus-visible:outline-2"
+            className="group/guide hover:bg-hover ease-standard flex items-center gap-4 rounded-xl px-4 py-3 transition-colors duration-(--duration-fast)"
             href={href}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">

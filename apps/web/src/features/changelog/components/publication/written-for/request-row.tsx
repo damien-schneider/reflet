@@ -43,7 +43,7 @@ export function RequestRow({
       </Text>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Link
-          className="focus-visible:outline-ring rounded-sm underline-offset-4 outline-none hover:underline focus-visible:outline-2"
+          className="rounded-sm underline-offset-4 hover:underline"
           href={href}
         >
           <Text

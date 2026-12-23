@@ -67,6 +67,12 @@ describe("the sort example", () => {
 });
 
 describe("the plan example", () => {
+  it("shows the stages a new workspace starts with", () => {
+    render(<PlanDemo />);
+    expect(screen.getByText("Backlog")).toBeInTheDocument();
+    expect(screen.getByText("1 of 4")).toBeInTheDocument();
+  });
+
   it("puts the request on the public roadmap when it is planned", async () => {
     render(<PlanDemo />);
     expect(screen.getAllByText("Dark mode for the dashboard")).toHaveLength(1);

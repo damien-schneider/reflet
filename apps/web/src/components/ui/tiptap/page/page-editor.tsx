@@ -10,6 +10,7 @@ import "@/components/ui/tiptap/styles.css";
 import "@/components/ui/tiptap/page/page.css";
 
 interface PageEditorProps {
+  "aria-label": string;
   disabled?: boolean;
   /** Between the tools and the text: a title. It gets a way into the text. */
   head: (focusText: () => void) => React.ReactNode;
@@ -22,6 +23,7 @@ interface PageEditorProps {
 
 /** A markdown editor that is the page, with its tools on top. */
 export function PageEditor({
+  "aria-label": label,
   disabled = false,
   head,
   onChange,
@@ -39,6 +41,7 @@ export function PageEditor({
     uploadProgress,
     videoInputRef,
   } = useTiptapMarkdownEditor({
+    "aria-label": label,
     disabled,
     minimal: true,
     onChange,

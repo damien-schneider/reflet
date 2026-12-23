@@ -9,9 +9,9 @@ const whoIsTold = ({ author }: RequestReach, name: string | null): string => {
     case null:
       return `${who} gets a notification.`;
     case "no_account":
-      return `${who} has no account here, so nothing tells them.`;
+      return `${who} has no account here, so they won’t be notified.`;
     case "cannot_open":
-      return `${who} can’t open this request, so nothing tells them.`;
+      return `${who} can’t open this request, so they won’t be notified.`;
     default:
       return "People who follow it get a notification.";
   }

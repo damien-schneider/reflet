@@ -60,11 +60,12 @@ export const verifyDomainAction = internalAction({
       verification: verifyResult.verification,
     };
 
-    if (verifyResult.error) {
+    const { problem } = verifyResult;
+    if (problem) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         ...statusUpdate,
-        error: verifyResult.error,
-        status: "error",
+        problem,
+        status: problem === "no_txt" ? "pending_verification" : "error",
       });
       return null;
     }
@@ -84,8 +85,7 @@ export const verifyDomainAction = internalAction({
     if (configResult.misconfigured) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         ...statusUpdate,
-        error:
-          "DNS is not configured correctly. Please add a CNAME record pointing to cname.vercel-dns.com.",
+        problem: "no_cname",
         status: "invalid_configuration",
       });
       return null;
@@ -97,7 +97,7 @@ export const verifyDomainAction = internalAction({
     if (!ownsDomain) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         ...statusUpdate,
-        error: `Ownership not verified. Add a TXT record named ${CHALLENGE_RECORD_PREFIX}.${args.domain} with the verification value shown in your domain settings.`,
+        problem: "no_txt",
         status: "pending_verification",
       });
       return null;
@@ -108,20 +108,6 @@ export const verifyDomainAction = internalAction({
       status: "active",
     });
     return null;
-  },
-  returns: v.null(),
-});
-
-export const checkSingleDomainStatus = internalAction({
-  args: {
-    domain: v.string(),
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    await ctx.runAction(internal.domains.actions.verifyDomainAction, {
-      domain: args.domain,
-      organizationId: args.organizationId,
-    });
   },
   returns: v.null(),
 });
@@ -140,8 +126,8 @@ export const addDomainAction = internalAction({
     if (!result.success) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         domain: args.domain,
-        error: result.error ?? "Failed to add domain to Vercel",
         organizationId: args.organizationId,
+        problem: result.problem,
         status: "error",
       });
       return;
@@ -181,8 +167,8 @@ export const removeDomainAction = internalAction({
     if (!result.success) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         domain: args.domain,
-        error: result.error ?? "Failed to remove domain from Vercel",
         organizationId: args.organizationId,
+        problem: "not_removed",
         status: "error",
       });
       return;

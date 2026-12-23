@@ -1,12 +1,11 @@
 import { statusGroup } from "@reflet/backend/convex/organizations/status_definitions";
 import type { RequestSort } from "@/features/feedback/requests/filters/request-filters";
-import { DEFAULT_SORT } from "@/features/feedback/requests/filters/request-filters";
 import type { RequestRow } from "@/features/feedback/workspace/types";
 
 const GROUPS = [
   { id: "waiting", isDone: false, label: "Waiting for a first answer" },
   { id: "decided", isDone: false, label: "Planned and in progress" },
-  { id: "answered", isDone: false, label: "Answered, not planned yet" },
+  { id: "answered", isDone: false, label: "Not planned yet" },
   { id: "shipped", isDone: true, label: "Shipped" },
   { id: "closed", isDone: true, label: "Closed" },
 ] as const;
@@ -58,7 +57,7 @@ const newestFirst: Compare = (first, second) =>
   second.createdAt - first.createdAt;
 const oldestFirst: Compare = (first, second) => newestFirst(second, first);
 
-const COMPARE: Record<RequestSort, Compare> = {
+const COMPARE: Record<Exclude<RequestSort, "waiting">, Compare> = {
   comments: (first, second) =>
     second.commentCount - first.commentCount || newestFirst(first, second),
   newest: newestFirst,
@@ -71,11 +70,20 @@ const isPinnedFirst: Compare = (first, second) =>
   Number(second.isPinned ?? false) - Number(first.isPinned ?? false);
 
 /**
- * The people without an answer come first, and whoever waited longest leads,
- * until somebody asks for another order.
+ * Whoever waited longest for an answer leads, and the most wanted requests lead
+ * everywhere else. Any other order that somebody picks counts in every group.
  */
-const isLongestWaitFirst = (group: RequestGroupId, sort: RequestSort) =>
-  group === "waiting" && sort === DEFAULT_SORT;
+const orderIn = (
+  group: RequestGroupId,
+  sort: RequestSort
+): { compare: Compare; note?: string } => {
+  if (sort !== "waiting") {
+    return { compare: COMPARE[sort] };
+  }
+  return group === "waiting"
+    ? { compare: oldestFirst, note: "Longest wait first" }
+    : { compare: COMPARE.votes };
+};
 
 interface GroupOptions {
   /** Rows that were just moved stay where they were for a moment. */
@@ -88,13 +96,12 @@ export const groupRequests = <Request extends GroupableRequest>(
   { held, sort }: GroupOptions
 ): RequestGroup<Request>[] =>
   GROUPS.map(({ id, isDone, label }) => {
-    const hasOwnOrder = isLongestWaitFirst(id, sort);
-    const compare = hasOwnOrder ? oldestFirst : COMPARE[sort];
+    const { compare, note } = orderIn(id, sort);
     return {
       id,
       isDone,
       label,
-      note: hasOwnOrder ? "Longest wait first" : undefined,
+      note,
       requests: requests
         .filter(
           (request) => (held?.get(request._id) ?? groupOf(request)) === id

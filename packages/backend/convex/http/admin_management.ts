@@ -5,11 +5,10 @@ import {
   MILESTONE_LIST_STATUSES,
   TIME_HORIZONS,
 } from "../admin_api/milestones";
+import { adminGet, adminPost } from "./api_route";
 import type { ApiEndpoint } from "./endpoint";
 import { registerEndpoints } from "./endpoint";
 import {
-  adminGet,
-  adminPost,
   bool,
   num,
   optionalChoice,
@@ -18,7 +17,7 @@ import {
   requireStr,
   requireTagColor,
   str,
-} from "./helpers";
+} from "./fields";
 import { bodyId, requireId } from "./record_ids";
 
 const LINK_ACTIONS = ["link", "unlink"] as const;

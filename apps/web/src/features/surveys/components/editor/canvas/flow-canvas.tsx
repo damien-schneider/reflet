@@ -29,7 +29,7 @@ import {
   nodeIdOf,
   stepRefForNode,
 } from "@/features/surveys/lib/flow/map/elements";
-import { FLOW_LEVEL_PITCH } from "@/features/surveys/lib/flow/map/layout";
+import { placeFlow } from "@/features/surveys/lib/flow/map/places";
 import type { FlowModel } from "@/features/surveys/lib/flow/model";
 import { isTyping } from "@/lib/typing-target";
 import type { FlowStepRef } from "@/store/surveys";
@@ -50,7 +50,7 @@ const READABLE_LEVELS = 5;
 /** A long survey opens on its first steps, a short one as a whole. */
 const firstViewOf = ({ layout }: FlowModel): FitViewOptions => ({
   ...FIT_VIEW,
-  nodes: layout.filter(({ y }) => y < READABLE_LEVELS * FLOW_LEVEL_PITCH),
+  nodes: layout.filter(({ level }) => level < READABLE_LEVELS),
 });
 
 /** The step a branch starts from, with that branch under the cursor. */
@@ -79,17 +79,24 @@ const sizesFrom = (changes: NodeChangeset<SurveyFlowNode>): Sizes =>
       .flatMap(({ dimensions, id }) => (dimensions ? [[id, dimensions]] : []))
   );
 
-/** The cards with the size they were drawn at, which React Flow asks for. */
-function useMeasuredNodes(model: FlowModel, selection: FlowStepRef | null) {
+interface FlowSelection {
+  nodeId: string | null;
+  ruleId: string | undefined;
+}
+
+/** Cards are drawn, measured, and set apart by what they turned out to need. */
+function useDrawnFlow(model: FlowModel, { nodeId, ruleId }: FlowSelection) {
   const [sizes, setSizes] = useState<Sizes>({});
+  const places = placeFlow(model.layout, sizes);
   return {
+    edges: buildFlowEdges({ model, places }, ruleId),
     measure: (changes: NodeChangeset<SurveyFlowNode>) => {
       const resized = sizesFrom(changes);
       if (Object.keys(resized).length > 0) {
         setSizes((previous) => ({ ...previous, ...resized }));
       }
     },
-    nodes: buildFlowNodes(model, selection ? nodeIdOf(selection) : null).map(
+    nodes: buildFlowNodes({ model, places }, nodeId).map(
       (node): SurveyFlowNode => ({ ...node, measured: sizes[node.id] })
     ),
   };
@@ -105,11 +112,13 @@ interface FlowCanvasProps {
 export function FlowCanvas({ deletion, model, selection }: FlowCanvasProps) {
   const selectStep = useSelectStep();
   const connect = useConnectSteps(model);
-  const { measure, nodes } = useMeasuredNodes(model, selection);
+  const { edges, measure, nodes } = useDrawnFlow(model, {
+    nodeId: selection ? nodeIdOf(selection) : null,
+    ruleId: selection?.kind === "question" ? selection.ruleId : undefined,
+  });
   useCanvasReveal();
   // The first pick opens a pane over a third of the canvas, so the step moves in.
   const fromCanvas = { reveal: selection === null };
-  const ruleId = selection?.kind === "question" ? selection.ruleId : undefined;
 
   const applyChanges = (changes: NodeChangeset<SurveyFlowNode>) => {
     const picked = changes.getByType("select").find(({ selected }) => selected);
@@ -124,7 +133,7 @@ export function FlowCanvas({ deletion, model, selection }: FlowCanvasProps) {
       model.survey.canEdit &&
       DELETE_KEYS.has(event.key) &&
       selection &&
-      !isTyping()
+      !isTyping(event.nativeEvent)
     ) {
       event.preventDefault();
       deletion.request(selection);
@@ -136,7 +145,7 @@ export function FlowCanvas({ deletion, model, selection }: FlowCanvasProps) {
       aria-label="Map of the survey"
       className="[--cui-flow-background:transparent] [--xy-background-color:transparent]"
       deleteKeyCode={null}
-      edges={buildFlowEdges(model, ruleId)}
+      edges={edges}
       edgeTypes={EDGE_TYPES}
       fitView
       fitViewOptions={firstViewOf(model)}

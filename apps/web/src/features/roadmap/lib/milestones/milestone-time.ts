@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import { countOf } from "@/lib/count-words";
 import { nearDayLabel } from "@/lib/moment-label";
@@ -133,20 +133,4 @@ export function milestonesSentence(
   return isLate
     ? `${count} ${next.name} is ${text}.`
     : `${count} ${next.name} is due ${text}, on ${nearDayLabel(next.targetDate, now)}.`;
-}
-
-const DATE_FIELD = "yyyy-MM-dd";
-const DATE_FIELD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** Between a timestamp and what a date field holds, in local time. */
-export const toDateField = (at: number | undefined): string =>
-  at === undefined ? "" : format(at, DATE_FIELD);
-
-export function fromDateField(value: string): number | undefined {
-  const match = DATE_FIELD_PATTERN.exec(value);
-  if (!match) {
-    return;
-  }
-  const [, year, month, day] = match;
-  return new Date(Number(year), Number(month) - 1, Number(day)).getTime();
 }

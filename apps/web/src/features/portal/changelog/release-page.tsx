@@ -8,7 +8,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { EmptyState } from "@/components/state/empty-state";
+import { MissingItem } from "@/components/state/missing-item";
 import { WrittenText } from "@/components/written/written-text";
 import { releaseDay } from "@/features/portal/changelog/release-day";
 import { ReleaseIdeas } from "@/features/portal/changelog/release-ideas";
@@ -18,8 +18,8 @@ import type {
   Portal,
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
-import { BackLink } from "@/features/portal/shell/frame/back-bar";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { BackLink, TopBar } from "@/features/portal/shell/frame/back-bar";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { ReleaseUpdates } from "@/features/portal/updates/release-updates";
 
 export type ReleaseDetail = NonNullable<
@@ -89,13 +89,13 @@ function ReleaseArticle({
   const stamp = { publishedAt, version };
   return (
     <>
-      <div className="mt-2 flex min-h-11 items-center justify-between gap-4 sm:mt-5">
+      <TopBar>
         <div className="sm:hidden">
           <BackLink href={links.changelog} label="Changelog" />
         </div>
         <ReleaseStamp className="max-sm:hidden" {...stamp} />
         <ReleaseUpdates label="Subscribe" portal={portal} />
-      </div>
+      </TopBar>
       <article className="mt-3 flex flex-col gap-6 sm:mt-4">
         <div className="flex flex-col gap-2">
           <ReleaseStamp className="sm:hidden" {...stamp} />
@@ -175,7 +175,7 @@ function ReleaseOf({
   return live === undefined ? (
     <ReleaseSkeleton />
   ) : (
-    <EmptyState
+    <MissingItem
       action={
         <ButtonLink
           render={<Link href={portal.links.changelog} />}
@@ -185,10 +185,9 @@ function ReleaseOf({
           See the changelog
         </ButtonLink>
       }
-      className="flex-1"
-      description="It may be gone, or not published yet."
+      description="It was deleted, or it isn’t published yet."
       headingLevel={1}
-      title="Release not found"
+      thing="release"
     />
   );
 }
@@ -197,8 +196,8 @@ function ReleaseOf({
 export function ReleasePage({ name, request, seed }: ReleasePageProps) {
   const portal = usePortal(request);
   return portal ? (
-    <PortalColumn>
+    <PortalPage width="column">
       <ReleaseOf name={name} portal={portal} seed={seed} />
-    </PortalColumn>
+    </PortalPage>
   ) : null;
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
-import Link from "next/link";
 import { Notice } from "@/components/state/notice";
 import { useGitHubConnect } from "@/features/github/hooks/use-github-connect";
 import type { WebhookSetupError } from "@/features/github/lib/github-settings-errors";
@@ -14,8 +13,8 @@ export function SetupProblem({ error }: { error: WebhookSetupError }) {
       action={
         error.canReconnect && connect.href ? (
           <ButtonLink
+            href={connect.href}
             onClick={connect.track}
-            render={<Link href={connect.href} />}
             variant="surface"
           >
             Reconnect GitHub

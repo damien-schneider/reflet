@@ -40,11 +40,12 @@ describe("EmailSection", () => {
   });
 
   it("asks for the change and says where to confirm it", async () => {
+    window.history.replaceState(null, "", "/acme/account");
     render(<EmailSection email="current@test.com" />);
     await askFor("new@example.com");
 
     expect(authClient.changeEmail).toHaveBeenCalledWith({
-      callbackURL: `${window.location.origin}/dashboard/account`,
+      callbackURL: `${window.location.origin}/acme/account`,
       newEmail: "new@example.com",
     });
     expect(screen.getByRole("status")).toHaveTextContent(

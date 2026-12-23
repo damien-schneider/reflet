@@ -5,10 +5,10 @@ import { Meter, MeterIndicator, MeterTrack } from "@ctrl-ui/react/ui/meter";
 const SMALLEST_VISIBLE = 0.012;
 
 const TONE_CLASS = {
-  free: "[--cui-range-indicator-background:var(--free)]",
+  neutral: "[--cui-range-indicator-background:var(--mark-neutral)]",
   olive: "[--cui-range-indicator-background:var(--olive)]",
-  "olive-soft": "[--cui-range-indicator-background:var(--olive-soft)]",
-  slow: "[--cui-range-indicator-background:var(--slow)]",
+  soft: "[--cui-range-indicator-background:var(--mark-soft)]",
+  slow: "[--cui-range-indicator-background:var(--mark-slow)]",
 } as const;
 
 export type TrackTone = keyof typeof TONE_CLASS;

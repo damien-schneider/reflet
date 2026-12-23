@@ -1,26 +1,34 @@
-import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { NotePencil } from "@phosphor-icons/react";
-import Link from "next/link";
 import { DetailPage } from "@/components/page/detail-page";
+import { MissingPage } from "@/components/page/missing-page";
 import { TopBar } from "@/components/page/top-bar";
-import { EmptyState } from "@/components/state/empty-state";
-import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import {
+  PAGE_NAMES,
+  pageLink,
+} from "@/features/dashboard/lib/navigation/page-names";
 
 interface ReleaseBarProps {
   actions?: React.ReactNode;
   label: string;
   orgSlug: string;
+  /** The title of the release, once it has one. */
+  title?: string;
 }
 
-/** "← Changelog / Draft 4.2" */
-export function ReleaseBar({ actions, label, orgSlug }: ReleaseBarProps) {
-  const { list } = changelogLinks(orgSlug);
+/** "← Releases / Draft 4.2" */
+export function ReleaseBar({
+  actions,
+  label,
+  orgSlug,
+  title,
+}: ReleaseBarProps) {
+  const list = pageLink(orgSlug, "/changelog");
   return (
     <TopBar
       actions={actions}
-      back={{ href: list, label: "Changelog" }}
-      crumbs={[{ href: list, label: "Changelog" }, { label }]}
+      back={list}
+      crumbs={[list, { label }]}
+      tabName={title || label}
     />
   );
 }
@@ -31,13 +39,17 @@ export function ReleaseSkeleton({ orgSlug }: { orgSlug: string }) {
     <DetailPage
       aside={
         <div aria-hidden="true" className="flex flex-col gap-4">
-          <Skeleton className="h-6 w-1/2" />
+          <div className="flex h-7.5 items-center">
+            <Skeleton className="h-3 w-16" />
+          </div>
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-40 w-full" />
         </div>
       }
       asideLabel="Publish"
-      bar={<ReleaseBar label="Release" orgSlug={orgSlug} />}
+      bar={
+        <ReleaseBar label={PAGE_NAMES["/changelog/*/edit"]} orgSlug={orgSlug} />
+      }
     >
       <div aria-busy="true" className="flex flex-col gap-4 pt-20">
         <span className="sr-only" role="status">
@@ -53,22 +65,5 @@ export function ReleaseSkeleton({ orgSlug }: { orgSlug: string }) {
 }
 
 export function ReleaseNotFound({ orgSlug }: { orgSlug: string }) {
-  return (
-    <DetailPage bar={<ReleaseBar label="Not found" orgSlug={orgSlug} />}>
-      <EmptyState
-        action={
-          <ButtonLink
-            render={<Link href={changelogLinks(orgSlug).list} />}
-            variant="surface"
-          >
-            See all releases
-          </ButtonLink>
-        }
-        className="my-auto"
-        description="Somebody may have deleted it."
-        icon={<NotePencil aria-hidden="true" />}
-        title="This release is gone"
-      />
-    </DetailPage>
-  );
+  return <MissingPage list={pageLink(orgSlug, "/changelog")} thing="release" />;
 }

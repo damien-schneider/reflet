@@ -14,8 +14,8 @@ import {
   CaretUpIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
-import { PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useSingleKey } from "@/hooks/use-single-key";
 
 export interface PagerSteps {
   goNext?: () => void;
@@ -24,8 +24,10 @@ export interface PagerSteps {
 
 /** J goes on, K goes back, wherever a page is one of several. */
 export function usePagerKeys({ goNext, goPrevious }: PagerSteps): void {
-  useHotkeys("j", () => goNext?.(), PAGE_KEYS);
-  useHotkeys("k", () => goPrevious?.(), PAGE_KEYS);
+  useKeyboardShortcuts({
+    j: () => goNext?.(),
+    k: () => goPrevious?.(),
+  });
 }
 
 interface PagerButtonProps {
@@ -36,12 +38,13 @@ interface PagerButtonProps {
 }
 
 function PagerButton({ children, label, onClick, shortcut }: PagerButtonProps) {
+  const key = useSingleKey(shortcut);
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
-            aria-keyshortcuts={shortcut.toLowerCase()}
+            aria-keyshortcuts={key?.toLowerCase()}
             aria-label={label}
             disabled={!onClick}
             focusableWhenDisabled
@@ -53,9 +56,7 @@ function PagerButton({ children, label, onClick, shortcut }: PagerButtonProps) {
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent>
-        {label}, {shortcut}
-      </TooltipContent>
+      <TooltipContent>{key ? `${label}, ${key}` : label}</TooltipContent>
     </Tooltip>
   );
 }

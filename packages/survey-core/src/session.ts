@@ -1,7 +1,15 @@
 import { answerIssue } from "./answers";
 import { endingsOf, takesAnswer } from "./defaults";
 import type { SurveyFlow } from "./flow";
-import { firstStep, isEmptyAnswer, resolveNextStep, walkFrom } from "./flow";
+import {
+  firstStep,
+  isEmptyAnswer,
+  resolveNextStep,
+  walkFrom,
+  walkPath,
+} from "./flow";
+import type { StartedResponse } from "./resume";
+import { resumeAt } from "./resume";
 import type {
   Answers,
   AnswerValue,
@@ -19,7 +27,7 @@ export interface SurveyTransport {
   }) => Promise<unknown>;
   complete: (input: { responseId: string }) => Promise<unknown>;
   dismiss: (input: { responseId: string }) => Promise<unknown>;
-  start: (input: { surveyId: string }) => Promise<{ responseId: string }>;
+  start: (input: { surveyId: string }) => Promise<StartedResponse>;
 }
 
 export interface SurveySessionCallbacks {
@@ -53,6 +61,8 @@ export interface SurveySessionSnapshot {
   error: string | null;
   /** The current answer leads straight to an ending, so the button submits. */
   isLastStep: boolean;
+  /** They came back to this question, and their earlier answers are saved. */
+  isResumed: boolean;
   isSubmitting: boolean;
   phase: SurveySessionPhase;
   /** 0–1, estimated along the path the current answers lead to. */
@@ -97,6 +107,7 @@ export class SurveySession {
   private current: SurveyQuestion | null = null;
   private ending: SurveyEnding | null = null;
   private error: string | null = null;
+  private isResumed = false;
   private isSubmitting = false;
   private phase: SurveySessionPhase = "starting";
   private responseId: string | null = null;
@@ -140,9 +151,10 @@ export class SurveySession {
     }
     this.update({ error: null, phase: "starting" });
     try {
-      const { responseId } = await this.transport.start({
+      const started = await this.transport.start({
         surveyId: this.survey._id,
       });
+      const { responseId } = started;
       this.responseId = responseId;
       if (this.isDismissed()) {
         this.transport.dismiss({ responseId }).catch(() => undefined);
@@ -152,6 +164,7 @@ export class SurveySession {
       const step = firstStep(this.flow.questions, this.flow.endings);
       if (step.kind === "question") {
         this.current = step.question;
+        this.resume(started);
         this.update({ phase: "question" });
       } else {
         await this.finish(step.ending);
@@ -164,6 +177,26 @@ export class SurveySession {
           phase: "start_failed",
         });
       }
+    }
+  }
+
+  private resume(started: StartedResponse): void {
+    const { answers = [], unsent } = started;
+    for (const { questionId, value } of answers) {
+      this.answers.set(questionId, value);
+      this.submitted.add(questionId);
+    }
+    const { questions } = walkPath(
+      this.flow.questions,
+      this.answers,
+      this.flow.endings
+    );
+    const position = resumeAt(questions, started);
+    this.history = questions.slice(0, position);
+    this.current = questions[position] ?? this.current;
+    this.isResumed = answers.length > 0;
+    if (unsent && this.current?._id === unsent.questionId) {
+      this.answers.set(unsent.questionId, unsent.value);
     }
   }
 
@@ -203,6 +236,7 @@ export class SurveySession {
       if (step.kind === "question") {
         this.history = [...this.history, question];
         this.current = step.question;
+        this.isResumed = false;
         this.update({ isSubmitting: false });
       } else {
         await this.finish(step.ending);
@@ -224,6 +258,7 @@ export class SurveySession {
     }
     this.history = this.history.slice(0, -1);
     this.current = previous;
+    this.isResumed = false;
     this.update({ error: null });
   }
 
@@ -349,6 +384,7 @@ export class SurveySession {
       ending: this.phase === "ending" ? this.ending : null,
       error: this.error,
       isLastStep,
+      isResumed: question !== null && this.isResumed,
       isSubmitting: this.isSubmitting,
       phase: this.phase,
       progress:

@@ -74,7 +74,7 @@ it("wants a whole address, then shows the signing secret once", async () => {
   const url = dialog.getByRole("textbox", { name: "Endpoint" });
   fireEvent.change(url, { target: { value: "hooks.acme.com" } });
   fireEvent.click(dialog.getByRole("button", { name: "Create webhook" }));
-  expect(dialog.getByRole("alert")).toHaveTextContent("the whole address");
+  expect(url).toHaveAccessibleDescription(/^Enter the whole address/);
   expect(allSent()).toEqual([]);
 
   fireEvent.change(url, { target: { value: "https://hooks.acme.com/a " } });

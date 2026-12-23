@@ -93,7 +93,7 @@ function GuideCard({
         {links.map(({ href, label }) => (
           <li key={href}>
             <Link
-              className="group/guide focus-visible:outline-ring flex min-h-7 items-center gap-2 rounded-sm px-2 focus-visible:outline-2 pointer-coarse:min-h-11"
+              className="group/guide flex min-h-7 items-center gap-2 rounded-sm px-2 pointer-coarse:min-h-11"
               href={href}
             >
               <Text size="label" weight="medium">

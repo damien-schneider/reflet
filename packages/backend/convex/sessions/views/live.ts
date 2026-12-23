@@ -1,3 +1,4 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
@@ -21,17 +22,19 @@ import {
   toLinkableEvent,
   toLinkableEvidence,
 } from "../linking";
+import { sessionsTables } from "../tableFields";
 
 type EvidenceId = Id<"sessionEvidence">;
 type TranscriptionState = Doc<"sessionSegments">["transcription"]["state"];
 
-interface LiveEntry {
-  atMs: number;
-  endMs: number;
-  id: string;
-  lines: string[];
-  screenshotIds: EvidenceId[];
-}
+const liveEntryView = v.object({
+  atMs: v.number(),
+  endMs: v.number(),
+  id: v.string(),
+  lines: v.array(v.string()),
+  screenshotIds: v.array(v.id("sessionEvidence")),
+});
+type LiveEntry = Infer<typeof liveEntryView>;
 
 const BAD_REQUEST_STATUS = 400;
 const INVALID_SINCE = "sinceMs must be a whole number of milliseconds.";
@@ -203,4 +206,17 @@ export const feed = internalQuery({
       },
     };
   },
+  returns: v.object({
+    entries: v.array(liveEntryView),
+    screenshots: v.array(
+      v.object({ id: v.id("sessionEvidence"), url: v.string() })
+    ),
+    session: sessionsTables.sessions.validator
+      .pick("collection", "startedAt", "title")
+      .extend({ id: v.id("sessions") }),
+    transcription: v.object({
+      oldestRunningMs: v.union(v.null(), v.number()),
+      running: v.number(),
+    }),
+  }),
 });

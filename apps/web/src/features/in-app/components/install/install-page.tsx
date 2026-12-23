@@ -7,6 +7,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { StepList } from "@/components/developer/step-list";
 import { Notice } from "@/components/state/notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { AddWidgetStep } from "@/features/in-app/components/install/add-widget-step";
 import { IdentityStep } from "@/features/in-app/components/install/identity-step";
 import { LiveStep } from "@/features/in-app/components/install/live-step";
@@ -62,7 +63,7 @@ export function InstallPage() {
       description={
         status === undefined ? null : installSummary(status ?? undefined)
       }
-      title="In your app"
+      title={PAGE_NAMES["/in-app"]}
     >
       {workspace?.isPublic === false ? (
         <PrivateNotice base={base} isAdmin={isAdmin} />

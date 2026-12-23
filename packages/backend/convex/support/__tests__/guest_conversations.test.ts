@@ -45,7 +45,7 @@ describe("guest support conversations", () => {
         initialMessage: "Hello",
         organizationId,
       })
-    ).rejects.toThrow("Support is not enabled");
+    ).rejects.toThrow("doesn’t answer messages here");
   });
 
   test("refuses a guest without a valid email", async () => {
@@ -171,7 +171,7 @@ describe("guest support conversations", () => {
         conversationId,
         credential: { guestId: "guest_intruder", kind: "guest" },
       })
-    ).rejects.toThrow("don’t have access");
+    ).rejects.toThrow("can’t open this conversation");
   });
 
   test("reopens a resolved conversation when the guest replies", async () => {
@@ -366,7 +366,7 @@ describe("guest support conversations", () => {
         initialMessage: "Planted",
         organizationId,
       })
-    ).rejects.toThrow("Invalid guest session");
+    ).rejects.toThrow("Reload the page");
 
     const conversationId = await t.mutation(api.support.conversations.create, {
       guestEmail: GUEST.email,

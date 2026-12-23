@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { requireOrgMember } from "../shared/access";
+import { goneError } from "../shared/gone";
 import {
   computeSurveyAnalytics,
   surveyAnalyticsValidator,
@@ -16,7 +17,7 @@ export const getAnalytics = query({
   handler: async (ctx, args) => {
     const survey = await ctx.db.get(args.surveyId);
     if (!survey) {
-      throw new Error("Survey not found");
+      throw goneError("survey");
     }
     await requireOrgMember(ctx, survey.organizationId);
     return await computeSurveyAnalytics(ctx, survey, args.period);

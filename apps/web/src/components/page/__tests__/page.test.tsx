@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Page } from "@/components/page/page-frame";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 
 describe("Page", () => {
   it("has one main title with its summary and actions", () => {

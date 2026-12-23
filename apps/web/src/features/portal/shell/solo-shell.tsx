@@ -2,11 +2,11 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import type { PublicOrganization } from "@reflet/backend/convex/organizations/queries";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
 import { PortalMark } from "@/features/portal/shell/portal-mark";
 import { portalLookCss } from "@/features/portal-settings/lib/portal-look";
 
-interface SoloShellProps {
+export interface SoloShellProps {
   children: ReactNode;
   /** The portal behind the sign. Left out while it is private. */
   href?: string;
@@ -32,7 +32,10 @@ export function SoloShell({ children, href, look, org }: SoloShellProps) {
       {look ? <style>{portalLookCss(look)}</style> : null}
       {sign ? (
         <header>
-          <PortalColumn className="h-14 flex-none justify-center md:h-18">
+          <PortalFrame
+            className="flex h-14 flex-col justify-center md:h-18"
+            width="column"
+          >
             {href ? (
               <Link
                 className="flex min-h-11 max-w-full min-w-0 items-center gap-2.5 self-start rounded-md"
@@ -43,7 +46,7 @@ export function SoloShell({ children, href, look, org }: SoloShellProps) {
             ) : (
               <span className="flex min-w-0 items-center gap-2.5">{sign}</span>
             )}
-          </PortalColumn>
+          </PortalFrame>
         </header>
       ) : null}
       <main className="flex flex-1 flex-col">{children}</main>

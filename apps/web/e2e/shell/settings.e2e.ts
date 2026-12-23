@@ -112,3 +112,24 @@ test("what you typed waits for you when you leave before saving", async ({
     page.getByRole("button", { name: "Save changes" })
   ).toBeEnabled();
 });
+
+test("the keyboard sees where it is, and the page itself wears no ring", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await declineCookies(page);
+  await signUpAndLandOnDashboard(page, makeTestUser("keyboard"));
+  const slug = await createOrganization(page, makeOrgName("Keyboard"));
+  await openPage(page, `/dashboard/${slug}/project/api-keys`, "Keys");
+  await page.locator("[data-slot=skip-link]").press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page.locator("main")).toHaveCSS("outline-style", "none");
+
+  const button = page.getByRole("button", { name: "New key" }).first();
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused({ timeout: 100 });
+  }).toPass(SLOW);
+  await expect(button).toHaveCSS("outline-style", "solid");
+  await expect(button).not.toHaveCSS("outline-width", "0px");
+});

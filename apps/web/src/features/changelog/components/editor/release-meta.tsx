@@ -3,30 +3,22 @@ import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
 import { longDayLabel } from "@/lib/moment-label";
 
 /** The day a reader will see, or what the release still is. */
-const dayText = (
-  release: Doc<"releases"> | undefined,
-  plannedAt: number | null
-): string => {
+const dayText = (release: Doc<"releases"> | undefined): string => {
   if (release?.publishedAt !== undefined) {
     return `Published ${longDayLabel(release.publishedAt)}`;
   }
-  const day = release?.scheduledPublishAt ?? plannedAt;
-  return day ? `Publishes ${longDayLabel(day)}` : "Draft";
+  return release?.scheduledPublishAt === undefined
+    ? "Draft"
+    : `Publishes ${longDayLabel(release.scheduledPublishAt)}`;
 };
 
 interface ReleaseMetaProps {
-  /** The day picked for a release that is not scheduled yet. */
-  plannedAt?: number | null;
   release: Doc<"releases"> | undefined;
   version: string;
 }
 
 /** "4.2 Publishes January 8, 2027", over the title. */
-export function ReleaseMeta({
-  plannedAt = null,
-  release,
-  version,
-}: ReleaseMetaProps) {
+export function ReleaseMeta({ release, version }: ReleaseMetaProps) {
   return (
     <p className="flex min-w-0 items-baseline gap-2">
       {version ? (
@@ -42,7 +34,7 @@ export function ReleaseMeta({
         </Text>
       ) : null}
       <Text size="label" tone="muted">
-        {dayText(release, plannedAt)}
+        {dayText(release)}
       </Text>
     </p>
   );

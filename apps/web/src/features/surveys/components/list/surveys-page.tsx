@@ -3,12 +3,14 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import type { TextMenuOption } from "@/components/list/text-menu";
 import { TextMenu } from "@/components/list/text-menu";
 import { Page } from "@/components/page/page-frame";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { NewSurveyDialog } from "@/features/surveys/components/create/new-survey-dialog";
 import { StartSurvey } from "@/features/surveys/components/create/start-survey";
 import { SurveyGroups } from "@/features/surveys/components/list/survey-groups";
@@ -40,7 +42,7 @@ const filterOptions = (
 
 export function SurveysSkeleton() {
   return (
-    <Page summary={null} title="Surveys">
+    <Page summary={null} title={PAGE_NAMES["/surveys"]}>
       <ListSkeleton
         className="-mx-4"
         label="Loading surveys"
@@ -58,8 +60,8 @@ function NoSurveys({ isAdmin, organizationId, orgSlug }: SurveysPageProps) {
     </div>
   ) : (
     <EmptyState
-      className="flex-1"
       description="Surveys your admins make show up here, with what people answered."
+      icon={<ProductIcon name="surveys" />}
       title="No surveys yet"
     />
   );
@@ -101,7 +103,7 @@ export function SurveysPage(props: SurveysPageProps) {
         ) : null
       }
       summary={listSummary(surveys)}
-      title="Surveys"
+      title={PAGE_NAMES["/surveys"]}
     >
       {isAdmin ? null : (
         <ReadOnlyNotice

@@ -7,7 +7,7 @@ import { CommandRow } from "@/components/developer/command-row";
 import { CopyPrompt } from "@/components/developer/copy-prompt";
 import { ArrowLink } from "@/components/list/arrow-link";
 import { TextMenu } from "@/components/list/text-menu";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import type { EmbedTarget } from "@/features/changelog/lib/embed/embed-code";
 import {
   buttonCode,

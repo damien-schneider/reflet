@@ -12,6 +12,7 @@ import {
   sendSubscriptionConfirmation,
 } from "../email/subscription_confirmation";
 import { isOrgMemberViewer, requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { countAudience } from "./announcements/audience_count";
 import { sameAddressSubscriptions } from "./subscribers/addresses";
 import {
@@ -32,7 +33,7 @@ const requireChangelogAudience = async (
   if (
     !(org && (org.isPublic || (await isOrgMemberViewer(ctx, organizationId))))
   ) {
-    throw new Error("Workspace not found");
+    throw goneError("workspace");
   }
   return org;
 };

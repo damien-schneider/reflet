@@ -3,7 +3,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { IncidentItem } from "@/components/status/incident/incident-item";
 import type {
   OpenIncident,

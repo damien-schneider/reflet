@@ -12,10 +12,11 @@ import type { MediaUploadResult } from "@/components/ui/tiptap/media/use-media-u
 import { useMediaUpload } from "@/components/ui/tiptap/media/use-media-upload";
 
 interface UseTiptapMarkdownEditorOptions {
-  autoFocus?: boolean;
+  "aria-label": string;
   debounceMs?: number;
   disabled?: boolean;
   editable?: boolean;
+  holdsOutsideMedia?: boolean;
   maxLength?: number;
   minimal?: boolean;
   onChange: (value: string) => void;
@@ -96,10 +97,7 @@ function useEditorMedia(editorRef: React.RefObject<Editor | null>) {
 }
 
 interface SyncedEditorOptions
-  extends Pick<
-    UseEditorOptions,
-    "autofocus" | "editorProps" | "extensions" | "onUpdate"
-  > {
+  extends Pick<UseEditorOptions, "editorProps" | "extensions" | "onUpdate"> {
   canEdit: boolean;
   value: string;
 }
@@ -150,10 +148,11 @@ function useTextLength(editor: Editor | null, maxLength: number | undefined) {
 }
 
 export function useTiptapMarkdownEditor({
-  autoFocus = false,
+  "aria-label": label,
   debounceMs = 0,
   disabled = false,
   editable = true,
+  holdsOutsideMedia,
   maxLength,
   minimal = false,
   onChange,
@@ -168,10 +167,10 @@ export function useTiptapMarkdownEditor({
   const { fields, uploadMedia } = useEditorMedia(editorRef);
 
   const editor = useSyncedEditor({
-    autofocus: autoFocus,
     canEdit: editable && !disabled,
-    editorProps: createEditorProps({ minimal, onSubmit, uploadMedia }),
+    editorProps: createEditorProps({ label, minimal, onSubmit, uploadMedia }),
     extensions: createExtensions({
+      holdsOutsideMedia,
       maxLength,
       onImageUpload: fields.handleImageUpload,
       onVideoUpload: fields.handleVideoUpload,

@@ -3,11 +3,11 @@
 import { useAtomValue } from "jotai";
 import { useRouter } from "next/navigation";
 import type { ReactNode, Ref } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
-import { isInPopup } from "@/features/feedback/workspace/page-keys";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { requestsHref } from "@/features/feedback/workspace/request-links";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { listVisitAtom } from "@/store/requests";
 
 interface RequestsSubpageProps {
@@ -30,18 +30,11 @@ export function RequestsSubpage({
 }: RequestsSubpageProps) {
   const router = useRouter();
   const { href } = useAtomValue(listVisitAtom);
-  const listHref = href ?? requestsHref(slug);
-  useHotkeys("escape", () => router.push(listHref), {
-    ignoreEventWhen: isInPopup,
-  });
+  const list = { href: href ?? requestsHref(slug), label: PAGE_NAMES[""] };
+  useKeyboardShortcuts({ escape: () => router.push(list.href) });
   return (
     <Page
-      bar={
-        <TopBar
-          back={{ href: listHref, label: "all requests" }}
-          crumbs={[{ href: listHref, label: "All requests" }, { label: crumb }]}
-        />
-      }
+      bar={<TopBar back={list} crumbs={[list, { label: crumb }]} />}
       {...page}
     />
   );

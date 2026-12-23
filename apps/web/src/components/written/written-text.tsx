@@ -3,10 +3,15 @@ import { MarkdownInlineCode } from "@ctrl-ui/react/ui/markdown-elements";
 import type { TypeSize } from "@ctrl-ui/react/ui/typography";
 import { Heading, Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import type { ReactNode } from "react";
+import { CodeScroll } from "@/components/code/code-scroll";
 import type { Block } from "@/components/written/blocks";
 import { parseBlocks } from "@/components/written/blocks";
 import type { Inline } from "@/components/written/inline";
 import { parseInline } from "@/components/written/inline";
+import {
+  linkOutsidePictures,
+  linkOutsideVideo,
+} from "@/components/written/outside-media";
 import { WrittenImage } from "@/components/written/written-image";
 
 /** The parts of a text never move on their own, so their place names them. */
@@ -46,8 +51,16 @@ const renderInline = (inline: Inline, key: string): ReactNode => {
   }
 };
 
-const written = (text: string): ReactNode[] =>
-  keyed(parseInline(text), renderInline);
+const written = (
+  text: string,
+  { isFromOutside }: Pick<TextStyle, "isFromOutside">
+): ReactNode[] => {
+  const inlines = parseInline(text);
+  return keyed(
+    isFromOutside ? linkOutsidePictures(inlines) : inlines,
+    renderInline
+  );
+};
 
 const HEADING_SIZE = {
   1: "heading-2",
@@ -58,22 +71,26 @@ const HEADING_SIZE = {
 interface TextStyle {
   /** How far down the page's own headings the text starts. */
   headingLevel: 2 | 3;
+  isFromOutside: boolean;
   size: TypeSize;
 }
 
 function TextHeading({
   block: { level, text },
-  headingLevel,
-}: Pick<TextStyle, "headingLevel"> & {
+  style,
+}: {
   block: Block & { kind: "heading" };
+  style: TextStyle;
 }) {
   return (
     <Heading
       className="mt-2 text-balance break-words first:mt-0"
-      level={headingLevel === 2 ? HEADING_FROM_2[level] : HEADING_FROM_3[level]}
+      level={
+        style.headingLevel === 2 ? HEADING_FROM_2[level] : HEADING_FROM_3[level]
+      }
       size={HEADING_SIZE[level]}
     >
-      {written(text)}
+      {written(text, style)}
     </Heading>
   );
 }
@@ -109,7 +126,7 @@ function TextList({
 function TextBlock({ block, style }: { block: Block; style: TextStyle }) {
   switch (block.kind) {
     case "heading":
-      return <TextHeading block={block} headingLevel={style.headingLevel} />;
+      return <TextHeading block={block} style={style} />;
     case "list":
       return <TextList block={block} style={style} />;
     case "quote":
@@ -120,11 +137,13 @@ function TextBlock({ block, style }: { block: Block; style: TextStyle }) {
       );
     case "code":
       return (
-        <pre className="bg-pill overflow-x-auto rounded-xl p-4">
-          <Text as="code" mono size="label">
-            {block.text}
-          </Text>
-        </pre>
+        <CodeScroll className="bg-pill rounded-xl">
+          <pre className="w-max min-w-full p-4">
+            <Text as="code" mono size="label">
+              {block.text}
+            </Text>
+          </pre>
+        </CodeScroll>
       );
     case "rule":
       return <hr className="border-line my-2" />;
@@ -142,7 +161,7 @@ function TextBlock({ block, style }: { block: Block; style: TextStyle }) {
     default:
       return (
         <Text as="p" className="text-pretty break-words" size={style.size}>
-          {written(block.text)}
+          {written(block.text, style)}
         </Text>
       );
   }
@@ -150,7 +169,11 @@ function TextBlock({ block, style }: { block: Block; style: TextStyle }) {
 
 function Blocks({ blocks, style }: { blocks: Block[]; style: TextStyle }) {
   return keyed(blocks, (block, key) => (
-    <TextBlock block={block} key={key} style={style} />
+    <TextBlock
+      block={style.isFromOutside ? linkOutsideVideo(block) : block}
+      key={key}
+      style={style}
+    />
   ));
 }
 
@@ -160,6 +183,8 @@ interface WrittenTextProps {
   /** Layout only. */
   className?: string;
   headingLevel?: TextStyle["headingLevel"];
+  /** Not from the team: pictures on other servers are linked, never loaded. */
+  isFromOutside?: boolean;
   /** For words typed in a plain field, where a new line means a new line. */
   keepsLines?: boolean;
   size?: TypeSize;
@@ -173,6 +198,7 @@ interface WrittenTextProps {
 export function WrittenText({
   className,
   headingLevel = 2,
+  isFromOutside = false,
   keepsLines = false,
   size = "body-lg",
   text,
@@ -180,7 +206,10 @@ export function WrittenText({
   const source = keepsLines ? text.replace(LINE_END, "$1  \n") : text;
   return (
     <div className={cn("text-prose flex min-w-0 flex-col gap-4", className)}>
-      <Blocks blocks={parseBlocks(source)} style={{ headingLevel, size }} />
+      <Blocks
+        blocks={parseBlocks(source)}
+        style={{ headingLevel, isFromOutside, size }}
+      />
     </div>
   );
 }

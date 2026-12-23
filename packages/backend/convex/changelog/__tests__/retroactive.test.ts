@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { api, internal } from "../../_generated/api";
+import { stubGithubApp } from "../../integrations/github/__tests__/github_app.fixtures";
+import { seedGithubConnection } from "../../test.fixtures";
 import {
   ADMIN,
   MEMBER,
@@ -90,4 +92,35 @@ test("cancelling a backfill that just finished keeps its result", async () => {
   await cancel();
 
   expect((await shown())?.status).toBe("completed");
+});
+
+test("a backfill that stopped gives the reason as a code, never GitHub’s own text", async () => {
+  const { jobId, organizationId, shown, t } = await setup("generating");
+  const stopped = (error: string) =>
+    t.run((ctx) => ctx.db.patch(jobId, { error, status: "error" }));
+
+  await stopped(
+    "Failed to fetch commits: GitHub API 404 for https://…: {json}"
+  );
+  expect((await shown())?.error).toBe("unknown");
+
+  await t.run(async (ctx) => {
+    await ctx.db.patch(jobId, { error: undefined, status: "pending" });
+    await seedGithubConnection(ctx, organizationId, { repositoryId: "repo-1" });
+  });
+  stubGithubApp();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ message: "Not Found" }, { status: 404 }))
+  );
+  await t.action(internal.changelog.retroactive_actions.fetchTagsPhase, {
+    jobId,
+  });
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+
+  expect(await shown()).toMatchObject({
+    error: "access_lost",
+    status: "error",
+  });
 });

@@ -36,6 +36,7 @@ const setup = () => {
 };
 
 beforeEach(() => {
+  window.localStorage.clear();
   window.sessionStorage.clear();
   setAuth({ isAuthenticated: false, isLoading: true });
 });

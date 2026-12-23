@@ -43,15 +43,15 @@ describe("what is saved", () => {
     expect(toWidgetConfig({ ...values, label: " Ideas " }).label).toBe("Ideas");
   });
 
-  it("holds back a chat that would greet nobody", () => {
-    const values = toWidgetValues(CONFIG, []);
-    expect(hasInvalidChat({ ...values, chats: { a: CHAT } })).toBe(false);
-    expect(
+  it("holds back a chat that greets nobody or has a wrong color", () => {
+    const isHeldBack = (edits: Partial<ChatValues>) =>
       hasInvalidChat({
-        ...values,
-        chats: { a: { ...CHAT, welcomeMessage: " " } },
-      })
-    ).toBe(true);
+        ...toWidgetValues(CONFIG, []),
+        chats: { a: { ...CHAT, ...edits } },
+      });
+    expect(isHeldBack({})).toBe(false);
+    expect(isHeldBack({ welcomeMessage: " " })).toBe(true);
+    expect(isHeldBack({ primaryColor: "#3c3c3" })).toBe(true);
   });
 });
 

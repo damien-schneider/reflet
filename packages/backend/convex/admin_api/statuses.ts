@@ -3,6 +3,7 @@ import { internalMutation, internalQuery } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { removeStage } from "../organizations/stages/removal";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
+import { organizationTables } from "../organizations/tableFields";
 import { API_ACTOR_ID } from "../shared/actors";
 import { apiError } from "../shared/api_errors";
 import { feedbackStatus } from "../shared/validators";
@@ -29,6 +30,11 @@ export const listStatuses = internalQuery({
       semanticStatus: s.semanticStatus,
     }));
   },
+  returns: v.array(
+    organizationTables.organizationStatuses.validator
+      .pick("color", "icon", "name", "order", "semanticStatus")
+      .extend({ id: v.id("organizationStatuses") })
+  ),
 });
 
 export const createStatus = internalMutation({

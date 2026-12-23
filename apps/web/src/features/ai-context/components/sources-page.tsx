@@ -10,6 +10,7 @@ import { ReadOnlyNotice } from "@/components/state/read-only-notice";
 import { AddSourceForm } from "@/features/ai-context/components/add-source-form";
 import { SourceRow } from "@/features/ai-context/components/source-row";
 import type { AiSource } from "@/features/ai-context/lib/source-facts";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
 
@@ -45,7 +46,10 @@ export function SourcesPage() {
   });
 
   return (
-    <SettingsPage description={SUMMARY} title="AI sources">
+    <SettingsPage
+      description={SUMMARY}
+      title={PAGE_NAMES["/project/ai-sources"]}
+    >
       <div className="flex flex-col gap-8">
         {isAdmin ? (
           <AddSourceForm />

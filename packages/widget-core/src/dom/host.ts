@@ -1,9 +1,12 @@
 import { BASE_CSS, DEVICES_CSS } from "../theme/base-css";
 import type { WidgetTheme } from "../theme/theme-css";
 import { themeCss } from "../theme/theme-css";
+import type { WidgetKind } from "./corners";
+import { shareCorners } from "./corners";
 
 export interface WidgetHost {
   element: HTMLElement;
+  remove: () => void;
   root: ShadowRoot;
   /** Applies a color and a theme, now and again when they change. */
   setTheme: (options: { color?: string | null; theme: WidgetTheme }) => void;
@@ -15,6 +18,7 @@ interface HostOptions {
   /** Styles only this widget needs. */
   css: string;
   id: string;
+  kind: WidgetKind;
   /** An element of the page to live in, instead of floating above the page. */
   target?: HTMLElement | null;
 }
@@ -47,8 +51,15 @@ export const createHost = (options: HostOptions): WidgetHost => {
   styles.textContent = BASE_CSS + options.css + DEVICES_CSS;
   const view = document.createElement("div");
   root.append(theme, styles, view);
+  const leaveCorners = options.target
+    ? null
+    : shareCorners({ host: element, kind: options.kind, root });
   return {
     element,
+    remove: () => {
+      element.remove();
+      leaveCorners?.();
+    },
     root,
     setTheme: (next) => {
       theme.textContent = themeCss(next);

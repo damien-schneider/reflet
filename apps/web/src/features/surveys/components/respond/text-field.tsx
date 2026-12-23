@@ -3,6 +3,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { textMaxChars } from "@reflet/survey-core";
 import type { FieldProps } from "@/features/surveys/components/respond/scale-field";
 import { countOf } from "@/lib/count-words";
+import { takeFocus } from "@/lib/take-focus";
 
 /** Room to write in. The count shows up only when it starts to matter. */
 export function TextField({
@@ -19,11 +20,11 @@ export function TextField({
     <div className="flex flex-col gap-2">
       <Textarea
         aria-labelledby={labelledBy}
-        autoFocus={hasFocus}
         className="max-h-96 min-h-36"
         maxLength={limit}
         onChange={(event) => onChange(event.currentTarget.value || undefined)}
         placeholder={question.config?.placeholder ?? "Write your answer"}
+        ref={hasFocus ? takeFocus : undefined}
         value={text}
       />
       {left <= limit * 0.2 ? (

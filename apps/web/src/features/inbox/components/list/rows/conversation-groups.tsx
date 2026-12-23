@@ -29,12 +29,14 @@ export interface ConversationGroupsProps {
 interface GroupProps extends ConversationGroupsProps {
   group: InboxGroup<InboxRow>;
   isAnimated: boolean;
+  isNamedByView: boolean;
 }
 
 function ConversationGroup({
   group,
   hrefFor,
   isAnimated,
+  isNamedByView,
   members,
   menu,
   onOpen,
@@ -43,13 +45,18 @@ function ConversationGroup({
   const headingId = useId();
   const drafts = useAtomValue(conversationDraftsAtom);
   return (
-    <section aria-labelledby={headingId}>
-      <GroupHead
-        className="px-3 pt-2 pb-1"
-        count={group.rows.length}
-        id={headingId}
-        label={group.label}
-      />
+    <section
+      aria-label={isNamedByView ? group.label : undefined}
+      aria-labelledby={isNamedByView ? undefined : headingId}
+    >
+      {isNamedByView ? null : (
+        <GroupHead
+          className="px-3 pt-2 pb-1"
+          count={group.rows.length}
+          id={headingId}
+          label={group.label}
+        />
+      )}
       <ul className="flex flex-col gap-0.5">
         {group.rows.map((row) => (
           <m.li
@@ -78,7 +85,10 @@ function ConversationGroup({
 export function ConversationGroups({
   groups,
   ...props
-}: ConversationGroupsProps & { groups: readonly InboxGroup<InboxRow>[] }) {
+}: ConversationGroupsProps & {
+  groups: readonly InboxGroup<InboxRow>[];
+  isNamedByView: boolean;
+}) {
   const rowCount = groups.reduce((sum, { rows }) => sum + rows.length, 0);
   return (
     <LazyMotion features={domMax} strict>

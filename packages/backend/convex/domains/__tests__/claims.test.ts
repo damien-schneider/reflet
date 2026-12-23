@@ -134,7 +134,7 @@ describe("a claim nobody proved", () => {
 
       expect(await read(owner)).toMatchObject({
         customDomain: DOMAIN,
-        customDomainError: expect.stringContaining("Ownership not verified"),
+        customDomainError: "no_txt",
         customDomainPendingSince: expect.closeTo(NOW, CLOCK_DRIFT),
         customDomainStatus: "pending_verification",
       });
@@ -216,8 +216,8 @@ describe("a proven domain", () => {
     const owner = await addWorkspace("owner", provenDomain);
     await t.mutation(internal.domains.internal.updateDomainStatus, {
       domain: DOMAIN,
-      error: "DNS is gone",
       organizationId: owner,
+      problem: "no_cname",
       status: "invalid_configuration",
     });
     expect((await read(owner))?.customDomainPendingSince).toBeCloseTo(

@@ -11,14 +11,14 @@ import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { votesText } from "@/components/request/vote/format-count";
-import { EmptyState } from "@/components/state/empty-state";
+import { MissingItem } from "@/components/state/missing-item";
 import { usePortal } from "@/features/portal/hooks/use-portal";
 import type {
   Portal,
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
 import { BackBar } from "@/features/portal/shell/frame/back-bar";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 
 type ShippedIdea = NonNullable<
   FunctionReturnType<typeof api.feedback.queries.getShippedMeta>
@@ -121,16 +121,15 @@ function ShippedStory({
 
 function NotShipped({ home }: { home: string }) {
   return (
-    <EmptyState
+    <MissingItem
       action={
         <ButtonLink render={<Link href={home} />} size="lg" variant="surface">
           See all ideas
         </ButtonLink>
       }
-      className="flex-1"
-      description="This idea doesn’t exist, isn’t public, or hasn’t shipped yet."
+      description="The idea was deleted, isn’t public, or hasn’t shipped yet."
       headingLevel={1}
-      title="Update not found"
+      thing="update"
     />
   );
 }
@@ -169,8 +168,8 @@ function ShippedOf({
 export function ShippedPage({ request, ...page }: ShippedPageProps) {
   const portal = usePortal(request);
   return portal ? (
-    <PortalColumn>
+    <PortalPage width="column">
       <ShippedOf portal={portal} {...page} />
-    </PortalColumn>
+    </PortalPage>
   ) : null;
 }

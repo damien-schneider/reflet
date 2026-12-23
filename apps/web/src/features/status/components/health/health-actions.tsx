@@ -18,8 +18,8 @@ export function HealthActions({ onReport, scope }: HealthActionsProps) {
         target="_blank"
         variant="ghost"
       >
-        <ArrowUpRight aria-hidden="true" />
         Public page
+        <ArrowUpRight aria-hidden="true" />
       </ButtonLink>
       {onReport ? (
         <Button onClick={onReport} tone="primary" variant="solid">

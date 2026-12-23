@@ -11,7 +11,7 @@ const TYPED_ADDRESS = /^password-rules-/;
 const MISMATCH = "Passwords do not match";
 
 const openCreateStep = async (page: Page) => {
-  await page.goto("/dashboard");
+  await page.goto("/auth/sign-in");
   await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING, {
     timeout: 20_000,
   });
@@ -33,7 +33,7 @@ test.describe("Sign-in form", () => {
   });
 
   test("asks for a real address before it goes on", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/auth/sign-in");
     await page.getByTestId("email-input").fill("not-an-address");
     await page.getByTestId("submit-button").click();
     await expect(page.getByText("Enter a valid email address")).toBeVisible();
@@ -42,7 +42,7 @@ test.describe("Sign-in form", () => {
 
   test("goes back to the address with “Not you?”", async ({ page }) => {
     await openCreateStep(page);
-    await expect(page.getByTestId("password-input")).toBeFocused();
+    await expect(page.getByTestId("name-input")).toBeFocused();
     await page.getByRole("button", { name: "Not you?" }).click();
     await expect(page.locator("h1")).toContainText(AUTH_INITIAL_HEADING);
     await expect(page.getByTestId("email-input")).toBeFocused();

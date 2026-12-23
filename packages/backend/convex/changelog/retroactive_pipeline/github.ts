@@ -3,6 +3,7 @@ import {
   GITHUB_API_URL,
   githubApiHeaders,
 } from "../../integrations/github/github_constants";
+import { githubRefusal } from "../../integrations/github/github_failure";
 import type { GitTag } from "../source";
 import { MAX_SOURCE_COMMITS, MAX_SOURCE_FILES } from "../source";
 import type { ReleaseCommit, ReleaseFile } from "../tableFields";
@@ -83,14 +84,9 @@ export async function fetchGitHub<T>(
   const response = await fetch(url, { headers: githubApiHeaders(token) });
 
   if (!response.ok) {
-    let errorBody = "";
-    try {
-      errorBody = await response.text();
-    } catch {
-      // body unreadable — status alone still identifies the failure
-    }
-    throw new Error(
-      `GitHub API ${response.status} ${response.statusText} for ${url.replace(QUERY_STRING_REGEX, "")}: ${errorBody.slice(0, 300)}`
+    throw await githubRefusal(
+      response,
+      `reading ${url.replace(QUERY_STRING_REGEX, "")}`
     );
   }
 
@@ -194,9 +190,7 @@ export async function githubBranchExists(
     return false;
   }
   if (!response.ok) {
-    throw new Error(
-      `GitHub API ${response.status} ${response.statusText} while checking branch ${branch}`
-    );
+    throw await githubRefusal(response, `checking branch ${branch}`);
   }
   return true;
 }

@@ -6,7 +6,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { TextDiff } from "@/features/changelog/components/ai-notes/text-diff";
 import type { ReleaseText } from "@/features/changelog/lib/editor/release-text";
 import { convexErrorMessage } from "@/lib/convex-error-message";

@@ -7,7 +7,6 @@ import type { WrittenForRequest } from "@/features/changelog/lib/editor/announce
 import type { ReleaseText } from "@/features/changelog/lib/editor/release-text";
 
 interface ReleaseArticleProps {
-  plannedAt?: number | null;
   release: Doc<"releases"> | undefined;
   requests: readonly WrittenForRequest[];
   text: ReleaseText;
@@ -16,7 +15,6 @@ interface ReleaseArticleProps {
 
 /** The release as customers read it. Team-only requests stay out of it. */
 export function ReleaseArticle({
-  plannedAt,
   release,
   requests,
   text,
@@ -25,7 +23,7 @@ export function ReleaseArticle({
   const shown = requests.filter(({ isInternal }) => !isInternal);
   return (
     <article className="flex flex-col gap-5">
-      <ReleaseMeta plannedAt={plannedAt} release={release} version={version} />
+      <ReleaseMeta release={release} version={version} />
       <Heading
         className="text-pretty break-words"
         level={1}

@@ -32,6 +32,9 @@ const STAGE_SIZE =
   "min-h-[calc(clamp(36rem,100svh,64rem)-4rem)] lg:min-h-[calc(clamp(36rem,100svh,64rem)-4.75rem)]";
 const CARD_PLACE =
   "absolute inset-x-5 bottom-[calc(var(--asker-bottom)+var(--card-rise))] sm:right-auto sm:left-[calc(var(--asker-left)+var(--card-shift))]";
+/** The crowd goes on below the hero, so it fades instead of being cut. */
+const CROWD_PLACE =
+  "absolute inset-0 [mask-image:linear-gradient(to_top,transparent,black_7rem)]";
 
 function announcementOf(state: PlayState) {
   const moment = PLAY_MOMENTS.find((entry) => entry.moment === state.moment);
@@ -80,15 +83,17 @@ export function PlayStage({ children, labelledBy }: PlayStageProps) {
       )}
       ref={room}
     >
-      <CrowdCanvas
-        isPaused={isPaused}
-        onPick={(person) => act({ person, type: "pick" })}
-        room={room}
-        scene={scene}
-      />
-      <noscript>
-        <StillCrowd />
-      </noscript>
+      <div className={CROWD_PLACE}>
+        <CrowdCanvas
+          isPaused={isPaused}
+          onPick={(person) => act({ person, type: "pick" })}
+          room={room}
+          scene={scene}
+        />
+        <noscript>
+          <StillCrowd />
+        </noscript>
+      </div>
       <div className="pointer-events-none relative flex justify-center px-5">
         <div className="*:pointer-events-auto" data-crowd="copy">
           {children}

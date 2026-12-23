@@ -1,60 +1,42 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { Notice } from "@/components/state/notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { ProSection } from "@/features/project/components/billing/pro-section";
+import { StripeButton } from "@/features/project/components/billing/stripe-button";
+import { UpgradeSection } from "@/features/project/components/billing/upgrade-section";
 import { UsageSection } from "@/features/project/components/billing/usage-section";
 import { useProjectContext } from "@/features/project/components/project-context";
 import {
   SettingsPage,
   SettingsSection,
 } from "@/features/project/components/settings-page";
-import {
-  CHECKOUT_PARAM,
-  useStripeLinks,
-} from "@/features/project/hooks/use-stripe-links";
+import { useStripeLinks } from "@/features/project/hooks/use-stripe-links";
+import { readBillingAddress } from "@/features/project/lib/billing-address";
 import type { BillingStatus } from "@/features/project/lib/billing-facts";
 import {
   isPaymentFailing,
   planSummary,
 } from "@/features/project/lib/billing-facts";
 
-const TITLE = "Billing";
+const TITLE = PAGE_NAMES["/project/billing"];
 
 function ManageButton({ label }: { label: string }) {
-  const { manage, opening } = useStripeLinks();
+  const { isOpening, manage } = useStripeLinks();
   return (
-    <Button
-      disabled={opening !== null}
-      focusableWhenDisabled
-      onClick={manage}
-      variant="surface"
-    >
-      {opening ? <Spinner aria-hidden="true" size="xs" /> : null}
+    <StripeButton isOpening={isOpening} onClick={manage} variant="surface">
       {label}
-    </Button>
+    </StripeButton>
   );
 }
 
-/** What stands between the payment and the plan, if anything does. */
+/** What stands between the payment and the plan. */
 function PaymentNotice({ status }: { status: BillingStatus }) {
-  const searchParams = useSearchParams();
-  const hasPaid = searchParams.get(CHECKOUT_PARAM) === "success";
-
-  if (status.tier === "free" && hasPaid) {
-    return (
-      <Notice>
-        Payment received. This page changes to Pro when Stripe confirms it,
-        usually within a minute.
-      </Notice>
-    );
-  }
   if (isPaymentFailing(status)) {
     return (
       <Notice
@@ -70,7 +52,12 @@ function PaymentNotice({ status }: { status: BillingStatus }) {
       </Notice>
     );
   }
-  return null;
+  return (
+    <Notice>
+      Payment received. This page changes to Pro when Stripe confirms it,
+      usually within a minute.
+    </Notice>
+  );
 }
 
 function SubscriptionSection({ status }: { status: BillingStatus }) {
@@ -93,6 +80,24 @@ function SubscriptionSection({ status }: { status: BillingStatus }) {
   );
 }
 
+/** The price first, for people who came to pay. Then what they have now. */
+function FreePlan({ status }: { status: BillingStatus }) {
+  const { checkout } = readBillingAddress(useSearchParams());
+  // Selling again here would make them pay twice.
+  const hasPaymentUnderWay = checkout === "success" || isPaymentFailing(status);
+  return (
+    <>
+      {hasPaymentUnderWay ? (
+        <PaymentNotice status={status} />
+      ) : (
+        <UpgradeSection canUpgrade={status.canManageBilling} />
+      )}
+      <UsageSection status={status} />
+      <ProSection />
+    </>
+  );
+}
+
 export function BillingPage() {
   const { organizationId } = useProjectContext();
   const status = useQuery(api.billing.queries.getStatus, { organizationId });
@@ -110,12 +115,13 @@ export function BillingPage() {
 
   return (
     <SettingsPage description={planSummary(status)} title={TITLE}>
-      <PaymentNotice status={status} />
-      <UsageSection status={status} />
       {status.tier === "pro" ? (
-        <SubscriptionSection status={status} />
+        <>
+          <UsageSection status={status} />
+          <SubscriptionSection status={status} />
+        </>
       ) : (
-        <ProSection canUpgrade={status.canManageBilling} />
+        <FreePlan status={status} />
       )}
     </SettingsPage>
   );

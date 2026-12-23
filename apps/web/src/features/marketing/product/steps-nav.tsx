@@ -51,7 +51,7 @@ export function StepsNav() {
             <li key={id}>
               <a
                 aria-current={current === id ? "step" : undefined}
-                className="group/link focus-visible:outline-ring flex min-h-11 flex-col gap-0.5 rounded-sm py-3 focus-visible:outline-2"
+                className="group/link flex min-h-11 flex-col gap-0.5 rounded-sm py-3"
                 href={`#${id}`}
               >
                 <span className="flex items-baseline gap-2">

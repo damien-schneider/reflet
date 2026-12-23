@@ -4,72 +4,49 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useRememberOrganization } from "@/features/organizations/hooks/use-active-organization";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { convexErrorMessage } from "@/lib/convex-error-message";
 
 const ADDRESS_DELAY_MS = 250;
 
-interface CreateWorkspaceOptions {
-  /** The page of the new workspace that opens, "start" for its setup. */
-  nextPage?: string;
-  onCreated: () => void;
-}
+export const CREATE_FAILURE = "Couldn’t create the workspace. Try again.";
 
-/** A name in, a workspace out. The address follows the name while you type. */
-export const useCreateWorkspace = ({
-  nextPage = "start",
-  onCreated,
-}: CreateWorkspaceOptions) => {
+/**
+ * A name in, a workspace out, open on `nextPage`: its setup if left out. The
+ * address follows the name while you type.
+ */
+export const useCreateWorkspace = (nextPage = "start") => {
   const router = useRouter();
-  const create = useMutation(api.organizations.mutations.create);
+  const createWorkspace = useMutation(api.organizations.mutations.create);
   const remember = useRememberOrganization();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const [name, changeName] = useState("");
+  const [isOpening, setIsOpening] = useState(false);
 
   const trimmed = name.trim();
   const settled = useDebouncedValue(trimmed, ADDRESS_DELAY_MS);
-  const address = useQuery(
+  const found = useQuery(
     api.organizations.address.forName,
     settled ? { name: settled } : "skip"
   );
-  const isSettled = settled === trimmed;
+  const address = trimmed && settled === trimmed ? found : undefined;
 
-  const submit = async () => {
-    if (isCreating || !remember) {
-      return;
-    }
-    if (!trimmed) {
-      setError("Enter a name first");
-      return;
-    }
-    setIsCreating(true);
-    setError(null);
-    try {
-      const slug = isSettled ? address?.slug : undefined;
-      const workspace = await create({ name: trimmed, slug });
-      remember(workspace.id);
-      onCreated();
-      router.push(`/dashboard/${workspace.slug}/${nextPage}`);
-    } catch (failure) {
-      setError(
-        convexErrorMessage(failure, "Couldn’t create the workspace. Try again.")
-      );
-      setIsCreating(false);
-    }
-  };
-
-  const changeName = (next: string) => {
-    setName(next);
-    setError(null);
+  const create = async () => {
+    const { id, slug } = await createWorkspace({
+      name: trimmed,
+      slug: address?.slug,
+    });
+    remember?.(id);
+    setIsOpening(true);
+    router.push(`/dashboard/${slug}/${nextPage}`);
   };
 
   return {
-    address: trimmed && isSettled ? address : undefined,
-    canSubmit: Boolean(remember) && !isCreating,
+    address,
     changeName,
-    error,
-    isCreating,
+    create,
+    /** Made, and its first page is on the way. */
+    isOpening,
     name,
-    submit,
+    problems: { name: trimmed ? null : "Enter a name first." },
   };
 };
+
+export type NewWorkspace = ReturnType<typeof useCreateWorkspace>;

@@ -20,6 +20,7 @@ import {
   PAGE_OF_IDEAS,
 } from "@/features/portal/ideas/list/ideas-view";
 import type { Portal } from "@/features/portal/lib/portal-request";
+import { useKept } from "@/hooks/use-kept";
 import { shownIdeasAtom } from "@/store/portal";
 
 type IdeasPage = FunctionReturnType<typeof api.feedback.portal.listIdeas>;
@@ -33,15 +34,6 @@ export interface IdeasSeed {
 }
 
 const keyOf = (args: IdeasArgs | undefined): string => JSON.stringify(args);
-
-/** The last answer stays on screen while the next one is on its way. */
-const useKept = <Value>(value: Value | undefined): Value | undefined => {
-  const [kept, setKept] = useState(value);
-  if (value !== undefined && value !== kept) {
-    setKept(value);
-  }
-  return value ?? kept;
-};
 
 /** The order somebody is reading, until they ask for another list. */
 const useSteadyOrder = (

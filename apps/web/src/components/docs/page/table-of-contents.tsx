@@ -35,7 +35,7 @@ export function ContentsMenu({ sections }: SectionsProps) {
       className="group/contents bg-well rounded-xl min-[75rem]:hidden"
       data-copy="skip"
     >
-      <summary className="focus-visible:outline-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-4 focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-4 [&::-webkit-details-marker]:hidden">
         <Text size="label" weight="medium">
           On this page
         </Text>
@@ -50,7 +50,7 @@ export function ContentsMenu({ sections }: SectionsProps) {
           {sections.map(({ id, label, level }) => (
             <li key={id}>
               <a
-                className="hover:bg-hover focus-visible:outline-ring flex min-h-11 items-center rounded-lg px-2 focus-visible:outline-2"
+                className="hover:bg-hover flex min-h-11 items-center rounded-lg px-2"
                 href={`#${id}`}
               >
                 <span className={level === 3 ? "ps-4" : undefined}>

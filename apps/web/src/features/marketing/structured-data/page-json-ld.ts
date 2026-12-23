@@ -2,7 +2,8 @@ import {
   PLAN_CURRENCY,
   PLAN_PRICES,
 } from "@reflet/backend/convex/billing/plan_limits";
-import { BASE_URL, SITE_NAME } from "@/lib/seo-config";
+import { SITE_NAME } from "@/lib/page-title";
+import { BASE_URL } from "@/lib/seo-config";
 import { getBreadcrumbJsonLd } from "@/lib/seo-json-ld";
 
 interface PageDescription {

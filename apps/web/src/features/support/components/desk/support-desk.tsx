@@ -6,7 +6,7 @@ import { ArrowLeftIcon, PencilSimpleLineIcon } from "@phosphor-icons/react";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { EmptyState } from "@/components/state/empty-state";
+import { MissingItem } from "@/components/state/missing-item";
 import type { SupportTeam } from "@/features/support/components/desk/contact-form";
 import { ContactForm } from "@/features/support/components/desk/contact-form";
 import { ConversationRows } from "@/features/support/components/desk/conversation-rows";
@@ -53,10 +53,9 @@ function DeskThread({
         ) : null}
       </div>
       {conversation === null ? (
-        <EmptyState
-          className="flex-1"
-          description="It was removed, or you no longer have access to it."
-          title="Conversation unavailable"
+        <MissingItem
+          description="It was deleted, or you no longer have access to it."
+          thing="conversation"
         />
       ) : (
         <MessageThread

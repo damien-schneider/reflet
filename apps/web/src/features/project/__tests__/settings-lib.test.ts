@@ -5,11 +5,7 @@ import {
   usageLevel,
 } from "@/features/project/lib/billing-facts";
 import type { DomainSettings } from "@/features/project/lib/domain-facts";
-import {
-  cleanDomain,
-  domainRecords,
-  isDomain,
-} from "@/features/project/lib/domain-facts";
+import { domainRecords, readDomain } from "@/features/project/lib/domain-facts";
 import { changesFrom, hasChanges } from "@/features/project/lib/draft-changes";
 import type { GeneralValues } from "@/features/project/lib/general-values";
 import {
@@ -158,12 +154,12 @@ describe("a custom domain", () => {
   };
 
   it("is read from a whole address", () => {
-    expect(cleanDomain(" https://Feedback.Acme.com/roadmap ")).toBe(
+    expect(readDomain(" https://Feedback.Acme.com/roadmap ")).toBe(
       "feedback.acme.com"
     );
-    expect(isDomain("feedback.acme.com")).toBe(true);
-    expect(isDomain("acme")).toBe(false);
-    expect(isDomain("-acme.com")).toBe(false);
+    expect(readDomain("feedback.acme.com")).toBe("feedback.acme.com");
+    expect(readDomain("acme")).toBeNull();
+    expect(readDomain("-acme.com")).toBeNull();
   });
 
   it("lists every record to add, and none without a domain", () => {

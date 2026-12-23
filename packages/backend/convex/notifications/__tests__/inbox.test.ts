@@ -120,7 +120,7 @@ test("nobody can mark someone else’s notification as read", async () => {
     as(ADMIN).mutation(api.notifications.queries.markAsRead, {
       notificationId,
     })
-  ).rejects.toThrow("Notification not found");
+  ).rejects.toThrow("This notification no longer exists");
   expect((await t.run(async (ctx) => ctx.db.get(notificationId)))?.isRead).toBe(
     false
   );

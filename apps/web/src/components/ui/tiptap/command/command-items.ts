@@ -27,6 +27,8 @@ export interface CommandItem {
 export interface CommandListProps {
   command: (item: CommandItem) => void;
   items: CommandItem[];
+  /** Hears which option is chosen, or null when there is none any more. */
+  onPoint?: (option: HTMLElement | null) => void;
 }
 
 export interface CommandListHandle {

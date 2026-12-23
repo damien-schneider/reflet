@@ -40,10 +40,10 @@ describe("CreateWorkspaceForm", () => {
     render(<CreateWorkspaceForm onCreated={vi.fn()} />);
     await userEvent.type(field(), "   {Enter}");
     expect(sentTo(create)).toEqual([]);
-    expect(screen.getByText("Enter a name first")).toBeVisible();
-    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(field()).toBeInvalid();
+    expect(field()).toHaveAccessibleDescription(/Enter a name first/);
     await userEvent.type(field(), "Acme");
-    expect(screen.queryByText("Enter a name first")).not.toBeInTheDocument();
+    expect(field()).toBeValid();
   });
 
   it("creates it at the address on screen and opens its setup", async () => {

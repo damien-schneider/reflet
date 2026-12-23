@@ -31,7 +31,7 @@ export const triageTag = v.object({
   description: v.optional(v.string()),
   name: v.string(),
 });
-export const triageRunFields = {
+const triageRunFields = {
   answers: v.optional(v.array(triageAnswer)),
   applyModeration: v.boolean(),
   completedAt: v.optional(v.number()),

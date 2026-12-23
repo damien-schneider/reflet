@@ -140,7 +140,7 @@ describe("assigning conversations", () => {
         assignedTo: MEMBER._id,
         id: conversationId,
       })
-    ).rejects.toThrow("not an admin");
+    ).rejects.toThrow("Only admins answer customers");
 
     const conversation = await t.run((ctx) => ctx.db.get(conversationId));
     expect(conversation?.assignedTo).toBe(ADMIN._id);

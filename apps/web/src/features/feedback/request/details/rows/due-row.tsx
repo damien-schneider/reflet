@@ -1,14 +1,7 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
-import { Calendar } from "@ctrl-ui/react/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@ctrl-ui/react/ui/popover";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { useState } from "react";
+import { DayPopover } from "@/components/date/day-popover";
 import {
   DetailRow,
   ValueButton,
@@ -40,11 +33,6 @@ function DueValue({ deadline, isDone }: { deadline: number; isDone: boolean }) {
 }
 
 export function DueRow({ deadline, isAdmin, isDone, onChange }: DueRowProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const pick = (change: DetailsChange) => {
-    setIsOpen(false);
-    onChange(change);
-  };
   const value =
     deadline === undefined ? undefined : (
       <DueValue deadline={deadline} isDone={isDone} />
@@ -58,43 +46,21 @@ export function DueRow({ deadline, isAdmin, isDone, onChange }: DueRowProps) {
       : `${nearDayLabel(deadline)}, ${dueText(deadline).text}`;
   return (
     <DetailRow label="Due">
-      <Popover onOpenChange={setIsOpen} open={isOpen}>
-        <PopoverTrigger
-          render={
-            <ValueButton
-              isEmpty={deadline === undefined}
-              name="Due"
-              valueText={text}
-            >
-              {value}
-            </ValueButton>
-          }
-        />
-        <PopoverContent
-          align="start"
-          aria-label="Choose a day"
-          className="w-auto"
-          padding="sm"
+      <DayPopover
+        emptyLabel="No date"
+        onPick={(day) =>
+          onChange(day === null ? { clearDeadline: true } : { deadline: day })
+        }
+        value={deadline ?? null}
+      >
+        <ValueButton
+          isEmpty={deadline === undefined}
+          name="Due"
+          valueText={text}
         >
-          <Calendar
-            defaultMonth={
-              deadline === undefined ? undefined : new Date(deadline)
-            }
-            mode="single"
-            onSelect={(day) => day && pick({ deadline: day.getTime() })}
-            selected={deadline === undefined ? undefined : new Date(deadline)}
-          />
-          {deadline === undefined ? null : (
-            <Button
-              className="w-full"
-              onClick={() => pick({ clearDeadline: true })}
-              variant="ghost"
-            >
-              No date
-            </Button>
-          )}
-        </PopoverContent>
-      </Popover>
+          {value}
+        </ValueButton>
+      </DayPopover>
     </DetailRow>
   );
 }

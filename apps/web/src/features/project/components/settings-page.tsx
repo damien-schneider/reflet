@@ -1,7 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
 import { Page } from "@/components/page/page-frame";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { SectionBar } from "@/features/dashboard/components/section-bar";
 import { useOptionalProject } from "@/features/project/components/project-context";
 
@@ -41,7 +41,7 @@ export function SettingsPage({
       summary={description}
       title={title}
     >
-      <div className="flex flex-col gap-12">{children}</div>
+      <div className="flex flex-1 flex-col gap-12">{children}</div>
     </Page>
   );
 }

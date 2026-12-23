@@ -101,7 +101,7 @@ export class RefletFeedbackWidget {
     this.board.destroy();
     this.focus?.release();
     this.focus = null;
-    this.host?.element.remove();
+    this.host?.remove();
     this.host = null;
   }
 
@@ -128,6 +128,7 @@ export class RefletFeedbackWidget {
     const host = createHost({
       css: BOARD_CSS,
       id: HOST_ID,
+      kind: "feedback",
       target:
         this.isInline && targetId ? document.getElementById(targetId) : null,
     });
@@ -154,6 +155,7 @@ export class RefletFeedbackWidget {
   private start({
     hideBranding,
     isPublic,
+    needsApproval,
     primaryColor,
     widget,
     workspace,
@@ -161,7 +163,11 @@ export class RefletFeedbackWidget {
     this.applyTheme(primaryColor);
     this.isAvailable = isPublic;
     this.board.store.options = resolveOptions(this.config, widget);
-    this.board.store.set({ isBrandingHidden: hideBranding, workspace });
+    this.board.store.set({
+      isBrandingHidden: hideBranding,
+      needsApproval,
+      workspace,
+    });
     if (isPublic && this.isInline) {
       this.board.open();
     }

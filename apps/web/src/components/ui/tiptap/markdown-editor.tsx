@@ -93,11 +93,13 @@ function getContainerClassName({
 }
 
 interface TiptapMarkdownEditorProps {
-  autoFocus?: boolean;
+  "aria-label": string;
   className?: string;
   debounceMs?: number;
   disabled?: boolean;
   editable?: boolean;
+  /** For a text of somebody outside the team, whose pictures may watch. */
+  holdsOutsideMedia?: boolean;
   maxLength?: number;
   minimal?: boolean;
   onChange: (value: string) => void;
@@ -107,14 +109,15 @@ interface TiptapMarkdownEditorProps {
 }
 
 export function TiptapMarkdownEditor({
+  "aria-label": label,
   value,
   onChange,
   placeholder = "Write something… Type / for commands",
   disabled = false,
   className,
   maxLength,
-  autoFocus = false,
   editable = true,
+  holdsOutsideMedia,
   minimal = false,
   debounceMs = 0,
   onSubmit,
@@ -131,10 +134,11 @@ export function TiptapMarkdownEditor({
     isNearLimit,
     isAtLimit,
   } = useTiptapMarkdownEditor({
-    autoFocus,
+    "aria-label": label,
     debounceMs,
     disabled,
     editable,
+    holdsOutsideMedia,
     maxLength,
     minimal,
     onChange,

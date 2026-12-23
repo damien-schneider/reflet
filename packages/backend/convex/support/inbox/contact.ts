@@ -1,10 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { mutation } from "../../_generated/server";
 import { normalizeEmail } from "../../email/suppression";
-import { requireOrgAdmin } from "../../shared/access";
 import { MAX_EMAIL_LENGTH } from "../../shared/constants";
 import { rateLimiter } from "../../shared/rate_limits";
 import { isValidEmail } from "../../shared/validators";
+import { requireConversationAdmin } from "../access";
 import { requestContactConfirmation } from "../email/contacts";
 import { didNotArrive, resendLastReply } from "../email/held_replies";
 import { replaceGuestEmail } from "../thread_tokens";
@@ -20,12 +20,12 @@ export const changeGuestEmail = mutation({
     email: v.string(),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversationId);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
+    const { conversation } = await requireConversationAdmin(
+      ctx,
+      args.conversationId,
+      "change a customer’s email"
+    );
     const { organizationId } = conversation;
-    await requireOrgAdmin(ctx, organizationId, "change a customer’s email");
     if (!conversation.guestId) {
       throw new ConvexError(
         "This customer has an account, so only they can change their email."

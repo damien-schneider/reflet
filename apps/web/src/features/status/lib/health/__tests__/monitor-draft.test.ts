@@ -5,6 +5,7 @@ import {
   monitorChanges,
   NEW_MONITOR_DRAFT,
   nameFromUrl,
+  nameProblemOf,
   newMonitorFromDraft,
   probeFromDraft,
   suggestSlowThreshold,
@@ -26,6 +27,22 @@ describe("a new monitor", () => {
       "newwww.example.com"
     );
     expect(nameFromUrl("https://www.example.com/")).toBe("example.com");
+  });
+
+  it("stays inside the team until somebody publishes it", () => {
+    expect(fromUrl("api.example.com").isPublic).toBe(false);
+  });
+
+  it("needs a name people know once visitors read it", () => {
+    const asked = (isPublic: boolean, name: string) =>
+      nameProblemOf({ isPublic, name });
+    expect(asked(false, "")).toBeNull();
+    expect(asked(false, "api.example.com")).toBeNull();
+    expect(asked(true, " ")).toContain("such as Website");
+    expect(asked(true, "api.example.com/health")).toContain(
+      "instead of the address"
+    );
+    expect(asked(true, "Public API")).toBeNull();
   });
 
   it("asks with GET when it has to read the page", () => {

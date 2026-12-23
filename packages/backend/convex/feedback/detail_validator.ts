@@ -2,18 +2,18 @@ import { v } from "convex/values";
 import { feedbackStatus } from "../shared/validators";
 import { feedbackContextValidator } from "./tableFields";
 
+/** Who wrote something, for the API. The email only with a team credential. */
+export const publicAuthor = v.object({
+  avatar: v.optional(v.string()),
+  email: v.optional(v.string()),
+  isExternal: v.boolean(),
+  name: v.optional(v.string()),
+});
+
 /** What `shapeFeedbackDetail` returns; the private fields only with a team credential. */
 export const feedbackDetailValidator = v.object({
   assigneeId: v.optional(v.string()),
-  author: v.union(
-    v.null(),
-    v.object({
-      avatar: v.optional(v.string()),
-      email: v.optional(v.string()),
-      isExternal: v.boolean(),
-      name: v.optional(v.string()),
-    })
-  ),
+  author: v.union(v.null(), publicAuthor),
   claimedBy: v.optional(v.string()),
   commentCount: v.number(),
   completedAt: v.optional(v.number()),

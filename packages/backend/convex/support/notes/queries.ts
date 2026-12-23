@@ -1,7 +1,6 @@
 import { v } from "convex/values";
 import { query } from "../../_generated/server";
-import { requireAuthUser } from "../../shared/access";
-import { isOrgAdminViewer } from "../access";
+import { isOrgAdminViewer, requireAuthUser } from "../../shared/access";
 import { resolveMessageSenders } from "../people";
 
 const MAX_NOTES = 200;

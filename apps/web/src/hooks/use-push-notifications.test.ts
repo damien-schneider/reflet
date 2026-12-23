@@ -8,7 +8,7 @@ vi.mock("@reflet/env/web", () => ({
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 import { usePushNotifications } from "@/hooks/use-push-notifications";
-import { resetConvex, sentTo } from "@/testing/fake-convex";
+import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
 
 const server = api.notifications.push_queries;
 const subscription = {
@@ -82,7 +82,25 @@ describe("usePushNotifications", () => {
         userAgent: navigator.userAgent,
       },
     ]);
-    expect(result.current.isSubscribed).toBe(true);
+    expect(result.current.isLoading).toBe(true);
+    answer(server.isDeviceSubscribed, true);
+    expect(result.current).toMatchObject({
+      isLoading: false,
+      isSubscribed: true,
+    });
+  });
+
+  it("is off for you while the browser belongs to somebody else", async () => {
+    pushManager.getSubscription.mockResolvedValue(subscription);
+    answer(server.isDeviceSubscribed, false);
+    const result = await open();
+    expect(result.current.isSubscribed).toBe(false);
+    await act(async () => {
+      expect(await result.current.subscribe()).toBe(true);
+    });
+    expect(sentTo(server.subscribe)).toMatchObject([
+      { endpoint: subscription.endpoint },
+    ]);
   });
 
   it("subscribes nobody who said no", async () => {
@@ -97,6 +115,7 @@ describe("usePushNotifications", () => {
 
   it("stops this browser and forgets its address", async () => {
     pushManager.getSubscription.mockResolvedValue(subscription);
+    answer(server.isDeviceSubscribed, true);
     const result = await open();
     expect(result.current.isSubscribed).toBe(true);
     await act(async () => {

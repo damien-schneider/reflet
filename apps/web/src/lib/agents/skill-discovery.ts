@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { BASE_URL, SITE_NAME } from "@/lib/seo-config";
+import { SITE_NAME } from "@/lib/page-title";
+import { BASE_URL } from "@/lib/seo-config";
 
 import { DOCUMENTATION_SERVER, MCP_CARD } from "./mcp/metadata";
 

@@ -32,8 +32,10 @@ describe("the sections of a workspace", () => {
   it("leave out what a member cannot open", () => {
     expect(labels(asMember)).toEqual([
       "Feedback",
+      "Surveys",
       "Roadmap",
       "Changelog",
+      "Status",
       "Developers",
       "Settings",
     ]);
@@ -57,7 +59,7 @@ describe("the page you are on", () => {
     ["/dashboard/acme", "Feedback", "All requests"],
     ["/dashboard/acme/feedback/j57abc", "Feedback", "All requests"],
     ["/dashboard/acme/feedback/review", "Feedback", "Review"],
-    ["/dashboard/acme/changelog/r1/edit", "Changelog", "Changelog"],
+    ["/dashboard/acme/changelog/r1/edit", "Changelog", "Releases"],
     ["/dashboard/acme/roadmap", "Roadmap", "Roadmap"],
     ["/dashboard/acme/project/api-keys", "Developers", "Keys"],
     ["/dashboard/acme/project/members", "Settings", "Members"],

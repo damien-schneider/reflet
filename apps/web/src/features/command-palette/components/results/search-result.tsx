@@ -1,15 +1,18 @@
 import { CommandItem } from "@ctrl-ui/react/ui/command";
 import { Kbd, KbdGroup } from "@ctrl-ui/react/ui/kbd";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { useAtomValue } from "jotai";
 import { RelativeAge } from "@/components/list/relative-age";
 import { SearchMark } from "@/features/command-palette/components/results/search-mark";
 import type { SearchRow } from "@/features/command-palette/lib/rows/search-row";
+import { singleKeysAtom } from "@/store/page-shortcuts";
 
 function ResultEnd({ keys, meta, metaAt }: SearchRow) {
+  const hasSingleKeys = useAtomValue(singleKeysAtom);
   if (metaAt !== undefined) {
     return <RelativeAge at={metaAt} />;
   }
-  if (keys) {
+  if (keys && hasSingleKeys) {
     return (
       <KbdGroup aria-hidden="true" className="gap-1 pointer-coarse:hidden">
         {keys.map((key) => (

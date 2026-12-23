@@ -7,6 +7,8 @@ import {
   categoryVisibleToViewer,
   getFeedbackCategories,
 } from "./categories/visibility";
+import type { publicAuthor } from "./detail_validator";
+import { feedbackDetailValidator } from "./detail_validator";
 import { toPagePathPattern } from "./page_path";
 import { externalPerson } from "./people/person";
 import { isFeedbackPublishable, publicationState } from "./property_values";
@@ -27,13 +29,6 @@ const DEFAULT_PAGE_SIZE = 50;
 /** As many requests as Pro allows. */
 const MAX_REQUESTS_READ = 5000;
 
-interface PublicAuthor {
-  avatar: string | undefined;
-  email: string | undefined;
-  isExternal: boolean;
-  name: string | undefined;
-}
-
 async function loadTags(
   ctx: QueryCtx,
   feedbackId: Id<"feedback">,
@@ -52,7 +47,7 @@ async function loadAuthor(
   ctx: QueryCtx,
   externalUserId: Id<"externalUsers"> | undefined,
   includePrivateContext: boolean
-): Promise<PublicAuthor | null> {
+): Promise<Infer<typeof publicAuthor> | null> {
   if (!externalUserId) {
     return null;
   }
@@ -311,6 +306,11 @@ export const listFeedbackByOrganization = internalQuery({
     );
     return { hasMore: offset + limit < total, items, total };
   },
+  returns: v.object({
+    hasMore: v.boolean(),
+    items: v.array(feedbackDetailValidator.omit("isSubscribed")),
+    total: v.number(),
+  }),
 });
 
 export async function shapeFeedbackDetail(
@@ -358,4 +358,5 @@ export const getFeedbackByOrganization = internalQuery({
       includePrivateContext,
     });
   },
+  returns: v.union(v.null(), feedbackDetailValidator),
 });

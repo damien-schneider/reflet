@@ -7,6 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@ctrl-ui/react/ui/sheet";
+import { VIEWPORT_STOP } from "@/components/page/pane/viewport-stop";
 
 /**
  * The server cannot know the width and renders the pane. The step at which it
@@ -52,6 +53,7 @@ export function AsidePane({
           className="min-h-0 flex-1"
           contentClassName="flex min-h-full flex-col gap-8 px-6 pt-4 pb-6"
           lockAxis="x"
+          viewportProps={VIEWPORT_STOP}
         >
           {children}
         </ScrollArea>

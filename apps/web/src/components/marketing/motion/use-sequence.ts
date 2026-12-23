@@ -67,7 +67,8 @@ export function useSequence(
     finish() {
       setStep(steps);
     },
-    isRunning: hasStarted && step < steps && !prefersStill,
+    /** Also while it waits, rewound, to come into view. */
+    isRunning: step < steps && !prefersStill,
     play() {
       if (prefersStill) {
         return;

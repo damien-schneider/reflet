@@ -9,8 +9,10 @@ import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-
 import { FrameContent } from "@/features/dashboard/components/frame/frame-content";
 import { FrameBoundary } from "@/features/dashboard/components/frame/frame-errors";
 import { PageLoading } from "@/features/dashboard/components/frame/frame-loading";
+import { FrameTitle } from "@/features/dashboard/components/frame/frame-title";
 import { Navigation } from "@/features/dashboard/components/frame/navigation";
 import { useIsClient } from "@/hooks/use-browser-value";
+import { pageTitle } from "@/lib/page-title";
 
 export default function DashboardLayoutClient({
   children,
@@ -25,6 +27,7 @@ export default function DashboardLayoutClient({
   if (!(isPending || isAuthenticated)) {
     return (
       <AuthPage>
+        <title>{pageTitle("Sign in")}</title>
         <UnifiedAuthForm
           redirectTo={pathname === "/dashboard" ? undefined : pathname}
         />
@@ -42,6 +45,7 @@ export default function DashboardLayoutClient({
     >
       {isPending ? (
         <>
+          <FrameTitle pathname={pathname} />
           <Navigation
             isLoading
             org={undefined}

@@ -24,7 +24,7 @@ const write = (search: string, change: Partial<RequestFilters>) => {
 };
 
 describe("the address of the list", () => {
-  it("shows everything, the most wanted first, when it says nothing", () => {
+  it("shows everything, what waits for an answer first, when it says nothing", () => {
     expect(read("")).toEqual(NO_FILTERS);
   });
 
@@ -46,7 +46,9 @@ describe("the address of the list", () => {
   });
 
   it("leaves out what is the default and keeps what it does not know", () => {
-    expect(write("view=feed&sort=newest", { sort: "votes" })).toBe("view=feed");
+    expect(write("view=feed&sort=newest", { sort: "waiting" })).toBe(
+      "view=feed"
+    );
     expect(write("audience=team", { audience: "everyone" })).toBe("");
   });
 

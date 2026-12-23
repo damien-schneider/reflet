@@ -23,7 +23,12 @@ describe("TiptapMarkdownEditor while somebody writes", () => {
   it("counts every letter, also when nobody keeps the value", async () => {
     const onChange = vi.fn();
     render(
-      <TiptapMarkdownEditor maxLength={20} onChange={onChange} value="Hi" />
+      <TiptapMarkdownEditor
+        aria-label="Text"
+        maxLength={20}
+        onChange={onChange}
+        value="Hi"
+      />
     );
     const text = await screen.findByText("Hi");
     expect(screen.getByText("2/20")).toBeInTheDocument();
@@ -36,11 +41,21 @@ describe("TiptapMarkdownEditor while somebody writes", () => {
     const early = vi.fn();
     const late = vi.fn();
     const { rerender } = render(
-      <TiptapMarkdownEditor onChange={vi.fn()} onSubmit={early} value="Hi" />
+      <TiptapMarkdownEditor
+        aria-label="Text"
+        onChange={vi.fn()}
+        onSubmit={early}
+        value="Hi"
+      />
     );
     const text = await screen.findByText("Hi");
     rerender(
-      <TiptapMarkdownEditor onChange={vi.fn()} onSubmit={late} value="Hi" />
+      <TiptapMarkdownEditor
+        aria-label="Text"
+        onChange={vi.fn()}
+        onSubmit={late}
+        value="Hi"
+      />
     );
     fireEvent.keyDown(text, { ctrlKey: true, key: "Enter" });
     expect(late).toHaveBeenCalledOnce();

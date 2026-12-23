@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import { loadSession, sessionActorValidator } from "../access";
 import { requestAnalysis } from "../ai/analysis_request";
+import { analysisStatusView } from "../views/session_views";
 import { shapeAnalysisStatus } from "../views/summary";
 
 export const analyze = internalMutation({
@@ -19,4 +20,5 @@ export const analyze = internalMutation({
     }
     return { analysis: shapeAnalysisStatus(analyzed) };
   },
+  returns: v.object({ analysis: analysisStatusView }),
 });

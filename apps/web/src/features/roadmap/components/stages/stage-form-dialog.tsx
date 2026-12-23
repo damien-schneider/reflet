@@ -1,22 +1,6 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
-import {
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-} from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogClose,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from "@ctrl-ui/react/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -26,15 +10,15 @@ import {
 } from "@ctrl-ui/react/ui/select";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { isFeedbackStatusValue } from "@reflet/backend/convex/shared/validators";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { StageIcon } from "@/components/request/stage/stage-icon";
+import { DialogForm } from "@/components/ui/form/dialog-form";
+import { FormDialog } from "@/components/ui/form/form-dialog";
+import { FormField } from "@/components/ui/form/form-field";
 import type { StageDraft } from "@/features/roadmap/hooks/use-stage-actions";
 import { PHASE_MEANINGS, PHASES } from "@/features/roadmap/lib/stage-order";
-import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { StageStatus } from "@/lib/stage";
 import { stageLabel } from "@/lib/stage";
-import { submitWith } from "@/lib/submit-with";
-import { withPending } from "@/lib/with-pending";
 
 function PhaseField({
   hint,
@@ -45,10 +29,8 @@ function PhaseField({
   onChange: (phase: StageStatus) => void;
   value: StageStatus;
 }) {
-  const id = useId();
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>Phase</FieldLabel>
+    <FormField hint={hint ?? PHASE_MEANINGS[value]} label="Phase" name="phase">
       <Select
         onValueChange={(next) => {
           if (isFeedbackStatusValue(next)) {
@@ -57,7 +39,7 @@ function PhaseField({
         }}
         value={value}
       >
-        <SelectTrigger className="w-full" id={id}>
+        <SelectTrigger className="w-full">
           <SelectValue>
             <StageIcon status={value} />
           </SelectValue>
@@ -65,7 +47,7 @@ function PhaseField({
         <SelectContent>
           {PHASES.map((phase) => (
             <SelectItem key={phase} value={phase}>
-              <StageIcon showLabel={false} status={phase} />
+              <StageIcon label={null} status={phase} />
               <span className="flex flex-col">
                 <Text as="span" size="label" weight="medium">
                   {stageLabel(phase)}
@@ -78,8 +60,7 @@ function PhaseField({
           ))}
         </SelectContent>
       </Select>
-      <FieldDescription>{hint ?? PHASE_MEANINGS[value]}</FieldDescription>
-    </Field>
+    </FormField>
   );
 }
 
@@ -117,62 +98,31 @@ function StageForm({
   submitLabel,
 }: StageFormProps) {
   const [draft, setDraft] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const name = draft.name.trim();
 
-  const handleSubmit = async () => {
-    if (!name || isSaving) {
-      return;
-    }
-    try {
-      await withPending(setIsSaving, () => onSave({ ...draft, name }));
-      onClose();
-    } catch (cause) {
-      setError(
-        convexErrorMessage(cause, "Couldn’t save this stage. Try again.")
-      );
-    }
-  };
-
   return (
-    <form className="contents" onSubmit={submitWith(handleSubmit)}>
-      <ResponsiveDialogBody className="flex flex-col gap-5">
-        <Field>
-          <FieldLabel>Name</FieldLabel>
-          <FieldControl
-            render={
-              <Input
-                autoComplete="off"
-                autoFocus
-                maxLength={60}
-                onChange={(event) =>
-                  setDraft({ ...draft, name: event.target.value })
-                }
-                placeholder="Up next"
-                value={draft.name}
-              />
-            }
-          />
-        </Field>
-        <PhaseField
-          hint={phaseHint(draft, { initial, requestCount })}
-          onChange={(semanticStatus) => setDraft({ ...draft, semanticStatus })}
-          value={draft.semanticStatus}
+    <DialogForm
+      failure="Couldn’t save this stage. Try again."
+      onDone={onClose}
+      onSubmit={() => onSave({ ...draft, name })}
+      problems={{ name: name ? null : "Give the stage a name." }}
+      submitLabel={submitLabel}
+    >
+      <FormField label="Name" name="name">
+        <Input
+          autoComplete="off"
+          maxLength={60}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          placeholder="Up next"
+          value={draft.name}
         />
-        {error ? (
-          <Text as="p" role="alert" size="label" tone="danger">
-            {error}
-          </Text>
-        ) : null}
-      </ResponsiveDialogBody>
-      <ResponsiveDialogFooter>
-        <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
-        <Button disabled={!name || isSaving} type="submit" variant="solid">
-          {isSaving ? "Saving…" : submitLabel}
-        </Button>
-      </ResponsiveDialogFooter>
-    </form>
+      </FormField>
+      <PhaseField
+        hint={phaseHint(draft, { initial, requestCount })}
+        onChange={(semanticStatus) => setDraft({ ...draft, semanticStatus })}
+        value={draft.semanticStatus}
+      />
+    </DialogForm>
   );
 }
 
@@ -190,13 +140,8 @@ export function StageFormDialog({
   ...form
 }: StageFormDialogProps) {
   return (
-    <ResponsiveDialog onOpenChange={onOpenChange} open={isOpen}>
-      <ResponsiveDialogContent className="sm:max-w-md">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
-        </ResponsiveDialogHeader>
-        <StageForm {...form} onClose={() => onOpenChange(false)} />
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+    <FormDialog onOpenChange={onOpenChange} open={isOpen} title={title}>
+      <StageForm {...form} onClose={() => onOpenChange(false)} />
+    </FormDialog>
   );
 }

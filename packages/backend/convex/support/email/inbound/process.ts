@@ -140,4 +140,5 @@ export const processInbound = internalAction({
       visibleText: visibleReplyText(fullText),
     });
   },
+  returns: v.null(),
 });

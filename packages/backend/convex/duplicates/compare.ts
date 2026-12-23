@@ -7,6 +7,7 @@ import { teamIdsOf } from "../feedback/first_answer";
 import { createPersonResolver } from "../feedback/people/person";
 import type { RequestCard } from "../feedback/rows/request_card";
 import { requestCard, requestCardOf } from "../feedback/rows/request_card";
+import { linkTarget, newestRequests, stillLinkable } from "../roadmap/linkable";
 import { requireOrgMember } from "../shared/access";
 import { planTransfer } from "./merging/transfer";
 import { isMergeable, pairBetween, staying } from "./pairs";
@@ -140,6 +141,9 @@ async function searchRequests(
   organizationId: Id<"organizations">,
   words: string[]
 ): Promise<Doc<"feedback">[]> {
+  if (words.length === 0) {
+    return [];
+  }
   const text = words.join(" ");
   const [byTitle, byDescription] = await Promise.all([
     ctx.db
@@ -168,30 +172,38 @@ async function searchRequests(
 }
 
 /**
- * Finds requests to compare, or the ones close to a title somebody is typing.
+ * Finds requests to compare, to link, or close to a title somebody is typing.
  * Covers private and waiting requests, so it is for members. Without text it
- * suggests requests that resemble `similarTo`.
+ * suggests requests that resemble `similarTo`, or the newest ones that can
+ * still be linked to `linkTo`.
  */
 export const search = query({
   args: {
+    linkTo: v.optional(linkTarget),
     organizationId: v.id("organizations"),
     similarTo: v.optional(v.id("feedback")),
     text: v.string(),
   },
   handler: async (ctx, args) => {
-    await requireOrgMember(ctx, args.organizationId);
-    const reference = args.similarTo ? await ctx.db.get(args.similarTo) : null;
-    const isTheirs = reference?.organizationId === args.organizationId;
-    const words = tellingWords(
-      args.text.trim() || (isTheirs ? reference.title : "")
-    );
-    if (words.length === 0) {
-      return [];
-    }
-    const found = (await searchRequests(ctx, args.organizationId, words))
-      .filter((item) => isMergeable(item) && item._id !== args.similarTo)
-      .slice(0, MAX_RESULTS);
-    const cardOf = await cardReader(ctx, args.organizationId);
+    const { linkTo, organizationId, similarTo } = args;
+    await requireOrgMember(ctx, organizationId);
+    const reference = similarTo ? await ctx.db.get(similarTo) : null;
+    const isTheirs = reference?.organizationId === organizationId;
+    const text = args.text.trim() || (isTheirs ? reference.title : "");
+    const words = tellingWords(text);
+    const candidates =
+      linkTo && !text
+        ? await newestRequests(ctx, organizationId)
+        : await searchRequests(ctx, organizationId, words);
+    const found = linkTo
+      ? await stillLinkable(ctx, candidates, {
+          limit: MAX_RESULTS,
+          target: linkTo,
+        })
+      : candidates
+          .filter((item) => isMergeable(item) && item._id !== similarTo)
+          .slice(0, MAX_RESULTS);
+    const cardOf = await cardReader(ctx, organizationId);
     return await Promise.all(found.map(cardOf));
   },
   returns: v.array(requestCard),

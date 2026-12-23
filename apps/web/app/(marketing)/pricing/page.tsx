@@ -5,7 +5,7 @@ import {
   formatPrice,
   planPrice,
 } from "@/features/homepage/components/pricing/pricing-plans";
-import { PricingFaq } from "@/features/marketing/pricing/pricing-faq";
+import { QuestionsSection } from "@/features/homepage/components/questions/questions-section";
 import { PricingPlans } from "@/features/marketing/pricing/pricing-plans";
 import { PRICING_QUESTIONS } from "@/features/marketing/pricing/pricing-questions";
 import {
@@ -36,7 +36,7 @@ export default function PricingPage() {
       <JsonLd data={plansJsonLd()} />
       <JsonLd data={questionsJsonLd(PRICING_QUESTIONS)} />
       <PricingPlans />
-      <PricingFaq />
+      <QuestionsSection questions={PRICING_QUESTIONS} title="Before you pay" />
     </MarketingPage>
   );
 }

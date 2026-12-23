@@ -136,16 +136,51 @@ describe("someone with an account", () => {
     ).toHaveAttribute("href", "/auth/forgot-password?email=ada%40acme.com");
   });
 
-  it("sends an unverified address to its inbox", async () => {
-    authClient.signIn.email.mockResolvedValue(
-      refused({ code: "EMAIL_NOT_VERIFIED", status: 403 })
+  it("remembers the page behind the form for whoever forgot the password", async () => {
+    render(<UnifiedAuthForm redirectTo="/acme/feedback/1" />);
+    await continueAs("ada@acme.com", true);
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" })
+    ).toHaveAttribute(
+      "href",
+      "/auth/forgot-password?email=ada%40acme.com&redirect=%2Facme%2Ffeedback%2F1"
     );
-    render(<UnifiedAuthForm />);
-    const user = await continueAs("ada@acme.com", true);
-    await user.type(screen.getByLabelText("Password"), "pass{Enter}");
-    await waitFor(() =>
-      expect(currentAddress()).toBe("/auth/check-email?email=ada%40acme.com")
-    );
+  });
+
+  describe("whose address is not verified yet", () => {
+    beforeEach(() => {
+      authClient.signIn.email.mockResolvedValue(
+        refused({ code: "EMAIL_NOT_VERIFIED", status: 403 })
+      );
+    });
+
+    it("sends the link before it says that a link was sent", async () => {
+      render(<UnifiedAuthForm redirectTo="/acme" />);
+      const user = await continueAs("ada@acme.com", true);
+      await user.type(screen.getByLabelText("Password"), "pass{Enter}");
+      await waitFor(() =>
+        expect(currentAddress()).toBe(
+          "/auth/check-email?email=ada%40acme.com&redirect=%2Facme"
+        )
+      );
+      expect(authClient.sendVerificationEmail).toHaveBeenCalledWith({
+        callbackURL: "/auth/verify-email?email=ada%40acme.com&redirect=%2Facme",
+        email: "ada@acme.com",
+      });
+    });
+
+    it("stays and says so when no link could be sent", async () => {
+      authClient.sendVerificationEmail.mockResolvedValue(
+        refused({ status: 429 })
+      );
+      render(<UnifiedAuthForm />);
+      const user = await continueAs("ada@acme.com", true);
+      await user.type(screen.getByLabelText("Password"), "pass{Enter}");
+      expect(
+        await screen.findByText(/not verified yet. Too many tries/)
+      ).toBeVisible();
+      expect(router.push).not.toHaveBeenCalled();
+    });
   });
 
   it("lets them show the password and change the address", async () => {
@@ -162,24 +197,51 @@ describe("someone with an account", () => {
 });
 
 describe("someone new", () => {
+  it("is asked for a name, and told that other people see it", async () => {
+    render(<UnifiedAuthForm />);
+    const user = await continueAs("jane.doe@acme.com", false);
+    const name = screen.getByLabelText("Your name");
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue("");
+    expect(name).toHaveAccessibleDescription(/Other people see it/);
+
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.type(
+      screen.getByLabelText("Confirm password"),
+      "password123{Enter}"
+    );
+    expect(await screen.findByText("Enter your name")).toBeVisible();
+
+    await user.type(name, "jane.doe@acme.com{Enter}");
+    expect(
+      await screen.findByText("Enter a name, not an email address")
+    ).toBeVisible();
+    expect(authClient.signUp.email).not.toHaveBeenCalled();
+  });
+
   it("creates the account and sends them to their inbox", async () => {
     render(<UnifiedAuthForm redirectTo="/invite/abc" />);
     const user = await continueAs("new@acme.com", false);
     expect(
       screen.getByRole("heading", { name: "Create your account" })
     ).toBeVisible();
+    await user.type(screen.getByLabelText("Your name"), " Ada Okafor ");
     await user.type(screen.getByLabelText("Password"), "password123");
     await user.type(
       screen.getByLabelText("Confirm password"),
       "password123{Enter}"
     );
     await waitFor(() =>
-      expect(currentAddress()).toBe("/auth/check-email?email=new%40acme.com")
+      expect(currentAddress()).toBe(
+        "/auth/check-email?email=new%40acme.com&redirect=%2Finvite%2Fabc"
+      )
     );
+    // Never straight to the page: a dead link would end there without a word.
     expect(authClient.signUp.email).toHaveBeenCalledWith({
-      callbackURL: "/invite/abc",
+      callbackURL:
+        "/auth/verify-email?email=new%40acme.com&redirect=%2Finvite%2Fabc",
       email: "new@acme.com",
-      name: "new",
+      name: "Ada Okafor",
       password: "password123",
     });
     expect(mocks.capture).toHaveBeenCalledWith("sign_up_completed", {
@@ -191,6 +253,7 @@ describe("someone new", () => {
     mocks.env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION = "true";
     render(<UnifiedAuthForm />);
     const user = await continueAs("new@acme.com", false);
+    await user.type(screen.getByLabelText("Your name"), "Ada");
     await user.type(screen.getByLabelText("Password"), "password123");
     await user.type(
       screen.getByLabelText("Confirm password"),
@@ -223,6 +286,7 @@ describe("social sign-in", () => {
     );
     expect(authClient.signIn.social).toHaveBeenCalledWith({
       callbackURL: "/auth/devtools?state=x",
+      errorCallbackURL: "/auth/sign-in?redirect=%2Fauth%2Fdevtools%3Fstate%3Dx",
       provider: "google",
     });
   });
@@ -235,6 +299,7 @@ describe("social sign-in", () => {
     );
     expect(authClient.signIn.social).toHaveBeenCalledWith({
       callbackURL: "/dashboard",
+      errorCallbackURL: "/auth/sign-in",
       provider: "github",
     });
     const google = screen.getByRole("button", { name: "Continue with Google" });

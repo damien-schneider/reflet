@@ -119,8 +119,8 @@ export function SurveyRow({ actions, orgSlug, survey }: SurveyRowProps) {
             <Text
               as="span"
               className="line-clamp-2 break-words sm:line-clamp-1"
+              size="heading-4"
               tone="foreground"
-              weight="medium"
             >
               {survey.title}
             </Text>

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { ArrowUpRight, Key, Plus } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
@@ -21,6 +22,7 @@ import { NewKeyDialog } from "@/features/api-keys/components/new-key-dialog";
 import type { KeyActions } from "@/features/api-keys/hooks/use-keys";
 import { useKeys } from "@/features/api-keys/hooks/use-keys";
 import type { WorkspaceKey } from "@/features/api-keys/lib/key-facts";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
 
@@ -45,8 +47,7 @@ function KeyList({
       <EmptyState
         action={
           <Button onClick={onCreate} variant="solid">
-            <Plus aria-hidden="true" />
-            New key
+            Create your first key
           </Button>
         }
         description="The widget, the SDK and your server each need one to talk to this workspace."
@@ -85,21 +86,22 @@ function AdminKeys() {
             SDK docs
             <ArrowUpRight aria-hidden="true" />
           </ButtonLink>
-          {keys?.length === 0 ? null : (
-            <Button onClick={startCreating} variant="solid">
-              <Plus aria-hidden="true" />
-              New key
-            </Button>
-          )}
+          <Button onClick={startCreating} variant="solid">
+            <Plus aria-hidden="true" />
+            New key
+          </Button>
         </>
       }
       description={SUMMARY}
-      title="Keys"
+      title={PAGE_NAMES["/project/api-keys"]}
     >
-      <div className="flex flex-col gap-8">
+      <div
+        className={cn("flex flex-col gap-8", keys?.length === 0 && "flex-1")}
+      >
         {actions.freshSecret ? (
           <SecretOnceCard
             hint="Put it in REFLET_SECRET_KEY on your server, never in the browser or the repository."
+            key={actions.freshSecret.secret}
             onDismiss={actions.dismissSecret}
             secret={actions.freshSecret.secret}
             title={`Save the secret key for ${actions.freshSecret.name} now`}
@@ -123,7 +125,7 @@ export function KeysPage() {
     return <AdminKeys />;
   }
   return (
-    <SettingsPage description={SUMMARY} title="Keys">
+    <SettingsPage description={SUMMARY} title={PAGE_NAMES["/project/api-keys"]}>
       <ReadOnlyNotice
         membersHref={`/dashboard/${orgSlug}/project/members`}
         toDo="show or create a key"

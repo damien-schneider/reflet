@@ -6,6 +6,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { StageMenu } from "@/components/request/stage/stage-menu";
+import { useSingleKey } from "@/hooks/use-single-key";
 import type { StageTrackSegment, WorkspaceStage } from "@/lib/stage";
 import { buildStageTrack } from "@/lib/stage";
 
@@ -74,6 +75,7 @@ function StageNameMenu<Stage extends WorkspaceStage>({
   onMove,
   stages,
 }: StageNameMenuProps<Stage>) {
+  const key = useSingleKey("s");
   return (
     <StageMenu
       audienceFor={audienceFor}
@@ -84,7 +86,7 @@ function StageNameMenu<Stage extends WorkspaceStage>({
       stages={stages}
     >
       <Button
-        aria-keyshortcuts={hasShortcut ? "s" : undefined}
+        aria-keyshortcuts={hasShortcut ? key : undefined}
         aria-label={`Stage: ${name}`}
         className="-ml-2 h-auto min-h-8 shrink whitespace-normal [--cui-button-padding-inline:0.5rem]"
         disabled={isPending}

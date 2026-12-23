@@ -10,6 +10,7 @@ import { ConversationGroups } from "@/features/inbox/components/list/rows/conver
 import type { InboxList as InboxListData } from "@/features/inbox/hooks/use-inbox-list";
 import { LISTED_CONVERSATIONS } from "@/features/inbox/hooks/use-inbox-list";
 import type { InboxNavigation } from "@/features/inbox/hooks/use-inbox-location";
+import { isNamedByView } from "@/features/inbox/lib/inbox-groups";
 import { EVERYONE } from "@/features/inbox/lib/inbox-location";
 import type { InboxSummary } from "@/features/inbox/lib/inbox-types";
 import { countOf } from "@/lib/count-words";
@@ -72,7 +73,11 @@ function InboxListBody({
   return (
     <>
       {isQueueClear ? <QueueClear /> : null}
-      <ConversationGroups groups={groups} {...rows} />
+      <ConversationGroups
+        groups={groups}
+        isNamedByView={isNamedByView(groups, navigation.view)}
+        {...rows}
+      />
       {isCut ? (
         <div className="px-3 pt-3">
           <Text size="label" tone="muted">

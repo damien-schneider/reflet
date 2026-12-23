@@ -10,7 +10,8 @@ import {
   REFLET_FEATURES,
 } from "@/features/blog/lib/reflet-features";
 import { relatedPosts } from "@/features/blog/lib/related-posts";
-import type { BlogPost, BlogPostMeta } from "@/lib/blog";
+import type { BlogPost } from "@/lib/blog";
+import type { BlogPostMeta } from "@/lib/blog-sources";
 
 const post = (slug: string, meta: Partial<BlogPostMeta> = {}): BlogPost => ({
   meta: {

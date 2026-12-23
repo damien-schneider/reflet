@@ -7,6 +7,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { ChoiceBar } from "@/components/list/choices/choice-bar";
 import { EmptyState } from "@/components/state/empty-state";
 import { usePortal } from "@/features/portal/hooks/use-portal";
@@ -27,7 +28,7 @@ import {
   toPhases,
 } from "@/features/portal/roadmap/roadmap-phases";
 import { PortalPageHead } from "@/features/portal/shell/frame/page-head";
-import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { ReleaseUpdates } from "@/features/portal/updates/release-updates";
 
 export interface RoadmapSeed {
@@ -89,6 +90,7 @@ function NoRoadmap({ home, name }: { home: string; name: string }) {
         </ButtonLink>
       }
       description={`${name} hasn’t put anything on the roadmap yet. Tell them what should be first.`}
+      icon={<ProductIcon name="roadmap" />}
       title="Nothing planned yet"
     />
   );
@@ -114,7 +116,7 @@ function ReadyRoadmap({
   const lanes = roadmap && toPhases(roadmap);
   const isEmpty = lanes?.every(({ total }) => total === 0);
   return (
-    <PortalFrame className="flex flex-col gap-5 pt-5 sm:pt-6 md:gap-4">
+    <PortalPage className="gap-5 md:gap-4">
       <PortalPageHead
         actions={
           <>
@@ -151,7 +153,7 @@ function ReadyRoadmap({
           <InReview inReview={roadmap.inReview} links={links} />
         </div>
       ) : null}
-    </PortalFrame>
+    </PortalPage>
   );
 }
 

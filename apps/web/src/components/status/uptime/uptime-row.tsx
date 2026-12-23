@@ -33,6 +33,7 @@ interface UptimeFigureProps {
   isTrouble?: boolean;
   meta?: string;
   picked: UptimeDay | undefined;
+  /** Empty while the days load: the room stays, and nothing is claimed. */
   uptime: string;
 }
 
@@ -51,7 +52,7 @@ function UptimeFigures({ isTrouble, meta, picked, uptime }: UptimeFigureProps) {
           {figures.meta}
         </Text>
       ) : null}
-      {figures.uptime ? (
+      {figures.uptime === null ? null : (
         <Text
           as="span"
           className="min-w-14 text-end"
@@ -61,7 +62,7 @@ function UptimeFigures({ isTrouble, meta, picked, uptime }: UptimeFigureProps) {
         >
           {figures.uptime}
         </Text>
-      ) : null}
+      )}
     </span>
   );
 }
@@ -91,7 +92,7 @@ function UptimeName({ isMuted, isOpen, name, onOpen }: UptimeNameProps) {
   return (
     <button
       aria-expanded={isOpen}
-      className="focus-visible:outline-ring max-w-full min-w-0 shrink cursor-pointer rounded-sm underline-offset-3 outline-offset-2 hover:underline focus-visible:outline-2"
+      className="max-w-full min-w-0 shrink cursor-pointer rounded-sm underline-offset-3 hover:underline"
       onClick={onOpen}
       title={name}
       type="button"
@@ -105,7 +106,8 @@ export interface UptimeRowProps {
   /** Shown on hover or focus beside the figures, e.g. a row menu. */
   actions?: ReactNode;
   address?: string;
-  buckets: readonly UptimeBucket[];
+  /** `undefined` while they load. */
+  buckets: readonly UptimeBucket[] | undefined;
   /** "Since Nov 26" is written while the monitor is younger than the window. */
   createdAt: number;
   /** Set when the name unfolds something under the row, instead of leading away. */
@@ -143,7 +145,7 @@ const metaOf = ({ createdAt, isPaused, meta, scrub }: UptimeRowProps) => {
 export function UptimeRow(props: UptimeRowProps) {
   const { actions, address, buckets, leading, name, now, scrub } = props;
   const isPaused = props.isPaused ?? false;
-  const days = fillUptimeDays(buckets, scrub.dates);
+  const days = fillUptimeDays(buckets ?? [], scrub.dates);
   const picked = days.find((day) => day.date === scrub.date);
   return (
     <div className="group/uptime relative flex flex-col gap-2">
@@ -172,7 +174,7 @@ export function UptimeRow(props: UptimeRowProps) {
           isTrouble={props.isTrouble}
           meta={metaOf(props)}
           picked={picked}
-          uptime={formatUptime(uptimeOf(days))}
+          uptime={buckets ? formatUptime(uptimeOf(days)) : ""}
         />
       </div>
       <UptimeStrip

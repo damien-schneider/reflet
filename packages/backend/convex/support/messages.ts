@@ -1,11 +1,13 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { rateLimiter } from "../shared/rate_limits";
 import { validateInputLength } from "../shared/validators";
 import {
+  requireConversation,
   requireConversationAccess,
   resolveConversationAccess,
   supportCredential,
@@ -116,11 +118,7 @@ export const send = mutation({
     credential: v.optional(supportCredential),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversationId);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
+    const conversation = await requireConversation(ctx, args.conversationId);
     const { isAdmin, isOwner, viewerId } = await requireConversationAccess(
       ctx,
       conversation,
@@ -149,11 +147,7 @@ export const markAsRead = mutation({
     credential: v.optional(supportCredential),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversationId);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
+    const conversation = await requireConversation(ctx, args.conversationId);
     const { isOwner } = await requireConversationAccess(
       ctx,
       conversation,
@@ -176,14 +170,10 @@ const requireMessageAccess = async (
 ) => {
   const message = await ctx.db.get(messageId);
   if (!message) {
-    throw new Error("Message not found");
+    throw goneError("message");
   }
 
-  const conversation = await ctx.db.get(message.conversationId);
-  if (!conversation) {
-    throw new Error("Conversation not found");
-  }
-
+  const conversation = await requireConversation(ctx, message.conversationId);
   await requireConversationAccess(ctx, conversation);
   return message;
 };
@@ -195,7 +185,7 @@ export const addReaction = mutation({
   },
   handler: async (ctx, args) => {
     if (!args.emoji) {
-      throw new Error("Emoji is required");
+      throw new ConvexError("Choose an emoji.");
     }
     validateInputLength(args.emoji, MAX_REACTION_EMOJI_LENGTH, "Emoji");
     const user = await requireAuthUser(ctx);

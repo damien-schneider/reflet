@@ -2,7 +2,10 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { internalQuery, query } from "../_generated/server";
+import { organizationTables } from "../organizations/tableFields";
 import { requireOrgMember } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
+import { feedbackTables } from "./tableFields";
 import { triageScopeValidator } from "./triage_scope";
 
 export const partitionForTriage = async (
@@ -46,6 +49,7 @@ export const getTriageCounts = query({
 
     return { all: live.length, untriaged: untriaged.length };
   },
+  returns: v.object({ all: v.number(), untriaged: v.number() }),
 });
 
 export const getActiveJob = query({
@@ -88,6 +92,10 @@ export const getActiveJob = query({
 
     return null;
   },
+  returns: v.union(
+    storedRow("autoTaggingJobs", feedbackTables.autoTaggingJobs),
+    v.null()
+  ),
 });
 
 export const getFeedbackForAutoTagging = internalQuery({
@@ -110,6 +118,13 @@ export const getFeedbackForAutoTagging = internalQuery({
       tags,
     };
   },
+  returns: v.union(
+    v.object({
+      feedback: storedRow("feedback", feedbackTables.feedback),
+      tags: v.array(storedRow("tags", organizationTables.tags)),
+    }),
+    v.null()
+  ),
 });
 
 export const getFeedbackIdsForTriage = internalQuery({
@@ -127,4 +142,5 @@ export const getFeedbackIdsForTriage = internalQuery({
 
     return targets.map((feedback) => feedback._id);
   },
+  returns: v.array(v.id("feedback")),
 });

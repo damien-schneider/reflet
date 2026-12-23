@@ -1,9 +1,16 @@
 import { v } from "convex/values";
 import { internalQuery } from "../_generated/server";
-import { feedbackStatus } from "../shared/validators";
+import { newestRequests, stillLinkable } from "../roadmap/linkable";
+import type { FeedbackStatusValue } from "../shared/validators";
 import { releaseCommitValidator } from "./tableFields";
 
 const MAX_FEEDBACK_ITEMS = 50;
+const UNFINISHED: ReadonlySet<FeedbackStatusValue> = new Set([
+  "open",
+  "under_review",
+  "planned",
+  "in_progress",
+]);
 
 export const getReleaseOrganizationId = internalQuery({
   args: { releaseId: v.id("releases") },
@@ -12,6 +19,7 @@ export const getReleaseOrganizationId = internalQuery({
   returns: v.union(v.id("organizations"), v.null()),
 });
 
+/** A release, and the newest open requests it may have been written for. */
 export const getReleaseAndFeedback = internalQuery({
   args: { releaseId: v.id("releases") },
   handler: async (ctx, args) => {
@@ -20,36 +28,19 @@ export const getReleaseAndFeedback = internalQuery({
       return null;
     }
 
-    const existingLinks = await ctx.db
-      .query("releaseFeedback")
-      .withIndex("by_release", (q) => q.eq("releaseId", args.releaseId))
-      .collect();
-
-    const linkedFeedbackIds = new Set(
-      existingLinks.map((l) => l.feedbackId.toString())
-    );
-
-    const allFeedback = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", release.organizationId)
+    const requests = await newestRequests(ctx, release.organizationId);
+    const feedbackItems = (
+      await stillLinkable(
+        ctx,
+        requests.filter(({ status }) => UNFINISHED.has(status)),
+        { limit: MAX_FEEDBACK_ITEMS, target: "release" }
       )
-      .collect();
-
-    const feedbackItems = allFeedback
-      .filter(
-        (f) =>
-          !(f.deletedAt || linkedFeedbackIds.has(f._id.toString())) &&
-          ["open", "under_review", "planned", "in_progress"].includes(f.status)
-      )
-      .slice(0, MAX_FEEDBACK_ITEMS)
-      .map((f) => ({
-        _id: f._id,
-        description: f.description,
-        status: f.status,
-        title: f.title,
-        voteCount: f.voteCount ?? 0,
-      }));
+    ).map((f) => ({
+      _id: f._id,
+      description: f.description,
+      title: f.title,
+      voteCount: f.voteCount,
+    }));
 
     const snapshot = await ctx.db
       .query("releaseCommits")
@@ -70,7 +61,6 @@ export const getReleaseAndFeedback = internalQuery({
         v.object({
           _id: v.id("feedback"),
           description: v.string(),
-          status: feedbackStatus,
           title: v.string(),
           voteCount: v.number(),
         })

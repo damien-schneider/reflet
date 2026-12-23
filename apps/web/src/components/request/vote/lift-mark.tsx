@@ -14,7 +14,7 @@ export function LiftMark({ className, count, isVoted = false }: LiftMarkProps) {
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <LiftArrow className="size-4 shrink-0" isVoted={isVoted} />
-      <Text aria-hidden="true" as="span" numeric tone="muted">
+      <Text aria-hidden="true" as="span" tone="muted">
         {formatCount(count)}
       </Text>
       <span className="sr-only">{votesText(count)}</span>

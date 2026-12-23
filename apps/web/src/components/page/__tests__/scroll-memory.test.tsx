@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { startTraversal } from "@/components/page/pane/scroll-memory";
 import { ScrollPane } from "@/components/page/pane/scroll-pane";
 
 /** jsdom lays nothing out: this is how far each viewport can scroll. */
@@ -40,7 +41,7 @@ const openPage = (path: string) => {
 
 const goBackTo = (path: string) => {
   window.history.pushState(null, "", path);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  startTraversal();
 };
 
 describe("where a page was left", () => {

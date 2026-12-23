@@ -137,7 +137,12 @@ describe("TiptapMarkdownEditor", () => {
   describe("ImageBubbleMenu visibility", () => {
     it("renders ImageBubbleMenu when editable is true", () => {
       render(
-        <TiptapMarkdownEditor editable={true} onChange={() => {}} value="" />
+        <TiptapMarkdownEditor
+          aria-label="Text"
+          editable={true}
+          onChange={() => {}}
+          value=""
+        />
       );
 
       expect(screen.getByTestId("image-bubble-menu")).toBeInTheDocument();
@@ -145,7 +150,12 @@ describe("TiptapMarkdownEditor", () => {
 
     it("does not render ImageBubbleMenu when editable is false", () => {
       render(
-        <TiptapMarkdownEditor editable={false} onChange={() => {}} value="" />
+        <TiptapMarkdownEditor
+          aria-label="Text"
+          editable={false}
+          onChange={() => {}}
+          value=""
+        />
       );
 
       expect(screen.queryByTestId("image-bubble-menu")).not.toBeInTheDocument();
@@ -153,7 +163,12 @@ describe("TiptapMarkdownEditor", () => {
 
     it("does not render ImageBubbleMenu when disabled is true", () => {
       render(
-        <TiptapMarkdownEditor disabled={true} onChange={() => {}} value="" />
+        <TiptapMarkdownEditor
+          aria-label="Text"
+          disabled={true}
+          onChange={() => {}}
+          value=""
+        />
       );
 
       expect(screen.queryByTestId("image-bubble-menu")).not.toBeInTheDocument();
@@ -164,6 +179,7 @@ describe("TiptapMarkdownEditor", () => {
     it("renders character count when maxLength is set", () => {
       render(
         <TiptapMarkdownEditor
+          aria-label="Text"
           maxLength={100}
           onChange={() => {}}
           value="content"
@@ -180,7 +196,13 @@ describe("TiptapMarkdownEditor", () => {
         isUploading: true,
         uploadProgress: "Uploading image…",
       });
-      render(<TiptapMarkdownEditor onChange={() => {}} value="content" />);
+      render(
+        <TiptapMarkdownEditor
+          aria-label="Text"
+          onChange={() => {}}
+          value="content"
+        />
+      );
       expect(screen.getByText("Uploading image…")).toBeInTheDocument();
     });
   });

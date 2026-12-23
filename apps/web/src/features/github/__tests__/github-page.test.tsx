@@ -108,6 +108,13 @@ it("leads an admin to GitHub, and a member to an admin", () => {
   expect(screen.getByText(/connect GitHub/)).toBeVisible();
 });
 
+it("says why nothing is connected after a visit to GitHub", () => {
+  answer(queries.getConnectionStatus, NOT_CONNECTED);
+  visit("/dashboard/acme/project/github?problem=needs_owner");
+  renderInWorkspace(<GitHubPage />, "admin");
+  expect(screen.getByText(/asked an owner of your organization/)).toBeVisible();
+});
+
 it("explains why everything stopped when its owner left", () => {
   answer(queries.getConnectionStatus, {
     ...CONNECTED,

@@ -11,7 +11,6 @@ interface Visit {
 let visit: Visit = { address: "", path: "", top: 0 };
 /** The address the browser's back or forward button is on its way to. */
 let traversedTo: string | null = null;
-let isListening = false;
 
 /** `/dashboard/acme` has every page of the workspace below it. */
 const HOME_DEPTH = 3;
@@ -22,14 +21,13 @@ const addressNow = (): string =>
 const isBelow = (path: string, parent: string): boolean =>
   parent.split("/").length > HOME_DEPTH && path.startsWith(`${parent}/`);
 
-const listenToHistory = () => {
-  if (isListening) {
-    return;
-  }
-  isListening = true;
-  window.addEventListener("popstate", () => {
-    traversedTo = addressNow();
-  });
+/**
+ * Called when the back or forward button is pressed, before the router draws the
+ * page. A `popstate` listener hears of it too late: a page that is still in the
+ * router's memory is drawn before the second listener runs.
+ */
+export const startTraversal = (): void => {
+  traversedTo = addressNow();
 };
 
 /**
@@ -38,7 +36,6 @@ const listenToHistory = () => {
  * starts at the top. A skeleton and the page after it are the same visit.
  */
 export const enterPage = (): number => {
-  listenToHistory();
   const address = addressNow();
   const path = window.location.pathname;
   const isTraversal = traversedTo === address;

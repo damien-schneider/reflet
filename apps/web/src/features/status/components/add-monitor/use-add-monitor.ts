@@ -5,11 +5,13 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { useState } from "react";
+import { useProblems } from "@/components/ui/form/use-problems";
 import type { MonitorTest } from "@/features/status/components/add-monitor/use-monitor-test";
 import { useMonitorTest } from "@/features/status/components/add-monitor/use-monitor-test";
 import type { MonitorDraft } from "@/features/status/lib/health/monitor-draft";
 import {
   NEW_MONITOR_DRAFT,
+  nameProblemOf,
   newMonitorFromDraft,
   suggestSlowThreshold,
 } from "@/features/status/lib/health/monitor-draft";
@@ -23,6 +25,9 @@ interface AddMonitorOptions {
 const isGoodAnswer = (test: MonitorTest) =>
   test.state === "answered" && test.result.isUp;
 
+export const hasFailed = (test: MonitorTest): boolean =>
+  test.state === "answered" && !test.result.isUp;
+
 /**
  * One button, two steps in one press: the address is asked first, and saved
  * when it answers. When it doesn't, the person decides.
@@ -33,6 +38,10 @@ export function useAddMonitor({ onAdded, organizationId }: AddMonitorOptions) {
   const [draft, setDraft] = useState(NEW_MONITOR_DRAFT);
   const [hasPickedSlow, setHasPickedSlow] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const { errors, isReady } = useProblems({
+    name: nameProblemOf(draft),
+    url: draft.url.trim() ? null : "Enter the address to check.",
+  });
   const test = testOf(draft);
 
   const change = (next: Partial<MonitorDraft>) => {
@@ -78,7 +87,7 @@ export function useAddMonitor({ onAdded, organizationId }: AddMonitorOptions) {
   };
 
   const submit = async () => {
-    if (draft.url.trim() === "" || isSaving || test.state === "running") {
+    if (isSaving || test.state === "running" || !isReady()) {
       return;
     }
     if (test.state === "answered" || test.state === "unknown") {
@@ -91,7 +100,7 @@ export function useAddMonitor({ onAdded, organizationId }: AddMonitorOptions) {
     }
   };
 
-  return { change, draft, isSaving, runTest, submit, test };
+  return { change, draft, errors, isSaving, runTest, submit, test };
 }
 
 export type AddMonitorForm = ReturnType<typeof useAddMonitor>;
@@ -104,6 +113,7 @@ export const submitWords = ({ isSaving, test }: AddMonitorForm): string => {
   if (test.state === "running") {
     return "Testing…";
   }
-  const hasFailed = test.state === "answered" && !test.result.isUp;
-  return hasFailed || test.state === "unknown" ? "Add anyway" : "Add monitor";
+  return hasFailed(test) || test.state === "unknown"
+    ? "Add anyway"
+    : "Add monitor";
 };

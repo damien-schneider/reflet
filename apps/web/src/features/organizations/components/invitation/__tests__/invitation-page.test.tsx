@@ -127,24 +127,31 @@ describe("a link that works", () => {
 
 describe("a link that does not", () => {
   it.each([
-    ["was never sent", null, "This invitation doesn’t work"],
+    [
+      "was never sent",
+      null,
+      "This invitation doesn’t work",
+      "See your invitations",
+    ],
     [
       "is too old",
       { ...pending, expiresAt: Date.now() - DAY },
       "This invitation has expired",
+      "See your invitations",
     ],
     [
       "was used",
       { ...pending, status: "accepted" as const },
       "This invitation was already accepted",
+      "Open the dashboard",
     ],
-  ])("says what to do when it %s", (_case, invitation, title) => {
+  ])("says what to do when it %s", (_case, invitation, title, next) => {
     answerPart(getByToken, invitation);
     render(<InvitationPage token={TOKEN} />);
     expect(
       screen.getByRole("heading", { level: 1, name: title })
     ).toBeVisible();
-    expect(screen.getByRole("link")).toBeVisible();
+    expect(screen.getByRole("link", { name: next })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Accept invitation" })
     ).not.toBeInTheDocument();

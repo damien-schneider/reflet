@@ -5,7 +5,8 @@ import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
 const PUBLIC_KEY = "fb_pub_quota";
-const PUBLIC_KEY_REPORTS_PER_MINUTE = 30;
+const VISITOR_WRITES_PER_MINUTE = 30;
+const VISITOR_UPLOADS_PER_MINUTE = 60;
 
 async function setup() {
   const t = setupTest();
@@ -54,7 +55,7 @@ const unsignedToken = (payload: Record<string, unknown>) =>
 describe("public-key writes", () => {
   test("survey starts and screenshot uploads do not starve feedback reports", async () => {
     const { surveyId, t } = await setup();
-    for (let i = 0; i <= PUBLIC_KEY_REPORTS_PER_MINUTE; i++) {
+    for (let i = 0; i <= VISITOR_WRITES_PER_MINUTE; i++) {
       const start = await t.fetch(
         "/api/v1/surveys/respond/start",
         post({ surveyId })
@@ -75,24 +76,23 @@ describe("public-key writes", () => {
     expect(report.status).toBe(201);
   });
 
-  test("feedback reports are limited per public key", async () => {
+  test("one visitor who sends too much blocks nobody else", async () => {
     const { t } = await setup();
-    for (let i = 0; i < PUBLIC_KEY_REPORTS_PER_MINUTE; i++) {
-      const response = await t.fetch(
-        "/api/v1/feedback/create",
-        post({ description: `Report ${i}`, title: "Checkout" })
-      );
-      expect(response.status).toBe(201);
+    const askForUpload = (ip: string) =>
+      t
+        .withRequestMetadata({ ip })
+        .fetch("/api/v1/feedback/screenshot/upload-url", post({}));
+    for (let i = 0; i < VISITOR_UPLOADS_PER_MINUTE; i++) {
+      expect((await askForUpload("9.9.9.9")).status).toBe(200);
     }
 
-    const over = await t.fetch(
-      "/api/v1/feedback/create",
-      post({ description: "One more", title: "Checkout" })
-    );
+    const over = await askForUpload("9.9.9.9");
 
     expect(over.status).toBe(429);
-    const feedback = await t.run((ctx) => ctx.db.query("feedback").collect());
-    expect(feedback).toHaveLength(PUBLIC_KEY_REPORTS_PER_MINUTE);
+    expect(await over.json()).toEqual({
+      error: "You’ve sent a lot in a short time. Try again in a minute.",
+    });
+    expect((await askForUpload("8.8.4.4")).status).toBe(200);
   });
 
   test("an unsigned user token cannot rename or act as a signed-in user", async () => {

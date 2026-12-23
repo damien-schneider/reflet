@@ -7,6 +7,7 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 import { AsidePane } from "@/components/page/pane/aside-pane";
 import { useMinWidth } from "@/components/page/pane/use-min-width";
+import { VIEWPORT_STOP } from "@/components/page/pane/viewport-stop";
 
 interface SplitPageAside {
   content: React.ReactNode;
@@ -88,6 +89,7 @@ export function SplitPage({
           className="min-h-0 flex-1"
           contentClassName="flex min-h-full flex-col px-3 pb-4"
           lockAxis="x"
+          viewportProps={VIEWPORT_STOP}
         >
           {list}
         </ScrollArea>

@@ -29,7 +29,7 @@ async function parentOf(
     parent.deletedAt === undefined &&
     (options.canSeeNotes || !parent.isInternal);
   if (!isReachable) {
-    throw new ConvexError("Parent comment not found");
+    throw new ConvexError("The comment you’re replying to no longer exists.");
   }
   return parent;
 }

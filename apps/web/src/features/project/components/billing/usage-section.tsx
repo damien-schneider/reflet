@@ -35,8 +35,12 @@ function UsageMeter({ label, limit, note, used }: UsageMeterProps) {
   if (!Number.isFinite(limit)) {
     return (
       <div className="flex items-baseline justify-between gap-4">
-        <Text weight="medium">{label}</Text>
-        <Text tone="muted">{COUNT.format(used)}, no limit</Text>
+        <Text size="label" weight="medium">
+          {label}
+        </Text>
+        <Text size="label" tone="muted">
+          {COUNT.format(used)}, no limit
+        </Text>
       </div>
     );
   }
@@ -78,7 +82,7 @@ export function UsageSection({ status }: { status: BillingStatus }) {
         <UsageMeter
           label="Requests"
           limit={limits.maxFeedback}
-          note="The trash doesn’t count. At the limit, nobody can add a request on the dashboard or the portal. Your app and the API keep collecting."
+          note="Spam, merged requests, the trash and what waits for your review don’t count. At the limit, no new request comes in, from the portal, your app or your team."
           used={usage.feedback}
         />
       </div>

@@ -1,5 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { hideDevBadge } from "./dev-badge";
 
 export const AUTH_INITIAL_HEADING = "Sign in or create an account";
 export const AUTH_SIGNUP_HEADING = "Create your account";
@@ -11,12 +12,14 @@ export const SETUP_REGEX = /\/dashboard\/[^/]+\/start$/;
 
 export interface TestUser {
   email: string;
+  name: string;
   password: string;
 }
 
 export function makeTestUser(prefix: string): TestUser {
   return {
     email: `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`,
+    name: "Robin Test",
     password: "password123",
   };
 }
@@ -32,12 +35,17 @@ export async function continueWithEmail(
   await expect(page.locator("h1")).toContainText(heading, { timeout: 10_000 });
 }
 
+/** Step two for somebody new, on a page or in a dialog. */
+export async function fillNewAccount(form: Locator | Page, user: TestUser) {
+  await form.getByTestId("name-input").fill(user.name);
+  await form.getByTestId("password-input").fill(user.password);
+  await form.getByTestId("confirm-password-input").fill(user.password);
+  await form.getByRole("button", { name: "Create account" }).click();
+}
+
 export async function signUpNewUser(page: Page, user: TestUser) {
   await continueWithEmail(page, user.email, AUTH_SIGNUP_HEADING);
-
-  await page.getByTestId("password-input").fill(user.password);
-  await page.getByTestId("confirm-password-input").fill(user.password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await fillNewAccount(page, user);
 }
 
 export async function signInUser(page: Page, user: TestUser) {
@@ -49,6 +57,7 @@ export async function signInUser(page: Page, user: TestUser) {
 
 // sign-up sometimes lands back on the auth form instead of an active session
 export async function signUpAndLandOnDashboard(page: Page, user: TestUser) {
+  await hideDevBadge(page);
   await page.goto("/dashboard");
   await page.waitForLoadState("domcontentloaded", { timeout: 10_000 });
   await page.waitForSelector("h1", { state: "visible", timeout: 10_000 });
@@ -95,8 +104,7 @@ export async function createOrganization(page: Page, name: string) {
 }
 
 export async function openUserMenu(page: Page) {
-  // By keyboard: the Next.js button of the dev server lies over it.
-  await page.getByRole("button", { name: ACCOUNT_BUTTON_NAME }).press("Enter");
+  await page.getByRole("button", { name: ACCOUNT_BUTTON_NAME }).click();
 }
 
 export async function openWorkspaceMenu(page: Page) {

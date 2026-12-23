@@ -23,10 +23,11 @@ export const checkPendingDomains = internalAction({
       )
       .slice(0, MAX_DOMAINS_PER_CHECK);
 
-    for (const domain of domainsToCheck) {
-      await ctx.runAction(internal.domains.actions.checkSingleDomainStatus, {
-        domain: domain.domain,
-        organizationId: domain.organizationId,
+    const { addDomainAction, verifyDomainAction } = internal.domains.actions;
+    for (const { domain, isRefused, organizationId } of domainsToCheck) {
+      await ctx.runAction(isRefused ? addDomainAction : verifyDomainAction, {
+        domain,
+        organizationId,
       });
     }
 

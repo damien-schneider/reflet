@@ -4,6 +4,7 @@ import { cn } from "@ctrl-ui/react/lib/cn";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import { useImperativeHandle, useRef } from "react";
 import { useScrollMemory } from "@/components/page/pane/use-scroll-memory";
+import { VIEWPORT_STOP } from "@/components/page/pane/viewport-stop";
 import { ScrollFade } from "@/components/page/scroll-fade";
 
 interface ScrollPaneProps {
@@ -22,7 +23,10 @@ interface ScrollPaneProps {
   viewportRef?: React.Ref<HTMLDivElement>;
 }
 
-/** One column that scrolls on its own, with an optional pinned bar and foot. */
+/**
+ * One column that scrolls on its own, with an optional pinned bar and foot. The
+ * bar comes first in the markup, so Tab meets the way back before the content.
+ */
 export function ScrollPane({
   bar,
   children,
@@ -45,6 +49,12 @@ export function ScrollPane({
     <div
       className={cn("relative flex min-h-0 min-w-0 flex-1 flex-col", className)}
     >
+      {bar ? (
+        <div className="absolute inset-x-0 top-0 z-(--z-sticky)">
+          <ScrollFade edge="top" />
+          <div className="relative flex min-w-0 items-center">{bar}</div>
+        </div>
+      ) : null}
       <ScrollArea
         className="min-h-0 flex-1"
         contentClassName={cn(
@@ -55,16 +65,11 @@ export function ScrollPane({
         lockAxis="x"
         mask={isOnCard}
         viewportClassName={cn(bar && "scroll-pt-20", footer && "scroll-pb-10")}
+        viewportProps={VIEWPORT_STOP}
         viewportRef={ownRef}
       >
         {children}
       </ScrollArea>
-      {bar ? (
-        <div className="absolute inset-x-0 top-0 z-(--z-sticky)">
-          <ScrollFade edge="top" />
-          <div className="relative flex min-w-0 items-center">{bar}</div>
-        </div>
-      ) : null}
       {footer ? (
         <div className="relative shrink-0">
           {isOnCard ? null : (

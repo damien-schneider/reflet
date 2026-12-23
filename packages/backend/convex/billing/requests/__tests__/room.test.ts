@@ -6,6 +6,7 @@ import { seedFeedback, seedOrganization } from "../../../test.fixtures";
 import { setupTest } from "../../../test.helpers";
 import { PLAN_LIMITS } from "../../plan_limits";
 import { roomForRequests } from "../room";
+import { usedRequests } from "../used";
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -92,4 +93,23 @@ test("counting stops when the workspace is gone", async () => {
   expect(await t.run((ctx) => ctx.db.query("requestCounts").collect())).toEqual(
     []
   );
+});
+
+test("the billing page reads the count of a large plan, and counts a small one", async () => {
+  const { fill, organizationId, t } = await setupPro();
+  const used = (tier: "free" | "pro") =>
+    t.run((ctx) => usedRequests(ctx, organizationId, tier));
+  await fill(3);
+  expect(await used("pro")).toBe(3);
+
+  await t.run((ctx) =>
+    ctx.db.insert("requestCounts", {
+      organizationId,
+      requests: 1200,
+      startedAt: Date.now(),
+    })
+  );
+
+  expect(await used("pro")).toBe(1200);
+  expect(await used("free")).toBe(3);
 });

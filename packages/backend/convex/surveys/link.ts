@@ -20,6 +20,7 @@ import {
 import {
   completeSurveyResponse,
   loadChannelResponse,
+  loadUnfinishedResponse,
   saveAnswer,
   startSurveyResponse,
 } from "./respondent/respond";
@@ -121,6 +122,7 @@ const enforceLinkLimit = async (
   }
 };
 
+/** Opening the link again carries on with the answers given before, and counts nobody twice. */
 export const start = mutation({
   args: { respondentId: v.string(), surveyId: v.id("surveys") },
   handler: async (ctx, args) => {
@@ -144,19 +146,36 @@ export const start = mutation({
     if (history.hasCompleted && !mayAnswerAgain) {
       throw new ConvexError("You already answered this survey.");
     }
+    const unfinished = await loadUnfinishedResponse(ctx, {
+      channel: "link",
+      respondentId: args.respondentId,
+      surveyId: survey._id,
+    });
+    if (unfinished) {
+      return unfinished;
+    }
     await enforceLinkLimit(ctx, "surveyLinkStartPerSurvey", survey._id);
     await enforceLinkLimit(
       ctx,
       "surveyLinkStartPerRespondent",
       `${survey._id}:${args.respondentId}`
     );
-    return await startSurveyResponse(ctx, {
+    const responseId = await startSurveyResponse(ctx, {
       channel: "link",
       respondent,
       survey,
     });
+    return { answers: [], responseId };
   },
-  returns: v.id("surveyResponses"),
+  returns: v.object({
+    answers: v.array(
+      v.object({
+        questionId: v.id("surveyQuestions"),
+        value: answerValueValidator,
+      })
+    ),
+    responseId: v.id("surveyResponses"),
+  }),
 });
 
 export const answer = mutation({

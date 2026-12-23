@@ -11,7 +11,7 @@ function PostRow({ meta, slug }: BlogPost) {
   return (
     <li>
       <Link
-        className="group/post hover:bg-hover focus-visible:outline-ring ease-standard flex items-start gap-4 rounded-2xl px-4 py-4.5 transition-colors duration-(--duration-fast) focus-visible:outline-2"
+        className="group/post hover:bg-hover ease-standard flex items-start gap-4 rounded-2xl px-4 py-4.5 transition-colors duration-(--duration-fast)"
         href={`/blog/${slug}`}
       >
         <article className="flex min-w-0 flex-1 flex-col gap-x-10 gap-y-2 md:flex-row">

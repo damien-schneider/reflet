@@ -143,6 +143,6 @@ describe("roadmap summary", () => {
     );
     await expect(
       t.query(api.roadmap.summary.get, { organizationId })
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
   });
 });

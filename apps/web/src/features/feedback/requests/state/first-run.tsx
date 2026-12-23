@@ -3,6 +3,7 @@
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import Link from "next/link";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { EmptyState } from "@/components/state/empty-state";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
 
@@ -21,8 +22,8 @@ export function FirstRun({ onNewRequest, workspace }: FirstRunProps) {
           Add one you heard this week
         </Button>
       }
-      className="flex-1"
       description="What people ask for lands here, whoever writes it down: a customer, a teammate or your widget."
+      icon={<ProductIcon name="feedback" />}
       title="No requests yet"
     >
       <div className="flex flex-wrap justify-center gap-2">

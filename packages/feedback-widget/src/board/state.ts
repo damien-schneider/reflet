@@ -79,6 +79,8 @@ export interface BoardState {
   /** Read position before "What’s new" was opened, so "New" stays while it is read. */
   lastSeen: number;
   list: IdeaList;
+  /** The team reads every idea before it goes public. */
+  needsApproval: boolean;
   notice: Notice | null;
   open: OpenIdea | null;
   /** Where the back arrow of an idea leads. */
@@ -104,6 +106,7 @@ export const INITIAL_STATE: BoardState = {
     search: "",
     sort: "votes",
   },
+  needsApproval: false,
   notice: null,
   open: null,
   origin: "list",

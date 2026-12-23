@@ -16,7 +16,7 @@ export function CommentCount({ count }: { count: number }) {
   return (
     <span className="text-muted-foreground flex items-center gap-1.5">
       <ChatCircleIcon aria-hidden="true" className="size-4 shrink-0" />
-      <Text as="span" numeric size="label">
+      <Text as="span" size="label">
         {count}
         <span className="sr-only">
           {` ${wordFor(count, "comment", "comments")}`}

@@ -9,6 +9,7 @@ import { MAX_DECISION_LENGTH } from "@reflet/backend/convex/shared/constants";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { PersonAvatar } from "@/components/person/person-avatar";
+import { FormRefusal } from "@/components/ui/form/form-refusal";
 import { PaneBlock } from "@/features/feedback/request/answer/pane-block";
 import { momentInSentence } from "@/features/feedback/request/head/asked-text";
 import { toPerson } from "@/features/feedback/workspace/request-person";
@@ -16,6 +17,7 @@ import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { isModEnter } from "@/lib/mod-enter";
 import { personFirstName, personName } from "@/lib/person";
+import { takeFocus } from "@/lib/take-focus";
 import { withPending } from "@/lib/with-pending";
 
 interface DecisionEditorProps {
@@ -57,7 +59,6 @@ function DecisionEditor(props: DecisionEditorProps) {
     <div className="flex flex-col gap-2">
       <Textarea
         aria-label="What we decided"
-        autoFocus
         maxLength={MAX_DECISION_LENGTH}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
@@ -71,6 +72,7 @@ function DecisionEditor(props: DecisionEditorProps) {
           }
         }}
         placeholder="What you will do, or why you won’t."
+        ref={takeFocus}
         rows={4}
         value={text}
       />
@@ -92,11 +94,7 @@ function DecisionEditor(props: DecisionEditorProps) {
           Only your team sees it
         </Text>
       </div>
-      {problem ? (
-        <Text role="alert" size="label" tone="danger">
-          {problem}
-        </Text>
-      ) : null}
+      <FormRefusal>{problem}</FormRefusal>
     </div>
   );
 }
@@ -136,9 +134,9 @@ export function DecisionBlock({
     return (
       <PaneBlock label="What we decided">
         <Button
-          autoFocus={step === "edited"}
           className="-ml-2 self-start [--cui-button-padding-inline:0.5rem]"
           onClick={edit}
+          ref={step === "edited" ? takeFocus : undefined}
           variant="quiet"
         >
           Write down what you decided
@@ -151,8 +149,8 @@ export function DecisionBlock({
       action={
         <Button
           aria-label="Edit what we decided"
-          autoFocus={step === "edited"}
           onClick={edit}
+          ref={step === "edited" ? takeFocus : undefined}
           size="xs"
           variant="quiet"
         >

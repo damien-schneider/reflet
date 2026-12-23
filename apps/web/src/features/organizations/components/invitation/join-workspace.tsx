@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/state/notice";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
-import { signOut } from "@/features/auth/lib/sign-out";
+import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
 import { OrgAvatar } from "@/features/organizations/components/org-avatar";
 import { useAcceptInvitation } from "@/features/organizations/hooks/use-accept-invitation";
@@ -55,6 +55,7 @@ function SwitchAccount({
   invitedEmail: string;
   signedInEmail: string;
 }) {
+  const signOut = useSignOut();
   const [isSwitching, setIsSwitching] = useState(false);
 
   const switchAccount = async () => {

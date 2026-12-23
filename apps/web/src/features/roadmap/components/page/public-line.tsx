@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { Text, TextLink } from "@ctrl-ui/react/ui/typography";
 import { ArrowUpRight, CaretRight } from "@phosphor-icons/react";
@@ -66,6 +67,19 @@ interface PublicLineProps {
   isAdmin: boolean;
   organizationId: Id<"organizations">;
   summary: RoadmapSummary;
+}
+
+/** Keeps the line open. It wraps once on a phone. */
+export function PublicLineSkeleton() {
+  return (
+    <Text
+      as="div"
+      className="flex h-lh items-center max-sm:h-[2lh]"
+      size="label"
+    >
+      <Skeleton className="h-2.5 w-80 max-w-full" />
+    </Text>
+  );
 }
 
 /** Where customers see this board, and how much of it. */

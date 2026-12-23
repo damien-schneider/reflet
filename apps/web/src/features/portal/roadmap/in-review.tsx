@@ -3,7 +3,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useId } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { CommentCount } from "@/features/portal/ideas/list/idea-row";
 import { IdeaVote } from "@/features/portal/ideas/vote/idea-vote";
 import type { PortalLinks } from "@/features/portal/lib/portal-links";

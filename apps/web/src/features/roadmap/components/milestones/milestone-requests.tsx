@@ -6,58 +6,17 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { Plus, X } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { useState } from "react";
 import { ArrowLink } from "@/components/list/arrow-link";
+import { RequestPicker } from "@/components/request/find/request-picker";
 import { RequestLinkRow } from "@/components/request/request-link-row";
-import { RequestPicker } from "@/components/request/request-picker";
 import type { MilestoneActions } from "@/features/roadmap/hooks/milestones/use-milestone-actions";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
-
-const MAX_RESULTS = 8;
 
 interface MilestoneRequestsProps {
   /** Admins link and unlink. Everybody else reads. */
   actions: MilestoneActions | null;
   base: string;
   milestone: BoardMilestone;
-}
-
-function LinkRequest({
-  actions,
-  linkedIds,
-  milestone,
-}: {
-  actions: MilestoneActions;
-  linkedIds: ReadonlySet<string>;
-  milestone: BoardMilestone;
-}) {
-  const [search, setSearch] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const requests = useQuery(
-    api.feedback.list.listByOrganization,
-    isOpen ? { organizationId: milestone.organizationId } : "skip"
-  );
-  const needle = search.trim().toLowerCase();
-
-  return (
-    <RequestPicker
-      onOpenChange={setIsOpen}
-      onPick={(request) => actions.link(milestone, request._id)}
-      onSearchChange={setSearch}
-      requests={requests
-        ?.filter(
-          ({ _id, title }) =>
-            !linkedIds.has(_id) && title.toLowerCase().includes(needle)
-        )
-        .slice(0, MAX_RESULTS)}
-      search={search}
-    >
-      <Button variant="surface">
-        <Plus aria-hidden="true" />
-        Link a request
-      </Button>
-    </RequestPicker>
-  );
 }
 
 /** The inside of an open milestone: what it is about, and what is in it. */
@@ -115,11 +74,16 @@ export function MilestoneRequests({
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
         {actions ? (
-          <LinkRequest
-            actions={actions}
-            linkedIds={new Set(requests.map(({ _id }) => _id))}
-            milestone={milestone}
-          />
+          <RequestPicker
+            linkTo={milestone._id}
+            onPick={({ _id }) => actions.link(milestone, _id)}
+            organizationId={milestone.organizationId}
+          >
+            <Button variant="surface">
+              <Plus aria-hidden="true" />
+              Link a request
+            </Button>
+          </RequestPicker>
         ) : null}
         {requests.length > 0 ? (
           <ArrowLink href={`${base}/roadmap?milestone=${milestone._id}`}>

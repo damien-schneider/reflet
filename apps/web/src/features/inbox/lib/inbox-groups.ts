@@ -1,3 +1,4 @@
+import type { InboxLocation } from "@/features/inbox/lib/inbox-location";
 import type { ConversationStatus } from "@/features/support/lib/conversation-status";
 import { isConversationEditable } from "@/features/support/lib/conversation-status";
 
@@ -47,6 +48,13 @@ export const groupConversations = <Row extends GroupableRow>(
       .filter((row) => groupOf(row.status) === id)
       .toSorted(newestFirst(id)),
   })).filter((group) => group.rows.length > 0);
+
+/** The head of the closed list already says what its only group is. */
+export const isNamedByView = (
+  groups: readonly Pick<InboxGroup<unknown>, "id">[],
+  view: InboxLocation["view"]
+): boolean =>
+  view === "closed" && groups.length === 1 && groups[0]?.id === "closed";
 
 /** The conversation you are reading never drops out of the list under you. */
 export const withOpenConversation = <Row extends GroupableRow>(

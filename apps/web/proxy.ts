@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { readAuthTrip } from "@/features/auth/lib/auth-trip";
 import {
   CUSTOM_DOMAIN_HEADER,
   subdomainPath,
@@ -8,18 +9,32 @@ import {
 import { ROOT_DOMAIN } from "@/features/project/lib/root-domain";
 import { agentOverviewResponse } from "@/lib/agents/overview-response";
 
-const AUTH_PAGES = [
-  "/auth/forgot-password",
+/** Nothing left to do there for somebody who is signed in. */
+const SIGNED_OUT_PAGES = new Set([
   "/auth/check-email",
   "/auth/sign-in",
   "/auth/sign-up",
-];
+  "/auth/verify-email",
+]);
 
-const TOKEN_BASED_AUTH_PAGES = ["/auth/verify-email", "/auth/reset-password"];
+/** Where somebody signed in goes instead of the page they opened, if elsewhere. */
+function signedInDestination({
+  pathname,
+  searchParams,
+}: URL): string | undefined {
+  if (pathname === "/") {
+    return "/dashboard";
+  }
+  if (SIGNED_OUT_PAGES.has(pathname)) {
+    const { redirectTo } = readAuthTrip(Object.fromEntries(searchParams));
+    return redirectTo ?? "/dashboard";
+  }
+  return undefined;
+}
 
 export function proxy(request: NextRequest) {
   const hostname = request.headers.get("host") ?? "";
-  const { pathname, searchParams } = request.nextUrl;
+  const { pathname } = request.nextUrl;
 
   const [host = ""] = hostname.split(":");
 
@@ -51,24 +66,11 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  const sessionCookie = getSessionCookie(request);
-  const isAuthenticated = Boolean(sessionCookie);
-
-  if (isAuthenticated) {
-    if (pathname === "/") {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
-    }
-
-    if (TOKEN_BASED_AUTH_PAGES.some((page) => pathname.startsWith(page))) {
-      if (!searchParams.has("token")) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
-      }
-      return NextResponse.next();
-    }
-
-    if (AUTH_PAGES.some((page) => pathname.startsWith(page))) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
-    }
+  const destination = getSessionCookie(request)
+    ? signedInDestination(request.nextUrl)
+    : undefined;
+  if (destination) {
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
   return agentOverviewResponse(request) ?? NextResponse.next();

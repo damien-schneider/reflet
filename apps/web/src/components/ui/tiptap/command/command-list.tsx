@@ -15,13 +15,10 @@ import type {
   CommandListProps,
 } from "@/components/ui/tiptap/command/command-items";
 
-const revealOption = (node: HTMLElement | null) => {
-  node?.scrollIntoView({ block: "nearest" });
-};
-
 export function CommandList({
   items,
   command,
+  onPoint,
   ref,
 }: CommandListProps & { ref?: Ref<CommandListHandle> }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -66,6 +63,11 @@ export function CommandList({
     return null;
   }
 
+  const showOption = (option: HTMLElement | null) => {
+    option?.scrollIntoView({ block: "nearest" });
+    onPoint?.(option);
+  };
+
   const selectByTitle = (title: string) => {
     const index = items.findIndex((item) => item.title === title);
     if (index !== -1) {
@@ -88,7 +90,7 @@ export function CommandList({
               key={item.title}
               onMouseDown={(event) => event.preventDefault()}
               onSelect={() => command(item)}
-              ref={index === selectedIndex ? revealOption : undefined}
+              ref={index === selectedIndex ? showOption : undefined}
               value={item.title}
             >
               <Icon aria-hidden="true" />

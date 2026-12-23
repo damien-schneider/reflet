@@ -1,7 +1,9 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
+import { organizationTables } from "../organizations/tableFields";
 import { requireLinkable } from "../roadmap/linkable";
+import { linkedRequest } from "./linked_request";
 import { requireOwned } from "./owned_record";
 
 // ============================================
@@ -18,6 +20,21 @@ const timeHorizon = v.union(
 );
 
 export const TIME_HORIZONS = timeHorizon.members.map((member) => member.value);
+
+const milestoneFacts = organizationTables.milestones.validator
+  .pick(
+    "color",
+    "completedAt",
+    "createdAt",
+    "description",
+    "emoji",
+    "isPublic",
+    "name",
+    "status",
+    "targetDate",
+    "timeHorizon"
+  )
+  .extend({ id: v.id("milestones") });
 
 const milestoneListStatus = v.union(
   v.literal("active"),
@@ -79,6 +96,7 @@ export const listMilestones = internalQuery({
 
     return items;
   },
+  returns: v.array(milestoneFacts.extend({ feedbackCount: v.number() })),
 });
 
 export const getMilestone = internalQuery({
@@ -125,13 +143,27 @@ export const getMilestone = internalQuery({
       emoji: milestone.emoji,
       id: milestone._id,
       isPublic: milestone.isPublic,
-      linkedFeedback: linkedFeedback.filter(Boolean),
+      linkedFeedback: linkedFeedback.filter((item) => item !== null),
       name: milestone.name,
       status: milestone.status,
       targetDate: milestone.targetDate,
       timeHorizon: milestone.timeHorizon,
     };
   },
+  returns: milestoneFacts.extend({
+    linkedFeedback: v.array(
+      linkedRequest.extend({
+        organizationStatus: v.union(
+          v.null(),
+          v.object({
+            color: tagColorValidator,
+            id: v.id("organizationStatuses"),
+            name: v.string(),
+          })
+        ),
+      })
+    ),
+  }),
 });
 
 // ============================================

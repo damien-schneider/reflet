@@ -118,7 +118,6 @@ export function RequestMenu(props: RequestMenuProps) {
   const { onAddScreenshot, onEdit, onMerge, onOpenHistory, request } = props;
   const { isFollowing, toggleFollow } = useFollow(request._id);
   const { isAdmin } = props.workspace;
-  const mayDelete = isAdmin || request.isAuthor;
   const FollowIcon = isFollowing ? BellSlashIcon : BellIcon;
   return (
     <DropdownMenu>
@@ -150,7 +149,7 @@ export function RequestMenu(props: RequestMenuProps) {
           <ClockCounterClockwiseIcon aria-hidden="true" />
           History
         </DropdownMenuItem>
-        {mayDelete ? (
+        {request.canChange ? (
           <>
             <DropdownMenuSeparator />
             <TrashItem backHref={props.backHref} request={request} />

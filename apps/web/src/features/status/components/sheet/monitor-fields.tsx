@@ -22,12 +22,15 @@ import {
 } from "@reflet/backend/convex/shared/constants";
 import Link from "next/link";
 import { useId } from "react";
+import { FormField } from "@/components/ui/form/form-field";
 import { ChoiceField } from "@/features/status/components/sheet/choice-field";
 import type { MonitorDraft } from "@/features/status/lib/health/monitor-draft";
 import {
   ALERT_THRESHOLDS,
   CHECK_INTERVALS,
+  nameFromUrl,
   SLOW_THRESHOLDS,
+  toFullUrl,
 } from "@/features/status/lib/health/monitor-draft";
 
 export interface MonitorFieldsProps {
@@ -39,23 +42,25 @@ interface GroupFieldProps extends MonitorFieldsProps {
   groupNames: string[];
 }
 
-export function NameField({
-  draft,
-  onChange,
-  placeholder,
-}: MonitorFieldsProps & { placeholder?: string }) {
+/** What an empty name becomes. Visitors need one that somebody wrote. */
+const nameHint = ({ isPublic, url }: MonitorDraft): string | undefined => {
+  if (isPublic) {
+    return;
+  }
+  return url.trim() ? nameFromUrl(toFullUrl(url)) : "Taken from the address";
+};
+
+export function NameField({ draft, onChange }: MonitorFieldsProps) {
   return (
-    <Field>
-      <FieldLabel>Name</FieldLabel>
+    <FormField label="Name" name="name">
       <Input
         autoComplete="off"
         maxLength={MAX_TITLE_LENGTH}
         onChange={(event) => onChange({ name: event.target.value })}
-        placeholder={placeholder}
-        required={!placeholder}
+        placeholder={nameHint(draft)}
         value={draft.name}
       />
-    </Field>
+    </FormField>
   );
 }
 
@@ -181,14 +186,21 @@ export function AnswerFields({ draft, onChange }: MonitorFieldsProps) {
   );
 }
 
-export function PublicField({ draft, onChange }: MonitorFieldsProps) {
+interface PublicFieldProps extends MonitorFieldsProps {
+  /** It did not answer just now, which visitors would read at once. */
+  isFailing?: boolean;
+}
+
+export function PublicField({ draft, isFailing, onChange }: PublicFieldProps) {
   const id = useId();
   return (
     <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel htmlFor={id}>Show on the public page</FieldLabel>
         <FieldDescription>
-          Off keeps it, and its incidents, between you and your team.
+          {isFailing && draft.isPublic
+            ? "It didn’t answer, so customers would see it in trouble at once."
+            : "Customers see its name, its uptime and its incidents there."}
         </FieldDescription>
       </FieldContent>
       <Switch

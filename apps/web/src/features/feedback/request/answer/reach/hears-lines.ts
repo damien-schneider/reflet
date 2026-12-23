@@ -49,13 +49,13 @@ const moveLine = ({ name, reach }: HearsInput): HearsLine => {
       return {
         channel: "notification",
         isSilent: true,
-        text: `${who} can’t open this request, so nothing tells them about a new stage.`,
+        text: `${who} can’t open this request, so they won’t hear about a new stage.`,
       };
     default:
       return {
         channel: "notification",
         isSilent: true,
-        text: `${who} has no account here, so nothing tells them about a new stage.`,
+        text: `${who} has no account here, so they won’t hear about a new stage.`,
       };
   }
 };

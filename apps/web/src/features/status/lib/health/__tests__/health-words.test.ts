@@ -28,7 +28,7 @@ describe("healthTitle", () => {
         { ...web, status: "major_outage" },
       ])
     ).toBe("Every monitor is down");
-    expect(title([])).toBe("No monitors yet");
+    expect(title([])).toBe("Status");
   });
 
   it("tells a slow answer from a failure that is not confirmed yet", () => {

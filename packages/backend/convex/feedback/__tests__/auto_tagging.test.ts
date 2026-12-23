@@ -58,7 +58,7 @@ describe("Auto-tagging database operations", () => {
       t.query(api.feedback.auto_tagging.getTriageCounts, {
         organizationId: orgId,
       })
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
   });
 
   test("should apply tags to feedback with AI indicator", async () => {

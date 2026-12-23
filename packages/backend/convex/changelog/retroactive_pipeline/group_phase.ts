@@ -7,14 +7,19 @@ import type { ActionCtx } from "../../_generated/server";
 import { internalAction } from "../../_generated/server";
 import type { ReleaseCommit } from "../tableFields";
 import { clusterCommitsWithAI } from "./ai_clustering";
-import { getErrorMessage, MAX_GROUPS } from "./github";
+import { MAX_GROUPS } from "./github";
 import type { GroupMap, GroupMapValue } from "./grouping";
 import {
   buildGroupMap,
   groupCommitsByTagBoundaries,
   newestGroups,
 } from "./grouping";
-import { loadActiveJob, reportProgress, saveGroupCommits } from "./job_state";
+import {
+  failJob,
+  loadActiveJob,
+  reportProgress,
+  saveGroupCommits,
+} from "./job_state";
 
 type Job = Doc<"retroactiveJobs">;
 
@@ -162,10 +167,8 @@ export const groupCommitsPhase = internalAction({
     try {
       await groupAndScheduleNotes(ctx, job);
     } catch (error) {
-      await reportProgress(ctx, args.jobId, {
-        error: `Failed to group commits: ${getErrorMessage(error)}`,
-        status: "error",
-      });
+      await failJob(ctx, args.jobId, error);
     }
   },
+  returns: v.null(),
 });

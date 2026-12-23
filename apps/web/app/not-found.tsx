@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: "Page not found",
 };
 
-export default async function NotFound() {
+export default function NotFound() {
   return (
     <MarketingPage closing={false}>
       <PageHead
@@ -21,7 +21,7 @@ export default async function NotFound() {
       />
       <MarketingContainer className="flex flex-col items-start gap-6 pb-24">
         <div className="w-full max-w-[45rem]">
-          <NearbyPages pages={await knownPages()} usual={USUAL_PAGES} />
+          <NearbyPages pages={knownPages()} usual={USUAL_PAGES} />
         </div>
         <ArrowLink href="/">Back to the home page</ArrowLink>
       </MarketingContainer>

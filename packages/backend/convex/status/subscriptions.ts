@@ -9,6 +9,7 @@ import {
 } from "../email/subscription_confirmation";
 import { requireOrgMember } from "../shared/access";
 import { cappedCountValidator, countUpTo } from "../shared/capped_count";
+import { goneError } from "../shared/gone";
 
 const MAX_COUNTED_SUBSCRIBERS = 2000;
 
@@ -40,7 +41,7 @@ export const subscribe = mutation({
     const email = normalizeSubscriberEmail(args.email);
     const organization = await ctx.db.get(args.organizationId);
     if (!organization?.isPublic) {
-      throw new Error("Workspace not found");
+      throw goneError("workspace");
     }
     await enforceSubscriptionLimits(ctx, args.organizationId);
 

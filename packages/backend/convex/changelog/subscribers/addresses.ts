@@ -1,7 +1,7 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
-import { findUserIdByEmail } from "../../auth/helpers";
+import { findUserIdByEmail } from "../../auth/user_by_email";
 
 const MAX_ROWS_PER_ADDRESS = 20;
 

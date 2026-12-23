@@ -20,6 +20,9 @@ export const closeIcon = lines('<path d="M200 56 56 200M200 200 56 56"/>');
 export const fileIcon = lines(
   '<path d="M200 224H56a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8h96l56 56v128a8 8 0 0 1-8 8ZM152 32v56h56"/>'
 );
+export const lightbulbIcon = lines(
+  '<path d="M88 232h80M208 104a79.9 79.9 0 0 1-30.6 62.9A24.3 24.3 0 0 0 168 186v6a8 8 0 0 1-8 8H96a8 8 0 0 1-8-8v-6a24.1 24.1 0 0 0-9.3-19A79.9 79.9 0 0 1 48 104.5 80 80 0 1 1 208 104ZM136 56c20 3.4 36.6 20 40 40"/>'
+);
 export const mailIcon = lines(
   '<path d="M32 56h192v136a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8Zm192 0-96 88-96-88"/>'
 );

@@ -5,7 +5,7 @@ import { GitBranch } from "@phosphor-icons/react";
 import type { FlowIssue } from "@reflet/survey-core";
 import { takesAnswer } from "@reflet/survey-core";
 import { useId } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { RuleRow } from "@/features/surveys/components/editor/logic/rule-row";
 import { TargetSelect } from "@/features/surveys/components/editor/logic/target-select";
 import type { QuestionPatch } from "@/features/surveys/hooks/editor/steps/use-update-question";

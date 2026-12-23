@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { toLinkHref } from "@/components/ui/tiptap/page/link-href";
@@ -23,6 +23,7 @@ const TEXT = "# Exports\n\n* One\n* Two";
 function Page({ onText, onTitle }: Record<"onText" | "onTitle", () => void>) {
   return (
     <PageEditor
+      aria-label="Text"
       head={(focusText) => (
         <TiptapTitleEditor
           aria-label="Title"
@@ -61,6 +62,36 @@ describe("PageEditor", () => {
 
     expect(title).not.toHaveFocus();
     expect(document.activeElement).toHaveTextContent("Exports");
+  });
+});
+
+describe("the formatting bar", () => {
+  it("dresses every tool the same, the one that opens a popover too", async () => {
+    render(<Page onText={vi.fn()} onTitle={vi.fn()} />);
+    const bar = await screen.findByRole("toolbar", { name: "Formatting" });
+    const looks = within(bar)
+      .getAllByRole("button")
+      .map(({ className, dataset }) => ({
+        className,
+        control: dataset.controlUi,
+        size: dataset.size,
+        slot: dataset.slot,
+      }));
+
+    expect(looks).toHaveLength(7);
+    expect(new Set(looks.map((look) => JSON.stringify(look))).size).toBe(1);
+    expect(looks[0]).toMatchObject({ control: "toolbar", slot: "button" });
+  });
+
+  it("opens the address field from the link tool", async () => {
+    const user = userEvent.setup();
+    render(<Page onText={vi.fn()} onTitle={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Link" }));
+
+    expect(
+      await screen.findByRole("textbox", { name: "Address of the link" })
+    ).toBeInTheDocument();
   });
 });
 

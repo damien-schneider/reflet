@@ -13,7 +13,7 @@ export function FeaturedPost({ meta, slug }: BlogPost) {
   return (
     <article>
       <Link
-        className="group/featured bg-card focus-visible:outline-ring flex flex-col gap-x-14 gap-y-6 rounded-3xl p-6 focus-visible:outline-2 sm:p-10 lg:flex-row lg:items-end"
+        className="group/featured bg-card flex flex-col gap-x-14 gap-y-6 rounded-3xl p-6 sm:p-10 lg:flex-row lg:items-end"
         href={`/blog/${slug}`}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-3.5">

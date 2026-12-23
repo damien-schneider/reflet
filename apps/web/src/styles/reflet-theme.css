@@ -16,7 +16,7 @@
   --foreground: #2c2d27;
   --title: #3c3c30;
   --prose: #4a4b44;
-  --muted-foreground: #6e6f67;
+  --muted-foreground: #61625a;
   --faint: #a3a49c;
 
   --tone: 98 84 27;
@@ -46,8 +46,11 @@
   --control-fill: var(--pill);
   --border: var(--line);
   --input: #c4c5bc;
+  /* What shows where a switch or a checkbox is: 3:1 on every surface. */
+  --control-boundary: #7f8077;
   --ring: var(--graphite);
   --focus-ring: var(--ring);
+  --field-ring: color-mix(in oklab, var(--ring) 70%, transparent);
   --canvas: var(--background);
   --sidebar: var(--background);
 
@@ -58,6 +61,10 @@
   --slow: #d9a441;
   --down: #b4533c;
   --free: #cfcec8;
+  /* Bars, dots and stars that carry a number: 3:1 on the page and their track. */
+  --mark-neutral: #838478;
+  --mark-slow: #ae7a1a;
+  --mark-soft: #768a63;
   --highlight: #f3f4d2;
   --brand: var(--olive);
   --brand-foreground: var(--cream);
@@ -202,7 +209,7 @@
   --foreground: #ecebe0;
   --title: #f6f5e6;
   --prose: #cdccc0;
-  --muted-foreground: #a4a598;
+  --muted-foreground: #b4b5a8;
   --faint: #73746a;
 
   --tone: 255 252 228;
@@ -218,6 +225,7 @@
   --primary: var(--cream);
   --primary-foreground: #2c2d27;
   --input: #5d5e54;
+  --control-boundary: #97988c;
   --ring: var(--cream);
 
   --olive: #8aa67a;
@@ -227,6 +235,9 @@
   --slow: #d9a441;
   --down: #cf6a51;
   --free: #56574e;
+  --mark-neutral: #7d7e72;
+  --mark-slow: var(--slow);
+  --mark-soft: #6b8360;
   --highlight: #44452f;
   --brand-foreground: #1f201b;
   --brand-text: #a9c398;
@@ -287,7 +298,8 @@
   --background: #3c3c30;
   --card: #49493c;
   --popover: #49493c;
-  --muted-foreground: #b9baa8;
+  --muted-foreground: #c8c9b8;
+  --control-boundary: #b0b1a2;
 }
 
 /* The same rungs, read from further away. Components never pick a pixel size. */

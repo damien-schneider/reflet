@@ -1,5 +1,5 @@
 import { generateText } from "ai";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import {
   internalAction,
@@ -11,8 +11,14 @@ import {
 import { FEEDBACK_WRITER_SYSTEM_PROMPT } from "../ai/feedback_writer_prompt";
 import { textModel } from "../ai/openrouter";
 import { findGithubConnection } from "../integrations/github/find_connection";
-import { formatWebsiteContext } from "../integrations/website_references";
-import { requireAuthUser, requireOrgMember } from "../shared/access";
+import {
+  formatWebsiteContext,
+  websiteReferenceRow,
+} from "../integrations/website_references";
+import { requireOrgMember } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
+import { requireRequestAdmin } from "./access/request";
+import { feedbackTables } from "./tableFields";
 
 export const getFeedbackForClarification = internalQuery({
   args: { feedbackId: v.id("feedback") },
@@ -38,29 +44,20 @@ export const getFeedbackForClarification = internalQuery({
       websiteRefs,
     };
   },
+  returns: v.union(
+    v.object({
+      feedback: storedRow("feedback", feedbackTables.feedback),
+      organizationName: v.optional(v.string()),
+      websiteRefs: v.array(websiteReferenceRow),
+    }),
+    v.null()
+  ),
 });
 
 export const initiateClarification = mutation({
   args: { feedbackId: v.id("feedback") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new ConvexError("Only admins can write a summary with AI.");
-    }
-
+    await requireRequestAdmin(ctx, args.feedbackId, "write a summary with AI");
     await ctx.scheduler.runAfter(
       0,
       internal.feedback.clarification.generateClarification,
@@ -71,6 +68,7 @@ export const initiateClarification = mutation({
 
     return { started: true };
   },
+  returns: v.object({ started: v.boolean() }),
 });
 
 export const saveClarification = internalMutation({
@@ -84,7 +82,9 @@ export const saveClarification = internalMutation({
       aiClarificationGeneratedAt: Date.now(),
       updatedAt: Date.now(),
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const generateClarification = internalAction({
@@ -149,28 +149,18 @@ Format your response as a well-structured clarification, ready to be shown to th
 
     return { success: true };
   },
+  returns: v.object({ success: v.boolean() }),
 });
 
 export const generateCodingPrompt = query({
   args: { feedbackId: v.id("feedback") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const feedback = await ctx.db.get(args.feedbackId);
     if (!feedback) {
       return null;
     }
-
-    await requireOrgMember(ctx, feedback.organizationId);
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
+    const { isAdmin } = await requireOrgMember(ctx, feedback.organizationId);
+    if (!isAdmin) {
       return null;
     }
 
@@ -218,4 +208,8 @@ export const generateCodingPrompt = query({
       prompt: promptParts.join("\n"),
     };
   },
+  returns: v.union(
+    v.object({ feedbackTitle: v.string(), prompt: v.string() }),
+    v.null()
+  ),
 });

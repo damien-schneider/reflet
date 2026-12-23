@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { MessageList } from "@/components/message/message-list";
 import { EmptyState } from "@/components/state/empty-state";
 import { CustomerMessage } from "@/features/support/components/thread/message/customer-message";
@@ -42,8 +43,8 @@ export function ThreadMessages({
   if (messages.length === 0) {
     return (
       <EmptyState
-        className="flex-1"
         description="Send a message to start the conversation."
+        icon={<ProductIcon name="inbox" />}
         title="No messages yet"
       />
     );

@@ -4,7 +4,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { useMinWidth } from "@/components/page/pane/use-min-width";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
 import { useUptimeScrub } from "@/components/status/uptime/use-uptime-scrub";
 import { AddMonitorDialog } from "@/features/status/components/add-monitor/add-monitor-dialog";

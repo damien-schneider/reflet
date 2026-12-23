@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { ScrollPane } from "@/components/page/pane/scroll-pane";
 import { useMinWidth } from "@/components/page/pane/use-min-width";
 import { PersonAvatar } from "@/components/person/person-avatar";
-import { EmptyState } from "@/components/state/empty-state";
+import { MissingItem } from "@/components/state/missing-item";
 import { Pager } from "@/features/feedback/workspace/pager";
 import { ResponseFacts } from "@/features/surveys/components/responses/detail/response-facts";
 import { ResponsePath } from "@/features/surveys/components/responses/detail/response-path";
@@ -125,15 +125,13 @@ export function ResponsePane({
   }
   if (response === null || response.surveyId !== survey._id) {
     return (
-      <EmptyState
+      <MissingItem
         action={
           <Button onClick={onShowNewest} variant="surface">
             Show the newest response
           </Button>
         }
-        className="flex-1"
-        description="It may have been deleted, or the link is wrong."
-        title="Response not found"
+        thing="response"
       />
     );
   }

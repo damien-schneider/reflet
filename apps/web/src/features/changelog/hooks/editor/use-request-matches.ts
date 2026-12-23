@@ -3,50 +3,43 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { useAction, useQuery } from "convex/react";
+import { useAction } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import { withPending } from "@/lib/with-pending";
 
+type RequestMatch = FunctionReturnType<
+  typeof api.changelog.ai_actions.matchReleaseFeedback
+>["matches"][number];
+
 interface UseRequestMatchesOptions {
   linkedIds: readonly Id<"feedback">[];
-  organizationId: Id<"organizations">;
-  releaseId: Id<"releases"> | null;
   saveRelease: () => Promise<Id<"releases">>;
 }
 
 /** Requests the text seems to answer. Nothing is linked before a yes. */
 export function useRequestMatches({
   linkedIds,
-  organizationId,
-  releaseId,
   saveRelease,
 }: UseRequestMatchesOptions) {
   const matchRequests = useAction(
     api.changelog.ai_actions.matchReleaseFeedback
   );
   const linked = new Set(linkedIds);
-  const [matchIds, setMatchIds] = useState<readonly Id<"feedback">[]>([]);
+  const isUnlinked = ({ feedbackId }: RequestMatch) => !linked.has(feedbackId);
+  const [matches, setMatches] = useState<readonly RequestMatch[]>([]);
   const [isMatching, setIsMatching] = useState(false);
-  const available = useQuery(
-    api.changelog.feedback_links.getAvailableFeedback,
-    matchIds.length > 0
-      ? { excludeReleaseId: releaseId ?? undefined, organizationId }
-      : "skip"
-  );
 
   const find = (description: string) =>
     withPending(setIsMatching, async () => {
       try {
-        const { matches } = await matchRequests({
+        const found = await matchRequests({
           description,
           releaseId: await saveRelease(),
         });
-        const found = matches
-          .map(({ feedbackId }) => feedbackId)
-          .filter((id) => !linked.has(id));
-        setMatchIds(found);
-        if (found.length === 0) {
+        setMatches(found.matches);
+        if (!found.matches.some(isUnlinked)) {
           toast.info("No other request matches this text");
         }
       } catch (error) {
@@ -58,12 +51,11 @@ export function useRequestMatches({
 
   return {
     dismiss: (id: Id<"feedback">) =>
-      setMatchIds((current) => current.filter((match) => match !== id)),
+      setMatches((current) =>
+        current.filter(({ feedbackId }) => feedbackId !== id)
+      ),
     find,
     isMatching,
-    matches: matchIds
-      .filter((id) => !linked.has(id))
-      .map((id) => available?.find((request) => request._id === id))
-      .filter((request) => request !== undefined),
+    matches: matches.filter(isUnlinked),
   };
 }

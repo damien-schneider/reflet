@@ -116,7 +116,7 @@ test("discarding retroactive drafts refuses a release that is already published"
     admin.mutation(api.changelog.retroactive.discardRetroactiveDrafts, {
       releaseIds: [releaseId],
     })
-  ).rejects.toThrow("not an unpublished retroactive draft");
+  ).rejects.toThrow("is online already");
   expect(await t.run((ctx) => ctx.db.get(releaseId))).not.toBeNull();
 });
 

@@ -1,14 +1,20 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { CheckCircleIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { usePaginatedQuery, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useId, useState } from "react";
 import { GroupHead } from "@/components/list/group-head";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
 import { EmptyState } from "@/components/state/empty-state";
+import {
+  PAGE_NAMES,
+  pageLink,
+} from "@/features/dashboard/lib/navigation/page-names";
 import { IncidentEntry } from "@/features/status/components/incidents/incident-entry";
 import type { HealthScope } from "@/features/status/lib/health/health-types";
 import type { IncidentMonth } from "@/features/status/lib/health/incident-views";
@@ -16,6 +22,7 @@ import { groupByMonth } from "@/features/status/lib/health/incident-views";
 import { countOf } from "@/lib/count-words";
 
 const PAGE_SIZE = 25;
+const TITLE = PAGE_NAMES["/status/incidents"];
 const YEAR = 365;
 
 function MonthSection({ month }: { month: IncidentMonth }) {
@@ -45,6 +52,16 @@ function MonthSection({ month }: { month: IncidentMonth }) {
   );
 }
 
+const yearSummary = (
+  counts: FunctionReturnType<typeof api.status.incidents.getIncidentCounts>
+): string => {
+  const { inPeriod: count, isCapped: isPartial } = counts;
+  const total = count
+    ? countOf({ count, isPartial }, "incident")
+    : "No incidents";
+  return `${total} in the last year.`;
+};
+
 /** Every incident ever, newest first, by the month it started in. */
 export function AllIncidents({ scope }: { scope: HealthScope }) {
   const { organizationId, orgSlug } = scope;
@@ -58,28 +75,12 @@ export function AllIncidents({ scope }: { scope: HealthScope }) {
     organizationId,
   });
   const isLoading = list.status === "LoadingFirstPage";
-  const total = counts
-    ? countOf(
-        { count: counts.inPeriod, isPartial: counts.isCapped },
-        "incident"
-      )
-    : null;
+  const status = pageLink(orgSlug, "/status");
   return (
     <Page
-      bar={
-        <TopBar
-          back={{
-            href: `/dashboard/${orgSlug}/status`,
-            label: "Service health",
-          }}
-          crumbs={[
-            { href: `/dashboard/${orgSlug}/status`, label: "Service health" },
-            { label: "All incidents" },
-          ]}
-        />
-      }
-      summary={total === null ? null : `${total} in the last year.`}
-      title="All incidents"
+      bar={<TopBar back={status} crumbs={[status, { label: TITLE }]} />}
+      summary={counts ? yearSummary(counts) : null}
+      title={TITLE}
     >
       {isLoading ? (
         <ListSkeleton label="Loading incidents" rows={6} shape="table" />
@@ -87,6 +88,7 @@ export function AllIncidents({ scope }: { scope: HealthScope }) {
       {!isLoading && list.results.length === 0 ? (
         <EmptyState
           description="Incidents your monitors open, and the ones you report, stay here."
+          icon={<CheckCircleIcon aria-hidden="true" />}
           title="Nothing has gone wrong yet"
         />
       ) : null}

@@ -1,3 +1,5 @@
+import { createMediaNote } from "@/components/ui/tiptap/media/media-note";
+import { outsideName } from "@/components/written/outside-media";
 import { alignmentOf, imageWidthOf } from "@/lib/image-layout";
 
 /** An image as the document stores it. */
@@ -9,32 +11,25 @@ export interface ImageNode {
 const textOf = (value: unknown): string =>
   typeof value === "string" ? value : "";
 
-function createErrorNote(): HTMLDivElement {
-  const note = document.createElement("div");
-  note.classList.add("tiptap-image-error");
-  const icon = document.createElement("span");
-  icon.classList.add("tiptap-image-error-icon");
-  icon.setAttribute("aria-hidden", "true");
-  const text = document.createElement("span");
-  text.textContent = "Image unavailable";
-  note.append(icon, text);
-  return note;
+interface ImageFrameOptions extends Pick<ImageNode, "attrs"> {
+  /** Whether this address may be asked for at all. */
+  mayLoad: (src: string) => boolean;
 }
 
 /** The picture of an image while its text is being written. */
-export function createImageFrame({ attrs }: Pick<ImageNode, "attrs">) {
+export function createImageFrame({ attrs, mayLoad }: ImageFrameOptions) {
   const dom = document.createElement("div");
   dom.classList.add("tiptap-image-wrapper");
   const img = document.createElement("img");
   img.classList.add("tiptap-image");
   img.decoding = "async";
   img.loading = "lazy";
-  const errorNote = createErrorNote();
+  const note = createMediaNote();
 
-  const showError = (hasError: boolean) => {
-    img.style.display = hasError ? "none" : "block";
-    errorNote.style.display = hasError ? "flex" : "none";
-    dom.toggleAttribute("data-error", hasError);
+  const showNote = (text: string | null) => {
+    img.style.display = text === null ? "block" : "none";
+    note.show(text);
+    dom.toggleAttribute("data-error", text !== null);
   };
 
   const show = ({ align, alt, src, title, width }: ImageNode["attrs"]) => {
@@ -45,16 +40,20 @@ export function createImageFrame({ attrs }: Pick<ImageNode, "attrs">) {
     img.title = textOf(title);
     const pixels = imageWidthOf(width);
     img.style.width = pixels ? `${pixels}px` : "";
-    if (img.getAttribute("src") !== textOf(src)) {
-      img.src = textOf(src);
-      showError(false);
+    const address = textOf(src);
+    if (!mayLoad(address)) {
+      img.removeAttribute("src");
+      showNote(outsideName(img.alt || "Picture", address));
+    } else if (img.getAttribute("src") !== address) {
+      img.src = address;
+      showNote(null);
     }
   };
 
-  img.addEventListener("error", () => showError(true));
-  img.addEventListener("load", () => showError(false));
+  img.addEventListener("error", () => showNote("Image unavailable"));
+  img.addEventListener("load", () => showNote(null));
   show(attrs);
-  dom.append(img, errorNote);
+  dom.append(img, note.dom);
 
   return {
     dom,

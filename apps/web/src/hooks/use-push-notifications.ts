@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import type { PushSupport } from "@/lib/push-subscription";
 import {
@@ -11,8 +11,8 @@ import {
 } from "@/lib/push-subscription";
 
 const NOT_READ_YET: PushSupport = {
+  endpoint: null,
   isLoading: true,
-  isSubscribed: false,
   isSupported: false,
   permissionState: "unsupported",
   registration: null,
@@ -31,8 +31,17 @@ const attempt = async (
   }
 };
 
+/**
+ * Push in this browser. It keeps one address for everybody who signs in on it,
+ * so the server says whether that address is yours.
+ */
 export function usePushNotifications() {
-  const [{ registration, ...support }, setSupport] = useState(NOT_READ_YET);
+  const [{ endpoint, registration, ...support }, setSupport] =
+    useState(NOT_READ_YET);
+  const isYours = useQuery(
+    api.notifications.push_queries.isDeviceSubscribed,
+    endpoint ? { endpoint } : "skip"
+  );
   const saveKeys = useMutation(api.notifications.push_queries.subscribe);
   const forget = useMutation(api.notifications.push_queries.unsubscribe);
   const change = (changed: Partial<PushSupport>) =>
@@ -65,7 +74,7 @@ export function usePushNotifications() {
         return false;
       }
       await saveKeys({ ...keys, userAgent: navigator.userAgent });
-      change({ isSubscribed: true });
+      change({ endpoint: keys.endpoint });
       return true;
     });
 
@@ -74,13 +83,20 @@ export function usePushNotifications() {
       if (!registration) {
         return false;
       }
-      const endpoint = await unsubscribeBrowser(registration);
-      if (endpoint) {
-        await forget({ endpoint });
+      const former = await unsubscribeBrowser(registration);
+      if (former) {
+        await forget({ endpoint: former });
       }
-      change({ isSubscribed: false });
+      change({ endpoint: null });
       return true;
     });
 
-  return { ...support, subscribe, unsubscribe };
+  return {
+    ...support,
+    isLoading:
+      support.isLoading || (endpoint !== null && isYours === undefined),
+    isSubscribed: isYours ?? false,
+    subscribe,
+    unsubscribe,
+  };
 }

@@ -59,7 +59,7 @@ describe("sharing an idea", () => {
 
     await vi.waitFor(() =>
       expect(root.querySelector('[role="status"]')?.textContent).toContain(
-        "once the team approves it"
+        "It goes on the public board after a quick check."
       )
     );
     expect(onFeedbackCreated).toHaveBeenCalledWith({
@@ -72,6 +72,33 @@ describe("sharing an idea", () => {
       source: "widget",
       title: "Offline mode",
     });
+  });
+
+  it("says that the team reads it first where it does", async () => {
+    stubBoard({
+      "/api/v1/widget/config": () =>
+        Response.json({ isPublic: true, needsApproval: true }),
+    });
+    const { root } = await write();
+    submit(root);
+    await vi.waitFor(() =>
+      expect(root.querySelector(".sent-text")?.textContent).toContain(
+        "once the team approves it"
+      )
+    );
+  });
+
+  it("says how much room is left near the end of a title", async () => {
+    stubBoard();
+    const { root } = await write();
+    expect(title(root)?.maxLength).toBe(100);
+    expect(root.querySelector("#title-left")).toBeNull();
+
+    typeInto(title(root), "a".repeat(88));
+    expect(root.querySelector("#title-left")?.textContent).toBe(
+      "12 characters left"
+    );
+    expect(title(root)?.getAttribute("aria-describedby")).toBe("title-left");
   });
 
   it("works without signing in, unless the team asks for it", async () => {

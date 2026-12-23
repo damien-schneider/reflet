@@ -101,6 +101,7 @@ export const remove = internalMutation({
     await eraseSession(ctx, session);
     return { deleted: true };
   },
+  returns: v.object({ deleted: v.boolean() }),
 });
 
 export const expireLiveSessions = internalMutation({

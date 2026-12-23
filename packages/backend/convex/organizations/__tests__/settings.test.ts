@@ -44,6 +44,19 @@ describe("organization settings update", () => {
     expect((await readOrg())?.hideBranding).toBeUndefined();
   });
 
+  test("the main color has to be one a page can use", async () => {
+    const { id, owner, readOrg } = await setup("active");
+    const paint = (primaryColor: string) =>
+      owner.mutation(api.organizations.mutations.update, { id, primaryColor });
+
+    await expect(paint("red; background: url(x)")).rejects.toThrow(
+      "Enter the primary color as a hex value, like #5c6d4f."
+    );
+    await paint(" #5c6d4f ");
+
+    expect((await readOrg())?.primaryColor).toBe("#5c6d4f");
+  });
+
   test("a Pro organization hides the branding on its public pages", async () => {
     const { id, owner } = await setup("active");
 

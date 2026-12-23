@@ -1,5 +1,6 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { isPushRefused } from "@reflet/backend/convex/integrations/github/release_sync_state";
 import type { FunctionReturnType } from "convex/server";
 import { countOf } from "@/lib/count-words";
 
@@ -20,16 +21,13 @@ export type ExchangeRow =
   | (RowText & { id: Id<"githubReleases">; kind: "github" })
   | (RowText & { id: Id<"releases">; kind: "reflet" });
 
-const NO_ACCESS = "permission_denied";
-
-const pushProblem = ({
-  githubPushErrorType,
-  githubPushStatus,
-}: ReleaseExchange["refletOnly"][number]): string | null => {
-  if (githubPushStatus !== "failed") {
+const pushProblem = (
+  release: ReleaseExchange["refletOnly"][number]
+): string | null => {
+  if (release.githubPushStatus !== "failed") {
     return null;
   }
-  return githubPushErrorType === NO_ACCESS
+  return isPushRefused(release)
     ? "Reflet may not write releases in this repository"
     : "GitHub did not take it";
 };

@@ -9,6 +9,7 @@ import {
   isSupportRecipientSuppressed,
   normalizeEmail,
 } from "../../email/suppression";
+import { goneError } from "../../shared/gone";
 import { randomSecretHex } from "../../shared/hmac";
 import { rateLimiter } from "../../shared/rate_limits";
 import { findConversationIdByThreadToken } from "../thread_tokens";
@@ -126,7 +127,7 @@ export const requestContactConfirmation = async (
   }
   const organization = await ctx.db.get(organizationId);
   if (!organization) {
-    throw new Error("Workspace not found");
+    throw goneError("workspace");
   }
   if (!(await hasConfirmationEmailBudget(ctx, email, organizationId))) {
     return { confirmationRequired: true };

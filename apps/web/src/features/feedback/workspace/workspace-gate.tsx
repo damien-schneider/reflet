@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
 import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
 import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 
 interface WorkspaceGateProps {
   children: (workspace: RequestWorkspace) => ReactNode;
@@ -24,7 +25,7 @@ export function WorkspaceGate({ children, loading, slug }: WorkspaceGateProps) {
   return children({
     approvesFirst: organization.feedbackSettings?.requireApproval ?? false,
     id: organization._id,
-    isAdmin: organization.role !== "member",
+    isAdmin: isWorkspaceAdmin(organization.role),
     isPublic: organization.isPublic,
     name: organization.name,
     slug: organization.slug,

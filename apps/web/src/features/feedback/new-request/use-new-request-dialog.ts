@@ -1,8 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useHotkeys } from "react-hotkeys-hook";
-import { PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 
 const PARAM = "new";
 
@@ -13,7 +12,7 @@ interface NewRequestDialogState {
 }
 
 /** `?new=1` opens the dialog, so a link from anywhere can. N does too. */
-export function useNewRequestDialog(): NewRequestDialogState {
+export function useNewRequestDialog(canWrite = true): NewRequestDialogState {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const setIsOpen = (isOpen: boolean) => {
@@ -31,6 +30,10 @@ export function useNewRequestDialog(): NewRequestDialogState {
     );
   };
   const show = () => setIsOpen(true);
-  useHotkeys("n", show, PAGE_KEYS);
-  return { isOpen: searchParams.get(PARAM) === "1", setIsOpen, show };
+  useKeyboardShortcuts({ n: show }, { enabled: canWrite });
+  return {
+    isOpen: canWrite && searchParams.get(PARAM) === "1",
+    setIsOpen,
+    show,
+  };
 }

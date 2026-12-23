@@ -41,12 +41,19 @@ class SlowServer {
   };
 }
 
-const boxOf = async (locator: Locator) => {
+/** The page replaces its skeleton while it loads, so a look can come too late. */
+const placeOf = async (
+  locator: Locator,
+  looksLeft = 5
+): Promise<{ x: number; y: number }> => {
   const box = await locator.boundingBox();
-  if (!box) {
+  if (box) {
+    return { x: box.x, y: box.y };
+  }
+  if (looksLeft === 0) {
     throw new Error("Nothing is there to measure");
   }
-  return box;
+  return placeOf(locator, looksLeft - 1);
 };
 
 const pageWidth = (page: Page): Promise<number> =>
@@ -69,7 +76,7 @@ test("all requests keep their place while they load", async ({ page }) => {
     await page.goto(`/dashboard/${slug}`);
     await expect(heading).toBeVisible({ timeout: 30_000 });
     await expect(loading).toBeAttached();
-    const headingBefore = await boxOf(heading);
+    const before = await placeOf(heading);
     expect(await pageWidth(page)).toBe(size.width);
 
     server.letGo();
@@ -77,9 +84,7 @@ test("all requests keep their place while they load", async ({ page }) => {
       timeout: 30_000,
     });
     await expect(loading).toHaveCount(0);
-    const headingAfter = await boxOf(heading);
-    expect(headingAfter.x).toBe(headingBefore.x);
-    expect(headingAfter.y).toBe(headingBefore.y);
+    expect(await placeOf(heading)).toEqual(before);
     expect(await pageWidth(page)).toBe(size.width);
   }
 });

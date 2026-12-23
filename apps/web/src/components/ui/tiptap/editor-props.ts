@@ -5,6 +5,8 @@ import { keydownHandler } from "@tiptap/pm/keymap";
 type EditorProps = Editor["options"]["editorProps"];
 
 interface CreateEditorPropsOptions {
+  /** What the text is, for people who cannot see where it stands. */
+  label: string;
   minimal: boolean;
   onSubmit?: () => void;
   uploadMedia: (file: File) => void;
@@ -36,6 +38,7 @@ const submitWith = (onSubmit: () => void) =>
  * the text where somebody waits for it.
  */
 export function createEditorProps({
+  label,
   minimal,
   onSubmit,
   uploadMedia,
@@ -51,6 +54,7 @@ export function createEditorProps({
 
   return {
     attributes: {
+      "aria-label": label,
       class: cn(
         "w-full outline-none",
         minimal

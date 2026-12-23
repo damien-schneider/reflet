@@ -1,18 +1,18 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
-import { Heading, Text } from "@ctrl-ui/react/ui/typography";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
-import { PersonAvatar } from "@/components/person/person-avatar";
+import { PaneHead, PanePerson } from "@/components/page/pane/pane-head";
 import { useAssignOwner } from "@/features/feedback/actions/use-assign-owner";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
-import { PAGE_KEYS } from "@/features/feedback/workspace/page-keys";
 import { toPerson } from "@/features/feedback/workspace/request-person";
 import type {
   RequestDetail,
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useSingleKey } from "@/hooks/use-single-key";
 import { personName } from "@/lib/person";
 
 interface AnswerHeadProps {
@@ -29,20 +29,14 @@ function OwnerText({ assignee }: Pick<RequestDetail, "assignee">) {
     );
   }
   const owner = toPerson(assignee);
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <Text as="span" className="truncate" size="label" tone="muted">
-        {personName(owner)} owns it
-      </Text>
-      <PersonAvatar person={owner} size={22} />
-    </span>
-  );
+  return <PanePerson person={owner}>{personName(owner)} owns it</PanePerson>;
 }
 
 function OwnerButton({ request, workspace }: AnswerHeadProps) {
   const [isOpen, setIsOpen] = useState(false);
   const assign = useAssignOwner();
-  useHotkeys("a", () => setIsOpen(true), PAGE_KEYS);
+  useKeyboardShortcuts({ a: () => setIsOpen(true) });
+  const shortcut = useSingleKey("a");
   const { assignee } = request;
   const owner = assignee ? personName(toPerson(assignee)) : null;
   return (
@@ -55,7 +49,7 @@ function OwnerButton({ request, workspace }: AnswerHeadProps) {
       workspaceId={workspace.id}
     >
       <Button
-        aria-keyshortcuts="a"
+        aria-keyshortcuts={shortcut}
         aria-label={owner ? `Owner: ${owner}` : "Choose an owner"}
         className="min-w-0 shrink [--cui-button-padding-inline:0.5rem] max-lg:-ms-2 lg:-me-2"
         variant="ghost"
@@ -66,23 +60,15 @@ function OwnerButton({ request, workspace }: AnswerHeadProps) {
   );
 }
 
-/** "Our answer", and whose it is. On a phone the sheet has the title. */
+/** "Our answer", and whose it is. */
 export function AnswerHead(props: AnswerHeadProps) {
   return (
-    <div className="flex min-h-7.5 items-center justify-between gap-4">
-      <Heading
-        className="shrink-0 max-lg:sr-only"
-        level={2}
-        size="label"
-        weight="semibold"
-      >
-        Our answer
-      </Heading>
+    <PaneHead title="Our answer">
       {props.workspace.isAdmin ? (
         <OwnerButton {...props} />
       ) : (
         <OwnerText assignee={props.request.assignee} />
       )}
-    </div>
+    </PaneHead>
   );
 }

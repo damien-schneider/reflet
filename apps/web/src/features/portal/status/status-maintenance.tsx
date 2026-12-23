@@ -1,5 +1,5 @@
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { affectedWords } from "@/components/status/incident/incident-format";
 import { formatUtcRange } from "@/components/status/uptime/uptime-format";
 import { WrittenText } from "@/components/written/written-text";

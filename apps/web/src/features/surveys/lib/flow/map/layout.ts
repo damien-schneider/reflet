@@ -7,18 +7,19 @@ import {
   START_NODE_ID,
 } from "@/features/surveys/lib/flow/map/connections";
 
-export const FLOW_NODE_WIDTH = 256;
-/** Every node renders within this height, so levels never collide. */
-export const FLOW_NODE_MAX_HEIGHT = 124;
-const LANE_GAP = 48;
-export const FLOW_LEVEL_GAP = 72;
-export const FLOW_LANE_PITCH = FLOW_NODE_WIDTH + LANE_GAP;
-export const FLOW_LEVEL_PITCH = FLOW_NODE_MAX_HEIGHT + FLOW_LEVEL_GAP;
+interface Slot {
+  id: string;
+  /** Counted from the default path, which is lane 0. */
+  lane: number;
+  /** Counted from Start, which is level 0. */
+  level: number;
+}
 
-export type FlowLayoutNode =
-  | { id: string; kind: "start"; x: number; y: number }
-  | { id: string; kind: "question"; questionId: string; x: number; y: number }
-  | { endingId: string; id: string; kind: "ending"; x: number; y: number };
+/** A place on the grid of the map. Where that is in pixels depends on the cards. */
+export type FlowSlot =
+  | (Slot & { kind: "start" })
+  | (Slot & { kind: "question"; questionId: string })
+  | (Slot & { endingId: string; kind: "ending" });
 
 /** Rules fan out beside their question: first left, second right, then further out. */
 const ruleLaneOffset = (ruleIndex: number): number =>
@@ -41,10 +42,10 @@ interface Flow {
   sorted: readonly FlowQuestion[];
 }
 
-type Slots = ReadonlyMap<string, number>;
+type Levels = ReadonlyMap<string, number>;
 
 /** Questions sit by their longest path from Start, endings share the last one. */
-const levelsOf = ({ connections, endings, sorted }: Flow): Slots => {
+const levelsOf = ({ connections, endings, sorted }: Flow): Levels => {
   const levels = new Map<string, number>([[START_NODE_ID, 0]]);
   let previousLevel = 0;
   for (const question of sorted) {
@@ -66,7 +67,7 @@ const levelsOf = ({ connections, endings, sorted }: Flow): Slots => {
 };
 
 /** Gives out lanes, one step per place. The first claim on a step holds. */
-const lanePlacer = (levels: Slots) => {
+const lanePlacer = (levels: Levels) => {
   const lanes = new Map<string, number>();
   const usedLanesByLevel = new Map<number, Set<number>>();
   const place = (nodeId: string, preferredLane: number) => {
@@ -84,7 +85,7 @@ const lanePlacer = (levels: Slots) => {
 };
 
 /** The default path goes straight down; what rules lead to fans out beside it. */
-const lanesOf = ({ connections, endings, sorted }: Flow, levels: Slots) => {
+const lanesOf = ({ connections, endings, sorted }: Flow, levels: Levels) => {
   const { place, lanes } = lanePlacer(levels);
   const placeTargetsOf = (nodeId: string) => {
     const lane = lanes.get(nodeId) ?? 0;
@@ -119,7 +120,7 @@ const lanesOf = ({ connections, endings, sorted }: Flow, levels: Slots) => {
 export const layoutSurveyFlow = (
   questions: readonly FlowQuestion[],
   storedEndings?: readonly SurveyEnding[]
-): FlowLayoutNode[] => {
+): FlowSlot[] => {
   const sorted = sortByOrder(questions);
   const endings = endingsOf(storedEndings);
   const connections = flowConnections(sorted, endings);
@@ -129,20 +130,20 @@ export const layoutSurveyFlow = (
 
   const at = (nodeId: string) => ({
     id: nodeId,
-    x: (lanes.get(nodeId) ?? 0) * FLOW_LANE_PITCH,
-    y: (levels.get(nodeId) ?? 0) * FLOW_LEVEL_PITCH,
+    lane: lanes.get(nodeId) ?? 0,
+    level: levels.get(nodeId) ?? 0,
   });
   return [
     { ...at(START_NODE_ID), kind: "start" },
     ...sorted.map(
-      ({ _id }): FlowLayoutNode => ({
+      ({ _id }): FlowSlot => ({
         ...at(_id),
         kind: "question",
         questionId: _id,
       })
     ),
     ...endings.map(
-      ({ id }): FlowLayoutNode => ({
+      ({ id }): FlowSlot => ({
         ...at(endingNodeId(id)),
         endingId: id,
         kind: "ending",

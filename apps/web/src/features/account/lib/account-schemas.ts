@@ -1,12 +1,23 @@
 import { z } from "zod";
 
+const MAX_NAME_LENGTH = 100;
+
+/** What other people read next to somebody’s requests and comments. */
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter your name")
+  .max(MAX_NAME_LENGTH, `Use a name of up to ${MAX_NAME_LENGTH} characters`)
+  // The portal hides a name that is an address, so nobody would see one.
+  .refine((name) => !name.includes("@"), "Enter a name, not an email address");
+
 export const updateProfileSchema = z.object({
   avatarUrl: z
     .string()
     .url("Enter a full URL, starting with https://")
     .optional()
     .or(z.literal("")),
-  name: z.string().min(1, "Enter your name"),
+  name: nameSchema,
 });
 
 export const updateEmailSchema = z.object({

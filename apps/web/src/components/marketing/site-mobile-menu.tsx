@@ -23,7 +23,7 @@ import {
 } from "@/components/marketing/site-links";
 
 const LINK_CLASS =
-  "hover:bg-hover focus-visible:outline-ring aria-[current=page]:bg-selected flex min-h-12 items-center justify-between rounded-lg px-3 focus-visible:outline-2";
+  "hover:bg-hover aria-[current=page]:bg-selected flex min-h-12 items-center justify-between rounded-lg px-3";
 
 export function SiteMobileMenu() {
   const pathname = usePathname();

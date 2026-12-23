@@ -11,9 +11,9 @@ import {
   AlertDialogTitle,
 } from "@ctrl-ui/react/ui/alert-dialog";
 import { Button } from "@ctrl-ui/react/ui/button";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
+import { FormRefusal } from "@/components/ui/form/form-refusal";
 import { StageSelect } from "@/features/roadmap/components/stages/stage-select";
 import type { BoardStage } from "@/features/roadmap/lib/board";
 import { closestStage } from "@/features/roadmap/lib/stage-order";
@@ -88,9 +88,7 @@ export function DeleteStageDialog({
         ) : null}
         {error ? (
           <AlertDialogBody>
-            <Text as="p" role="alert" size="label" tone="danger">
-              {error}
-            </Text>
+            <FormRefusal>{error}</FormRefusal>
           </AlertDialogBody>
         ) : null}
         <AlertDialogFooter>

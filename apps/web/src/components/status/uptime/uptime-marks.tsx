@@ -15,18 +15,18 @@ const LAST_DOT_ROOM = 0.01;
 
 const DOT_CLASS: Record<UptimeDayKind, string> = {
   down: "stroke-down",
-  maintenance: "stroke-free",
+  maintenance: "stroke-mark-neutral",
   none: "stroke-pill",
-  slow: "stroke-slow",
-  up: "stroke-olive-soft",
+  slow: "stroke-mark-slow",
+  up: "stroke-mark-soft",
 };
 
 const BAR_CLASS: Record<UptimeDayKind, string> = {
   down: "fill-down",
-  maintenance: "fill-free",
+  maintenance: "fill-mark-neutral",
   none: "fill-pill",
-  slow: "fill-slow",
-  up: "fill-olive-soft",
+  slow: "fill-mark-slow",
+  up: "fill-mark-soft",
 };
 
 /** How things are right now, painted as the core of today's ring. */
@@ -35,7 +35,7 @@ export type UptimeNow = "down" | "none" | "slow" | "up";
 const NOW_CLASS: Record<UptimeNow, string> = {
   down: "fill-down",
   none: "fill-background",
-  slow: "fill-slow",
+  slow: "fill-mark-slow",
   up: "fill-olive",
 };
 

@@ -2,14 +2,17 @@ import {
   PLAN_LIMITS,
   PLAN_PRICES,
 } from "@reflet/backend/convex/billing/plan_limits";
-import { formatPrice } from "@/features/homepage/components/pricing/pricing-plans";
+import {
+  formatPrice,
+  NOT_COUNTED,
+} from "@/features/homepage/components/pricing/pricing-plans";
 
 const { free, pro } = PLAN_LIMITS;
 
 /** What people ask before they pay. Shown on /pricing and given to search engines. */
 export const PRICING_QUESTIONS = [
   {
-    answer: `No new ones come in, from your public board, your app or your team, until you clear some or move to Pro, which holds ${pro.maxFeedback.toLocaleString("en")}. Nothing you already have is deleted. Spam, merged requests, the trash and what still waits for your review don’t count.`,
+    answer: `No new ones come in, from your public board, your app or your team, until you clear some or move to Pro, which holds ${pro.maxFeedback.toLocaleString("en")}. Nothing you already have is deleted. ${NOT_COUNTED}`,
     question: `What happens at ${free.maxFeedback} requests on Free?`,
   },
   {

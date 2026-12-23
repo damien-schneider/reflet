@@ -36,7 +36,7 @@ export function ConnectStep({ cliKey }: { cliKey: CliKey }) {
   }
   return (
     <>
-      <div className="bg-well flex min-h-11 items-center rounded-lg px-4">
+      <div className="bg-well flex min-h-11 items-center rounded-lg px-4 py-2.5">
         <Text
           as="code"
           className="wrap-anywhere"

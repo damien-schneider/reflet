@@ -1,4 +1,5 @@
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import type { ComposeBlocker } from "@reflet/backend/convex/support/email/compose";
 import Link from "next/link";
 import { EmptyState } from "@/components/state/empty-state";
@@ -40,14 +41,13 @@ export function EmailBlocker({ blocker, orgSlug }: EmailBlockerProps) {
       action={
         <ButtonLink
           render={<Link href={`/dashboard/${orgSlug}/project/support-email`} />}
-          size="sm"
           variant="surface"
         >
           {action}
         </ButtonLink>
       }
-      className="flex-1"
       description={description}
+      icon={<EnvelopeSimpleIcon aria-hidden="true" />}
       title={title}
     />
   );

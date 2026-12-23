@@ -1,36 +1,41 @@
 "use client";
 
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@ctrl-ui/react/ui/dialog";
 import { useAtom } from "jotai";
-import { CreateWorkspaceForm } from "@/features/organizations/components/create/create-workspace-form";
+import { DialogForm } from "@/components/ui/form/dialog-form";
+import { FormDialog } from "@/components/ui/form/form-dialog";
+import { WorkspaceNameField } from "@/features/organizations/components/create/workspace-name-field";
+import {
+  CREATE_FAILURE,
+  useCreateWorkspace,
+} from "@/features/organizations/hooks/use-create-workspace";
 import { createWorkspaceOpenAtom } from "@/store/dashboard-atoms";
+
+function NewWorkspaceForm({ onDone }: { onDone: () => void }) {
+  const workspace = useCreateWorkspace();
+  return (
+    <DialogForm
+      failure={CREATE_FAILURE}
+      onDone={onDone}
+      onSubmit={workspace.create}
+      problems={workspace.problems}
+      submitLabel="Create workspace"
+    >
+      <WorkspaceNameField workspace={workspace} />
+    </DialogForm>
+  );
+}
 
 /** Opened from the workspace menu, from search and from the list of workspaces. */
 export function CreateWorkspaceDialog() {
   const [isOpen, setIsOpen] = useAtom(createWorkspaceOpenAtom);
-  const close = () => setIsOpen(false);
-
   return (
-    <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Create a workspace</DialogTitle>
-          <DialogDescription>
-            One for each product. It has its own requests, roadmap, changelog
-            and team.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody>
-          <CreateWorkspaceForm autoFocus onCancel={close} onCreated={close} />
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      description="One for each product. It has its own requests, roadmap, changelog and team."
+      onOpenChange={setIsOpen}
+      open={isOpen}
+      title="Create a workspace"
+    >
+      <NewWorkspaceForm onDone={() => setIsOpen(false)} />
+    </FormDialog>
   );
 }

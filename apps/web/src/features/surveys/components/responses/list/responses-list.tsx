@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { EmptyState } from "@/components/state/empty-state";
 import { ResponseRow } from "@/features/surveys/components/responses/list/response-row";
@@ -52,8 +53,8 @@ function NothingHere({
           Show every response
         </Button>
       }
-      className="flex-1"
       description={description}
+      icon={<ProductIcon name="surveys" />}
       title={title}
     />
   );

@@ -71,6 +71,9 @@ describe("releaseCrumb", () => {
   it("says what the page is about", () => {
     expect(releaseCrumb(undefined)).toBe("New release");
     expect(releaseCrumb({ version: "4.2" })).toBe("Draft 4.2");
+    expect(releaseCrumb({ scheduledPublishAt: 1, version: "4.2" })).toBe(
+      "Scheduled 4.2"
+    );
     expect(releaseCrumb({ publishedAt: 1 })).toBe("Release");
   });
 });

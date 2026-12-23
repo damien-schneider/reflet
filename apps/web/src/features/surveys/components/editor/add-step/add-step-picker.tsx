@@ -89,7 +89,7 @@ export function AddStepPicker({
           return (
             <li key={type}>
               <button
-                className="hover:bg-hover focus-visible:outline-ring flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-start transition-colors duration-(--duration-fast) focus-visible:outline-2 motion-reduce:transition-none"
+                className="hover:bg-hover flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-start transition-colors duration-(--duration-fast) motion-reduce:transition-none"
                 disabled={pendingType !== null}
                 onClick={() => insertType(type)}
                 onFocus={() => setActiveType(type)}

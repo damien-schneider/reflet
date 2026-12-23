@@ -163,7 +163,7 @@ const cellsOnly = (children: ReactNode) =>
 
 const TABLE_COMPONENTS: MDXComponents = {
   table: ({ children }) => (
-    <div className="-mx-3.5 my-8 overflow-x-auto tabular-nums">
+    <div className="-mx-3.5 my-8 tabular-nums">
       <Table>{cellsOnly(children)}</Table>
     </div>
   ),

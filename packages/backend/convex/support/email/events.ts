@@ -1,4 +1,5 @@
 import { vOnEmailEventArgs } from "@convex-dev/resend";
+import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
@@ -132,4 +133,5 @@ export const handleSupportEmailEvent = internalMutation({
       await evaluateAutoPause(ctx, sendLog.organizationId);
     }
   },
+  returns: v.null(),
 });

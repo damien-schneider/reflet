@@ -13,24 +13,86 @@ import type {
 } from "@/components/ui/tiptap/command/command-items";
 import { createSlashCommands } from "@/components/ui/tiptap/command/command-items";
 import { CommandList } from "@/components/ui/tiptap/command/command-list";
+import { pointAtOption } from "@/components/ui/tiptap/command/point-at-option";
 
 const SLASH_MENU_Z_INDEX = 100;
-
-const MODAL_SURFACE_SELECTOR = '[role="dialog"], [role="alertdialog"]';
-
-export function findAppendTarget(editorElement: Element | null): Element {
-  return editorElement?.closest(MODAL_SURFACE_SELECTOR) ?? document.body;
-}
 
 export interface SuggestionConfig {
   onImageUpload?: () => void;
   onVideoUpload?: () => void;
 }
 
+type SlashSuggestion = Omit<SuggestionOptions<CommandItem>, "editor">;
+type SlashMenuProps = SuggestionProps<CommandItem>;
+
+/** Stands at the slash, over a dialog too: inside of it, its edge would cut it. */
+const openPopup = (
+  { clientRect }: SlashMenuProps,
+  content: Element
+): TippyInstance | undefined =>
+  tippy("body", {
+    animation: false,
+    appendTo: () => document.body,
+    // It would call the page itself expanded. The text says it instead.
+    aria: { content: null, expanded: false },
+    content,
+    duration: 0,
+    getReferenceClientRect: () => clientRect?.() ?? new DOMRect(),
+    interactive: true,
+    placement: "bottom-start",
+    showOnCreate: true,
+    trigger: "manual",
+    zIndex: SLASH_MENU_Z_INDEX,
+  })[0];
+
+const createSlashMenu: NonNullable<SlashSuggestion["render"]> = () => {
+  let component: ReactRenderer<CommandListHandle, CommandListProps> | null =
+    null;
+  let popup: TippyInstance | undefined;
+
+  return {
+    onExit: ({ editor }) => {
+      popup?.destroy();
+      component?.destroy();
+      pointAtOption(editor.view.dom, null);
+    },
+    onKeyDown: (props) => {
+      // It closes the menu, not the dialog the text is in.
+      if (props.event.key === "Escape") {
+        props.event.stopPropagation();
+      }
+      return component?.ref?.onKeyDown(props) ?? false;
+    },
+    onStart: (props) => {
+      const { command, editor, items } = props;
+      component = new ReactRenderer(CommandList, {
+        editor,
+        props: {
+          command,
+          items,
+          onPoint: (option: HTMLElement | null) =>
+            pointAtOption(editor.view.dom, option),
+        },
+      });
+      popup = props.clientRect
+        ? openPopup(props, component.element)
+        : undefined;
+    },
+    onUpdate: ({ clientRect, command, items }) => {
+      component?.updateProps({ command, items });
+      if (clientRect) {
+        popup?.setProps({
+          getReferenceClientRect: () => clientRect() ?? new DOMRect(),
+        });
+      }
+    },
+  };
+};
+
 const createSuggestion = ({
   onImageUpload,
   onVideoUpload,
-}: SuggestionConfig): Omit<SuggestionOptions<CommandItem>, "editor"> => ({
+}: SuggestionConfig): SlashSuggestion => ({
   command: ({ editor, range, props: item }) => {
     item.command({ editor, range });
   },
@@ -40,76 +102,11 @@ const createSuggestion = ({
       item.title.toLowerCase().includes(query.toLowerCase())
     );
   },
-
-  render: () => {
-    let component: ReactRenderer<CommandListHandle, CommandListProps> | null =
-      null;
-    let popup: TippyInstance[] | null = null;
-
-    return {
-      onExit: () => {
-        popup?.[0]?.destroy();
-        component?.destroy();
-      },
-
-      onKeyDown: (props: { event: KeyboardEvent }) => {
-        if (props.event.key === "Escape") {
-          popup?.[0]?.hide();
-          return true;
-        }
-
-        return component?.ref?.onKeyDown(props) ?? false;
-      },
-      onStart: (props: SuggestionProps<CommandItem>) => {
-        component = new ReactRenderer(CommandList, {
-          editor: props.editor,
-          props: {
-            command: props.command,
-            items: props.items,
-          },
-        });
-
-        const { clientRect } = props;
-        if (!clientRect) {
-          return;
-        }
-
-        const appendTarget = findAppendTarget(props.editor.view.dom);
-        popup = tippy("body", {
-          animation: false,
-          appendTo: () => appendTarget,
-          content: component.element,
-          duration: 0,
-          getReferenceClientRect: () => clientRect() ?? new DOMRect(),
-          interactive: true,
-          placement: "bottom-start",
-          showOnCreate: true,
-          trigger: "manual",
-          zIndex: SLASH_MENU_Z_INDEX,
-        });
-      },
-
-      onUpdate: (props: SuggestionProps<CommandItem>) => {
-        component?.updateProps({
-          command: props.command,
-          items: props.items,
-        });
-
-        const { clientRect } = props;
-        if (!clientRect) {
-          return;
-        }
-
-        popup?.[0]?.setProps({
-          getReferenceClientRect: () => clientRect() ?? new DOMRect(),
-        });
-      },
-    };
-  },
+  render: createSlashMenu,
 });
 
 interface SlashCommandOptions {
-  suggestion: Omit<SuggestionOptions<CommandItem>, "editor">;
+  suggestion: SlashSuggestion;
 }
 
 const SlashCommand = Extension.create<SlashCommandOptions>({

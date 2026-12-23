@@ -1,7 +1,6 @@
 import { v } from "convex/values";
 import { query } from "../../_generated/server";
-import { isOrgMemberViewer } from "../../shared/access";
-import { isOrgAdminViewer } from "../access";
+import { isOrgAdminViewer, isOrgMemberViewer } from "../../shared/access";
 import {
   findSupportProfile,
   loadPublicSupportProfile,

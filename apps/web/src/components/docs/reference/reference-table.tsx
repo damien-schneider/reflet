@@ -70,7 +70,7 @@ function ReferenceCell({
 /** Names on the left, what they mean on the right. Scrolls inside itself. */
 export function ReferenceTable({ columns, rows }: ReferenceTableProps) {
   return (
-    <div className="-mx-3.5 min-w-0 overflow-x-auto">
+    <div className="-mx-3.5 min-w-0">
       <Table>
         <TableHeader>
           <TableRow>

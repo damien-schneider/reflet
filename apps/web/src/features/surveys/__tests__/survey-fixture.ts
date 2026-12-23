@@ -76,7 +76,7 @@ export const aStat = (
   const { answered = 0, left = 0, skipped = 0, stillAnswering = 0 } = overrides;
   return {
     answered,
-    dropOffs: left + stillAnswering,
+    dropOffs: left,
     left,
     order: question.order,
     questionId: question._id,

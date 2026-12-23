@@ -1,4 +1,5 @@
 export { getRespondentId } from "./respondent";
+export type { SavedAnswer, StartedResponse } from "./resume";
 export type {
   SurveySessionCallbacks,
   SurveySessionPhase,

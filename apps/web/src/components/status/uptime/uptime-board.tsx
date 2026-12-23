@@ -8,12 +8,12 @@ import type { UptimeScrub } from "@/components/status/uptime/use-uptime-scrub";
 
 type RatioStyle = CSSProperties & Record<`--${string}`, number>;
 
-const DOT = "bg-olive-soft size-1 rounded-full";
+const DOT = "bg-mark-soft size-1 rounded-full";
 const BAR = "h-3 w-1 rounded-full";
 
 const LEGEND = [
   { key: <span className={DOT} />, label: "Operational" },
-  { key: <span className={cn(BAR, "bg-slow")} />, label: "Slow" },
+  { key: <span className={cn(BAR, "bg-mark-slow")} />, label: "Slow" },
   { key: <span className={cn(BAR, "bg-down")} />, label: "Down" },
   {
     key: (

@@ -2,7 +2,10 @@ import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { atom } from "jotai";
 import { z } from "zod";
 import type { NewRequestDraft } from "@/features/feedback/new-request/request-draft";
-import { NEW_REQUEST } from "@/features/feedback/new-request/request-draft";
+import {
+  NEW_REQUEST,
+  newRequestDraft,
+} from "@/features/feedback/new-request/request-draft";
 import { tabAtom } from "@/store/tab-atom";
 
 type RequestId = Id<"feedback">;
@@ -77,5 +80,30 @@ export const replyDraftsAtom = tabAtom<Readonly<Record<string, ReplyDrafts>>>(
   {}
 );
 
-/** The new request as it was left. Closing the dialog loses nothing. */
-export const newRequestAtom = atom<NewRequestDraft>(NEW_REQUEST);
+const savedNewRequestsAtom = tabAtom<Readonly<Record<string, NewRequestDraft>>>(
+  "reflet:new-requests",
+  z.record(z.string(), newRequestDraft),
+  {}
+);
+
+/** The workspace, or the lane of the board for one written straight in it. */
+export type DraftPlace = Id<"organizations"> | Id<"organizationStatuses">;
+
+interface NewRequestChange {
+  /** Null once it is sent. */
+  change: Partial<NewRequestDraft> | null;
+  place: DraftPlace;
+}
+
+/** New requests as they were left, by the place they are written in. */
+export const newRequestsAtom = atom(
+  (get) => get(savedNewRequestsAtom),
+  (get, set, { change, place }: NewRequestChange) => {
+    const { [place]: current = NEW_REQUEST, ...others } =
+      get(savedNewRequestsAtom);
+    set(
+      savedNewRequestsAtom,
+      change ? { ...others, [place]: { ...current, ...change } } : others
+    );
+  }
+);

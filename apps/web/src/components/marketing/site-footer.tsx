@@ -6,7 +6,7 @@ import { FOOTER_GROUPS } from "@/components/marketing/site-links";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const LINK_CLASS =
-  "text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-7 items-center rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:min-h-11";
+  "text-muted-foreground hover:text-foreground inline-flex min-h-7 items-center rounded-sm transition-colors pointer-coarse:min-h-11";
 
 function FooterLink({ href, label }: { href: string; label: string }) {
   if (href.startsWith("https://")) {
@@ -28,10 +28,7 @@ export function SiteFooter() {
     <footer>
       <MarketingContainer className="grid gap-12 pt-18 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:grid-cols-[1fr_auto]">
         <div className="flex flex-col items-start gap-3.5">
-          <Link
-            className="focus-visible:outline-ring rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
-            href="/"
-          >
+          <Link className="rounded-sm" href="/">
             <RefletLockup />
           </Link>
           <Text size="caption" tone="muted">

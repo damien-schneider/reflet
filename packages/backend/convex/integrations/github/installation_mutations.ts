@@ -43,6 +43,7 @@ export const saveUserInstallation = internalMutation({
       userId: args.userId,
     });
   },
+  returns: v.id("userGithubConnections"),
 });
 
 export const linkRepoToOrg = internalMutation({
@@ -89,6 +90,7 @@ export const linkRepoToOrg = internalMutation({
       updatedAt: now,
     });
   },
+  returns: v.id("githubConnections"),
 });
 
 export const handleInstallationDeleted = internalMutation({
@@ -129,4 +131,5 @@ export const handleInstallationDeleted = internalMutation({
 
     return { deleted: true };
   },
+  returns: v.object({ deleted: v.boolean(), reason: v.optional(v.string()) }),
 });

@@ -1,12 +1,13 @@
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { requireOrgAdmin } from "../shared/access";
+import { isOrgAdminViewer, requireOrgAdmin } from "../shared/access";
 import { countUpTo } from "../shared/capped_count";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { goneError } from "../shared/gone";
+import { storedRow } from "../shared/stored_row";
 import { requireWidgetAdmin } from "./admin_settings";
 import { CHAT_DEFAULTS, DEFAULT_PRIMARY_COLOR } from "./defaults";
+import { widgetTables } from "./tableFields";
 
 const WIDGET_ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const WIDGET_ID_LENGTH = 9;
@@ -51,17 +52,7 @@ export const list = query({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return [];
-    }
-
-    const membership = await getOrgMembership(
-      ctx,
-      args.organizationId,
-      user._id
-    );
-    if (!isOrgAdmin(membership?.role)) {
+    if (!(await isOrgAdminViewer(ctx, args.organizationId))) {
       return [];
     }
 
@@ -107,6 +98,16 @@ export const list = query({
 
     return widgetsWithSettings;
   },
+  returns: v.array(
+    storedRow("widgets", widgetTables.widgets).extend({
+      conversationCount: v.number(),
+      hasMoreConversations: v.boolean(),
+      settings: v.union(
+        v.null(),
+        storedRow("widgetSettings", widgetTables.widgetSettings)
+      ),
+    })
+  ),
 });
 
 export const create = mutation({
@@ -120,7 +121,7 @@ export const create = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
 
     const now = Date.now();

@@ -11,6 +11,7 @@ import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard } from "@/components/list/rows/row-card";
 import { EmptyState } from "@/components/state/empty-state";
 import { ReadOnlyNotice } from "@/components/state/read-only-notice";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 import { SettingsPage } from "@/features/project/components/settings-page";
 import {
@@ -74,8 +75,7 @@ function WebhookContent({
     <EmptyState
       action={
         <Button onClick={onCreate} variant="solid">
-          <Plus aria-hidden="true" />
-          New webhook
+          Add your first webhook
         </Button>
       }
       description="Add an endpoint and your own tools hear about new requests, stage changes and survey answers."
@@ -100,21 +100,20 @@ function AdminWebhooks() {
             Webhook docs
             <ArrowUpRight aria-hidden="true" />
           </ButtonLink>
-          {webhooks?.length === 0 ? null : (
-            <Button onClick={startCreating} variant="solid">
-              <Plus aria-hidden="true" />
-              New webhook
-            </Button>
-          )}
+          <Button onClick={startCreating} variant="solid">
+            <Plus aria-hidden="true" />
+            New webhook
+          </Button>
         </>
       }
       description={SUMMARY}
-      title="Webhooks"
+      title={PAGE_NAMES["/project/webhooks"]}
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-1 flex-col gap-8">
         {actions.freshSecret ? (
           <SecretOnceCard
             hint="Your server checks the X-Reflet-Signature of each event with it."
+            key={actions.freshSecret.secret}
             onDismiss={actions.dismissSecret}
             secret={actions.freshSecret.secret}
             title={`Save the signing secret for ${actions.freshSecret.name} now`}
@@ -141,7 +140,7 @@ export function WebhooksPage() {
     return <AdminWebhooks />;
   }
   return (
-    <SettingsPage description={SUMMARY} title="Webhooks">
+    <SettingsPage description={SUMMARY} title={PAGE_NAMES["/project/webhooks"]}>
       <ReadOnlyNotice
         membersHref={`/dashboard/${orgSlug}/project/members`}
         toDo="add or change a webhook"

@@ -1,12 +1,12 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import { ChatCircle, FlagBanner } from "@phosphor-icons/react";
+import { FlagBanner } from "@phosphor-icons/react";
 import { PersonAvatar } from "@/components/person/person-avatar";
+import { ReplyCount } from "@/components/request/reply-count";
 import { VisibilityMark } from "@/components/request/visibility-mark";
 import { Demand } from "@/components/request/vote/demand";
 import type { BoardRequest } from "@/features/roadmap/lib/board";
 import { cardVisibility } from "@/features/roadmap/lib/card-visibility";
-import { wordFor } from "@/lib/count-words";
 
 function CardMilestones({ milestones }: Pick<BoardRequest, "milestones">) {
   const [first, ...others] = milestones;
@@ -29,37 +29,26 @@ function CardMilestones({ milestones }: Pick<BoardRequest, "milestones">) {
   );
 }
 
+/** One line, as tall as the number. The bar of a split vote hangs below it. */
 function CardFooter({ request }: { request: BoardRequest }) {
-  const { assignee, commentCount, downvoteCount, isInternal, upvoteCount } =
-    request;
+  const { assignee, downvoteCount, isInternal, upvoteCount } = request;
   return (
-    <div className="flex min-h-6 items-center gap-3.5 pt-0.5">
+    <div className="flex items-start gap-3.5 pt-0.5">
       {isInternal ? null : (
         <Demand votesAgainst={downvoteCount} votesFor={upvoteCount} />
       )}
-      <CardMilestones milestones={request.milestones} />
-      {commentCount > 0 ? (
-        <Text
-          as="span"
-          className="flex shrink-0 items-center gap-1.5"
-          numeric
-          tone="muted"
-        >
-          <ChatCircle aria-hidden="true" className="size-4" />
-          {commentCount}
-          <span className="sr-only">
-            {wordFor(commentCount, "reply", "replies")}
-          </span>
-        </Text>
-      ) : null}
-      {assignee ? (
-        <PersonAvatar
-          className="shrink-0"
-          isLabelled
-          person={{ ...assignee, avatarUrl: assignee.image }}
-          size={22}
-        />
-      ) : null}
+      <div className="flex h-6 min-w-0 flex-1 items-center gap-3.5">
+        <CardMilestones milestones={request.milestones} />
+        {request.commentCount > 0 ? <ReplyCount counts={request} /> : null}
+        {assignee ? (
+          <PersonAvatar
+            className="shrink-0"
+            isLabelled
+            person={{ ...assignee, avatarUrl: assignee.image }}
+            size={22}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

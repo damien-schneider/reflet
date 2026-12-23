@@ -2,7 +2,7 @@ import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
 import type { ApiEndpoint } from "../endpoint";
 import { registerEndpoints } from "../endpoint";
-import { errorResponse, jsonResponse } from "../helpers";
+import { errorResponse, jsonResponse } from "../responses";
 import { publicApiRoute } from "./route";
 
 const WIDGET_ENDPOINTS: ApiEndpoint[] = [

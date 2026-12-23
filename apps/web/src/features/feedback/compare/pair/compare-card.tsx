@@ -1,8 +1,9 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import { ChatCircleIcon, CheckIcon, GitMergeIcon } from "@phosphor-icons/react";
+import { CheckIcon, GitMergeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { PersonAvatar } from "@/components/person/person-avatar";
+import { ReplyCount } from "@/components/request/reply-count";
 import { StageIcon } from "@/components/request/stage/stage-icon";
 import { LiftMark } from "@/components/request/vote/lift-mark";
 import { requestHref } from "@/features/feedback/workspace/request-links";
@@ -11,7 +12,6 @@ import {
   requestAuthor,
 } from "@/features/feedback/workspace/request-person";
 import type { RequestCard } from "@/features/feedback/workspace/types";
-import { countOf } from "@/lib/count-words";
 
 interface CompareCardProps {
   /** Why it is the one to keep. */
@@ -38,11 +38,8 @@ function CardRole({ note, stays }: Pick<CompareCardProps, "note" | "stays">) {
   );
 }
 
-const repliesText = (count: number): string =>
-  countOf(count, "reply", "replies");
-
 function CardFoot({ request }: Pick<CompareCardProps, "request">) {
-  const { author, commentCount, voteCount } = request;
+  const { author, voteCount } = request;
   return (
     <div className="mt-auto flex items-center gap-4 pt-4">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -57,13 +54,7 @@ function CardFoot({ request }: Pick<CompareCardProps, "request">) {
         ) : null}
       </div>
       <LiftMark className="shrink-0" count={voteCount} />
-      <span className="text-muted-foreground flex shrink-0 items-center gap-1.5">
-        <ChatCircleIcon aria-hidden="true" className="size-4" />
-        <Text aria-hidden="true" as="span" numeric tone="muted">
-          {commentCount}
-        </Text>
-        <span className="sr-only">{repliesText(commentCount)}</span>
-      </span>
+      <ReplyCount counts={request} />
     </div>
   );
 }
@@ -75,10 +66,10 @@ export function CompareCard({ note, request, slug, stays }: CompareCardProps) {
     <article
       aria-label={`${stays ? "Stays" : "Merges in"}: ${title}`}
       className={cn(
-        "animate-in fade-in flex min-w-0 flex-col gap-3.5 rounded-xl px-6 pt-5 pb-5.5 duration-(--duration-slow) motion-reduce:animate-none max-md:px-5 md:min-h-58 md:flex-1",
+        "animate-in fade-in flex min-w-0 flex-col gap-3.5 rounded-xl border px-6 pt-5 pb-5.5 duration-(--duration-slow) motion-reduce:animate-none max-md:px-5 md:min-h-58 md:flex-1",
         stays
-          ? "bg-card shadow-raised md:slide-in-from-left-6"
-          : "border-line md:slide-in-from-right-6 border"
+          ? "bg-card shadow-raised md:slide-in-from-left-6 border-transparent"
+          : "border-line md:slide-in-from-right-6"
       )}
     >
       <CardRole note={note} stays={stays} />

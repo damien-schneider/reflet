@@ -67,6 +67,7 @@ export const isEmailSuppressed = internalQuery({
   returns: v.boolean(),
 });
 
+// The three below are for the platform admin console, which lives outside this repository (shared/platform_admin.ts).
 export const listSuppressions = query({
   args: {},
   handler: async (ctx) => {

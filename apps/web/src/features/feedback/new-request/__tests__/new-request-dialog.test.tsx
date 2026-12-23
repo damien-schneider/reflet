@@ -1,8 +1,16 @@
 import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import type { ComponentProps } from "react";
 import {
   afterEach,
   beforeAll,
@@ -14,7 +22,7 @@ import {
 } from "vitest";
 import { NewRequestDialog } from "@/features/feedback/new-request/new-request-dialog";
 import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
-import { card, workspace } from "@/features/feedback/testing/requests";
+import { card, STAGES, workspace } from "@/features/feedback/testing/requests";
 import { toId } from "@/lib/convex-helpers";
 import {
   answer,
@@ -32,16 +40,17 @@ vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
 const CREATE = api.feedback.mutations.create;
 const ADD_FOR_CUSTOMER = api.feedback.votes.addForCustomer;
 
-const store = createStore();
+type DialogProps = ComponentProps<typeof NewRequestDialog>;
 
-const showDialog = (isAdmin = true) => {
+const showDialog = (props: Partial<DialogProps> = {}) => {
   const onOpenChange = vi.fn();
   render(
-    <Provider store={store}>
+    <Provider store={createStore()}>
       <NewRequestDialog
         onOpenChange={onOpenChange}
         open
-        workspace={workspace({ isAdmin })}
+        workspace={workspace()}
+        {...props}
       />
       <Toaster />
     </Provider>
@@ -79,6 +88,7 @@ beforeEach(() => {
   resetConvex();
   answerWorkspace();
   answer(CREATE, toId("feedback", "new-one"));
+  window.sessionStorage.clear();
 });
 afterEach(() => {
   act(() => toast.dismiss());
@@ -87,7 +97,7 @@ afterEach(() => {
 describe("a new request", () => {
   it("only needs a title and Enter", async () => {
     const onOpenChange = showDialog();
-    expect(title()).toHaveFocus();
+    await waitFor(() => expect(title()).toHaveFocus());
     await userEvent.type(title(), "Dark mode{Enter}");
     expect(sentTo(CREATE)).toEqual([
       expect.objectContaining({
@@ -96,7 +106,7 @@ describe("a new request", () => {
       }),
     ]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(await screen.findByText("Request added.")).toBeInTheDocument();
+    expect(await screen.findByText("Request added")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
   });
 
@@ -109,6 +119,7 @@ describe("a new request", () => {
     expect(title()).toHaveAccessibleDescription(
       "Say in a few words what people need."
     );
+    expect(title()).toHaveFocus();
     expect(sentTo(CREATE)).toEqual([]);
   });
 
@@ -117,7 +128,6 @@ describe("a new request", () => {
     fireEvent.change(title(), { target: { value: "ダーク" } });
     fireEvent.keyDown(title(), { isComposing: true, key: "Enter" });
     expect(sentTo(CREATE)).toEqual([]);
-    fireEvent.change(title(), { target: { value: "" } });
   });
 
   it("keeps the words when the server refuses", async () => {
@@ -129,7 +139,79 @@ describe("a new request", () => {
     );
     expect(title()).toHaveValue("Dark mode");
     expect(onOpenChange).not.toHaveBeenCalled();
-    await userEvent.clear(title());
+  });
+});
+
+describe("a draft", () => {
+  it("is still there after a reload", async () => {
+    showDialog();
+    await userEvent.type(title(), "Dark mode");
+    cleanup();
+    showDialog();
+    expect(title()).toHaveValue("Dark mode");
+  });
+
+  it("stays in its own workspace", async () => {
+    showDialog();
+    await userEvent.type(title(), "Dark mode");
+    cleanup();
+    showDialog({
+      workspace: workspace({ id: toId("organizations", "org-other") }),
+    });
+    expect(title()).toHaveValue("");
+  });
+
+  it("is forgotten once it is sent", async () => {
+    showDialog();
+    await userEvent.type(title(), "Dark mode{Enter}");
+    cleanup();
+    showDialog();
+    expect(title()).toHaveValue("");
+  });
+});
+
+describe("a title that is too long", () => {
+  it("is known while it is typed, and is not sent", async () => {
+    showDialog();
+    fireEvent.change(title(), { target: { value: "a".repeat(103) } });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The title is 3 characters too long."
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add request" }));
+    expect(sentTo(CREATE)).toEqual([]);
+  });
+});
+
+describe("a new request on the board", () => {
+  const [backlog, , planned] = STAGES;
+
+  it("starts in the stage the board suggests", async () => {
+    showDialog({ board: { onMove: vi.fn(), startStage: planned } });
+    await userEvent.type(title(), "Dark mode{Enter}");
+    expect(sentTo(CREATE)).toEqual([
+      expect.objectContaining({ organizationStatusId: planned?._id }),
+    ]);
+  });
+
+  it("can move the one that is there already instead", async () => {
+    const night = card("night", {
+      organizationStatus: backlog,
+      title: "Night mode in reports",
+    });
+    answer(api.duplicates.compare.search, [night]);
+    const onMove = vi.fn();
+    const onOpenChange = showDialog({ board: { onMove, startStage: planned } });
+    await userEvent.type(title(), "A mode for the night");
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: `Move Night mode in reports to ${planned?.name}`,
+      })
+    );
+    expect(onMove).toHaveBeenCalledWith(
+      night,
+      expect.objectContaining({ _id: planned?._id })
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
 
@@ -143,7 +225,7 @@ describe("a request for a customer", () => {
         onBehalfOf: { externalUserId: "person-ada" },
       }),
     ]);
-    expect(await screen.findByText("Added for Ada.")).toBeInTheDocument();
+    expect(await screen.findByText("Added for Ada")).toBeInTheDocument();
   });
 
   it("can count on one that is there already", async () => {
@@ -169,7 +251,7 @@ describe("a request for a customer", () => {
 
 describe("a new request by a member", () => {
   it("cannot choose the owner", () => {
-    showDialog(false);
+    showDialog({ workspace: workspace({ isAdmin: false }) });
     expect(
       screen.getByRole("button", { name: "Choose a stage" })
     ).toBeVisible();

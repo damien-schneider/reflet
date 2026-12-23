@@ -13,11 +13,12 @@ import {
   AtIcon,
   DotsThreeIcon,
   EnvelopeSimpleIcon,
-  LightbulbIcon,
   LinkBreakIcon,
   LinkSimpleIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
+import { ProductIcon } from "@/components/brand/product-icon";
+import { useSingleKey } from "@/hooks/use-single-key";
 
 export interface ConversationMenuActions {
   onChangeEmail?: () => void;
@@ -42,6 +43,7 @@ export function ConversationMenu({
   onOpenProfile,
   onUnlinkRequest,
 }: ConversationMenuProps) {
+  const unreadKey = useSingleKey("U");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -58,7 +60,7 @@ export function ConversationMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuItem onClick={onLinkRequest}>
-          <LightbulbIcon aria-hidden="true" />
+          <ProductIcon name="feedback" />
           {onUnlinkRequest ? "Link another request" : "Link a request"}
         </DropdownMenuItem>
         {onUnlinkRequest ? (
@@ -82,7 +84,7 @@ export function ConversationMenu({
         <DropdownMenuItem onClick={onMarkUnread}>
           <EnvelopeSimpleIcon aria-hidden="true" />
           Mark as unread
-          <DropdownMenuShortcut>U</DropdownMenuShortcut>
+          <DropdownMenuShortcut>{unreadKey}</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={onCopyLink}>
           <LinkSimpleIcon aria-hidden="true" />

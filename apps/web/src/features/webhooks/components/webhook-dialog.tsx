@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@ctrl-ui/react/ui/dialog";
-import { Field, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { useState } from "react";
-import { DialogForm } from "@/components/ui/dialog-form";
+import { DialogForm } from "@/components/ui/form/dialog-form";
+import { FormDialog } from "@/components/ui/form/form-dialog";
+import { FormField } from "@/components/ui/form/form-field";
 import { EventPicker } from "@/features/webhooks/components/event-picker";
 import type { WebhookInput } from "@/features/webhooks/hooks/use-webhook-actions";
 import { ALL_EVENTS } from "@/features/webhooks/lib/webhook-events";
@@ -29,12 +23,12 @@ interface WebhookFormProps {
   submitLabel: string;
 }
 
-function findProblem({ events, url }: WebhookInput): string | null {
-  if (!URL.canParse(url.trim())) {
-    return "Enter the whole address, like https://example.com/hooks/reflet.";
-  }
-  return events.length === 0 ? "Choose at least one event." : null;
-}
+const problemsOf = ({ events, url }: WebhookInput) => ({
+  events: events.length === 0 ? "Choose at least one event." : null,
+  url: URL.canParse(url.trim())
+    ? null
+    : "Enter the whole address, like https://example.com/hooks/reflet.",
+});
 
 function WebhookForm({
   initial,
@@ -49,7 +43,6 @@ function WebhookForm({
   return (
     <DialogForm
       failure="Couldn’t save the webhook. Try again."
-      findProblem={() => findProblem(values)}
       onDone={onDone}
       onSubmit={() =>
         onSubmit({
@@ -58,31 +51,27 @@ function WebhookForm({
           url: values.url.trim(),
         })
       }
+      problems={problemsOf(values)}
       submitLabel={submitLabel}
     >
-      <Field>
-        <FieldLabel htmlFor="webhook-url">Endpoint</FieldLabel>
+      <FormField label="Endpoint" name="url">
         <Input
           autoComplete="off"
-          autoFocus
-          id="webhook-url"
           inputMode="url"
           onChange={(event) => edit({ url: event.target.value })}
           placeholder="https://example.com/hooks/reflet"
           spellCheck={false}
           value={values.url}
         />
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="webhook-name">Name, optional</FieldLabel>
+      </FormField>
+      <FormField isOptional label="Name" name="description">
         <Input
           autoComplete="off"
-          id="webhook-name"
           onChange={(event) => edit({ description: event.target.value })}
           placeholder="Slack bridge"
           value={values.description}
         />
-      </Field>
+      </FormField>
       <EventPicker
         events={values.events}
         onChange={(events) => edit({ events })}
@@ -113,22 +102,18 @@ export function WebhookDialog({
       }
     : NEW_WEBHOOK;
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{webhook ? "Edit webhook" : "New webhook"}</DialogTitle>
-          <DialogDescription>
-            Reflet sends a signed POST to this address when one of the events
-            happens.
-          </DialogDescription>
-        </DialogHeader>
-        <WebhookForm
-          initial={initial}
-          onDone={() => onOpenChange(false)}
-          onSubmit={onSubmit}
-          submitLabel={webhook ? "Save webhook" : "Create webhook"}
-        />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      description="Reflet sends a signed POST to this address when one of the events happens."
+      onOpenChange={onOpenChange}
+      open={open}
+      title={webhook ? "Edit webhook" : "New webhook"}
+    >
+      <WebhookForm
+        initial={initial}
+        onDone={() => onOpenChange(false)}
+        onSubmit={onSubmit}
+        submitLabel={webhook ? "Save webhook" : "Create webhook"}
+      />
+    </FormDialog>
   );
 }

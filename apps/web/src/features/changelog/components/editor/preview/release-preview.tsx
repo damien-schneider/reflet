@@ -16,7 +16,6 @@ import type { ReleaseText } from "@/features/changelog/lib/editor/release-text";
 
 interface ReleasePreviewProps {
   org: MemberOrganization;
-  plannedAt: number | null;
   release: Doc<"releases"> | undefined;
   requests: readonly WrittenForRequest[];
   text: ReleaseText;
@@ -26,7 +25,6 @@ interface ReleasePreviewProps {
 
 function PreviewBody({
   org,
-  plannedAt,
   release,
   requests,
   text,
@@ -37,7 +35,6 @@ function PreviewBody({
   if (view === "page") {
     return (
       <ReleaseArticle
-        plannedAt={plannedAt}
         release={release}
         requests={requests}
         text={text}

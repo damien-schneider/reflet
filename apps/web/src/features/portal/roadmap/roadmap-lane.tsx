@@ -26,7 +26,7 @@ function LaneHead({ id, lane }: { id: string; lane: PhaseLane }) {
   return (
     <div className="flex flex-col gap-2 max-md:sr-only">
       <div className="flex h-7.5 items-center gap-2">
-        <StageIcon showLabel={false} status={phase} />
+        <StageIcon label={null} status={phase} />
         <Heading id={id} level={2} size="label" weight="medium">
           {label}
         </Heading>

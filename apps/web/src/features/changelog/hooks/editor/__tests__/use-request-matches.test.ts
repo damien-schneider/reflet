@@ -14,13 +14,18 @@ vi.mock("@ctrl-ui/react/ui/toast", () => ({
 }));
 
 const { matchReleaseFeedback } = api.changelog.ai_actions;
-const { getAvailableFeedback } = api.changelog.feedback_links;
 const releaseId = toId("releases", "rel_1");
-const organizationId = toId("organizations", "org_1");
-const darkMode = { _id: toId("feedback", "dark"), title: "Dark mode" };
-const csv = { _id: toId("feedback", "csv"), title: "Export to CSV" };
+const darkMode = {
+  feedbackId: toId("feedback", "dark"),
+  title: "Dark mode",
+  voteCount: 48,
+};
+const csv = {
+  feedbackId: toId("feedback", "csv"),
+  title: "Export to CSV",
+  voteCount: 9,
+};
 
-const available = vi.fn(() => [darkMode, csv]);
 const saveRelease = vi.fn();
 
 const renderMatches = (linkedIds: readonly Id<"feedback">[] = []) =>
@@ -28,22 +33,17 @@ const renderMatches = (linkedIds: readonly Id<"feedback">[] = []) =>
     (linked: readonly Id<"feedback">[]) =>
       useRequestMatches({
         linkedIds: linked,
-        organizationId,
-        releaseId,
         saveRelease,
       }),
     { initialProps: linkedIds }
   );
 
-const find = (...feedbackIds: Id<"feedback">[]) =>
-  answerPart(matchReleaseFeedback, {
-    matches: feedbackIds.map((feedbackId) => ({ feedbackId })),
-  });
+const find = (...matches: (typeof csv)[]) =>
+  answerPart(matchReleaseFeedback, { matches });
 
 beforeEach(() => {
   saveRelease.mockResolvedValue(releaseId);
   resetConvex();
-  answerPart(getAvailableFeedback, available);
 });
 
 afterEach(() => {
@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe("requests the text seems to answer", () => {
   it("saves the text first, then suggests what it found", async () => {
-    find(darkMode._id, csv._id);
+    find(darkMode, csv);
     const { result } = renderMatches();
     await act(() => result.current.find("Dark mode and CSV"));
     expect(sentTo(matchReleaseFeedback)).toEqual([
@@ -63,27 +63,19 @@ describe("requests the text seems to answer", () => {
   });
 
   it("leaves out what is linked already, also after a yes", async () => {
-    find(darkMode._id, csv._id);
-    const { rerender, result } = renderMatches([darkMode._id]);
+    find(darkMode, csv);
+    const { rerender, result } = renderMatches([darkMode.feedbackId]);
     await act(() => result.current.find("Dark mode and CSV"));
     expect(result.current.matches).toEqual([csv]);
-    rerender([darkMode._id, csv._id]);
+    rerender([darkMode.feedbackId, csv.feedbackId]);
     expect(result.current.matches).toEqual([]);
   });
 
   it("drops the one you wave away", async () => {
-    find(darkMode._id, csv._id);
+    find(darkMode, csv);
     const { result } = renderMatches();
     await act(() => result.current.find("Dark mode and CSV"));
-    act(() => result.current.dismiss(darkMode._id));
-    expect(result.current.matches).toEqual([csv]);
-  });
-
-  it("does not show a request that is no longer there", async () => {
-    find(darkMode._id, csv._id);
-    answerPart(getAvailableFeedback, [csv]);
-    const { result } = renderMatches();
-    await act(() => result.current.find("Dark mode and CSV"));
+    act(() => result.current.dismiss(darkMode.feedbackId));
     expect(result.current.matches).toEqual([csv]);
   });
 
@@ -94,7 +86,6 @@ describe("requests the text seems to answer", () => {
     expect(toast.info).toHaveBeenCalledWith(
       "No other request matches this text"
     );
-    expect(available).not.toHaveBeenCalled();
   });
 
   it("says why it could not look", async () => {

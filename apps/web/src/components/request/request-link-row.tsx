@@ -22,7 +22,8 @@ interface RequestLinkRowProps {
   className?: string;
   href: ComponentProps<typeof Link>["href"];
   size?: keyof typeof SIZES;
-  stageName?: string;
+  /** The team's own name for the stage. Undefined when it is in none. */
+  stageName: string | undefined;
   status: StageStatus;
   title: string;
   /** A `LiftVote` where people can vote. It sits beside the link, not in it. */
@@ -52,7 +53,7 @@ export function RequestLinkRow({
       {vote ? (
         <span className="relative z-1 shrink-0">{vote}</span>
       ) : (
-        <LiftMark className="shrink-0" count={voteCount} />
+        <LiftMark className="min-w-10 shrink-0" count={voteCount} />
       )}
       <Link
         className="min-w-0 flex-1 outline-none after:absolute after:inset-0 after:rounded-[inherit]"

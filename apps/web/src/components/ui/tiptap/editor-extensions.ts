@@ -10,8 +10,11 @@ import { createSlashCommandExtension } from "@/components/ui/tiptap/command/comm
 import { ImageExtension } from "@/components/ui/tiptap/image/image-extension";
 import { createImageNodeView } from "@/components/ui/tiptap/image/image-node-view";
 import { VideoExtension } from "@/components/ui/tiptap/media/video-extension";
+import { isStoredHere } from "@/components/written/outside-media";
 
 export interface CreateExtensionsOptions {
+  /** The text of an outsider: a file on another server would see who opens it. */
+  holdsOutsideMedia?: boolean;
   maxLength?: number;
   onImageUpload: () => void;
   onVideoUpload: () => void;
@@ -19,7 +22,14 @@ export interface CreateExtensionsOptions {
 }
 
 export function createExtensions(options: CreateExtensionsOptions) {
-  const { placeholder, maxLength, onImageUpload, onVideoUpload } = options;
+  const {
+    holdsOutsideMedia = false,
+    placeholder,
+    maxLength,
+    onImageUpload,
+    onVideoUpload,
+  } = options;
+  const mayLoad = (src: string) => !holdsOutsideMedia || isStoredHere(src);
 
   return [
     StarterKit.configure({
@@ -44,10 +54,10 @@ export function createExtensions(options: CreateExtensionsOptions) {
       },
     }).extend({
       addNodeView() {
-        return createImageNodeView;
+        return (view) => createImageNodeView({ ...view, mayLoad });
       },
     }),
-    VideoExtension,
+    VideoExtension.configure({ mayLoad }),
     Typography,
     ...(maxLength
       ? [

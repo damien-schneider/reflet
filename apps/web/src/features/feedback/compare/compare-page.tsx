@@ -1,10 +1,12 @@
 "use client";
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
+import { GitMergeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/state/empty-state";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { ChooseOther } from "@/features/feedback/compare/choose-other";
 import { CompareSkeleton } from "@/features/feedback/compare/compare-skeleton";
 import { ComparePair } from "@/features/feedback/compare/pair/compare-pair";
@@ -65,7 +67,7 @@ function NothingToCompare({
     : undefined;
   return (
     <RequestsSubpage
-      crumb="Similar requests"
+      crumb={PAGE_NAMES["/feedback/duplicates"]}
       slug={slug}
       title="Similar requests"
     >
@@ -80,10 +82,10 @@ function NothingToCompare({
             {isAsked ? "See the similar requests" : "See all requests"}
           </ButtonLink>
         }
-        className="py-16"
         description={
           isAsked ? "One of them is gone, or they are merged already." : byHand
         }
+        icon={<GitMergeIcon aria-hidden="true" />}
         title={
           isAsked
             ? "These two can’t be compared"
@@ -99,7 +101,7 @@ function CompareTwo({ workspace }: { workspace: RequestWorkspace }) {
   const router = useRouter();
   const pickedId = useSearchParams().get("a");
   const state = useComparison(workspace);
-  const { comparison, goOn, onSettling, pairKey, position } = state;
+  const { comparison, goOn, isInQueue, onSettling, pairKey } = state;
   const { slug } = workspace;
   const history = <RecentMerges workspace={workspace} />;
   if (comparison === null) {
@@ -112,7 +114,7 @@ function CompareTwo({ workspace }: { workspace: RequestWorkspace }) {
   return (
     <RequestsSubpage
       actions={<PairPager {...state} />}
-      crumb="Similar requests"
+      crumb={PAGE_NAMES["/feedback/duplicates"]}
       slug={slug}
       summary={comparison ? summaryText(state) : null}
       title={TITLE}
@@ -122,11 +124,11 @@ function CompareTwo({ workspace }: { workspace: RequestWorkspace }) {
           comparison={comparison}
           key={pairKey}
           onSettled={(staysId, answer) => {
-            if (position) {
+            if (isInQueue) {
               goOn();
               return;
             }
-            router.push(
+            router.replace(
               requestHref(
                 slug,
                 answer === "merge" ? staysId : (pickedId ?? staysId)
@@ -160,7 +162,7 @@ export function ComparePage({ slug }: { slug: string }) {
     <WorkspaceGate
       loading={
         <RequestsSubpage
-          crumb="Similar requests"
+          crumb={PAGE_NAMES["/feedback/duplicates"]}
           slug={slug}
           summary={null}
           title={TITLE}

@@ -12,7 +12,10 @@ export interface GitHubConnect {
   track: () => void;
 }
 
-/** The way to GitHub and back. */
+/**
+ * The way to GitHub and back. It takes a plain `<a>`: the address starts a
+ * connection, so a `Link` that loads it early would start one by itself.
+ */
 export function useGitHubConnect(): GitHubConnect {
   const { organizationId, orgSlug } = useProjectContext();
   const { data: session } = authClient.useSession();

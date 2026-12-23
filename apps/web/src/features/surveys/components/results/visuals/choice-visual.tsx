@@ -111,7 +111,7 @@ export function ChoiceVisual({ stat }: { stat: QuestionStat }) {
             count={count}
             key={label}
             label={label}
-            tone={count === topCount ? "olive" : "olive-soft"}
+            tone={count === topCount ? "olive" : "soft"}
           />
         ))}
         {otherCount > 0 ? (
@@ -119,7 +119,7 @@ export function ChoiceVisual({ stat }: { stat: QuestionStat }) {
             answered={stat.answered}
             count={otherCount}
             label="Other"
-            tone="free"
+            tone="neutral"
           />
         ) : null}
       </ul>

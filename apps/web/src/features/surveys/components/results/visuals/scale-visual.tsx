@@ -19,7 +19,7 @@ import { countText } from "@/lib/count-words";
 const TRACK_TONE: Record<ScaleTone, TrackTone> = {
   high: "olive",
   low: "slow",
-  middle: "free",
+  middle: "neutral",
 };
 
 const LABEL_CLASS = {
@@ -33,7 +33,10 @@ export function StarRow({ max, value }: { max: number; value: number }) {
     <span aria-hidden="true" className="flex gap-0.5">
       {Array.from({ length: max }, (_, index) => index + 1).map((star) => (
         <Star
-          className={cn("size-3.25", star <= value ? "text-slow" : "text-line")}
+          className={cn(
+            "size-3.25",
+            star <= value ? "text-mark-slow" : "text-line"
+          )}
           key={star}
           weight="fill"
         />

@@ -1,9 +1,9 @@
 import { COMMON_QUESTIONS } from "@/features/homepage/components/questions/questions-data";
+import { SITE_NAME } from "@/lib/page-title";
 import {
   BASE_URL,
   buildOgImageUrl,
   DEFAULT_DESCRIPTION,
-  SITE_NAME,
   TEAM_AUTHOR,
 } from "@/lib/seo-config";
 

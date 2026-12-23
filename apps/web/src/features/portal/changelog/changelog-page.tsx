@@ -8,6 +8,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { EmptyState } from "@/components/state/empty-state";
 import { WrittenText } from "@/components/written/written-text";
 import { ReleaseIdeas } from "@/features/portal/changelog/release-ideas";
@@ -20,7 +21,7 @@ import type {
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
 import { PortalPageHead } from "@/features/portal/shell/frame/page-head";
-import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { ReleaseUpdates } from "@/features/portal/updates/release-updates";
 
 export type PublishedReleases = FunctionReturnType<
@@ -135,7 +136,7 @@ function ReadyChangelog({
     seed ??
     undefined;
   return (
-    <PortalFrame className="flex flex-col gap-10 pt-5 sm:pt-6">
+    <PortalPage className="gap-10">
       <PortalPageHead
         actions={<ReleaseUpdates label="Subscribe" portal={portal} />}
         title="Changelog"
@@ -146,13 +147,14 @@ function ReadyChangelog({
       {releases?.length === 0 ? (
         <EmptyState
           description={`When ${org.name} ships something, you read about it here.`}
+          icon={<ProductIcon name="changelog" />}
           title="No releases yet"
         />
       ) : null}
       {releases && releases.length > 0 ? (
         <Releases links={links} releases={releases} />
       ) : null}
-    </PortalFrame>
+    </PortalPage>
   );
 }
 

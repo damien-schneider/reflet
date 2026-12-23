@@ -1,12 +1,10 @@
 import type { FlowConnection } from "@/features/surveys/lib/flow/map/connections";
-import type { FlowLayoutNode } from "@/features/surveys/lib/flow/map/layout";
+import type { FlowPlace } from "@/features/surveys/lib/flow/map/places";
 import {
   FLOW_LANE_PITCH,
   FLOW_LEVEL_GAP,
-  FLOW_LEVEL_PITCH,
-  FLOW_NODE_MAX_HEIGHT,
   FLOW_NODE_WIDTH,
-} from "@/features/surveys/lib/flow/map/layout";
+} from "@/features/surveys/lib/flow/map/places";
 
 /** Lines turn close to the cards and leave the middle of the gap to the words. */
 const TURN_DISTANCE = 16;
@@ -26,68 +24,54 @@ export interface FlowRoute {
   label: Point;
 }
 
-interface Stop {
-  center: number;
-  lane: number;
-  level: number;
-  top: number;
-}
-
-const stopOf = ({ x, y }: FlowLayoutNode): Stop => ({
-  center: x + FLOW_NODE_WIDTH / 2,
-  lane: Math.round(x / FLOW_LANE_PITCH),
-  level: Math.round(y / FLOW_LEVEL_PITCH),
-  top: y,
-});
-
-const bottomOf = ({ top }: Stop): number => top + FLOW_NODE_MAX_HEIGHT;
+const centerOf = ({ x }: FlowPlace): number => x + FLOW_NODE_WIDTH / 2;
 
 /** Along the lane of the target: every branch gets its words above its own card. */
-const throughTargetLane = (from: Stop, to: Stop): FlowRoute => {
-  const turn = bottomOf(from) + TURN_DISTANCE;
+const throughTargetLane = (from: FlowPlace, to: FlowPlace): FlowRoute => {
+  const turn = from.bottom + TURN_DISTANCE;
   return {
     bends: [
-      { x: from.center, y: turn },
-      { x: to.center, y: turn },
+      { x: centerOf(from), y: turn },
+      { x: centerOf(to), y: turn },
     ],
-    label: { x: to.center, y: bottomOf(from) + LABEL_DISTANCE },
+    label: { x: centerOf(to), y: from.bottom + LABEL_DISTANCE },
   };
 };
 
 /** Along the lane of the source, for paths that come back together. */
-const throughSourceLane = (from: Stop, to: Stop): FlowRoute => {
-  const turn = to.top - TURN_DISTANCE;
+const throughSourceLane = (from: FlowPlace, to: FlowPlace): FlowRoute => {
+  const turn = to.y - TURN_DISTANCE;
   return {
     bends: [
-      { x: from.center, y: turn },
-      { x: to.center, y: turn },
+      { x: centerOf(from), y: turn },
+      { x: centerOf(to), y: turn },
     ],
     label: {
-      x: from.center,
-      y: bottomOf(from) + (FLOW_LEVEL_GAP - TURN_DISTANCE) / 2,
+      x: centerOf(from),
+      y: from.bottom + (FLOW_LEVEL_GAP - TURN_DISTANCE) / 2,
     },
   };
 };
 
 /** Between two lanes, when cards stand in the way in both. */
 const throughGutter = (
-  from: Stop,
-  to: Stop,
+  from: FlowPlace,
+  to: FlowPlace,
   gutterIndex: number
 ): FlowRoute => {
   const side = gutterIndex % 2 === 0 ? 1 : -1;
   const stagger = Math.floor(gutterIndex / 2) * GUTTER_STAGGER;
-  const x = from.center + side * (FLOW_LANE_PITCH / 2 + stagger);
-  const leave = bottomOf(from) + TURN_DISTANCE;
-  const arrive = to.top - TURN_DISTANCE;
+  const x = centerOf(from) + side * (FLOW_LANE_PITCH / 2 + stagger);
+  const leave = from.bottom + TURN_DISTANCE;
+  const arrive = to.y - TURN_DISTANCE;
   return {
     bends: [
-      { x: from.center, y: leave },
+      { x: centerOf(from), y: leave },
       { x, y: leave },
       { x, y: arrive },
-      { x: to.center, y: arrive },
+      { x: centerOf(to), y: arrive },
     ],
-    label: { x, y: bottomOf(from) + LABEL_DISTANCE },
+    label: { x, y: from.bottom + LABEL_DISTANCE },
   };
 };
 
@@ -100,8 +84,8 @@ const LANE_ROUTES = {
 
 /** The first lane without a card between the two steps. */
 const openLane = (
-  stops: readonly Stop[],
-  [from, to]: readonly [Stop, Stop],
+  stops: readonly FlowPlace[],
+  [from, to]: readonly [FlowPlace, FlowPlace],
   preference: readonly Lane[]
 ): Lane | undefined =>
   preference.find((lane) => {
@@ -114,10 +98,10 @@ const openLane = (
 
 /** Finds every line a way around the cards. Keyed by the id of the connection. */
 export const routeConnections = (
-  layout: readonly FlowLayoutNode[],
+  places: readonly FlowPlace[],
   connections: readonly FlowConnection[]
 ): Map<string, FlowRoute> => {
-  const stops = new Map(layout.map((node) => [node.id, stopOf(node)]));
+  const stops = new Map(places.map((place) => [place.id, place]));
   const routes = new Map<string, FlowRoute>();
   const drawnPairs = new Set<string>();
   let gutterIndex = 0;
@@ -135,7 +119,7 @@ export const routeConnections = (
     const lane = drawnPairs.has(pair)
       ? undefined
       : openLane(
-          [...stops.values()],
+          places,
           [from, to],
           hasBranches ? ["target", "source"] : ["source", "target"]
         );

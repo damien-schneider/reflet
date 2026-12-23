@@ -152,7 +152,7 @@ describe("approving team access", () => {
     ).rejects.toThrow("not a member");
     await expect(
       t.action(api.team_access.connect.approve, args)
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
     expect(await storedCodeOrigins(t)).toEqual([]);
   });
 });

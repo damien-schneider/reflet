@@ -6,6 +6,7 @@ import {
   endingNodeId,
   START_NODE_ID,
 } from "@/features/surveys/lib/flow/map/connections";
+import type { FlowPlace } from "@/features/surveys/lib/flow/map/places";
 import type { FlowRoute } from "@/features/surveys/lib/flow/map/routes";
 import { routeConnections } from "@/features/surveys/lib/flow/map/routes";
 import type {
@@ -64,11 +65,17 @@ export const nodeIdOf = (step: FlowStepRef): string => {
     : endingNodeId(step.endingId);
 };
 
+/** What is drawn, and where its cards stand. */
+interface DrawnFlow {
+  model: FlowModel;
+  places: readonly FlowPlace[];
+}
+
 export const buildFlowNodes = (
-  model: FlowModel,
+  { model, places }: DrawnFlow,
   selectedNodeId: string | null
 ): SurveyFlowNode[] =>
-  model.layout.flatMap((place): SurveyFlowNode[] => {
+  places.flatMap((place): SurveyFlowNode[] => {
     const shared = {
       draggable: false,
       id: place.id,
@@ -173,10 +180,10 @@ const placeOf = (
 
 /** `ruleId` marks the branch being edited, so its line stands out. */
 export const buildFlowEdges = (
-  model: FlowModel,
+  { model, places }: DrawnFlow,
   ruleId?: string
 ): StepFlowEdge[] => {
-  const routes = routeConnections(model.layout, model.connections);
+  const routes = routeConnections(places, model.connections);
   return model.connections.flatMap((connection): StepFlowEdge[] => {
     const route = routes.get(connection.id);
     if (!route) {

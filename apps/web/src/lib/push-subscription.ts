@@ -39,8 +39,9 @@ export const unsubscribeBrowser = async (
 };
 
 export interface PushSupport {
+  /** Where messages for this browser go, once somebody turned them on here. */
+  endpoint: string | null;
   isLoading: boolean;
-  isSubscribed: boolean;
   isSupported: boolean;
   permissionState: NotificationPermission | "unsupported";
   registration: ServiceWorkerRegistration | null;
@@ -51,12 +52,22 @@ const isPushSupported = (): boolean =>
   "PushManager" in window &&
   "Notification" in window;
 
-/** What this browser can do, and whether it already gets notifications. */
+/** The address of this browser, without asking it for anything new. */
+export const readPushEndpoint = async (): Promise<string | null> => {
+  if (!isPushSupported()) {
+    return null;
+  }
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  return subscription?.endpoint ?? null;
+};
+
+/** What this browser can do, and the address it already has. */
 export const readPushSupport = async (): Promise<PushSupport> => {
   if (!isPushSupported()) {
     return {
+      endpoint: null,
       isLoading: false,
-      isSubscribed: false,
       isSupported: false,
       permissionState: "unsupported",
       registration: null,
@@ -71,9 +82,9 @@ export const readPushSupport = async (): Promise<PushSupport> => {
     const registration = await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
-    return { ...known, isSubscribed: Boolean(subscription), registration };
+    return { ...known, endpoint: subscription?.endpoint ?? null, registration };
   } catch (error) {
     console.error("[Push] Service worker registration failed:", error);
-    return { ...known, isSubscribed: false, registration: null };
+    return { ...known, endpoint: null, registration: null };
   }
 };

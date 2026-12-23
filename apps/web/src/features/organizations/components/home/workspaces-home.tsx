@@ -8,7 +8,7 @@ import { useSetAtom } from "jotai";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { RowCard } from "@/components/list/rows/row-card";
 import { Page } from "@/components/page/page-frame";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import type { Workspace } from "@/features/organizations/components/home/workspace-row";
 import { WorkspaceRow } from "@/features/organizations/components/home/workspace-row";
 import { WorkspacesWelcome } from "@/features/organizations/components/home/workspaces-welcome";
@@ -57,7 +57,7 @@ export function WorkspacesHome() {
   return (
     <Page
       actions={
-        <Button onClick={() => setCreateOpen(true)} variant="surface">
+        <Button onClick={() => setCreateOpen(true)} variant="solid">
           <Plus aria-hidden="true" />
           Create a workspace
         </Button>

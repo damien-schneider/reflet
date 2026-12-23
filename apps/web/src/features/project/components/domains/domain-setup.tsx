@@ -13,10 +13,19 @@ import { RelativeAge } from "@/components/list/relative-age";
 import { Notice } from "@/components/state/notice";
 import { useProjectContext } from "@/features/project/components/project-context";
 import type { DomainSettings } from "@/features/project/lib/domain-facts";
-import { domainRecords } from "@/features/project/lib/domain-facts";
+import {
+  DOMAIN_PROBLEM_TEXT,
+  domainRecords,
+} from "@/features/project/lib/domain-facts";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 
-function CheckNow({ lastCheckedAt }: { lastCheckedAt: number | undefined }) {
+interface CheckNowProps {
+  /** What the last check missed, e.g. "The TXT record isn’t there yet." */
+  finding: string | null;
+  lastCheckedAt: number | undefined;
+}
+
+function CheckNow({ finding, lastCheckedAt }: CheckNowProps) {
   const { organizationId } = useProjectContext();
   const check = useMutation(api.domains.publicMutations.checkVerification);
   const [askedAt, setAskedAt] = useState<number | null>(null);
@@ -49,6 +58,7 @@ function CheckNow({ lastCheckedAt }: { lastCheckedAt: number | undefined }) {
       {lastCheckedAt ? (
         <Text aria-live="polite" size="label" tone="muted">
           Last checked <RelativeAge at={lastCheckedAt} inSentence />
+          {finding ? `. ${finding}` : null}
         </Text>
       ) : null}
     </div>
@@ -65,6 +75,10 @@ export function DomainSetup({ settings }: { settings: DomainSettings }) {
     customDomainStatus,
   } = settings;
   const records = domainRecords(settings);
+  const problem = customDomainError
+    ? DOMAIN_PROBLEM_TEXT[customDomainError]
+    : null;
+  const isRefused = customDomainStatus === "error";
 
   if (!isAdmin) {
     return (
@@ -77,9 +91,7 @@ export function DomainSetup({ settings }: { settings: DomainSettings }) {
 
   return (
     <>
-      {customDomainStatus === "error" && customDomainError ? (
-        <Notice tone="error">{customDomainError}</Notice>
-      ) : null}
+      {isRefused && problem ? <Notice tone="error">{problem}</Notice> : null}
       <StepList
         size="sm"
         steps={[
@@ -90,9 +102,14 @@ export function DomainSetup({ settings }: { settings: DomainSettings }) {
             title: "Point the domain here",
           },
           {
-            content: <CheckNow lastCheckedAt={customDomainLastCheckedAt} />,
+            content: (
+              <CheckNow
+                finding={isRefused ? null : problem}
+                lastCheckedAt={customDomainLastCheckedAt}
+              />
+            ),
             id: "wait",
-            line: `Reflet looks every few minutes. It can take up to 48 hours until the records show up everywhere, and then https://${customDomain} opens your portal.`,
+            line: `Reflet looks every few minutes. It can take up to 48 hours until the records show up everywhere, and then https://${customDomain} opens your portal. Reflet lets go of a domain that isn’t verified within 7 days, or as soon as another workspace proves it is theirs.`,
             title: "Wait for it to go live",
           },
         ]}

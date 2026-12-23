@@ -5,7 +5,8 @@ import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { getOrgTier } from "../billing/org_subscription";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { viewerMembership } from "../shared/access";
+import { isOrgAdmin } from "../shared/membership";
 import { memberRole } from "../shared/validators";
 import { countWaitingConversations } from "../support/inbox/summary";
 import { getEffectiveBranding } from "./branding";
@@ -179,10 +180,7 @@ export const toPublicOrganization = async (
 });
 
 const viewOrganization = async (ctx: QueryCtx, org: Doc<"organizations">) => {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  const membership = user
-    ? await getOrgMembership(ctx, org._id, user._id)
-    : null;
+  const membership = await viewerMembership(ctx, org._id);
   if (membership) {
     // Members see the board as visitors do; settings edit the saved color.
     return {

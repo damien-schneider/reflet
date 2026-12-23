@@ -84,7 +84,7 @@ export function ResultsOverview({
   return (
     <section
       aria-label="Overview"
-      className="border-line grid grid-cols-2 items-end gap-x-6 gap-y-6 border-y py-5 lg:grid-cols-[1fr_1fr_1fr_16.5rem] lg:gap-x-10"
+      className="border-line grid grid-cols-2 items-start gap-x-6 gap-y-6 border-y py-5 lg:grid-cols-[1fr_1fr_1fr_16.5rem] lg:items-end lg:gap-x-10"
     >
       <Stat
         label={

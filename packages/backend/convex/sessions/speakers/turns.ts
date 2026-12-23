@@ -69,4 +69,5 @@ export const record = internalMutation({
       dropped: args.turns.length - accepted.length,
     };
   },
+  returns: v.object({ accepted: v.number(), dropped: v.number() }),
 });

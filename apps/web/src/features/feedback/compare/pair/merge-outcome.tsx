@@ -105,9 +105,7 @@ export function MergeOutcome({ moves, stays }: MergeDirection) {
           }
         >
           <OutcomeText
-            text={
-              preview ? historyLine(moves, preview.repliesStaying) : undefined
-            }
+            text={preview ? historyLine(moves, preview) : undefined}
           />
         </OutcomeRow>
       </ul>

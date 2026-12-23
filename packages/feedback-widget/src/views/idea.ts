@@ -1,3 +1,4 @@
+import { LONGEST_COMMENT } from "@reflet/widget-core/api/limits";
 import type { Markup } from "@reflet/widget-core/dom/markup";
 import { html, trusted } from "@reflet/widget-core/dom/markup";
 import { avatar } from "@reflet/widget-core/dom/parts";
@@ -9,8 +10,6 @@ import type { OpenIdea } from "../board/state";
 import { renderStage, renderVote } from "./list";
 import type { PanelView } from "./panel-view";
 import { renderRemote, signInLink } from "./panel-view";
-
-const LONGEST_COMMENT = 5000;
 
 const IDEA_BONES: Markup = trusted(
   '<div role="status" aria-label="Loading the idea" class="idea-page"><div class="idea-head"><div class="bone" style="width:44px;height:58px;border-radius:12px"></div><div class="idea-main"><div class="bone" style="width:80%;height:20px"></div><div class="bone" style="width:32%;height:14px;margin-top:10px"></div></div></div><div class="bone" style="height:66px"></div></div>'
@@ -24,8 +23,12 @@ const renderReply = (
   reply: Reply,
   { isAnswer, team }: { isAnswer: boolean; team: string }
 ): Markup => {
+  const place = isAnswer ? "reply answer" : "reply";
+  if (reply.deletedAt) {
+    return html`<li class="${place} note" data-key="${reply.id}">Comment deleted</li>`;
+  }
   const name = reply.author?.name ?? "Anonymous";
-  return html`<li class="${isAnswer ? "reply answer" : "reply"}" data-key="${reply.id}">${avatar({ image: reply.author?.avatar, name }, 26)}<div class="reply-main"><p class="reply-head"><strong>${name}</strong>${reply.isTeam && html`<span class="team">${team}</span>`}<span class="note">${formatAgo(reply.createdAt)}</span></p><p class="reply-text">${markdownToLines(reply.body)}</p></div></li>`;
+  return html`<li class="${place}" data-key="${reply.id}">${avatar({ image: reply.author?.avatar, name }, 26)}<div class="reply-main"><p class="reply-head"><strong>${name}</strong>${reply.isTeam && html`<span class="team">${team}</span>`}<span class="note">${formatAgo(reply.createdAt)}</span></p><p class="reply-text">${markdownToLines(reply.body)}</p></div></li>`;
 };
 
 const renderThread =

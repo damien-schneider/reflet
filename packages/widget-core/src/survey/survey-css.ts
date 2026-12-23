@@ -110,7 +110,6 @@ export const SURVEY_LAYER_CSS = `
 .rfs-layer[data-position=center]{inset:0;display:grid;place-items:center;width:auto;padding:16px;background:rgb(31 29 20 / .32);animation:rfs-fade .2s ease-out}
 .rfs-layer[data-position=center]>*{width:100%;max-width:544px}
 .rf-survey .powered{margin-top:16px;color:var(--rf-muted);font-size:13px}
-:has(~.rfs-layer)>.launcher{visibility:hidden}
 @media (max-width:480px){.rfs-layer:not([data-position=center]){right:8px;bottom:max(8px,env(safe-area-inset-bottom));left:8px;width:auto}}
 @keyframes rfs-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.rfs-layer{animation:none}}`;

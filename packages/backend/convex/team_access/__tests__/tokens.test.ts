@@ -177,7 +177,7 @@ describe("team tokens in the account", () => {
 
     await expect(
       member.mutation(api.team_access.tokens.revoke, { tokenId: otherTokenId })
-    ).rejects.toThrow("Team access not found");
+    ).rejects.toThrow("This connection no longer exists");
     await member.mutation(api.team_access.tokens.revoke, {
       tokenId: ownTokenId,
     });

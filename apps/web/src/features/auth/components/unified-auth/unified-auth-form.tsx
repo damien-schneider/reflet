@@ -14,7 +14,7 @@ import { safeRedirectPath } from "@/features/auth/lib/safe-redirect-path";
 
 const HEAD: Record<AuthStep, { text: string; title: string }> = {
   create: {
-    text: "Choose a password to finish creating your account.",
+    text: "Add your name and a password to finish.",
     title: "Create your account",
   },
   email: {

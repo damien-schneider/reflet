@@ -26,12 +26,12 @@ describe("who hears about it", () => {
     ]);
   });
 
-  it("says that nothing tells somebody without an account", () => {
+  it("says that somebody without an account is not told", () => {
     const [move] = textsOf({
       author: { whyNoStageNotification: "no_account" },
     });
     expect(move).toBe(
-      "Ada has no account here, so nothing tells them about a new stage."
+      "Ada has no account here, so they won’t hear about a new stage."
     );
   });
 
@@ -40,7 +40,7 @@ describe("who hears about it", () => {
       author: { whyNoStageNotification: "cannot_open" },
     });
     expect(move).toBe(
-      "Ada can’t open this request, so nothing tells them about a new stage."
+      "Ada can’t open this request, so they won’t hear about a new stage."
     );
   });
 

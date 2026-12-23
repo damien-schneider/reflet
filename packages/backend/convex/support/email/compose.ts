@@ -7,14 +7,13 @@ import {
   isSupportRecipientSuppressed,
   normalizeEmail,
 } from "../../email/suppression";
-import { requireOrgAdmin } from "../../shared/access";
+import { isOrgAdminViewer, requireOrgAdmin } from "../../shared/access";
 import {
   MAX_EMAIL_LENGTH,
   MAX_SUPPORT_SUBJECT_LENGTH,
 } from "../../shared/constants";
 import { rateLimiter } from "../../shared/rate_limits";
 import { isValidEmail, validateInputLength } from "../../shared/validators";
-import { isOrgAdminViewer } from "../access";
 import { customerSenderId, requireMessageBody } from "../conversation_writes";
 import { scheduleCustomerDelivery } from "../customer_delivery";
 import { buildMessagePreview } from "../validators";
@@ -158,7 +157,7 @@ export const startEmailConversation = mutation({
 
     const conversation = await ctx.db.get(conversationId);
     if (!conversation) {
-      throw new Error("Conversation not found");
+      throw new Error("The new conversation vanished");
     }
     await scheduleCustomerDelivery(ctx, conversation, messageId);
 

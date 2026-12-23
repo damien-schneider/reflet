@@ -4,15 +4,10 @@ import { internal } from "../_generated/api";
 import type { ActionCtx } from "../_generated/server";
 import type { FeedbackStatusValue } from "../shared/validators";
 import { isFeedbackStatusValue } from "../shared/validators";
+import { adminGet, adminPost } from "./api_route";
 import type { ApiEndpoint } from "./endpoint";
 import { registerEndpoints } from "./endpoint";
-import {
-  adminGet,
-  adminPost,
-  optionalInt,
-  requireStr,
-  strArr,
-} from "./helpers";
+import { optionalInt, requireStr, strArr } from "./fields";
 import { bodyId, tagIds } from "./record_ids";
 
 function parseStatuses(

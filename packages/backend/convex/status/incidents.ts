@@ -8,6 +8,7 @@ import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { firstOfLastUtcDays } from "../shared/utc_time";
 import { notifyIncidentChange } from "./incidentNotifications";
 import { listActiveIncidents } from "./lib/incidents/activeIncidents";
@@ -173,7 +174,7 @@ export const postIncidentUpdate = mutation({
   handler: async (ctx, args) => {
     const incident = await ctx.db.get(args.incidentId);
     if (!incident) {
-      throw new Error("Incident not found");
+      throw goneError("incident");
     }
 
     const { user } = await requireOrgAdmin(

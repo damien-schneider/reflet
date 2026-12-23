@@ -3,16 +3,10 @@ import { internal } from "../_generated/api";
 import { COMPLEXITIES, PRIORITIES } from "../admin_api/feedback";
 import { publicationStateValidator } from "../feedback/publication";
 import { FEEDBACK_STATUS_VALUES } from "../shared/validators";
+import { adminPost } from "./api_route";
 import type { ApiEndpoint } from "./endpoint";
 import { registerEndpoints } from "./endpoint";
-import {
-  adminPost,
-  num,
-  optionalChoice,
-  requireChoice,
-  requireStr,
-  str,
-} from "./helpers";
+import { num, optionalChoice, requireChoice, requireStr, str } from "./fields";
 import { bodyId, optionalBodyId, tagIds } from "./record_ids";
 
 const PUBLICATION_STATES = publicationStateValidator.members.map(

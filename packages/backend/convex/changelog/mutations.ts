@@ -1,4 +1,4 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
@@ -8,8 +8,10 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
 } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { validateInputLength } from "../shared/validators";
 import { assertVersionAvailable } from "./release_lifecycle";
+import { requireReleaseAdmin } from "./releases/access";
 
 export const create = mutation({
   args: {
@@ -57,7 +59,7 @@ const requireOwnMilestone = async (
 ): Promise<void> => {
   const milestone = milestoneId ? await ctx.db.get(milestoneId) : null;
   if (milestoneId && milestone?.organizationId !== release.organizationId) {
-    throw new ConvexError("Milestone not found");
+    throw goneError("milestone");
   }
 };
 
@@ -80,11 +82,11 @@ export const update = mutation({
     );
     validateInputLength(args.version, MAX_CHANGELOG_VERSION_LENGTH, "Version");
 
-    const release = await ctx.db.get(args.id);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    await requireOrgAdmin(ctx, release.organizationId, "update releases");
+    const { release } = await requireReleaseAdmin(
+      ctx,
+      args.id,
+      "change releases"
+    );
     const version = args.version?.trim();
     await assertVersionAvailable(ctx, release.organizationId, {
       current: release.version,

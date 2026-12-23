@@ -4,6 +4,7 @@ import type {
 } from "@reflet/backend/convex/_generated/dataModel";
 import type {
   Incident,
+  Maintenance,
   Monitor,
   MonitorId,
 } from "@/features/status/lib/health/health-types";
@@ -74,3 +75,17 @@ export const anIncident = (
     ...rest,
   };
 };
+
+export const aMaintenance = (
+  overrides: Omit<Partial<Maintenance>, "_id"> = {}
+): Maintenance => ({
+  _id: toId("maintenance"),
+  affectedMonitorIds: [monitorId("monitor")],
+  affectedMonitors: ["API"],
+  endsAt: Date.UTC(2026, 11, 18, 2, 30),
+  isActive: false,
+  message: undefined,
+  startsAt: Date.UTC(2026, 11, 18, 2, 0),
+  title: "Database upgrade",
+  ...overrides,
+});

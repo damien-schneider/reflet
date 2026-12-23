@@ -7,6 +7,7 @@ import { GithubMark } from "@/components/brand/github-mark";
 import { GoogleMark } from "@/components/brand/google-mark";
 import { Notice } from "@/components/state/notice";
 import { authErrorMessage } from "@/features/auth/lib/auth-errors";
+import { authPath } from "@/features/auth/lib/auth-trip";
 import { capture } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 
@@ -25,7 +26,7 @@ const PROVIDERS = [
 
 type Provider = (typeof PROVIDERS)[number];
 
-function useSocialSignIn(redirectTo = "/dashboard") {
+function useSocialSignIn(redirectTo: string | undefined) {
   const [pendingId, setPendingId] = useState<Provider["id"] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +44,8 @@ function useSocialSignIn(redirectTo = "/dashboard") {
     capture("sign_in_completed", { method: id });
     try {
       const result = await authClient.signIn.social({
-        callbackURL: redirectTo,
+        callbackURL: redirectTo ?? "/dashboard",
+        errorCallbackURL: authPath("sign-in", { redirectTo }),
         provider: id,
       });
       if (result?.error) {

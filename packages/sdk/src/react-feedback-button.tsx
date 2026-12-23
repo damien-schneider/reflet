@@ -1,7 +1,7 @@
 import { accentStyle } from "@reflet/widget-core/theme/accent-style";
 import type { MouseEvent, MouseEventHandler, ReactNode } from "react";
 import { cloneElement, isValidElement, useState } from "react";
-import { ChatIcon } from "./feedback/ui/icons";
+import { LightbulbIcon } from "./feedback/ui/icons";
 import type { FeedbackDialogLabels } from "./react-feedback-dialog";
 import { FeedbackDialog } from "./react-feedback-dialog";
 import { injectTriggerStyles } from "./react-feedback-styles";
@@ -81,7 +81,7 @@ export function FeedbackButton({
           style={accentStyle(theme, primaryColor)}
           type="button"
         >
-          <ChatIcon />
+          <LightbulbIcon />
           {triggerLabel}
         </button>
       </div>

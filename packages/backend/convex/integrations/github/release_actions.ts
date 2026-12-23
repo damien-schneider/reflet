@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
+import { githubRefusal } from "./github_failure";
 
 const branchesSchema = z.array(
   z.object({ name: z.string(), protected: z.boolean() })
@@ -11,6 +12,11 @@ const branchesSchema = z.array(
  * Fetch branches from a GitHub repository
  * Used by the setup wizard to let users pick a target branch
  */
+export const githubBranch = v.object({
+  isProtected: v.boolean(),
+  name: v.string(),
+});
+
 export const fetchBranches = internalAction({
   args: {
     installationToken: v.string(),
@@ -23,7 +29,7 @@ export const fetchBranches = internalAction({
     );
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch branches: ${response.statusText}`);
+      throw await githubRefusal(response, "reading branches");
     }
 
     const branches = branchesSchema.parse(await response.json());
@@ -32,5 +38,5 @@ export const fetchBranches = internalAction({
       name: branch.name,
     }));
   },
-  returns: v.array(v.object({ isProtected: v.boolean(), name: v.string() })),
+  returns: v.array(githubBranch),
 });

@@ -4,10 +4,13 @@ import { votesText } from "@/components/request/vote/format-count";
 import { firstNameOf } from "@/features/feedback/workspace/request-person";
 import type { RequestCard } from "@/features/feedback/workspace/types";
 import { countOf, wordFor } from "@/lib/count-words";
+import { andWords } from "@/lib/list-words";
 
 export type MergePreview = NonNullable<
   FunctionReturnType<typeof api.duplicates.compare.previewMerge>
 >;
+
+type Staying = Pick<MergePreview, "notesStaying" | "repliesStaying">;
 
 const bothText = (overlap: number): string => {
   if (overlap === 0) {
@@ -43,13 +46,17 @@ export const followersLine = (count: number): string => {
 /** What stays behind, and where to find it. */
 export const historyLine = (
   { author }: Pick<RequestCard, "author">,
-  repliesStaying: number
+  { notesStaying, repliesStaying }: Staying
 ): string => {
   const name = firstNameOf(author);
   const kept = `${name ? `${name}’s request` : "The other request"} is listed in its history.`;
-  if (repliesStaying === 0) {
+  const staying = [
+    repliesStaying > 0 ? countOf(repliesStaying, "reply", "replies") : [],
+    notesStaying > 0 ? countOf(notesStaying, "team note") : [],
+  ].flat();
+  if (staying.length === 0) {
     return kept;
   }
-  const replies = `Its ${countOf(repliesStaying, "reply doesn’t", "replies don’t")} move.`;
-  return `${kept} ${replies}`;
+  const verb = wordFor(repliesStaying + notesStaying, "doesn’t", "don’t");
+  return `${kept} Its ${andWords(staying)} ${verb} move.`;
 };

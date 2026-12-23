@@ -23,7 +23,7 @@ function RequestHead({ votes }: { votes: number }) {
   return (
     <div className="bg-card shadow-raised flex flex-col gap-3 rounded-2xl p-4 sm:p-5">
       <span className="flex items-center justify-between gap-3">
-        <StageGlyph status="under_review" />
+        <StageGlyph status="open" />
         <LiftMark count={votes} />
       </span>
       <Heading level={3} size="heading-3" weight="semibold">

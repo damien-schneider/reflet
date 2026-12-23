@@ -6,7 +6,7 @@ interface WorkspaceAddressProps {
   address?: { isTaken: boolean; slug: string } | null;
 }
 
-/** "Your public page: reflet.app/acme", as the name is typed. */
+/** "Your page for customers: reflet.app/acme", as the name is typed. */
 export function WorkspaceAddress({ address }: WorkspaceAddressProps) {
   return (
     <Text
@@ -19,13 +19,14 @@ export function WorkspaceAddress({ address }: WorkspaceAddressProps) {
       {address ? (
         <>
           {address.isTaken ? "That name is in use. " : null}
-          Your public page:{" "}
+          Your page for customers:{" "}
           <Text as="span" size="label" tone="foreground" weight="medium">
             {portalAddress(address.slug)}
           </Text>
+          . It stays private until you publish it.
         </>
       ) : (
-        "You get a public page with this name in its address."
+        "You get a page for customers with this name in its address. It stays private until you publish it."
       )}
     </Text>
   );

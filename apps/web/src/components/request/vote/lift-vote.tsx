@@ -139,7 +139,6 @@ export function LiftVote({
         <LiftArrow isInteractive={!isDisabled} isVoted={isVoted} />
         <Text
           as="span"
-          numeric
           size={SIZES[size].count}
           tone="foreground"
           weight="semibold"

@@ -8,6 +8,7 @@ import {
 } from "../access";
 import { SESSION_TEXT_LIMITS } from "../constants";
 import { loadProposalView } from "../views/detail";
+import { proposalView } from "../views/session_views";
 import { loadOwnProposal } from "./proposals";
 
 const ALREADY_MERGED = "This proposal was already merged.";
@@ -94,6 +95,7 @@ export const merge = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 export const separate = internalMutation({
@@ -124,4 +126,5 @@ export const separate = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });

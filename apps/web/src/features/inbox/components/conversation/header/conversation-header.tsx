@@ -17,6 +17,7 @@ import {
   conversationPerson,
 } from "@/features/inbox/lib/person/conversation-person";
 import { acceptsReplies } from "@/features/support/lib/conversation-status";
+import { useSingleKey } from "@/hooks/use-single-key";
 
 function WhoItIs({
   card,
@@ -79,6 +80,7 @@ export function ConversationHeader({
   onReopen,
 }: ConversationHeaderProps) {
   const isActive = acceptsReplies(conversation.status);
+  const closeKey = useSingleKey("e");
   return (
     <header className="flex items-center gap-2 @md/detail:gap-3">
       <h2 className="sr-only">
@@ -89,7 +91,7 @@ export function ConversationHeader({
         {assigneeMenu}
         {isActive ? (
           <Button
-            aria-keyshortcuts="E"
+            aria-keyshortcuts={closeKey}
             aria-label="Close conversation"
             className="@md/detail:mx-1"
             onClick={onClose}

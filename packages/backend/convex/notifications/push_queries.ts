@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import {
@@ -8,6 +8,7 @@ import {
   query,
 } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import { requireAuthUser } from "../shared/access";
 import { notificationTables } from "./tableFields";
 
 const PUSH_SERVICE_HOSTS: Record<string, true> = {
@@ -48,12 +49,11 @@ export const subscribe = mutation({
     userAgent: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new Error("Not authenticated");
-    }
+    const user = await requireAuthUser(ctx);
     if (!isAllowedPushEndpoint(args.endpoint)) {
-      throw new Error("Unsupported push endpoint");
+      throw new ConvexError(
+        "Reflet can’t send messages to this browser. Try another one."
+      );
     }
 
     const existing = await findDevice(ctx, args.endpoint);

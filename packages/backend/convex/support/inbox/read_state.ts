@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { mutation } from "../../_generated/server";
-import { requireOrgAdmin } from "../../shared/access";
+import { requireConversationAdmin } from "../access";
 
 const MAX_READ_AT_ONCE = 500;
 
@@ -43,13 +43,9 @@ export const markConversationRead = async (
 export const markUnread = mutation({
   args: { conversationId: v.id("supportConversations") },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversationId);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-    await requireOrgAdmin(
+    const { conversation } = await requireConversationAdmin(
       ctx,
-      conversation.organizationId,
+      args.conversationId,
       "mark conversations as unread"
     );
     if (conversation.adminUnreadCount > 0) {

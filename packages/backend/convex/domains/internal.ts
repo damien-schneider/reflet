@@ -3,13 +3,14 @@ import { internalMutation } from "../_generated/server";
 import { randomSecretHex } from "../shared/hmac";
 import { domainStatus } from "../shared/validators";
 import { endOtherClaims, NO_DOMAIN } from "./claims";
+import { domainProblem } from "./domain_problem";
 
 export const updateDomainStatus = internalMutation({
   args: {
     domain: v.string(),
-    error: v.optional(v.string()),
     lastCheckedAt: v.optional(v.number()),
     organizationId: v.id("organizations"),
+    problem: v.optional(domainProblem),
     status: domainStatus,
     verification: v.optional(
       v.array(
@@ -32,7 +33,7 @@ export const updateDomainStatus = internalMutation({
       await endOtherClaims(ctx, args.domain, args.organizationId);
     }
     await ctx.db.patch(args.organizationId, {
-      customDomainError: args.error,
+      customDomainError: args.problem,
       customDomainLastCheckedAt: args.lastCheckedAt ?? Date.now(),
       customDomainPendingSince: isProven
         ? undefined

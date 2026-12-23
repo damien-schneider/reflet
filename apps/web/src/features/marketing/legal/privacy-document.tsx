@@ -71,11 +71,11 @@ const SECTIONS: readonly LegalSection[] = [
           Account information
         </Heading>
         <p>
-          When you create an account, we collect your email address, name
-          (optional), and password (stored in hashed form). If you sign in via
-          GitHub OAuth, we also receive your GitHub username, avatar, and
-          account type. If you sign in via Google OAuth, we receive your Google
-          email address, name, and profile picture.
+          When you create an account, we collect your email address, the name
+          other people see, and your password (stored in hashed form). If you
+          sign in via GitHub OAuth, we also receive your GitHub username,
+          avatar, and account type. If you sign in via Google OAuth, we receive
+          your Google email address, name, and profile picture.
         </p>
 
         <Heading level={3} size="heading-4">
@@ -198,8 +198,7 @@ const SECTIONS: readonly LegalSection[] = [
         <ul>
           <li>Login session data: 30 days</li>
           <li>
-            Account data: Until you ask us to delete your account, at the
-            address below
+            Account data: Until you ask us to delete your account (section 10)
           </li>
           <li>
             Requests and workspace data: For the lifetime of the workspace

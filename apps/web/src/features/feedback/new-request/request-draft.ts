@@ -1,7 +1,9 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
-import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
+import { isTagColor } from "@reflet/backend/convex/feedback/tag_colors";
+import { isFeedbackStatusValue } from "@reflet/backend/convex/shared/validators";
 import type { FunctionArgs } from "convex/server";
+import { z } from "zod";
 import type { OwnerChoice } from "@/features/feedback/actions/use-assign-owner";
 import type { RequestTag, Stage } from "@/features/feedback/workspace/types";
 import type { Person } from "@/lib/person";
@@ -15,21 +17,21 @@ export interface Asker {
   target: NonNullable<CreateArgs["onBehalfOf"]>;
 }
 
+export type DraftStage = Pick<Stage, "_id" | "name" | "semanticStatus">;
+
 export interface NewRequestDraft {
   asker: Asker | null;
-  attachments: string[];
   description: string;
   isTeamOnly: boolean;
   owner: OwnerChoice | null;
-  /** Null takes the stage the workspace starts requests in. */
-  stage: Pick<Stage, "_id" | "name" | "semanticStatus"> | null;
+  /** Null takes the stage of the place it is written in. */
+  stage: DraftStage | null;
   tags: Pick<RequestTag, "_id" | "color" | "icon" | "name">[];
   title: string;
 }
 
 export const NEW_REQUEST: NewRequestDraft = {
   asker: null,
-  attachments: [],
   description: "",
   isTeamOnly: false,
   owner: null,
@@ -38,26 +40,49 @@ export const NEW_REQUEST: NewRequestDraft = {
   title: "",
 };
 
+const isText = (value: unknown): boolean => typeof value === "string";
+const words = z.string().nullish();
+
+/** A draft as the browser kept it through a reload. */
+export const newRequestDraft: z.ZodType<NewRequestDraft> = z.object({
+  asker: z
+    .object({
+      person: z.object({ avatarUrl: words, email: words, name: words }),
+      target: z.union([
+        z.object({ externalUserId: z.custom<Id<"externalUsers">>(isText) }),
+        z.object({ email: z.string(), name: z.string().optional() }),
+      ]),
+    })
+    .nullable(),
+  description: z.string(),
+  isTeamOnly: z.boolean(),
+  owner: z.object({ id: z.string().nullable(), name: z.string() }).nullable(),
+  stage: z
+    .object({
+      _id: z.custom<Id<"organizationStatuses">>(isText),
+      name: z.string(),
+      semanticStatus: z.string().refine(isFeedbackStatusValue),
+    })
+    .nullable(),
+  tags: z.array(
+    z.object({
+      _id: z.custom<Id<"tags">>(isText),
+      color: z.string().refine(isTagColor),
+      icon: z.string().optional(),
+      name: z.string(),
+    })
+  ),
+  title: z.string(),
+});
+
 export const askerName = ({ person }: Asker): string =>
   personFirstName(person) ?? personName(person);
-
-/** Why the draft cannot be added yet, or null when it can. */
-export const draftProblem = ({ title }: NewRequestDraft): string | null => {
-  const { length } = title.trim();
-  if (length === 0) {
-    return "Say in a few words what people need.";
-  }
-  return length > MAX_TITLE_LENGTH
-    ? `The title is ${length - MAX_TITLE_LENGTH} characters too long.`
-    : null;
-};
 
 export const createArgs = (
   organizationId: Id<"organizations">,
   draft: NewRequestDraft
 ): CreateArgs => ({
   assigneeId: draft.owner?.id ?? undefined,
-  attachments: draft.attachments.length > 0 ? draft.attachments : undefined,
   description: draft.description.trim(),
   isInternal: draft.isTeamOnly || undefined,
   onBehalfOf: draft.asker?.target,

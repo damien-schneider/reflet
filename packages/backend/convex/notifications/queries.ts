@@ -6,6 +6,7 @@ import { internalMutation, mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { feedbackNotificationUrl } from "../feedback/notification_url";
 import { requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { notificationType } from "../shared/validators";
 import { findThreadToken } from "../support/thread_tokens";
 
@@ -222,7 +223,7 @@ export const markAsRead = mutation({
     const user = await requireAuthUser(ctx);
     const notification = await ctx.db.get(args.notificationId);
     if (!notification || notification.userId !== user._id) {
-      throw new Error("Notification not found");
+      throw goneError("notification");
     }
     if (!notification.isRead) {
       await ctx.db.patch(notification._id, { isRead: true });

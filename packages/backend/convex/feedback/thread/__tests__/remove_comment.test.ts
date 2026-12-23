@@ -144,7 +144,7 @@ describe("whole threads", () => {
     expect((await requestDoc(t, feedbackId)).firstAnsweredAt).toBeUndefined();
 
     await expect(remove(customer, own)).rejects.toThrow(
-      "You don’t have permission to delete this comment"
+      "Only its author or an admin can delete this comment"
     );
     await remove(admin, own);
 
@@ -162,9 +162,9 @@ test("nothing can be done to a deleted comment", async () => {
 
   await expect(
     customer.mutation(api.feedback.comments.update, { body: "back", id })
-  ).rejects.toThrow("You can only edit your own comments");
+  ).rejects.toThrow("Only its author can change this comment");
   await expect(say(customer, "three", { parentId: id })).rejects.toThrow(
-    "Parent comment not found"
+    "you’re replying to no longer exists"
   );
   const target = { commentId: id, organizationId };
   await expect(

@@ -43,4 +43,5 @@ export const acceptInbound = internalMutation({
       { inboundEmailId, resendEmailId: args.resendEmailId }
     );
   },
+  returns: v.null(),
 });

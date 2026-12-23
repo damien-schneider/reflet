@@ -1,15 +1,7 @@
-import { Toaster, toast } from "@ctrl-ui/react/ui/toast";
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createStore, Provider } from "jotai";
 import {
   afterEach,
   beforeAll,
@@ -19,14 +11,17 @@ import {
   it,
   vi,
 } from "vitest";
+import {
+  openMenu,
+  openRequest,
+  replyField,
+} from "@/features/feedback/request/__tests__/open-request";
 import { RequestPage } from "@/features/feedback/request/request-page";
-import type { Reply } from "@/features/feedback/request/thread/replies";
 import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
-import { reach } from "@/features/feedback/testing/reach";
-import { reply } from "@/features/feedback/testing/replies";
 import { detail, STAGES } from "@/features/feedback/testing/requests";
-import type { RequestDetail } from "@/features/feedback/workspace/types";
 import { toId, toOrgId } from "@/lib/convex-helpers";
+import { pageShortcutsAtom } from "@/store/page-shortcuts";
+import { listVisitAtom } from "@/store/requests";
 import {
   answer,
   answerPart,
@@ -40,43 +35,6 @@ import { currentAddress, visit } from "@/testing/fake-navigation";
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/lib/auth-client", () => import("@/testing/fake-auth-client"));
-
-const CREATE_REPLY = api.feedback.comments.create;
-
-interface Opened {
-  replies?: Reply[];
-  request?: Partial<RequestDetail>;
-  role?: "member" | "owner";
-}
-
-const openRequest = ({
-  replies = [],
-  request = {},
-  role = "owner",
-}: Opened = {}) => {
-  answerWorkspace({ role });
-  answer(api.feedback.queries.resolveId, ({ id }) => toId("feedback", id));
-  answer(api.feedback.queries.get, detail({ role, ...request }));
-  answer(api.feedback.comments.list, replies);
-  answer(api.feedback.screenshots.getByFeedback, []);
-  answer(api.feedback.subscriptions.isSubscribed, false);
-  answer(api.notifications.reach.forRequest, reach());
-  render(
-    <Provider store={createStore()}>
-      <RequestPage requestParam="dark" slug="acme" />
-      <Toaster />
-    </Provider>
-  );
-};
-
-const openMenu = async () => {
-  await userEvent.click(
-    screen.getByRole("button", { name: "More for this request" })
-  );
-  return within(await screen.findByRole("menu"));
-};
-
-const replyField = () => screen.getByRole("textbox", { name: "Message" });
 
 beforeAll(pretendLayout);
 beforeEach(() => {
@@ -104,7 +62,7 @@ describe("a request", () => {
     answerWorkspace();
     answer(api.feedback.queries.resolveId, null);
     render(<RequestPage requestParam="nope" slug="acme" />);
-    expect(screen.getByText("This request is gone")).toBeVisible();
+    expect(screen.getByText("This request isn’t here")).toBeVisible();
     expect(
       screen.getByRole("link", { name: "See all requests" })
     ).toHaveAttribute("href", "/dashboard/acme");
@@ -112,7 +70,7 @@ describe("a request", () => {
 
   it("does not show one of another workspace", () => {
     openRequest({ request: { organizationId: toOrgId("org-other") } });
-    expect(screen.getByText("This request is gone")).toBeVisible();
+    expect(screen.getByText("This request isn’t here")).toBeVisible();
   });
 
   it("does not tell whether a workspace exists", () => {
@@ -192,95 +150,6 @@ describe("the answer of the team", () => {
   });
 });
 
-describe("a reply", () => {
-  it("goes to the person who asked", async () => {
-    openRequest();
-    await userEvent.type(replyField(), "Coming in October");
-    await userEvent.click(screen.getByRole("button", { name: /^Reply$/ }));
-    expect(sentTo(CREATE_REPLY)).toEqual([
-      {
-        attachments: [],
-        body: "Coming in October",
-        feedbackId: "dark",
-        isInternal: false,
-        parentId: undefined,
-      },
-    ]);
-    await waitFor(() => expect(replyField()).toHaveValue(""));
-  });
-
-  it("answers another reply, until you change your mind", async () => {
-    openRequest({ replies: [reply("a")] });
-    await userEvent.click(
-      screen.getByRole("button", { name: /^Reply to Ada/ })
-    );
-    expect(screen.getByText("In reply to Ada")).toBeVisible();
-    await userEvent.type(replyField(), "Soon");
-    await userEvent.click(screen.getByRole("button", { name: /^Reply$/ }));
-    expect(sentTo(CREATE_REPLY)).toEqual([
-      expect.objectContaining({ body: "Soon", parentId: "a" }),
-    ]);
-  });
-
-  it("never holds what was written as a note", async () => {
-    openRequest();
-    await userEvent.click(screen.getByRole("button", { name: "Note" }));
-    const note = () => screen.getByRole("textbox", { name: "Team note" });
-    expect(note()).toHaveFocus();
-    await userEvent.keyboard("Ask Jonas first");
-    await userEvent.click(screen.getByRole("button", { name: "Note" }));
-    expect(replyField()).toHaveValue("");
-    await userEvent.keyboard("Coming soon");
-    await userEvent.click(screen.getByRole("button", { name: "Note" }));
-    expect(note()).toHaveValue("Ask Jonas first");
-  });
-
-  it("is still there after a reload", async () => {
-    openRequest();
-    await userEvent.type(replyField(), "Half a sente");
-    cleanup();
-    openRequest();
-    expect(replyField()).toHaveValue("Half a sente");
-  });
-
-  it("starts from the drafted one without sending it", async () => {
-    openRequest({
-      request: { aiDraftReply: "Hi Ada, thanks for asking." },
-    });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Use this reply" })
-    );
-    expect(replyField()).toHaveValue("Hi Ada, thanks for asking.");
-    expect(sentTo(CREATE_REPLY)).toEqual([]);
-    expect(screen.queryByRole("button", { name: "Use this reply" })).toBeNull();
-  });
-
-  it("asks before it is deleted for good, with what goes along", async () => {
-    openRequest({
-      replies: [
-        reply("a", { canDelete: true }),
-        reply("b", { parentId: toId("comments", "a") }),
-      ],
-    });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Delete this reply by Ada Okafor" })
-    );
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Delete this reply?",
-    });
-    expect(
-      within(dialog).getByText(
-        "The reply to it goes too. Both are gone for good."
-      )
-    ).toBeVisible();
-    expect(sentTo(api.feedback.comments.remove)).toEqual([]);
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Delete reply" })
-    );
-    expect(sentTo(api.feedback.comments.remove)).toEqual([{ id: "a" }]);
-  });
-});
-
 describe("the menu of a request", () => {
   it("moves it to the trash and goes back to the list", async () => {
     openRequest();
@@ -318,7 +187,7 @@ describe("the menu of a request", () => {
 
 describe("a request for a member", () => {
   it("can be answered, not merged, pinned or deleted", async () => {
-    openRequest({ role: "member" });
+    openRequest({ request: { canChange: false }, role: "member" });
     expect(replyField()).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Merge a duplicate" })
@@ -329,9 +198,68 @@ describe("a request for a member", () => {
     expect(menu.queryByText("Move to the trash")).toBeNull();
     expect(menu.queryByText("Edit")).toBeNull();
   });
+
+  it("can be changed and taken back when it is their own", async () => {
+    openRequest({ role: "member" });
+    const menu = await openMenu();
+    expect(menu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+    expect(
+      menu.getByRole("menuitem", { name: "Move to the trash" })
+    ).toBeVisible();
+  });
+});
+
+describe("editing a request", () => {
+  const UPDATE = api.feedback.mutations.update;
+  const openEditor = async () => {
+    openRequest();
+    await userEvent.keyboard("e");
+    return await screen.findByRole("textbox", {
+      name: "What do people need?",
+    });
+  };
+
+  it("writes on from the end of the title, with a way back", async () => {
+    await openEditor();
+    await userEvent.keyboard(" and emails{Enter}");
+    expect(await screen.findByText("Title changed")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(sentTo(UPDATE)).toEqual([
+      { id: "dark", title: "Dark theme for reports and emails" },
+      { id: "dark", title: "Dark theme for reports" },
+    ]);
+  });
+
+  it("needs a title that fits", async () => {
+    const title = await openEditor();
+    await userEvent.clear(title);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Say in a few words what people need."
+    );
+    expect(sentTo(UPDATE)).toEqual([]);
+  });
 });
 
 describe("a request with the keyboard", () => {
+  it("lists the next one only for somebody who came from the list", () => {
+    const store = openRequest();
+    const keys = () =>
+      store
+        .get(pageShortcutsAtom)
+        .flatMap(({ shortcuts }) => shortcuts.map(({ label }) => label));
+    expect(keys()).toContain("Edit the request");
+    expect(keys()).not.toContain("Next and previous");
+    act(() =>
+      store.set(listVisitAtom, {
+        href: "/dashboard/acme",
+        openedId: null,
+        order: [toId("feedback", "dark"), toId("feedback", "night")],
+      })
+    );
+    expect(keys()).toContain("Next and previous");
+  });
+
   it("starts a reply with R and an edit with E", async () => {
     openRequest();
     await userEvent.keyboard("r");

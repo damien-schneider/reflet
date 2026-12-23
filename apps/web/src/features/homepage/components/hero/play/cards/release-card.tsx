@@ -1,4 +1,5 @@
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { STATUS_DEFINITIONS } from "@reflet/backend/convex/organizations/status_definitions";
 import { PlayCard } from "@/features/homepage/components/hero/play/cards/play-card";
 import { EXAMPLE } from "@/features/homepage/components/hero/play/play-moments";
 
@@ -14,7 +15,7 @@ export function ReleaseCard({ ownQuestion, votes }: ReleaseCardProps) {
       <div className="flex items-center gap-2">
         <span className="bg-success text-success-foreground flex rounded-full px-2.5 py-0.5">
           <Text size="caption" weight="medium">
-            Shipped
+            {STATUS_DEFINITIONS.completed.name}
           </Text>
         </span>
         <Text size="caption" tone="muted">

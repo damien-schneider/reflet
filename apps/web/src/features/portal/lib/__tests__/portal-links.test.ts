@@ -21,6 +21,10 @@ describe("the pages of a portal", () => {
     expect(portalSectionOf("/acme", "/acme")).toBe("feedback");
   });
 
+  it("leave the menu alone when they are about you", () => {
+    expect(portalSectionOf("/acme/account", "/acme")).toBeNull();
+  });
+
   it("are the same on the server, which sees the address behind a domain", () => {
     expect(portalSectionOf("/custom-domain/roadmap", "")).toBe("roadmap");
     expect(portalSectionOf("/custom-domain", "")).toBe("feedback");

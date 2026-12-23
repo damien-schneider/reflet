@@ -1,29 +1,31 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import { query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
+import { organizationTables } from "../organizations/tableFields";
+import { isOrgMemberViewer } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
 import { categoryVisibleToViewer } from "./categories/visibility";
 
+const tagChoice = storedRow("tags", organizationTables.tags).pick(
+  "_id",
+  "color",
+  "description",
+  "icon",
+  "name",
+  "settings",
+  "slug"
+);
+
+/** The tags one can pick or filter by. */
 export const list = query({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-
+  handler: async (ctx, args): Promise<Infer<typeof tagChoice>[]> => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
       return [];
     }
 
-    let isMember = false;
-    if (user) {
-      const membership = await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_org_user", (q) =>
-          q.eq("organizationId", args.organizationId).eq("userId", user._id)
-        )
-        .unique();
-      isMember = !!membership;
-    }
-
+    const isMember = await isOrgMemberViewer(ctx, args.organizationId);
     if (!(isMember || org.isPublic)) {
       return [];
     }
@@ -37,6 +39,16 @@ export const list = query({
 
     return tags
       .filter((tag) => categoryVisibleToViewer(tag, isMember))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ _id, color, description, icon, name, settings, slug }) => ({
+        _id,
+        color,
+        description,
+        icon,
+        name,
+        settings,
+        slug,
+      }));
   },
+  returns: v.array(tagChoice),
 });

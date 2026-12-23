@@ -74,7 +74,7 @@ test("linking another org’s feedback to an owned milestone is rejected", async
       feedbackId: victim.feedbackId,
       milestoneId: own.milestoneId,
     })
-  ).rejects.toThrow("Feedback not found");
+  ).rejects.toThrow("This request no longer exists");
 
   await mallory.mutation(api.organizations.milestone_actions.addFeedback, {
     feedbackId: own.feedbackId,

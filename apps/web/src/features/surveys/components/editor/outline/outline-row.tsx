@@ -45,7 +45,7 @@ export function OutlineRow({
       aria-current={isSelected ? "step" : undefined}
       aria-keyshortcuts={onMove ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
       className={cn(
-        "focus-visible:outline-ring flex h-10 w-full min-w-0 items-center gap-2.5 rounded-md ps-5 pe-2.5 text-start transition-colors duration-(--duration-fast) focus-visible:outline-2 motion-reduce:transition-none",
+        "flex h-10 w-full min-w-0 items-center gap-2.5 rounded-md ps-5 pe-2.5 text-start transition-colors duration-(--duration-fast) motion-reduce:transition-none",
         isSelected ? "bg-selected" : "hover:bg-hover"
       )}
       onClick={onSelect}

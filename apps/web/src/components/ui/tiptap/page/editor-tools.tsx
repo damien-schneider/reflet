@@ -1,12 +1,6 @@
 "use client";
 
-import { Kbd } from "@ctrl-ui/react/ui/kbd";
-import { Toolbar, ToolbarButton } from "@ctrl-ui/react/ui/toolbar";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@ctrl-ui/react/ui/tooltip";
+import { Toolbar } from "@ctrl-ui/react/ui/toolbar";
 import type { Icon } from "@phosphor-icons/react";
 import {
   Image,
@@ -19,7 +13,7 @@ import {
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { LinkTool } from "@/components/ui/tiptap/page/link-tool";
-import { useModifierKeyLabel } from "@/hooks/use-modifier-key-label";
+import { ToolButton } from "@/components/ui/tiptap/page/tool-button";
 
 type Mark = "bold" | "bulletList" | "heading" | "italic" | "strike";
 
@@ -75,42 +69,6 @@ const readActive = (editor: Editor): Record<Mark | "link", boolean> => ({
   link: editor.isActive("link"),
   strike: editor.isActive("strike"),
 });
-
-function ToolButton({
-  icon: ToolIcon,
-  isPressed,
-  label,
-  letter,
-  onPress,
-}: {
-  icon: Icon;
-  isPressed?: boolean;
-  label: string;
-  letter?: string;
-  onPress: () => void;
-}) {
-  const modifier = useModifierKeyLabel();
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <ToolbarButton
-            aria-label={label}
-            aria-pressed={isPressed}
-            iconOnly
-            onClick={onPress}
-          >
-            <ToolIcon aria-hidden="true" />
-          </ToolbarButton>
-        }
-      />
-      <TooltipContent>
-        {label}
-        {letter ? <Kbd variant="ghost">{`${modifier} ${letter}`}</Kbd> : null}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 interface EditorToolsProps {
   /** Layout only. */

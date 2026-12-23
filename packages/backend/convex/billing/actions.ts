@@ -1,12 +1,30 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
 import { action } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
+import type { AuthUser } from "../shared/access";
+import { requireOrgMemberInAction } from "../shared/action_access";
+import { goneError } from "../shared/gone";
 import {
   createCheckoutSessionWithPromoCodes,
   STRIPE_PRICES,
   stripeClient,
 } from "./stripe";
+
+const requireOwner = async (
+  ctx: ActionCtx,
+  organizationId: Id<"organizations">
+): Promise<AuthUser> => {
+  const { membership, user } = await requireOrgMemberInAction(
+    ctx,
+    organizationId
+  );
+  if (membership.role !== "owner") {
+    throw new ConvexError("Only the workspace owner can manage billing.");
+  }
+  return user;
+};
 
 export const createCheckoutSession = action({
   args: {
@@ -16,30 +34,14 @@ export const createCheckoutSession = action({
     successUrl: v.string(),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.runQuery(
-      internal.shared.access.membershipForUser,
-      {
-        organizationId: args.organizationId,
-        userId: user._id,
-      }
-    );
-
-    if (!membership) {
-      throw new ConvexError("You are not a member of this workspace");
-    }
-
-    if (membership.role !== "owner") {
-      throw new ConvexError("Only the workspace owner can manage billing");
-    }
+    const user = await requireOwner(ctx, args.organizationId);
 
     const org = await ctx.runQuery(internal.billing.internal.getOrg, {
       organizationId: args.organizationId,
     });
 
     if (!org) {
-      throw new ConvexError("Workspace not found");
+      throw goneError("workspace");
     }
 
     const priceId = STRIPE_PRICES[args.priceKey];
@@ -81,6 +83,10 @@ export const createCheckoutSession = action({
       url: result.url,
     };
   },
+  returns: v.object({
+    sessionId: v.string(),
+    url: v.union(v.null(), v.string()),
+  }),
 });
 
 export const createCustomerPortalSession = action({
@@ -89,19 +95,7 @@ export const createCustomerPortalSession = action({
     returnUrl: v.string(),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.runQuery(
-      internal.shared.access.membershipForUser,
-      {
-        organizationId: args.organizationId,
-        userId: user._id,
-      }
-    );
-
-    if (membership?.role !== "owner") {
-      throw new ConvexError("Only the workspace owner can manage billing");
-    }
+    await requireOwner(ctx, args.organizationId);
 
     const org = await ctx.runQuery(internal.billing.internal.getOrg, {
       organizationId: args.organizationId,
@@ -122,4 +116,5 @@ export const createCustomerPortalSession = action({
       url: result.url,
     };
   },
+  returns: v.object({ url: v.string() }),
 });

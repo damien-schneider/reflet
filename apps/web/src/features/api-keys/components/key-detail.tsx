@@ -82,6 +82,7 @@ function SecretColumn({
 export function KeyDetail({ actions, apiKey }: KeyDetailProps) {
   const [confirmation, setConfirmation] = useState<Confirmation>("regenerate");
   const [isAsking, setIsAsking] = useState(false);
+  const [draft, setDraft] = useState("");
   const copy = CONFIRMATIONS[confirmation];
   const domains = apiKey.allowedDomains ?? [];
 
@@ -101,10 +102,12 @@ export function KeyDetail({ actions, apiKey }: KeyDetailProps) {
       />
       <DomainEditor
         domains={domains}
+        draft={draft}
         hint="The widget answers on these sites and refuses browsers on any other. Leave it empty to allow every site."
         isRaised
         label="Allowed domains"
         onAdd={(domain) => actions.setDomains(apiKey, [...domains, domain])}
+        onDraftChange={setDraft}
         onRemove={(domain) =>
           actions.setDomains(
             apiKey,

@@ -1,3 +1,4 @@
+// For the platform admin console, which lives outside this repository (shared/platform_admin.ts).
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
 import { components, internal } from "../_generated/api";
@@ -25,11 +26,12 @@ const ENDED_STATUSES: Record<string, true> = {
   incomplete_expired: true,
 };
 
-interface BillingTarget {
-  name: string;
-  ownerEmail: string | undefined;
-  stripeCustomerId: string | undefined;
-}
+const billingTarget = v.object({
+  name: v.string(),
+  ownerEmail: v.optional(v.string()),
+  stripeCustomerId: v.optional(v.string()),
+});
+type BillingTarget = Infer<typeof billingTarget>;
 
 export const getBillingTarget = internalQuery({
   args: { organizationId: v.id("organizations") },
@@ -45,6 +47,7 @@ export const getBillingTarget = internalQuery({
       stripeCustomerId: org.stripeCustomerId,
     };
   },
+  returns: v.union(v.null(), billingTarget),
 });
 
 // Convex hides raw throws from clients, so the admin would only see "Server Error".

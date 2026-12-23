@@ -29,7 +29,7 @@ export function useAnswerKeys({
       }
       return;
     }
-    if (isCommand || event.altKey || isTyping()) {
+    if (isCommand || event.altKey || isTyping(event)) {
       return;
     }
     const answer = answerByKey(event.key, question, answers.get(question._id));

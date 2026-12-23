@@ -35,6 +35,8 @@ export interface Reply {
   author?: Person | null;
   body: string;
   createdAt: number;
+  /** Its author or the team took it back. The answers to it stay. */
+  deletedAt?: number;
   id: string;
   isTeam?: boolean;
 }

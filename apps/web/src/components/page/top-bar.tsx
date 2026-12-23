@@ -12,6 +12,7 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { ArrowLeft } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Fragment } from "react";
+import { pageTitle } from "@/lib/page-title";
 
 interface Crumb {
   href?: string;
@@ -25,6 +26,11 @@ interface TopBarProps {
   back?: { href: string; label: string };
   /** From the section to this page. The last one is where you are. */
   crumbs: readonly Crumb[];
+  /**
+   * What the browser tab says, on a page about one thing: the title of a
+   * request. The frame of the dashboard names every other page.
+   */
+  tabName?: string;
 }
 
 function CrumbContent({ crumb, isLast }: { crumb: Crumb; isLast: boolean }) {
@@ -53,7 +59,7 @@ function CrumbContent({ crumb, isLast }: { crumb: Crumb; isLast: boolean }) {
  * draws a ScrollFade. On a phone the plain last crumb gives way to the title
  * right below it, which leaves "← Feedback" and the actions.
  */
-export function TopBar({ actions, back, crumbs }: TopBarProps) {
+export function TopBar({ actions, back, crumbs, tabName }: TopBarProps) {
   const lastIndex = crumbs.length - 1;
   const lastYieldsOnPhone = lastIndex > 0 && !crumbs[lastIndex]?.menu;
   // The section keeps its whole name, unless a phone leaves it alone on the bar.
@@ -63,6 +69,7 @@ export function TopBar({ actions, back, crumbs }: TopBarProps) {
 
   return (
     <div className="flex h-14 w-full min-w-0 items-center gap-2 ps-3 pe-4">
+      {tabName ? <title>{pageTitle(tabName)}</title> : null}
       {back ? (
         <ButtonLink
           aria-label={`Back to ${back.label}`}

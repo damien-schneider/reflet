@@ -1,10 +1,11 @@
 import { paginationOptsValidator } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { mutation, query } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import { requireOrgAdmin } from "../../shared/access";
+import { goneError } from "../../shared/gone";
 import { sameAddressSubscriptions } from "./addresses";
 
 const MAX_PAGE_SIZE = 100;
@@ -89,7 +90,7 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const subscriber = await ctx.db.get(args.id);
     if (!subscriber) {
-      throw new ConvexError("Subscriber not found");
+      throw goneError("subscriber");
     }
     await requireOrgAdmin(ctx, subscriber.organizationId, "remove subscribers");
     for (const row of await sameAddressSubscriptions(ctx, subscriber)) {

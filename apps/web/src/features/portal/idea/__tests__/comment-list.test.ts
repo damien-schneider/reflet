@@ -49,5 +49,9 @@ describe("comments on an idea", () => {
     expect(answeredPerson(answer, [parent, answer])).toBe("Maya");
     expect(answeredPerson(answer, [answer])).toBeNull();
     expect(answeredPerson(parent, [parent])).toBeNull();
+    const takenBack = reply("parent", { deletedAt: 1 });
+    expect(answeredPerson(answer, [takenBack, answer])).toBe(
+      "a deleted comment"
+    );
   });
 });

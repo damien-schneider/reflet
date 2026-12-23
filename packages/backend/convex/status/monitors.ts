@@ -7,6 +7,7 @@ import { mutation, query } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
 import { PLAN_LIMITS } from "../billing/plan_limits";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { assertPublicHttpUrl } from "../shared/outbound/public_fetch";
 import { loadLatencyByHour } from "./history";
 import { listActiveIncidents } from "./lib/incidents/activeIncidents";
@@ -155,7 +156,7 @@ export const listRecentChecks = query({
   handler: async (ctx, args) => {
     const monitor = await ctx.db.get(args.monitorId);
     if (!monitor) {
-      throw new Error("Monitor not found");
+      throw goneError("check");
     }
     await requireOrgMember(ctx, monitor.organizationId);
     const checks = await ctx.db
@@ -287,7 +288,7 @@ const requireManaged = async (
 ): Promise<{ actorId: string; monitor: Doc<"statusMonitors"> }> => {
   const monitor = await ctx.db.get(monitorId);
   if (!monitor) {
-    throw new ConvexError("Monitor not found");
+    throw goneError("check");
   }
   const { user } = await requireOrgAdmin(ctx, monitor.organizationId, action);
   return { actorId: user._id, monitor };

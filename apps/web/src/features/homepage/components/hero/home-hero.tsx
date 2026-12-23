@@ -22,8 +22,11 @@ export function HomeHero() {
         </Heading>
         <div className="text-prose max-w-[34rem]">
           <Text as="p" size="body-lg">
-            <span className="block text-balance">
-              Feedback, votes and a roadmap, right inside your app.{" "}
+            <span className="block">
+              <span className="inline-block">
+                Feedback, votes and a roadmap,
+              </span>{" "}
+              <span className="inline-block">right inside your app.</span>{" "}
             </span>
             <span className="block text-balance">
               When it ships, everyone who asked is told.

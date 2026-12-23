@@ -20,6 +20,7 @@ import {
 } from "../constants";
 import { exceedsDuration, isCollectedAt } from "../lifecycle/timeline";
 import { loadSegmentView } from "../views/detail";
+import { segmentView } from "../views/session_views";
 import { claimFreshUpload, discardOrphanUpload } from "./uploads";
 
 const BAD_REQUEST_STATUS = 400;
@@ -165,6 +166,7 @@ export const register = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, segment) };
   },
+  returns: v.object({ segment: segmentView }),
 });
 
 export async function flagProposalsCiting(
@@ -232,6 +234,7 @@ export const correct = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, corrected) };
   },
+  returns: v.object({ segment: segmentView }),
 });
 
 export const retry = internalMutation({
@@ -253,4 +256,5 @@ export const retry = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, retried) };
   },
+  returns: v.object({ segment: segmentView }),
 });

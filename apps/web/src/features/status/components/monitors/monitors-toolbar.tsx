@@ -25,6 +25,7 @@ export function MonitorsToolbar({
   return (
     <>
       <TextMenu
+        className="max-sm:-ms-2"
         label="Show"
         onValueChange={(value) => {
           const next = options.find((option) => String(option) === value);

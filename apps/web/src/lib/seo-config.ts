@@ -1,14 +1,13 @@
 import { env } from "@reflet/env/web";
 import type { Metadata, Viewport } from "next";
 import { DARK_GROUND, LIGHT_GROUND } from "@/lib/color-utils";
+import { SITE_NAME, TITLE_TEMPLATE } from "@/lib/page-title";
 
 export const BASE_URL = env.NEXT_PUBLIC_SITE_URL ?? "https://www.reflet.app";
-export const SITE_NAME = "Reflet";
 /** Who signs what no single person wrote. */
 export const TEAM_AUTHOR = "Reflet Team";
 export const DEFAULT_TITLE =
   "Reflet – Product feedback, votes and a roadmap in your app";
-const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
 export const DEFAULT_DESCRIPTION =
   "Collect feedback, votes and bug reports right inside your app. Decide on a roadmap, let your coding agent fix it, and tell everyone who asked when it ships.";
 

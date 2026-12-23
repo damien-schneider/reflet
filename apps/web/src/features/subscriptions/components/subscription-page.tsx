@@ -1,25 +1,14 @@
 "use client";
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
-import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import { CheckCircle, LinkBreak } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { Suspense, useState } from "react";
 import { Notice } from "@/components/state/notice";
-import { AuthCard } from "@/features/auth/components/auth-card";
-import { StatusCard } from "@/features/auth/components/auth-status-card";
+import { PendingCard } from "@/features/auth/components/auth-status-card";
+import { SoloCard, SoloStatus } from "@/features/portal/shell/solo-status";
 import type { SubscriptionAction } from "@/features/subscriptions/hooks/use-subscription-link";
 import { useSubscriptionLink } from "@/features/subscriptions/hooks/use-subscription-link";
-
-/** Someone else's customer reads this: no Reflet navigation around it. */
-function Frame({ children }: { children: ReactNode }) {
-  return (
-    <main className="bg-background flex min-h-dvh items-center justify-center px-5 py-10">
-      <div className="w-full max-w-100">{children}</div>
-    </main>
-  );
-}
+import type { SubscriptionOutcome } from "@/features/subscriptions/lib/subscription-outcome";
 
 const PENDING_LABEL = {
   confirm: "Confirming…",
@@ -28,17 +17,9 @@ const PENDING_LABEL = {
 
 function Pending({ action }: { action: SubscriptionAction }) {
   return (
-    <AuthCard>
-      <div
-        className="flex min-h-40 flex-col items-center justify-center gap-4"
-        role="status"
-      >
-        <Spinner aria-hidden="true" size="md" />
-        <Text as="p" tone="muted">
-          {PENDING_LABEL[action]}
-        </Text>
-      </div>
-    </AuthCard>
+    <SoloCard>
+      <PendingCard>{PENDING_LABEL[action]}</PendingCard>
+    </SoloCard>
   );
 }
 
@@ -74,6 +55,28 @@ function UndoButton({ undo }: { undo: () => Promise<boolean> }) {
   );
 }
 
+/** What can still be done, once the link did its work. */
+function nextStep(
+  { link, tone }: SubscriptionOutcome,
+  undo: () => Promise<boolean>
+) {
+  const isUndoable = tone === "undoable";
+  return link || isUndoable ? (
+    <>
+      {isUndoable ? <UndoButton undo={undo} /> : null}
+      {link ? (
+        <ButtonLink
+          href={link.href}
+          size="lg"
+          variant={isUndoable ? "ghost" : "surface"}
+        >
+          {link.label}
+        </ButtonLink>
+      ) : null}
+    </>
+  ) : null;
+}
+
 function Outcome({ action }: { action: SubscriptionAction }) {
   const { outcome, undo } = useSubscriptionLink(action);
 
@@ -81,41 +84,26 @@ function Outcome({ action }: { action: SubscriptionAction }) {
     return <Pending action={action} />;
   }
 
-  const { link, text, title, tone } = outcome;
+  const { text, title, tone } = outcome;
   const isFailed = tone === "failed";
 
   return (
-    <StatusCard
-      actions={
-        <>
-          {tone === "undoable" ? <UndoButton undo={undo} /> : null}
-          {link ? (
-            <ButtonLink
-              href={link.href}
-              size="lg"
-              variant={tone === "undoable" ? "ghost" : "surface"}
-            >
-              {link.label}
-            </ButtonLink>
-          ) : null}
-        </>
-      }
+    <SoloStatus
+      action={isFailed ? undefined : nextStep(outcome, undo)}
       icon={isFailed ? LinkBreak : CheckCircle}
       title={title}
       tone={isFailed ? "danger" : "brand"}
     >
       {text}
-    </StatusCard>
+    </SoloStatus>
   );
 }
 
 /** Where the confirm and unsubscribe links in emails lead. No account needed. */
 export function SubscriptionPage({ action }: { action: SubscriptionAction }) {
   return (
-    <Frame>
-      <Suspense fallback={<Pending action={action} />}>
-        <Outcome action={action} />
-      </Suspense>
-    </Frame>
+    <Suspense fallback={<Pending action={action} />}>
+      <Outcome action={action} />
+    </Suspense>
   );
 }

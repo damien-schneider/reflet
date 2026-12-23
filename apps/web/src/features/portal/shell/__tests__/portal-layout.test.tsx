@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { KnownPage } from "@/features/not-found/lib/closest-pages";
 import type { PortalSource } from "@/features/portal/lib/portal-request";
 import { PortalLayout } from "@/features/portal/shell/portal-layout";
 import { aWorkspace } from "@/features/project/testing/workspace-fixture";
@@ -29,12 +30,19 @@ const org = aWorkspace();
 
 const renderLayout = (
   seed: PublicOrganization | null,
-  source: PortalSource = { slug: "acme" }
+  {
+    likelyPage = null,
+    source = { slug: "acme" },
+  }: { likelyPage?: KnownPage | null; source?: PortalSource } = {}
 ) => {
   const store = createStore();
   const view = render(
     <Provider store={store}>
-      <PortalLayout hasStatusPage={false} request={{ org: seed, source }}>
+      <PortalLayout
+        hasStatusPage={false}
+        likelyPage={likelyPage}
+        request={{ org: seed, source }}
+      >
         <p>Ideas</p>
       </PortalLayout>
     </Provider>
@@ -73,9 +81,19 @@ describe("the layout of a portal", () => {
       screen.getByRole("heading", { level: 1, name: "Workspace not found" })
     ).toBeInTheDocument();
     expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+    expect(document.title).toBe("Workspace not found | Reflet");
     expect(store.get(authDialogOpenAtom)).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(store.get(authDialogOpenAtom)).toBe(true);
+  });
+
+  it("names a private portal in the browser, for its people only", () => {
+    const { unmount } = renderLayout(org);
+    expect(document.title).toBe("");
+    unmount();
+    answer(getBySlug, org);
+    renderLayout(null);
+    expect(document.title).toBe("Acme | Reflet");
   });
 
   it("offers no sign-in to someone already signed in", () => {
@@ -90,9 +108,21 @@ describe("the layout of a portal", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers the page a mistyped address probably stands for", () => {
+    answer(getBySlug, null);
+    renderLayout(null, {
+      likelyPage: { description: "", href: "/pricing", title: "Pricing" },
+      source: { slug: "pricng" },
+    });
+    expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute(
+      "href",
+      "/pricing"
+    );
+  });
+
   it("says so when a domain belongs to no workspace", () => {
     answer(api.domains.queries.getByCustomDomain, null);
-    renderLayout(null, { domain: "feedback.acme.example" });
+    renderLayout(null, { source: { domain: "feedback.acme.example" } });
     expect(
       screen.getByRole("heading", { name: "Site not found" })
     ).toBeInTheDocument();

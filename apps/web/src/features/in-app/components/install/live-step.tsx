@@ -92,8 +92,8 @@ export function LiveStep({ status }: { status: InstallStatus | null }) {
             render={<Link href="/sdk-demo" rel="noopener" target="_blank" />}
             variant="surface"
           >
-            <ArrowUpRight aria-hidden="true" />
             Try it on a demo page
+            <ArrowUpRight aria-hidden="true" />
           </ButtonLink>
         )}
       </div>

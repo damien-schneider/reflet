@@ -9,6 +9,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { WEBHOOK_TEST_EVENT, webhookTables } from "./tableFields";
 
 const PURGE_BATCH = 200;
@@ -72,7 +73,7 @@ export const redeliver = mutation({
     const delivery = await ctx.db.get(args.deliveryId);
     const webhook = delivery && (await ctx.db.get(delivery.webhookId));
     if (!webhook) {
-      throw new ConvexError("Delivery not found");
+      throw goneError("delivery");
     }
     await requireOrgAdmin(ctx, webhook.organizationId, "manage webhooks");
     if (delivery.status === "pending") {

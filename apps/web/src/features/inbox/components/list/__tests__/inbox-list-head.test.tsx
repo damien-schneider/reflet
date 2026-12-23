@@ -1,16 +1,22 @@
 import { TooltipProvider } from "@ctrl-ui/react/ui/tooltip";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { InboxListHead } from "@/features/inbox/components/list/inbox-list-head";
 
-const showHead = ({ canSearch = true, isClosedView = false } = {}) => {
+const showHead = ({
+  canSearch = true,
+  count,
+  isClosedView = false,
+}: Partial<ComponentProps<typeof InboxListHead>> = {}) => {
   const onWriteEmail = vi.fn();
   const onLeaveClosed = vi.fn();
   render(
     <TooltipProvider>
       <InboxListHead
         canSearch={canSearch}
+        count={count}
         isClosedView={isClosedView}
         onLeaveClosed={onLeaveClosed}
         onSearch={vi.fn()}
@@ -57,8 +63,9 @@ describe("InboxListHead", () => {
   });
 
   it("names the closed list and the way back", async () => {
-    const { onLeaveClosed } = showHead({ isClosedView: true });
+    const { onLeaveClosed } = showHead({ count: 12, isClosedView: true });
     expect(screen.getByRole("heading", { name: "Closed" })).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "Back to open conversations" })
     );

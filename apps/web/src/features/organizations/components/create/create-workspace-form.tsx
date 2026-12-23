@@ -1,78 +1,53 @@
 "use client";
 
 import { Button } from "@ctrl-ui/react/ui/button";
-import { Field, FieldError, FieldLabel } from "@ctrl-ui/react/ui/field";
-import { Input } from "@ctrl-ui/react/ui/input";
+import { Form } from "@ctrl-ui/react/ui/form";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { useId } from "react";
-import { WorkspaceAddress } from "@/features/organizations/components/create/workspace-address";
-import { useCreateWorkspace } from "@/features/organizations/hooks/use-create-workspace";
+import { FormRefusal } from "@/components/ui/form/form-refusal";
+import { useSubmit } from "@/components/ui/form/use-submit";
+import { WorkspaceNameField } from "@/features/organizations/components/create/workspace-name-field";
+import {
+  CREATE_FAILURE,
+  useCreateWorkspace,
+} from "@/features/organizations/hooks/use-create-workspace";
 import { submitWith } from "@/lib/submit-with";
 
 interface CreateWorkspaceFormProps {
-  /** Puts the caret in the field, for a form that was asked for. */
-  autoFocus?: boolean;
   /** The page of the new workspace that opens, its setup if left out. */
   nextPage?: string;
-  onCancel?: () => void;
   onCreated: () => void;
+  takesFocus?: boolean;
 }
 
+/** On a page of its own, for somebody who has no workspace yet. */
 export function CreateWorkspaceForm({
-  autoFocus,
   nextPage,
-  onCancel,
   onCreated,
+  takesFocus,
 }: CreateWorkspaceFormProps) {
-  const inputId = useId();
-  const { address, canSubmit, changeName, error, isCreating, name, submit } =
-    useCreateWorkspace({ nextPage, onCreated });
-
-  const handleSubmit = () => {
-    submit();
-  };
+  const workspace = useCreateWorkspace(nextPage);
+  const { formProps, isSaving, refusal, submit } = useSubmit({
+    failure: CREATE_FAILURE,
+    onDone: onCreated,
+    onSubmit: workspace.create,
+    problems: workspace.problems,
+  });
+  const isBusy = isSaving || workspace.isOpening;
 
   return (
-    <form
-      className="flex flex-col gap-6"
-      noValidate
-      onSubmit={submitWith(handleSubmit)}
-    >
-      <Field invalid={Boolean(error)}>
-        <FieldLabel htmlFor={inputId}>Name of your product or team</FieldLabel>
-        <Input
-          autoComplete="organization"
-          autoFocus={autoFocus}
-          disabled={isCreating}
-          id={inputId}
-          maxLength={100}
-          onChange={(event) => changeName(event.target.value)}
-          placeholder="Acme"
-          size="lg"
-          value={name}
-        />
-        {error ? (
-          <FieldError match>{error}</FieldError>
-        ) : (
-          <WorkspaceAddress address={address} />
-        )}
-      </Field>
-      <div className="flex justify-end gap-2">
-        {onCancel ? (
-          <Button onClick={onCancel} variant="ghost">
-            Cancel
-          </Button>
-        ) : null}
-        <Button
-          disabled={!canSubmit}
-          tone="primary"
-          type="submit"
-          variant="solid"
-        >
-          {isCreating ? <Spinner data-icon="inline-start" size="xs" /> : null}
-          Create workspace
-        </Button>
-      </div>
-    </form>
+    <Form className="gap-6" {...formProps} onSubmit={submitWith(submit)}>
+      <WorkspaceNameField takesFocus={takesFocus} workspace={workspace} />
+      <FormRefusal>{refusal}</FormRefusal>
+      <Button
+        className="self-end"
+        disabled={isBusy}
+        focusableWhenDisabled
+        type="submit"
+        variant="solid"
+      >
+        {isBusy ? <Spinner aria-hidden="true" size="xs" /> : null}
+        Create workspace
+      </Button>
+    </Form>
   );
 }

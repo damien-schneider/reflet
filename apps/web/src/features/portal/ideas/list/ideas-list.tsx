@@ -3,9 +3,11 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { EmptyState } from "@/components/state/empty-state";
+import { MatchCount } from "@/components/state/match-count";
 import { IdeaRow } from "@/features/portal/ideas/list/idea-row";
 import { IdeasToolbar } from "@/features/portal/ideas/list/ideas-toolbar";
 import {
@@ -38,11 +40,13 @@ function NoIdeas({
         </Button>
       }
       description="Try other words, or post it as a new idea above."
+      icon={<MagnifyingGlassIcon aria-hidden="true" />}
       title="No idea matches"
     />
   ) : (
     <EmptyState
       description={`Write down what would make ${name} better for you. Others can vote for it here.`}
+      icon={<ProductIcon name="feedback" />}
       title="The first idea can be yours"
     />
   );
@@ -95,9 +99,10 @@ export function IdeasList({
           view={view}
         />
       ) : null}
-      <p className="sr-only" role="status">
-        {items && isFiltered ? `${ideas.total} ideas match` : ""}
-      </p>
+      <MatchCount
+        count={items && isFiltered ? ideas.total : null}
+        noun="idea"
+      />
       {items === undefined ? (
         <ListSkeleton label="Loading ideas" rows={5} shape="request" />
       ) : null}

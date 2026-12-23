@@ -241,6 +241,35 @@ describe("an open idea", () => {
     expect(second?.textContent).not.toContain("Acme team");
   });
 
+  it("keeps the place of a deleted comment that has answers", async () => {
+    const createdAt = Date.now();
+    stubBoard({
+      "/api/v1/feedback/comments": () =>
+        Response.json([
+          {
+            author: null,
+            body: "Comment deleted",
+            createdAt,
+            deletedAt: createdAt,
+            id: "c1",
+            replies: [
+              { author: { name: "Ada" }, body: "Me too", createdAt, id: "c2" },
+            ],
+          },
+        ]),
+    });
+    const { root } = await openBoard();
+
+    root.querySelector<HTMLButtonElement>(".idea-open")?.click();
+    await vi.waitFor(() =>
+      expect(root.querySelectorAll(".reply")).toHaveLength(2)
+    );
+    const [first, second] = root.querySelectorAll(".reply");
+    expect(first?.textContent).toBe("Comment deleted");
+    expect(first?.querySelector(".avatar")).toBeNull();
+    expect(second?.textContent).toContain("Me too");
+  });
+
   it("empties the field once a comment is posted, and not before", async () => {
     let isDown = true;
     stubBoard({

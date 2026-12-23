@@ -21,14 +21,14 @@ export function SuggestedRequests({
         Your text seems to answer these too
       </Text>
       <ul aria-labelledby="suggested-requests" className="flex flex-col gap-3">
-        {matches.matches.map(({ _id, title, voteCount }) => (
+        {matches.matches.map(({ feedbackId, title, voteCount }) => (
           <RequestRow
             actions={
               <>
                 <Button
                   aria-label={`Link ${title}`}
                   iconOnly
-                  onClick={() => writtenFor.link([_id])}
+                  onClick={() => writtenFor.link([feedbackId])}
                   size="xs"
                   variant="surface"
                 >
@@ -37,7 +37,7 @@ export function SuggestedRequests({
                 <Button
                   aria-label={`Not this one: ${title}`}
                   iconOnly
-                  onClick={() => matches.dismiss(_id)}
+                  onClick={() => matches.dismiss(feedbackId)}
                   size="xs"
                   variant="ghost"
                 >
@@ -45,8 +45,8 @@ export function SuggestedRequests({
                 </Button>
               </>
             }
-            href={`/dashboard/${org.slug}/feedback/${_id}`}
-            key={_id}
+            href={`/dashboard/${org.slug}/feedback/${feedbackId}`}
+            key={feedbackId}
             title={title}
             voteCount={voteCount}
           />

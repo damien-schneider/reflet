@@ -70,10 +70,17 @@ export function KeyRow({ actions, apiKey, isOpen, onOpenChange }: KeyRowProps) {
           />
         </span>
       </RowCell>
-      <RowCell className="max-md:order-3" label="Allowed domains">
+      <RowCell
+        className="max-md:order-3 max-md:col-span-2"
+        label="Allowed domains"
+      >
         <KeyDomains apiKey={apiKey} />
       </RowCell>
-      <RowCell className="max-md:order-4 max-md:justify-end" label="Last used">
+      <RowCell
+        className="max-md:order-4 max-md:col-span-2"
+        isNamed
+        label="Last used"
+      >
         <Text className="truncate" tone="muted">
           {keyLastUsed(apiKey)}
         </Text>

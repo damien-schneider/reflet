@@ -1,4 +1,9 @@
+import {
+  isFailingNow,
+  isSlowNow,
+} from "@reflet/backend/convex/status/lib/monitors/monitor_health";
 import type { UptimeNow } from "@/components/status/uptime/uptime-marks";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import type {
   CappedCount,
   Monitor,
@@ -7,14 +12,6 @@ import type {
 import { countOf, wordFor } from "@/lib/count-words";
 
 type MonitorState = Pick<Monitor, "consecutiveFailures" | "status">;
-
-/** "degraded" covers two things: a slow answer, or a failure not yet confirmed. */
-const isSlowNow = ({ consecutiveFailures, status }: MonitorState) =>
-  status === "degraded" && consecutiveFailures === 0;
-
-export const isFailingNow = ({ consecutiveFailures, status }: MonitorState) =>
-  status === "major_outage" ||
-  (status === "degraded" && consecutiveFailures > 0);
 
 /** The core of today's ring. Nothing is claimed before the first check. */
 export const monitorNow = (
@@ -82,7 +79,7 @@ export const healthTitle = ({
   overallStatus,
 }: HealthTitleInput): string => {
   if (monitors.length === 0) {
-    return "No monitors yet";
+    return PAGE_NAMES["/status"];
   }
   const watched = monitors.filter((monitor) => monitor.status !== "paused");
   if (watched.length === 0) {

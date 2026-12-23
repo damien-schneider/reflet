@@ -50,7 +50,7 @@ export function PlanCard({ isYearly, plan }: PlanCardProps) {
           <Text
             aria-hidden="true"
             as="span"
-            className="-my-[0.08em] -ml-[0.03em] [--number-flow-mask-height:0.1em] [--text-display--letter-spacing:-0.045em] [--text-display--line-height:1] [--text-display:clamp(4rem,3rem+3.6vw,6rem)]"
+            className="-my-[0.08em] -ml-[0.03em] [--number-flow-mask-height:0.1em] [--text-display--letter-spacing:-0.045em] [--text-display--line-height:1] [--text-display:clamp(4rem,3rem+3.6vw,6rem)] md:max-lg:[--text-display:3.75rem]"
             size="display"
             weight="semibold"
           >

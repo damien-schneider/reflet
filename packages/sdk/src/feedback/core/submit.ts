@@ -1,3 +1,4 @@
+import { LONGEST_TITLE } from "@reflet/widget-core/api/limits";
 import type { Reflet } from "../../client";
 import type {
   CreateFeedbackParams,
@@ -9,7 +10,6 @@ import type { CapturedImage, ScreenshotDraft } from "../types";
 import type { PendingScreenshot } from "./submission/upload-screenshots";
 import { uploadScreenshots } from "./submission/upload-screenshots";
 
-const MAX_TITLE_LENGTH = 100;
 const NEWLINE = /\r?\n/;
 
 export interface FeedbackTransport {
@@ -41,11 +41,11 @@ export function deriveTitle(message: string): string {
       .map((line) => line.trim())
       .find(Boolean) ?? "";
 
-  if (firstLine.length <= MAX_TITLE_LENGTH) {
+  if (firstLine.length <= LONGEST_TITLE) {
     return firstLine;
   }
 
-  const clipped = firstLine.slice(0, MAX_TITLE_LENGTH - 1);
+  const clipped = firstLine.slice(0, LONGEST_TITLE - 1);
   const lastSpace = clipped.lastIndexOf(" ");
   return `${(lastSpace > 0 ? clipped.slice(0, lastSpace) : clipped).trimEnd()}…`;
 }

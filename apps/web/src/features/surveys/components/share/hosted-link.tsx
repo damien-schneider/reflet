@@ -5,7 +5,7 @@ import { Label } from "@ctrl-ui/react/ui/label";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { ArrowSquareOut } from "@phosphor-icons/react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useId, useState } from "react";
@@ -65,7 +65,7 @@ export function HostedLink({ survey }: { survey: FlowSurvey }) {
               target="_blank"
               variant="ghost"
             >
-              <ArrowSquareOut aria-hidden="true" />
+              <ArrowUpRight aria-hidden="true" />
             </ButtonLink>
           </div>
           {survey.status === "active" ? null : (

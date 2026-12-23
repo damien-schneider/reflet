@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import {
-  ArrowSquareOut,
+  ArrowUpRight,
   CalendarX,
   CloudSlash,
   DotsThree,
@@ -98,7 +98,7 @@ export function ReleaseMenu({ actions, orgSlug, release }: ReleaseMenuProps) {
                 />
               }
             >
-              <ArrowSquareOut aria-hidden="true" />
+              <ArrowUpRight aria-hidden="true" />
               Open the public page
             </DropdownMenuItem>
           ) : null}

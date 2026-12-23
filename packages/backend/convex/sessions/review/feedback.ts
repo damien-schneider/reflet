@@ -41,4 +41,5 @@ export const materialize = internalMutation({
     });
     return { created: true, feedbackId };
   },
+  returns: v.object({ created: v.boolean(), feedbackId: v.id("feedback") }),
 });

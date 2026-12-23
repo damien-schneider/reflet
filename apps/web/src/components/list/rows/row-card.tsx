@@ -43,6 +43,8 @@ interface RowCellProps {
   className?: string;
   /** Lifts a button or a switch over the press area of the row. */
   isControl?: boolean;
+  /** The value says little alone: its name stays on a phone, without columns. */
+  isNamed?: boolean;
   /** The column name, read out before the value. */
   label?: string;
 }
@@ -51,6 +53,7 @@ export function RowCell({
   children,
   className,
   isControl = false,
+  isNamed = false,
   label,
 }: RowCellProps) {
   return (
@@ -61,7 +64,11 @@ export function RowCell({
         className
       )}
     >
-      {label ? <span className="sr-only">{label}: </span> : null}
+      {label ? (
+        <Text className={isNamed ? "md:sr-only" : "sr-only"} tone="muted">
+          {label}:{" "}
+        </Text>
+      ) : null}
       {children}
     </div>
   );

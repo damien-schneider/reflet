@@ -51,6 +51,7 @@ describe("EmptyState", () => {
       <EmptyState
         action={<button type="button">Add a request</button>}
         description="Requests from the portal land here."
+        icon={<svg aria-hidden="true" />}
         title="No requests yet"
       />
     );

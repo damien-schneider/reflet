@@ -10,7 +10,12 @@ const uploadMedia = vi.fn();
 const page = (onSubmit?: () => void) => {
   const editor = new Editor({
     content: "<p>Intro</p>",
-    editorProps: createEditorProps({ minimal: false, onSubmit, uploadMedia }),
+    editorProps: createEditorProps({
+      label: "Text",
+      minimal: false,
+      onSubmit,
+      uploadMedia,
+    }),
     extensions: [StarterKit],
   });
   editors.push(editor);

@@ -14,6 +14,7 @@ vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const portal = aPortal();
 const maya: PortalViewer = {
+  isAdmin: false,
   isEmailVerified: true,
   isTeam: false,
   kind: "person",
@@ -25,7 +26,7 @@ beforeEach(resetConvex);
 it("says the idea is on the board once it is, and not before", () => {
   render(<PostedNote portal={portal} postedId={toId("feedback", "idea_1")} />);
   expect(
-    screen.getByText(/It goes on the board after a first check\.$/)
+    screen.getByText(/It goes on the board after a quick check\.$/)
   ).toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 
@@ -35,6 +36,12 @@ it("says the idea is on the board once it is, and not before", () => {
     "href",
     "/acme/feedback/idea_1"
   );
+});
+
+it("says the team reads it first where the team approves requests", () => {
+  const strict = aPortal({ feedbackSettings: { requireApproval: true } });
+  render(<PostedNote portal={strict} postedId={toId("feedback", "idea_1")} />);
+  expect(screen.getByText(/once they approve it\.$/)).toBeInTheDocument();
 });
 
 it("shows people with an account what still waits", () => {

@@ -32,70 +32,94 @@ const HOUR_MS = 3_600_000;
 /** The longest interval between two checks is an hour. */
 const TOO_OLD_MS = 3 * HOUR_MS;
 
-type CheckedService = Pick<Service, "isSlow" | "lastCheckedAt" | "status">;
+type CheckedService = Pick<
+  Service,
+  "incidentSeverity" | "isSlow" | "lastCheckedAt" | "status"
+>;
 
 const isCurrent = (checkedAt: number | null, now: number): boolean =>
   checkedAt !== null && now - checkedAt < TOO_OLD_MS;
 
-const isFailing = ({ isSlow, status }: CheckedService): boolean =>
-  status === "degraded" && !isSlow;
+interface Standing {
+  /** The core of today's ring. */
+  now: UptimeNow;
+  /** Said beside the service, only when there is something to say. */
+  words?: string;
+}
 
-/** The core of today's ring. Nothing is claimed without a recent check. */
-export const serviceNow = (service: CheckedService, now: number): UptimeNow => {
-  if (
-    service.status === "maintenance" ||
-    !isCurrent(service.lastCheckedAt, now)
-  ) {
-    return "none";
+const STANDINGS = {
+  down: { now: "down", words: "Down" },
+  failing: { now: "down", words: "Having trouble" },
+  fine: { now: "up" },
+  maintenance: { now: "none", words: "Maintenance" },
+  shaky: { now: "slow", words: "Having trouble" },
+  slow: { now: "slow", words: "Slow" },
+  stale: { now: "none", words: "Not checked lately" },
+  waiting: { now: "none" },
+} as const satisfies Record<string, Standing>;
+
+type StandingName = keyof typeof STANDINGS;
+
+/** An open incident counts at once. Without one, nothing is claimed that a recent check doesn't back up. */
+const standingOf = (service: CheckedService, now: number): StandingName => {
+  const { incidentSeverity, isSlow, lastCheckedAt, status } = service;
+  if (status === "maintenance") {
+    return "maintenance";
   }
-  if (service.status === "major_outage" || isFailing(service)) {
+  if (incidentSeverity === null && !isCurrent(lastCheckedAt, now)) {
+    return lastCheckedAt === null ? "waiting" : "stale";
+  }
+  if (status === "major_outage") {
     return "down";
   }
-  return service.isSlow ? "slow" : "up";
+  if (isSlow && incidentSeverity !== "major") {
+    return "slow";
+  }
+  if (incidentSeverity === "minor") {
+    return "shaky";
+  }
+  return status === "degraded" ? "failing" : "fine";
 };
 
-/** Said beside a service only when there is something to say. */
-export const serviceWords = (
+export const serviceStanding = (
   service: CheckedService,
   now: number
-): string | undefined => {
-  if (service.status === "maintenance") {
-    return "Maintenance";
-  }
-  if (!isCurrent(service.lastCheckedAt, now)) {
-    return "Not checked lately";
-  }
-  if (service.status === "major_outage") {
-    return "Down";
-  }
-  if (isFailing(service)) {
-    return "Having trouble";
-  }
-  return service.isSlow ? "Slow" : undefined;
-};
+): Standing => STANDINGS[standingOf(service, now)];
 
-const servicesOf = ({ monitorGroups }: PublicStatus): Service[] =>
-  monitorGroups.flatMap((group) => group.monitors);
+const TROUBLES_WORST_FIRST = [
+  { mark: "down", standing: "down", verb: "down" },
+  { mark: "down", standing: "failing", verb: "having trouble" },
+  { mark: "slow", standing: "shaky", verb: "having trouble" },
+  { mark: "slow", standing: "slow", verb: "slow" },
+] as const satisfies {
+  mark: StatusMark;
+  standing: StandingName;
+  verb: string;
+}[];
 
-const troubleOf = (services: Service[]): StatusHeadline | null => {
-  const watched = { noun: "service", total: services.length } as const;
-  const namesOf = (matches: (service: Service) => boolean) =>
-    services.filter(matches).map((service) => service.name);
-  const down = troubleTitle(
-    namesOf((service) => service.status === "major_outage"),
-    "down",
-    watched
-  );
-  const failing = troubleTitle(namesOf(isFailing), "having trouble", watched);
-  const slow = troubleTitle(
-    namesOf((service) => service.isSlow),
-    "slow",
-    watched
-  );
-  if (down ?? failing) {
-    return { mark: "down", title: down ?? failing ?? "" };
+const troubleOf = (
+  { monitorGroups }: PublicStatus,
+  now: number
+): StatusHeadline | null => {
+  const services = monitorGroups
+    .flatMap((group) => group.monitors)
+    .map((service) => ({
+      name: service.name,
+      standing: standingOf(service, now),
+    }));
+  for (const { mark, standing, verb } of TROUBLES_WORST_FIRST) {
+    const title = troubleTitle(
+      services
+        .filter((service) => service.standing === standing)
+        .map(({ name }) => name),
+      verb,
+      { noun: "service", total: services.length }
+    );
+    if (title) {
+      return { mark, title };
+    }
   }
-  return slow ? { mark: "slow", title: slow } : null;
+  return null;
 };
 
 /** The answer people open the page for, and never a green one we can't back up. */
@@ -103,8 +127,7 @@ export const statusHeadline = (
   status: PublicStatus,
   now: number
 ): StatusHeadline => {
-  const services = servicesOf(status);
-  const trouble = troubleOf(services);
+  const trouble = troubleOf(status, now);
   if (trouble) {
     return trouble;
   }
@@ -122,12 +145,12 @@ export const statusHeadline = (
     : { mark: "unknown", title: "We can’t confirm the status right now" };
 };
 
-/** "Updated 1 minute ago". */
+/** "Updated 1 minute ago", by a check or by an incident post. */
 export const updatedWords = (
-  { lastCheckedAt }: PublicStatus,
+  { lastUpdatedAt }: Pick<PublicStatus, "lastUpdatedAt">,
   now: number
 ): string | null =>
-  lastCheckedAt === null ? null : `Updated ${agoWords(now - lastCheckedAt)}`;
+  lastUpdatedAt === null ? null : `Updated ${agoWords(now - lastUpdatedAt)}`;
 
 /** An incident the way the shared incident entry reads it. */
 export const toPublicIncidentView = (

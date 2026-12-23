@@ -86,4 +86,5 @@ export const findSimilarFeedback = internalAction({
       }
     }
   },
+  returns: v.null(),
 });

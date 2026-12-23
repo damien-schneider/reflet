@@ -3,105 +3,77 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
-import { useAtom } from "jotai";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import type { NewRequestDraft } from "@/features/feedback/new-request/request-draft";
-import {
-  askerName,
-  createArgs,
-  draftProblem,
-  NEW_REQUEST,
-} from "@/features/feedback/new-request/request-draft";
+import type { DraftStage } from "@/features/feedback/new-request/request-draft";
+import { askerName } from "@/features/feedback/new-request/request-draft";
+import type { RequestDraft } from "@/features/feedback/new-request/use-request-draft";
+import { useRequestDraft } from "@/features/feedback/new-request/use-request-draft";
 import { requestHref } from "@/features/feedback/workspace/request-links";
 import type {
   RequestCard,
   RequestId,
-  RequestWorkspace,
+  WorkspaceRef,
 } from "@/features/feedback/workspace/types";
-import { convexErrorMessage } from "@/lib/convex-error-message";
-import { newRequestAtom } from "@/store/requests";
 
-export interface NewRequest {
+interface NewRequestOptions {
+  onDone: () => void;
+  startStage?: DraftStage;
+  workspace: WorkspaceRef;
+}
+
+export interface NewRequest
+  extends Pick<
+    RequestDraft,
+    "change" | "discard" | "draft" | "isSaving" | "problem"
+  > {
   /** Counts the customer on a request that is there already. */
   addAskerTo: (request: Pick<RequestCard, "_id" | "title">) => Promise<void>;
-  change: (change: Partial<NewRequestDraft>) => void;
-  draft: NewRequestDraft;
-  isSaving: boolean;
-  problem: string | null;
   save: () => Promise<void>;
 }
 
-export function useNewRequest(
-  { id: organizationId, slug }: RequestWorkspace,
-  onDone: () => void
-): NewRequest {
+/** The dialog closes once the request is there, and offers the way to it. */
+export function useNewRequest({
+  onDone,
+  startStage,
+  workspace,
+}: NewRequestOptions): NewRequest {
   const router = useRouter();
-  const [draft, setDraft] = useAtom(newRequestAtom);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const create = useMutation(api.feedback.mutations.create);
   const addForCustomer = useMutation(api.feedback.votes.addForCustomer);
+  const { finish, send, ...written } = useRequestDraft({
+    organizationId: workspace.id,
+    place: workspace.id,
+    startStage,
+  });
+  const { asker } = written.draft;
 
-  /** Runs one of the two ways to finish. The draft stays when it fails. */
-  const finish = async (work: () => Promise<RequestId>, message: string) => {
-    if (isSaving) {
-      return;
-    }
-    setProblem(null);
-    setIsSaving(true);
-    try {
-      const requestId = await work();
-      setDraft(NEW_REQUEST);
+  const leave = (requestId: RequestId | null, message: string) => {
+    if (requestId) {
       onDone();
       toast.success(message, {
         actionProps: {
           children: "Open",
-          onClick: () => router.push(requestHref(slug, requestId)),
+          onClick: () => router.push(requestHref(workspace.slug, requestId)),
         },
       });
-    } catch (error) {
-      setProblem(
-        convexErrorMessage(error, "Couldn’t add the request. Try again.")
-      );
     }
-    setIsSaving(false);
-  };
-
-  const save = async () => {
-    const issue = draftProblem(draft);
-    if (issue) {
-      setProblem(issue);
-      return;
-    }
-    await finish(
-      () => create(createArgs(organizationId, draft)),
-      draft.asker ? `Added for ${askerName(draft.asker)}.` : "Request added."
-    );
   };
 
   const addAskerTo: NewRequest["addAskerTo"] = async ({ _id, title }) => {
-    const { asker } = draft;
     if (asker) {
-      await finish(
-        async () => {
-          await addForCustomer({ feedbackId: _id, onBehalfOf: asker.target });
-          return _id;
-        },
-        `${askerName(asker)} counts for ${title} now.`
-      );
+      const requestId = await finish(async () => {
+        await addForCustomer({ feedbackId: _id, onBehalfOf: asker.target });
+        return _id;
+      });
+      leave(requestId, `${askerName(asker)} counts for ${title} now`);
     }
   };
 
-  return {
-    addAskerTo,
-    change: (change) => {
-      setProblem(null);
-      setDraft((current) => ({ ...current, ...change }));
-    },
-    draft,
-    isSaving,
-    problem,
-    save,
+  const save = async () => {
+    leave(
+      await send(),
+      asker ? `Added for ${askerName(asker)}` : "Request added"
+    );
   };
+
+  return { ...written, addAskerTo, save };
 }

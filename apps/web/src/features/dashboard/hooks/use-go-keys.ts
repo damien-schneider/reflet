@@ -1,9 +1,10 @@
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
 import type { Section } from "@/features/dashboard/lib/navigation/sections";
 import { isTyping } from "@/lib/typing-target";
 import { goKeyArmedAtom, shortcutSheetOpenAtom } from "@/store/dashboard-atoms";
+import { singleKeysAtom } from "@/store/page-shortcuts";
 
 const ARMED_MS = 1500;
 const GO_KEY = "g";
@@ -20,6 +21,7 @@ export const useGoKeys = (sections: readonly Section[]): void => {
   const router = useRouter();
   const [isArmed, setIsArmed] = useAtom(goKeyArmedAtom);
   const setSheetOpen = useSetAtom(shortcutSheetOpenAtom);
+  const hasSingleKeys = useAtomValue(singleKeysAtom);
 
   const goWith = (event: KeyboardEvent, key: string) => {
     setIsArmed(false);
@@ -32,7 +34,8 @@ export const useGoKeys = (sections: readonly Section[]): void => {
   };
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!isPlain(event) || event.key === "Shift" || isTyping()) {
+    const isForUs = hasSingleKeys && isPlain(event) && !isTyping(event);
+    if (!isForUs || event.key === "Shift") {
       return;
     }
     const key = event.key.toLowerCase();

@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import { CONNECT_GITHUB_FIRST, findGithubConnection } from "./find_connection";
+import { githubFailure } from "./github_failure";
 import {
   applyGithubEdit,
   findMirror,
@@ -15,7 +16,7 @@ import {
 export const updateSyncStatus = internalMutation({
   args: {
     connectionId: v.id("githubConnections"),
-    error: v.optional(v.string()),
+    error: v.optional(githubFailure),
     status: v.union(
       v.literal("idle"),
       v.literal("syncing"),
@@ -31,6 +32,7 @@ export const updateSyncStatus = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
 export const saveSyncedReleases = internalMutation({
@@ -74,6 +76,7 @@ export const saveSyncedReleases = internalMutation({
       updatedAt: now,
     });
   },
+  returns: v.null(),
 });
 
 export const importGithubRelease = mutation({
@@ -104,6 +107,7 @@ export const importGithubRelease = mutation({
       announce: false,
     });
   },
+  returns: v.id("releases"),
 });
 
 export const recordGithubPush = internalMutation({
@@ -144,6 +148,7 @@ export const recordGithubPush = internalMutation({
       });
     }
   },
+  returns: v.null(),
 });
 
 export const clearGithubLink = internalMutation({
@@ -160,6 +165,7 @@ export const clearGithubLink = internalMutation({
       await ctx.db.patch(mirror._id, { refletReleaseId: undefined });
     }
   },
+  returns: v.null(),
 });
 
 export const updateGithubPushStatus = internalMutation({
@@ -176,4 +182,5 @@ export const updateGithubPushStatus = internalMutation({
       githubPushStatus: args.status,
     });
   },
+  returns: v.null(),
 });

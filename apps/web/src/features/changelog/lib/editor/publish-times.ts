@@ -17,8 +17,14 @@ export interface PublishTime {
   label: string;
 }
 
-const morningOf = (day: Date | number): number =>
+export const morningOf = (day: Date | number): number =>
   setHours(startOfDay(day), MORNING_HOUR).getTime();
+
+/** A schedule that passed can't be moved or put back: a new day starts over. */
+export const upcoming = (
+  at: number | undefined,
+  now: number = Date.now()
+): number | undefined => (at !== undefined && at > now ? at : undefined);
 
 interface PlannedMilestone {
   name: string;
@@ -55,21 +61,7 @@ export function suggestedTimes(
   return times;
 }
 
-/** "09:30" on a day, or undefined while either is missing. */
-export function combineDayAndTime(
-  day: Date | undefined,
-  time: string
-): number | undefined {
-  const [hours = Number.NaN, minutes = Number.NaN] = time
-    .split(":")
-    .map(Number);
-  if (!day || Number.isNaN(hours) || Number.isNaN(minutes)) {
-    return;
-  }
-  const moment = new Date(day);
-  moment.setHours(hours, minutes, 0, 0);
-  return moment.getTime();
-}
+const HALF_OF_DAY = /[AP]M$/;
 
 const CITIES = [
   { city: "San Francisco", timeZone: "America/Los_Angeles" },
@@ -87,12 +79,14 @@ export const timesElsewhere = (
   return CITIES.filter(({ timeZone }) => timeZone !== own).map(
     ({ city, timeZone }) => ({
       city,
-      time: new Date(at).toLocaleString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone,
-        weekday: "short",
-      }),
+      time: new Date(at)
+        .toLocaleString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone,
+          weekday: "short",
+        })
+        .replace(HALF_OF_DAY, (half) => half.toLowerCase()),
     })
   );
 };

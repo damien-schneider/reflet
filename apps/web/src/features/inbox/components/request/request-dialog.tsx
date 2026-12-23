@@ -1,17 +1,16 @@
 "use client";
 
 import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@ctrl-ui/react/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@ctrl-ui/react/ui/responsive-dialog";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useState } from "react";
+import { RequestFinder } from "@/components/request/find/request-finder";
 import { NewRequestForm } from "@/features/inbox/components/request/new-request-form";
-import { RequestSearch } from "@/features/inbox/components/request/request-search";
 import { useRequestLink } from "@/features/inbox/hooks/use-request-link";
 import type { InboxConversation } from "@/features/inbox/lib/inbox-types";
 import type { RequestSource } from "@/features/inbox/lib/request/request-draft";
@@ -40,13 +39,13 @@ function RequestSteps({
   if (newTitle !== null) {
     return (
       <>
-        <DialogHeader>
-          <DialogTitle>New request</DialogTitle>
-          <DialogDescription>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>New request</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             It goes to review first, linked to this conversation. Nobody outside
             your team sees it until you approve it.
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <NewRequestForm
           conversationId={conversation._id}
           initialDescription={source.body}
@@ -58,23 +57,25 @@ function RequestSteps({
   }
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>Link a request</DialogTitle>
-        <DialogDescription>
+      <ResponsiveDialogHeader>
+        <ResponsiveDialogTitle>Link a request</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription>
           It stays at the top of the conversation, with its stage and votes.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody>
-        <RequestSearch
-          about={searchText(source)}
-          onCreate={(typed) => setNewTitle(typed || draftTitle(source))}
-          onSelect={(request) => {
-            onClose();
-            link(request);
-          }}
-          organizationId={organizationId}
-        />
-      </DialogBody>
+        </ResponsiveDialogDescription>
+      </ResponsiveDialogHeader>
+      <RequestFinder
+        about={searchText(source)}
+        onCreate={(typed) => setNewTitle(typed || draftTitle(source))}
+        onPick={({ _id, title }) => {
+          onClose();
+          link({ id: _id, title });
+        }}
+        organizationId={organizationId}
+        suggested={{
+          heading: "Closest to this conversation",
+          nothing: "No request looks like this one yet.",
+        }}
+      />
     </>
   );
 }
@@ -82,7 +83,7 @@ function RequestSteps({
 export function RequestDialog(props: RequestDialogProps) {
   const { onClose, source } = props;
   return (
-    <Dialog
+    <ResponsiveDialog
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           onClose();
@@ -90,9 +91,9 @@ export function RequestDialog(props: RequestDialogProps) {
       }}
       open={source !== null}
     >
-      <DialogContent className="max-w-lg">
+      <ResponsiveDialogContent>
         {source ? <RequestSteps {...props} source={source} /> : null}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

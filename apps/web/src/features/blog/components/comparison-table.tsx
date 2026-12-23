@@ -95,7 +95,7 @@ export function ComparisonTable({
   competitorName,
 }: ComparisonTableProps) {
   return (
-    <div className="-mx-3.5 my-8 overflow-x-auto">
+    <div className="-mx-3.5 my-8">
       <Table>
         <VersusHead
           answerWidth="w-28 min-w-24"

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Id } from "../../../_generated/dataModel";
 import { GITHUB_API_URL, githubApiHeaders } from "../github_constants";
+import { githubRefusal } from "../github_failure";
 import { fetchAllPages } from "../github_pagination";
 import { feedbackIdFromIssueBody } from "../issue_body";
 
@@ -43,9 +44,7 @@ export async function createIssue(
     method: "POST",
   });
   if (!response.ok) {
-    throw new Error(
-      `Failed to create GitHub issue: ${response.status} ${await response.text()}`
-    );
+    throw await githubRefusal(response, "creating an issue");
   }
   return remoteIssue.parse(await response.json());
 }

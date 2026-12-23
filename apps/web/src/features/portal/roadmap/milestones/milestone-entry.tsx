@@ -75,6 +75,7 @@ function MilestoneIdeas({
           <li key={idea._id}>
             <RequestLinkRow
               href={links.idea(idea._id)}
+              stageName={idea.organizationStatus?.name}
               status={idea.status}
               title={idea.title}
               voteCount={idea.voteCount}

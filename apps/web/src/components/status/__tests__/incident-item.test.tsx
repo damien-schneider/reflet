@@ -52,6 +52,9 @@ describe("incident words", () => {
       "Resolved before subscribers were emailed"
     );
     expect(noticeWords({ isResolved: false })).toBeNull();
+    expect(
+      noticeWords({ count: 0, isResolved: false, sentAt: START })
+    ).toBeNull();
     expect(noticeWords({ isResolved: true, sentAt: START })).toBe(
       "Subscribers emailed at 09:10 UTC"
     );

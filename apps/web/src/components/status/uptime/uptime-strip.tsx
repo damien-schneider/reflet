@@ -199,7 +199,7 @@ export function UptimeStrip(props: UptimeStripProps) {
       aria-valuenow={index + 1}
       aria-valuetext={day ? valueText(day) : undefined}
       className={cn(
-        "focus-visible:outline-ring relative h-6 touch-pan-y rounded-sm outline-offset-4 focus-visible:outline-2",
+        "relative h-6 touch-pan-y rounded-sm outline-offset-4",
         canOpen && "cursor-pointer"
       )}
       ref={stripRef}

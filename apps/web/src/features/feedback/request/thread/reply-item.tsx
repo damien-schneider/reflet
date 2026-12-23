@@ -2,11 +2,9 @@
 
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
-import { AttachmentList } from "@/components/message/attachment-list";
 import { Message } from "@/components/message/message";
 import { MessageTime } from "@/components/message/message-time";
-import { WrittenText } from "@/components/written/written-text";
-import { picturesOf } from "@/features/feedback/request/thread/pictures";
+import { PostedPictures, PostedText } from "@/components/written/posted-text";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import {
   isEdited,
@@ -43,9 +41,9 @@ function ReplyWords({
         </Text>
       ) : null}
       {reply.body ? (
-        <WrittenText
+        <PostedText
+          by={reply.kind}
           headingLevel={3}
-          keepsLines
           size="body"
           text={reply.body}
         />
@@ -91,7 +89,7 @@ export function ReplyItem({
       affiliation={replyAffiliation(reply, workspace.name)}
       attached={
         reply.attachments.length > 0 ? (
-          <AttachmentList attachments={picturesOf(reply.attachments)} />
+          <PostedPictures by={reply.kind} urls={reply.attachments} />
         ) : undefined
       }
       author={author}

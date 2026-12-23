@@ -1,11 +1,11 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
-import { requireOrgAdmin } from "../shared/access";
+import { viewerMembership } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { supportConversationStatus } from "../shared/validators";
-import { findOrgAdminViewer } from "./access";
+import { requireConversationAdmin } from "./access";
 import type { ConversationStatus } from "./inbox/conversation_status";
 import { statusFields } from "./inbox/conversation_status";
 import { toInboxRow } from "./inbox/rows";
@@ -49,8 +49,8 @@ export const list = query({
     status: v.optional(v.array(supportConversationStatus)),
   },
   handler: async (ctx, args) => {
-    const viewer = await findOrgAdminViewer(ctx, args.organizationId);
-    if (!viewer) {
+    const viewer = await viewerMembership(ctx, args.organizationId);
+    if (!(viewer && isOrgAdmin(viewer.role))) {
       return [];
     }
     const statuses = args.status?.length ? args.status : ALL_STATUSES;
@@ -66,7 +66,7 @@ export const list = query({
 
     return await Promise.all(
       mostRecent.map((conversation) =>
-        toInboxRow(ctx, conversation, viewer._id)
+        toInboxRow(ctx, conversation, viewer.userId)
       )
     );
   },
@@ -79,15 +79,10 @@ export const updateStatus = mutation({
     status: supportConversationStatus,
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.id);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    await requireOrgAdmin(
+    const { conversation } = await requireConversationAdmin(
       ctx,
-      conversation.organizationId,
-      "update conversation status"
+      args.id,
+      "change a conversation"
     );
 
     const now = Date.now();
@@ -107,14 +102,9 @@ export const assign = mutation({
     id: v.id("supportConversations"),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.id);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    await requireOrgAdmin(
+    const { conversation } = await requireConversationAdmin(
       ctx,
-      conversation.organizationId,
+      args.id,
       "assign conversations"
     );
 
@@ -127,7 +117,9 @@ export const assign = mutation({
       );
       // only admins and owners can open the inbox, so anyone else would never see the conversation
       if (!isOrgAdmin(assigneeMembership?.role)) {
-        throw new Error("Assignee is not an admin of this workspace");
+        throw new ConvexError(
+          "Only admins answer customers. Choose an admin of this workspace."
+        );
       }
     }
 

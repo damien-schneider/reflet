@@ -103,7 +103,7 @@ export function MonitorBoard({
         onOpen={() => onOpen(monitor)}
         onOpenDay={onOpenDay}
         scrub={scrub}
-        uptime={uptime?.[monitor._id]}
+        uptime={uptime && (uptime[monitor._id]?.days ?? [])}
       />
     );
   };

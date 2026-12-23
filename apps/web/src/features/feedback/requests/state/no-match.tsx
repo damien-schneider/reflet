@@ -1,4 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/state/empty-state";
 
 interface NoMatchProps {
@@ -16,12 +17,12 @@ export function NoMatch({ onClear, query }: NoMatchProps) {
           Show all requests
         </Button>
       }
-      className="flex-1"
       description={
         words
           ? "Search looks at titles, texts and the people who wrote them."
           : "No request matches all of these filters."
       }
+      icon={<MagnifyingGlassIcon aria-hidden="true" />}
       title={words ? `Nothing about “${words}”` : "Nothing here"}
     />
   );

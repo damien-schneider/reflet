@@ -1,4 +1,10 @@
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
+import { changelogTables } from "../../changelog/tableFields";
+import { storedRow } from "../../shared/stored_row";
+import type { GithubFailure } from "./github_failure";
+import { githubTables } from "./tableFields";
 
 export function isGithubReleaseOutdated(
   release: Pick<
@@ -14,11 +20,60 @@ export function isGithubReleaseOutdated(
   );
 }
 
+/** Releases from before the codes of github_failure.ts say "permission_denied". */
+const NO_ACCESS: ReadonlySet<string> = new Set([
+  "access_lost" satisfies GithubFailure,
+  "permission_denied",
+]);
+
+/** Reflet may not write in the repository: trying again does not help. */
+export const isPushRefused = ({
+  githubPushErrorType,
+}: Pick<Doc<"releases">, "githubPushErrorType">): boolean =>
+  githubPushErrorType !== undefined && NO_ACCESS.has(githubPushErrorType);
+
+const refletRelease = storedRow("releases", changelogTables.releases);
+
+export const releasesBySync = v.object({
+  githubOnly: v.array(
+    storedRow("githubReleases", githubTables.githubReleases).pick(
+      "_id",
+      "createdAt",
+      "githubReleaseId",
+      "htmlUrl",
+      "name",
+      "publishedAt",
+      "tagName"
+    )
+  ),
+  refletOnly: v.array(
+    refletRelease.pick(
+      "_id",
+      "githubPushError",
+      "githubPushErrorType",
+      "githubPushStatus",
+      "publishedAt",
+      "title",
+      "version"
+    )
+  ),
+  synced: v.array(
+    refletRelease.pick(
+      "_id",
+      "githubHtmlUrl",
+      "githubReleaseId",
+      "publishedAt",
+      "title",
+      "version"
+    )
+  ),
+});
+
 /** Every release once: on GitHub only, on Reflet only, or on both. */
 export function groupBySync(
   githubReleases: Doc<"githubReleases">[],
   refletReleases: Doc<"releases">[]
-) {
+): Infer<typeof releasesBySync> {
   return {
     githubOnly: githubReleases
       .filter((release) => !(release.isDraft || release.refletReleaseId))

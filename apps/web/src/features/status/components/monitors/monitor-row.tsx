@@ -2,6 +2,7 @@
 
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { EyeSlash } from "@phosphor-icons/react";
+import { isFailingNow } from "@reflet/backend/convex/status/lib/monitors/monitor_health";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
 import { formatLatency } from "@/components/status/uptime/uptime-format";
 import { UptimeRow } from "@/components/status/uptime/uptime-row";
@@ -12,10 +13,7 @@ import type {
   Monitor,
   UptimeByMonitor,
 } from "@/features/status/lib/health/health-types";
-import {
-  isFailingNow,
-  monitorNow,
-} from "@/features/status/lib/health/health-words";
+import { monitorNow } from "@/features/status/lib/health/health-words";
 import { shortAddress } from "@/features/status/lib/health/monitor-draft";
 
 export interface MonitorRowProps {
@@ -25,7 +23,8 @@ export interface MonitorRowProps {
   onOpen: () => void;
   onOpenDay: (monitor: Monitor, day: UptimeDay) => void;
   scrub: UptimeScrub;
-  uptime?: UptimeByMonitor[string];
+  /** `undefined` while the days load. */
+  uptime?: UptimeByMonitor[string]["days"];
 }
 
 const metaOf = (monitor: Monitor): string | undefined => {
@@ -71,9 +70,10 @@ export function MonitorRow({
         </>
       }
       address={shortAddress(monitor.url)}
-      buckets={uptime?.days ?? []}
+      buckets={uptime}
       createdAt={monitor.createdAt}
       isPaused={monitor.status === "paused"}
+      isTrouble={isFailingNow(monitor)}
       meta={metaOf(monitor)}
       name={monitor.name}
       now={monitorNow(monitor)}

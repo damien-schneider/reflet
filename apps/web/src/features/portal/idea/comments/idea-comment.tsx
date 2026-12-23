@@ -2,11 +2,9 @@
 
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useState } from "react";
-import { AttachmentList } from "@/components/message/attachment-list";
 import { Message } from "@/components/message/message";
 import { MessageTime } from "@/components/message/message-time";
-import { WrittenText } from "@/components/written/written-text";
-import { picturesOf } from "@/features/feedback/request/thread/pictures";
+import { PostedPictures, PostedText } from "@/components/written/posted-text";
 import type { Reply } from "@/features/feedback/request/thread/replies";
 import { isEdited } from "@/features/feedback/request/thread/replies";
 import { ReplyActions } from "@/features/feedback/request/thread/reply-actions";
@@ -35,7 +33,7 @@ function CommentWords({
         </Text>
       ) : null}
       {comment.body ? (
-        <WrittenText headingLevel={3} keepsLines text={comment.body} />
+        <PostedText by={comment.kind} headingLevel={3} text={comment.body} />
       ) : null}
     </>
   );
@@ -68,7 +66,7 @@ export function IdeaComment({
       affiliation={isTeam ? `${workspaceName} team` : undefined}
       attached={
         comment.attachments.length > 0 ? (
-          <AttachmentList attachments={picturesOf(comment.attachments)} />
+          <PostedPictures by={comment.kind} urls={comment.attachments} />
         ) : undefined
       }
       author={author}

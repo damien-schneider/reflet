@@ -9,7 +9,9 @@ const FONT =
 export const HOST_CSS = `
 :host{all:initial!important;display:block!important;visibility:visible!important;opacity:1!important;contain:none!important;transform:none!important;filter:none!important;font:400 14px/1.5 ${FONT}!important;letter-spacing:-.005em!important;color:var(--rf-ink)!important;text-align:left!important;-webkit-text-size-adjust:100%!important}
 :host([data-floating]){position:relative!important;z-index:2147482980!important}
-:host([hidden]){display:none!important}`;
+:host([hidden]){display:none!important}
+:host([data-covered]) :is(.launcher,.card){visibility:hidden}
+@media (max-width:480px){:host([data-crowded]) :is(.launcher,.card){visibility:hidden}}`;
 
 const ELEMENTS = `
 *,*::before,*::after{box-sizing:border-box}
@@ -106,14 +108,14 @@ const DEVICES = `
 }`;
 
 export const LAUNCHER_CSS = `
-.launcher{position:fixed;bottom:20px;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;background:var(--rf-action);box-shadow:inset 0 0 0 1px var(--rf-edge),0 1px 3px rgb(31 29 20 / .16),0 8px 24px rgb(31 29 20 / .16);color:var(--rf-action-text);font-weight:500;transition:transform .14s;animation:rf-in .2s cubic-bezier(.2,.8,.2,1)}
+.launcher{position:fixed;bottom:calc(20px + var(--rf-lift,0px));display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;background:var(--rf-action);box-shadow:inset 0 0 0 1px var(--rf-edge),0 1px 3px rgb(31 29 20 / .16),0 8px 24px rgb(31 29 20 / .16);color:var(--rf-action-text);font-weight:500;transition:transform .14s,bottom .2s;animation:rf-in .2s cubic-bezier(.2,.8,.2,1)}
 .launcher.right{right:20px}
 .launcher.left{left:20px}
 .launcher svg{font-size:18px}
 .launcher.icon{justify-content:center;width:44px;padding:0}
 .launcher:active{transform:scale(.97)}
 @media (hover:hover){.launcher:hover{transform:translateY(-1px)}}
-@media (max-width:480px){.launcher{bottom:max(16px,env(safe-area-inset-bottom))}.launcher.right{right:16px}.launcher.left{left:16px}}`;
+@media (max-width:480px){.launcher{bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--rf-lift,0px))}.launcher.right{right:16px}.launcher.left{left:16px}}`;
 
 /** How many things wait behind a button. */
 export const COUNT_CSS =

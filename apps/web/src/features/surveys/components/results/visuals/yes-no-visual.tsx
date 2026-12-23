@@ -95,7 +95,9 @@ export function YesNoVisual({ flow, question, stat }: YesNoVisualProps) {
         style={style}
       >
         {yes ? <span className="bg-olive grow-(--yes) rounded-xs" /> : null}
-        {no ? <span className="bg-free grow-(--no) rounded-xs" /> : null}
+        {no ? (
+          <span className="bg-mark-neutral grow-(--no) rounded-xs" />
+        ) : null}
       </div>
     </div>
   );

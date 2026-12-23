@@ -1,9 +1,10 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import {
   milestoneProgress,
   milestoneRequest,
@@ -206,7 +207,7 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const milestone = await ctx.db.get(args.id);
     if (!milestone) {
-      throw new ConvexError("Milestone not found");
+      throw goneError("milestone");
     }
     await requireOrgAdmin(ctx, milestone.organizationId, "update milestones");
 

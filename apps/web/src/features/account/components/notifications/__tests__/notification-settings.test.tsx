@@ -61,7 +61,7 @@ describe("push", () => {
     ],
   ])("says why this browser can’t be added", (state, text) => {
     Object.assign(push, state);
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
     expect(screen.getByText(text)).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Add this browser" })
@@ -70,7 +70,7 @@ describe("push", () => {
 
   it("adds this browser when it is turned on", async () => {
     push.subscribe.mockResolvedValue(true);
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
     await userEvent.setup().click(pushSwitch());
 
     expect(push.subscribe).toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe("push", () => {
 
   it("stays off and says so when no device could be added", async () => {
     push.subscribe.mockResolvedValue(false);
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
     await userEvent.setup().click(pushSwitch());
 
     expect(allSent()).toEqual([]);
@@ -90,7 +90,7 @@ describe("push", () => {
     push.isSubscribed = true;
     answerPart(getPreferences, { pushEnabled: true });
     answerPart(getUserSubscriptions, [phone]);
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
     await userEvent.setup().click(pushSwitch());
 
     expect(sentTo(updatePreferences)).toEqual([{ pushEnabled: false }]);
@@ -100,7 +100,7 @@ describe("push", () => {
   it("is on for the account although this browser isn’t added", () => {
     answerPart(getPreferences, { pushEnabled: true });
     answerPart(getUserSubscriptions, [phone]);
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
 
     expect(pushSwitch()).toHaveAttribute("aria-checked", "true");
     expect(
@@ -111,7 +111,7 @@ describe("push", () => {
 
   it("removes one device by its name", async () => {
     answerPart(getUserSubscriptions, [phone]);
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Remove Chrome on Mobile" }));
@@ -120,7 +120,7 @@ describe("push", () => {
   });
 
   it("asks what to push about only while push is on", () => {
-    render(<NotificationSettings />);
+    render(<NotificationSettings audience="team" />);
     expect(screen.queryByRole("switch", { name: "New requests" })).toBeNull();
   });
 });
@@ -134,7 +134,26 @@ it.each([
   ["Stage changes", { notifyOnStatusChange: false }],
 ])("turning off “%s” saves it", async (name, patch) => {
   answerPart(getPreferences, { pushEnabled: true });
-  render(<NotificationSettings />);
+  render(<NotificationSettings audience="team" />);
   await userEvent.setup().click(screen.getByRole("switch", { name }));
   expect(sentTo(updatePreferences)).toEqual([patch]);
+});
+
+it("asks a customer only about their own ideas", () => {
+  answerPart(getPreferences, { pushEnabled: true });
+  render(<NotificationSettings audience="customer" />);
+
+  const topics = screen
+    .getAllByRole("switch")
+    .map((control) => control.getAttribute("id"))
+    .flatMap((id) => document.querySelector(`label[for="${id}"]`) ?? [])
+    .map(({ textContent }) => textContent);
+  expect(topics).toEqual([
+    "Push notifications",
+    "Stage changes",
+    "New comments",
+    "Vote milestones",
+    "Support replies",
+    "An idea shipped",
+  ]);
 });

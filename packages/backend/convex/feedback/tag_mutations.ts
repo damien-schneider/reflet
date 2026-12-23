@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
+import { requireRequestAdmin } from "./access/request";
 import { confirmTag, refuseTag } from "./tag_decisions";
 
 export const addToFeedback = mutation({
@@ -9,35 +9,14 @@ export const addToFeedback = mutation({
     tagId: v.id("tags"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const tag = await ctx.db.get(args.tagId);
-    if (!tag) {
-      throw new Error("Tag not found");
-    }
-
-    if (tag.organizationId !== feedback.organizationId) {
-      throw new Error("This tag isn’t in this workspace");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can add tags to feedback");
-    }
-
+    const { feedback } = await requireRequestAdmin(
+      ctx,
+      args.feedbackId,
+      "tag requests"
+    );
     return confirmTag(ctx, feedback, args.tagId);
   },
+  returns: v.id("feedbackTags"),
 });
 
 export const removeFromFeedback = mutation({
@@ -46,26 +25,13 @@ export const removeFromFeedback = mutation({
     tagId: v.id("tags"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can remove tags from feedback");
-    }
-
+    const { feedback } = await requireRequestAdmin(
+      ctx,
+      args.feedbackId,
+      "remove tags from requests"
+    );
     await refuseTag(ctx, feedback, args.tagId);
-
     return true;
   },
+  returns: v.boolean(),
 });

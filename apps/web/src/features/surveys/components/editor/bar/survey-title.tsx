@@ -9,6 +9,7 @@ import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+import { takeFocus } from "@/lib/take-focus";
 
 const useRenameSurvey = ({ _id: surveyId }: FlowSurvey) => {
   const update = useMutation(api.surveys.mutations.update).withOptimisticUpdate(
@@ -59,12 +60,12 @@ export function SurveyTitle({ survey }: { survey: FlowSurvey }) {
     return (
       <Input
         aria-label="Survey name"
-        autoFocus
         className="w-72 max-w-full"
         onBlur={save}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={(event) => event.target.select()}
         onKeyDown={handleKeyDown}
+        ref={takeFocus}
         value={draft}
       />
     );

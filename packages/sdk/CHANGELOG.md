@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `RefletFeedback` after sending: what went with the report, and who can reply to which address. Screenshots that did not upload have their own step with a retry.
 - `RefletFeedback` labels for the new steps, among them `drawTitle`, `pointedAt`, `markDrawn`, `marksDrawn`, `notUploaded`, `contactLine`, `noContactLine`, `closeAnyway` and `offline`. No label was renamed.
 - `FeedbackDialog` and `FeedbackButton`: the `emailHint` label, under the email field.
+- `RefletFeedback` and in-app surveys share the corner of the screen with the chat, feedback and changelog scripts: launchers stack instead of covering each other, and give way to an open panel.
+- `useSurveySession`: a transport may return `answers` and `unsent` from `start`, and the session goes on from there. `snapshot.isResumed` says so.
 
 ### Changed
 
@@ -23,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Closing `RefletFeedback` or `FeedbackDialog` keeps what was typed. "Discard feedback" under More options empties the report.
 - `RefletFeedback`: the note on a picked element, the drawing tools and the email question each have their own step. The default drawing colors are red, yellow and black; any other color is one click away.
 - `ChangelogWidget` takes its position from the workspace settings unless you pass one.
+- The feedback launcher and `FeedbackButton` show a light bulb, so a chat button beside them is not mistaken for the same thing.
 - Reflet Live: the Live window is now only the dial, shaped like the Reflet mark: two arcs around a hub carrying the Reflet logo, in Reflet's cream, olive and charcoal. On macOS it floats above your apps in a transparent, frameless window at the top right; drag it by its centre. One arc holds Record; the other names the organization you record into, written along the ring, next to Close. Pressing the name lists every connected organization by name, the current one in olive. While recording, Pause/Resume and Stop sit around the timer and mic level. A pill under the dial shows the page being recorded and the latest passage, what you just pointed at, or what to do next. Another open window, no connected organization, a revoked connection or a failed command covers the dial with a short notice and a way out. The app list, the passage list and the Picture-in-Picture dial are gone.
 - Devtools account menu: opens on your name and email. Without the app's own connection, it lists the organizations under "Record sessions as", each with its initial, and says why Add to board is off; the footer carries a "Sessions only" badge. Disconnect has an icon.
 

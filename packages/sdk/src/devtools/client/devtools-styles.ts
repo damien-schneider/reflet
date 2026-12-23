@@ -46,7 +46,7 @@ export const DEVTOOLS_STYLES = `
 .dt-notice p { flex: 1; margin: 0; overflow-wrap: anywhere; }
 .dt-notice .icon-btn { width: 30px; height: 30px; }
 .dt-bar {
-  --dt-edge-gap: calc(max(var(--rf-offset), 12px) + 48px);
+  --dt-edge-gap: calc(max(var(--rf-offset), 12px) + 48px + var(--rf-lift, 0px));
   position: fixed; z-index: ${REFLET_Z_INDEX.devtoolsBar};
   display: flex; align-items: center; gap: 2px; padding: 3px;
   border-radius: var(--rf-round);

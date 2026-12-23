@@ -13,6 +13,7 @@ import {
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { ListSkeleton } from "@/components/list/list-skeleton";
 import { EmptyState } from "@/components/state/empty-state";
 import { usePortal } from "@/features/portal/hooks/use-portal";
@@ -20,7 +21,8 @@ import type {
   Portal,
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
-import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
+import { PortalPageHead } from "@/features/portal/shell/frame/page-head";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { StatusServices } from "@/features/portal/status/services/status-services";
 import {
   OpenIncidents,
@@ -44,7 +46,7 @@ import { useMinute } from "@/hooks/use-minute";
 const MARK: Record<StatusMark, { className: string; icon: Icon }> = {
   down: { className: "text-down", icon: WarningCircleIcon },
   fine: { className: "text-olive", icon: CheckCircleIcon },
-  slow: { className: "text-slow", icon: WarningCircleIcon },
+  slow: { className: "text-mark-slow", icon: WarningCircleIcon },
   unknown: { className: "text-muted-foreground", icon: ClockIcon },
   working: { className: "text-muted-foreground", icon: WrenchIcon },
 };
@@ -142,12 +144,16 @@ function StatusLoading() {
 
 function NothingWatched({ name }: { name: string }) {
   return (
-    <EmptyState
-      className="flex-1"
-      description={`When ${name} starts watching its services, their uptime appears here.`}
-      headingLevel={1}
-      title="Nothing to show yet"
-    />
+    <>
+      <PortalPageHead title="Status">
+        {`What works at ${name}, and what doesn’t.`}
+      </PortalPageHead>
+      <EmptyState
+        description={`When ${name} starts watching its services, their uptime appears here.`}
+        icon={<ProductIcon name="status" />}
+        title="Nothing to show yet"
+      />
+    </>
   );
 }
 
@@ -198,8 +204,8 @@ export function StatusPage({
 }) {
   const portal = usePortal(request);
   return (
-    <PortalFrame className="flex flex-1 flex-col pt-5 sm:pt-6">
+    <PortalPage>
       {portal ? <StatusOf portal={portal} seed={seed} /> : null}
-    </PortalFrame>
+    </PortalPage>
   );
 }

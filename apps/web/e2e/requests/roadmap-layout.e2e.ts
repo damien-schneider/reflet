@@ -63,6 +63,33 @@ test("roadmap columns stay side by side and scroll within the board", async ({
   ).toBeGreaterThan(0);
 });
 
+test("the filters keep their words on a tablet", async ({ page }) => {
+  test.slow();
+  await openRoadmap(page, "roadmap-filters");
+
+  for (const width of [1024, 820, 720]) {
+    await page.setViewportSize({ height: 1024, width });
+    const filters = [
+      page.getByRole("button", { name: "Owner: All owners" }),
+      page.getByRole("button", { name: "Milestone: All milestones" }),
+      page.getByRole("button", { name: "Seen by: Everyone" }),
+    ];
+    const tops: number[] = [];
+    for (const filter of filters) {
+      const { isCut, top } = await filter.evaluate((button) => {
+        const words = button.querySelector("span");
+        return {
+          isCut: words === null || words.scrollWidth > words.clientWidth,
+          top: button.getBoundingClientRect().top,
+        };
+      });
+      expect(isCut).toBe(false);
+      tops.push(top);
+    }
+    expect(new Set(tops).size).toBe(1);
+  }
+});
+
 test("a request is added to the roadmap and moved with the keyboard", async ({
   page,
 }) => {

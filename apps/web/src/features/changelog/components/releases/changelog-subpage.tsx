@@ -2,14 +2,12 @@
 
 import { Page } from "@/components/page/page-frame";
 import { TopBar } from "@/components/page/top-bar";
-import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import { pageLink } from "@/features/dashboard/lib/navigation/page-names";
 import { useProjectContext } from "@/features/project/components/project-context";
 
 interface ChangelogSubpageProps {
   actions?: React.ReactNode;
   children: React.ReactNode;
-  /** Shorter than the title, where the section already says the rest. */
-  crumb?: string;
   /** One sentence under the title. `null` while it loads. */
   summary?: React.ReactNode;
   title: string;
@@ -19,24 +17,15 @@ interface ChangelogSubpageProps {
 export function ChangelogSubpage({
   actions,
   children,
-  crumb,
   summary,
   title,
 }: ChangelogSubpageProps) {
   const { orgSlug } = useProjectContext();
-  const { list } = changelogLinks(orgSlug);
+  const list = pageLink(orgSlug, "/changelog");
   return (
     <Page
       actions={actions}
-      bar={
-        <TopBar
-          back={{ href: list, label: "Releases" }}
-          crumbs={[
-            { href: list, label: "Changelog" },
-            { label: crumb ?? title },
-          ]}
-        />
-      }
+      bar={<TopBar back={list} crumbs={[list, { label: title }]} />}
       summary={summary}
       title={title}
     >

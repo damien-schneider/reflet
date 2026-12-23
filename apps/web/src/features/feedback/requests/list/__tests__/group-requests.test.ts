@@ -52,8 +52,11 @@ describe("the order in a group", () => {
   ];
 
   it("puts whoever waited longest first until somebody chooses another", () => {
-    expect(titlesIn(requests, { sort: "votes" })).toEqual({
+    expect(titlesIn(requests, { sort: "waiting" })).toEqual({
       "Waiting for a first answer": ["Pinned", "Old", "Young"],
+    });
+    expect(titlesIn(requests, { sort: "votes" })).toEqual({
+      "Waiting for a first answer": ["Pinned", "Young", "Old"],
     });
     expect(titlesIn(requests, { sort: "newest" })).toEqual({
       "Waiting for a first answer": ["Pinned", "Young", "Old"],
@@ -66,8 +69,8 @@ describe("the order in a group", () => {
       isPinned: false,
       isWaiting: false,
     }));
-    expect(titlesIn(answered, { sort: "votes" })).toEqual({
-      "Answered, not planned yet": ["Young", "Old", "Pinned"],
+    expect(titlesIn(answered, { sort: "waiting" })).toEqual({
+      "Not planned yet": ["Young", "Old", "Pinned"],
     });
   });
 

@@ -9,6 +9,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { RelativeAge } from "@/components/list/relative-age";
 import { Notice } from "@/components/state/notice";
+import { firstCheck } from "@/features/portal/ideas/composer/first-check";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { wordFor } from "@/lib/count-words";
@@ -17,12 +18,7 @@ import { wordFor } from "@/lib/count-words";
 function WhereItIs({ id, portal }: { id: Id<"feedback">; portal: Portal }) {
   const idea = useQuery(api.feedback.queries.get, { id });
   if (!idea?.isApproved) {
-    return (
-      <Notice>
-        Thanks, the {portal.org.name} team has your idea. It goes on the board
-        after a first check.
-      </Notice>
-    );
+    return <Notice>{firstCheck(portal.org).after}</Notice>;
   }
   return (
     <Notice

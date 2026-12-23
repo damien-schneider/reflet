@@ -60,8 +60,17 @@ describe("NearbyPages", () => {
     expect(screen.getAllByRole("link")).toHaveLength(USUAL_PAGES.length);
   });
 
-  it("never lists a page twice", async () => {
-    const hrefs = (await knownPages()).map(({ href }) => href);
+  it("knows the posts of the blog by their titles", () => {
+    expect(knownPages()).toContainEqual(
+      expect.objectContaining({
+        href: "/blog/b2b-saas-feedback",
+        title: "Product feedback for B2B software",
+      })
+    );
+  });
+
+  it("never lists a page twice", () => {
+    const hrefs = knownPages().map(({ href }) => href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 });

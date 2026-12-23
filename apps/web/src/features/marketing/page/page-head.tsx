@@ -29,7 +29,7 @@ export function PageHead({
         className
       )}
     >
-      <div className="flex max-w-[52rem] flex-col gap-5">
+      <div className="flex max-w-[60rem] flex-col gap-5">
         <Text size="label" tone="success" weight="medium">
           {kicker}
         </Text>
@@ -37,6 +37,7 @@ export function PageHead({
           className="[--text-heading-1:clamp(2.5rem,1.7rem+3.3vw,4rem)]"
           level={1}
           size="heading-1"
+          weight="semibold"
         >
           <TitleLines lines={title} />
         </Heading>

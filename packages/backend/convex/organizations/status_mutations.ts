@@ -4,6 +4,7 @@ import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
 import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { feedbackStatus } from "../shared/validators";
 import { removeStage } from "./stages/removal";
 import { MAX_STAGES, sortColumnsByLifecycle } from "./status_definitions";
@@ -23,7 +24,7 @@ const requireStatus = async (
 ): Promise<Doc<"organizationStatuses">> => {
   const status = await ctx.db.get(id);
   if (!status) {
-    throw new Error("Status not found");
+    throw goneError("stage");
   }
   return status;
 };
@@ -157,7 +158,7 @@ export const remove = mutation({
     }
     const target = await ctx.db.get(args.moveToStatusId);
     if (target?.organizationId !== status.organizationId) {
-      throw new Error("Statuses must be from the same workspace");
+      throw goneError("stage");
     }
 
     await removeStage(ctx, status, {

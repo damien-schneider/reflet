@@ -25,27 +25,26 @@ interface DeliveryRowProps {
 function DeliveryRow({ delivery, onSendAgain }: DeliveryRowProps) {
   const detail = deliveryDetail(delivery);
   return (
-    <li className="grid min-h-11 grid-cols-[8.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-1.5 md:grid-cols-[8.5rem_8.5rem_minmax(0,1fr)_9rem_7.5rem]">
-      <DeliveryStatus state={deliveryState(delivery)} />
+    <li className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-1.5 md:grid-cols-[8.5rem_8.5rem_minmax(0,1fr)_9rem_7.5rem]">
+      <div className="max-md:order-2">
+        <DeliveryStatus state={deliveryState(delivery)} />
+      </div>
       <Text className="truncate" title={delivery.event}>
         {eventLabel(delivery.event)}
       </Text>
       <Text
-        className="truncate max-md:order-last max-md:col-span-3"
+        className="truncate max-md:order-3 max-md:col-span-2"
         title={detail}
         tone="muted"
       >
         {detail}
       </Text>
-      <Text
-        className="truncate max-md:order-last max-md:col-span-3"
-        tone="muted"
-      >
+      <Text className="truncate max-md:order-2 max-md:text-end" tone="muted">
         <time dateTime={new Date(delivery.createdAt).toISOString()}>
           {deliveryMoment(delivery)}
         </time>
       </Text>
-      <div className="flex justify-end">
+      <div className="flex justify-end max-md:-me-2">
         {delivery.status === "pending" ? null : (
           <Button
             aria-label={`Send ${eventLabel(delivery.event)} of ${deliveryMoment(delivery)} again`}

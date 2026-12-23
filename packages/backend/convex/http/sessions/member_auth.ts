@@ -5,8 +5,8 @@ import { DEVTOOLS_TOKEN_PREFIX } from "../../devtools/constants";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { SESSION_MEMBER_REQUIRED } from "../../sessions/constants";
 import { TEAM_TOKEN_PREFIX } from "../../team_access/constants";
-import { errorResponse } from "../helpers";
 import { verifyDevtoolsToken } from "../public_api/auth";
+import { errorResponse } from "../responses";
 
 type ActionCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 

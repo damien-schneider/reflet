@@ -5,9 +5,9 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { useAtom } from "jotai";
 import { useId } from "react";
 import { GroupHead } from "@/components/list/group-head";
+import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import type { RequestGroup as Group } from "@/features/feedback/requests/list/group-requests";
 import { RequestRow } from "@/features/feedback/requests/list/request-row";
-import type { RequestListActions } from "@/features/feedback/requests/list/use-request-list-actions";
 import type { RequestRow as Request } from "@/features/feedback/workspace/types";
 import { fullRequestGroupsAtom, openRequestGroupsAtom } from "@/store/requests";
 

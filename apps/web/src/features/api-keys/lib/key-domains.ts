@@ -9,7 +9,7 @@ export type DomainResult =
 /** Takes what people paste, a whole address too, and keeps the site. */
 export function parseDomain(
   text: string,
-  existing: readonly string[]
+  existing: readonly string[] = []
 ): DomainResult {
   const domain = text
     .trim()

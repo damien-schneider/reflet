@@ -18,7 +18,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import { MAX_WIDGET_Z_INDEX } from "@reflet/backend/convex/shared/constants";
 import { CHAT_DEFAULTS } from "@reflet/backend/convex/widget/defaults";
 import { TextMenu } from "@/components/list/text-menu";
-import { ColorField } from "@/components/ui/color-field";
+import { ColorRow } from "@/features/project/components/color-row";
 import { OptionRow } from "@/features/project/components/option-row";
 import { POSITIONS } from "@/features/widget-settings/lib/widget-fields";
 import type { ChatValues } from "@/features/widget-settings/lib/widget-values";
@@ -107,14 +107,12 @@ export function ChatOptions({ chat, onEdit }: ChatOptionsProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <WordFields chat={chat} onEdit={onEdit} />
-      <OptionRow htmlFor="chat-color" label="Color">
-        <ColorField
-          id="chat-color"
-          label="Chat color"
-          onValueChange={(primaryColor) => onEdit({ primaryColor })}
-          value={chat.primaryColor}
-        />
-      </OptionRow>
+      <ColorRow
+        id="chat-color"
+        label="Color"
+        onValueChange={(primaryColor) => onEdit({ primaryColor })}
+        value={chat.primaryColor}
+      />
       <OptionRow label="Position">
         <TextMenu
           label="Position"

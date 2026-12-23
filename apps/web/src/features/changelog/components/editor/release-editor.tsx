@@ -79,7 +79,7 @@ export function ReleaseEditor({ org, release }: ReleaseEditorProps) {
     onTitleMissing: focusTitle,
     org,
   });
-  const { choice, notes, text, writtenFor } = editing;
+  const { notes, text, writtenFor } = editing;
   const isOnline = text.release?.publishedAt !== undefined;
   const paneTitle = isOnline ? "Published" : "Publish";
 
@@ -96,16 +96,13 @@ export function ReleaseEditor({ org, release }: ReleaseEditorProps) {
       }
     >
       {view === null ? (
-        <WritingPane
-          notes={notes}
-          orgSlug={org.slug}
-          plannedAt={choice.publishAt}
-          text={text}
-        />
+        <>
+          <h1 className="sr-only">{releaseCrumb(text.release)}</h1>
+          <WritingPane notes={notes} orgSlug={org.slug} text={text} />
+        </>
       ) : (
         <ReleasePreview
           org={org}
-          plannedAt={choice.publishAt}
           release={text.release}
           requests={writtenFor.requests}
           text={text.text}

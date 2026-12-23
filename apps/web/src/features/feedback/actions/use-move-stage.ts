@@ -4,16 +4,16 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { api } from "@reflet/backend/convex/_generated/api";
 import type { OptimisticLocalStore } from "convex/browser";
 import { useMutation } from "convex/react";
-import type { FunctionArgs, FunctionReturnType } from "convex/server";
+import type { FunctionArgs } from "convex/server";
 import { showUndoToast } from "@/components/state/undo-toast";
+import { movedText } from "@/features/feedback/actions/moved-text";
 import type { RequestId, Stage } from "@/features/feedback/workspace/types";
 import { convexErrorMessage } from "@/lib/convex-error-message";
-import { countOf, countText } from "@/lib/count-words";
+import { countOf } from "@/lib/count-words";
 
 const move = api.feedback.roadmap_moves.moveOnRoadmap;
 
 type MoveArgs = FunctionArgs<typeof move>;
-type MoveResult = FunctionReturnType<typeof move>;
 
 const findStage = (
   store: OptimisticLocalStore,
@@ -61,23 +61,6 @@ const showMove = (
   }
 };
 
-/** The person who hears about it a few seconds from now, if anybody does. */
-const whoHears = (results: readonly MoveResult[]): string => {
-  const told = results.flatMap(({ notifies }) => (notifies ? [notifies] : []));
-  if (told.length === 0) {
-    return "";
-  }
-  return told.length === 1
-    ? ` ${told[0]?.name ?? "The author"} gets a notification.`
-    : ` ${told.length} people get a notification.`;
-};
-
-const movedText = (results: readonly MoveResult[], stage: Stage): string => {
-  const subject =
-    results.length === 1 ? "Moved" : `${countText(results.length)} moved`;
-  return `${subject} to ${stage.name}.${whoHears(results)}`;
-};
-
 const reasonOf = (results: readonly PromiseSettledResult<unknown>[]) =>
   results.find((result) => result.status === "rejected")?.reason;
 
@@ -111,7 +94,10 @@ export function useMoveStage() {
       return;
     }
     const waysBack = moved.flatMap(({ undo }) => (undo ? [undo] : []));
-    const message = movedText(moved, stage);
+    const message = movedText(
+      stage,
+      moved.map(({ notifies }) => notifies)
+    );
     if (waysBack.length === 0) {
       toast.success(message);
       return;

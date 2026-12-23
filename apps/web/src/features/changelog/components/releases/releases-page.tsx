@@ -25,6 +25,7 @@ import {
   releasesSentence,
 } from "@/features/changelog/lib/releases/release-copy";
 import { changelogLinks } from "@/features/changelog/lib/releases/release-links";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 
 /** How many published releases each "Show more" adds. */
 const PAGE_SIZE = 30;
@@ -113,7 +114,7 @@ export function ReleasesPage({ isAdmin, org }: ReleasesPageProps) {
           ? releasesSentence({ isPublic: org.isPublic, subscribers }, groups)
           : null
       }
-      title="Releases"
+      title={PAGE_NAMES["/changelog"]}
     >
       <div className="flex flex-1 flex-col gap-5">
         {isAdmin ? <BackfillStatus organizationId={org._id} /> : null}

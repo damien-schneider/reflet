@@ -2,7 +2,7 @@
 
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { RowCard, RowTitle } from "@/components/list/rows/row-card";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import type {
   Problem,
   TypeRow,

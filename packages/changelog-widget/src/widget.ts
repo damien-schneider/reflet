@@ -52,7 +52,11 @@ export class RefletChangelogWidget {
   }
 
   async init(): Promise<void> {
-    this.host = createHost({ css: CHANGELOG_CSS, id: HOST_ID });
+    this.host = createHost({
+      css: CHANGELOG_CSS,
+      id: HOST_ID,
+      kind: "changelog",
+    });
     this.focus = new ModalFocus(this.host.root, this.host.element, () =>
       this.close()
     );
@@ -120,7 +124,7 @@ export class RefletChangelogWidget {
     window.removeEventListener("resize", this.place);
     this.focus?.release();
     this.focus = null;
-    this.host?.element.remove();
+    this.host?.remove();
     this.host = null;
   }
 

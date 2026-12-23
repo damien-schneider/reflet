@@ -12,6 +12,7 @@ import {
 import { ScriptWidget } from "@/features/widget-settings/preview/script-widget";
 import { usePreviewServer } from "@/features/widget-settings/preview/use-preview-server";
 import { useQuietFocus } from "@/features/widget-settings/preview/use-quiet-focus";
+import { useBrowserValue } from "@/hooks/use-browser-value";
 
 /** The customer's page, reduced to the shape of one. */
 function PageBehind() {
@@ -66,19 +67,20 @@ export function WidgetPreviewFrame() {
   const draft = useDeferredValue(usePreviewDraft("widget"));
   usePreviewServer(draft);
   useQuietFocus();
+  // In the settings the widget is on its way. Opened by hand, it never comes.
+  const isOnItsOwn = useBrowserValue(() => window.parent === window, false);
 
   return (
     <main className="bg-background min-h-svh">
       <PageBehind />
-      {draft ? (
-        <WidgetOnPage draft={draft} />
-      ) : (
+      {draft ? <WidgetOnPage draft={draft} /> : null}
+      {isOnItsOwn ? (
         <div className="flex justify-center p-6">
           <Text as="p" tone="muted">
             Previews of a widget open here, from Settings, Widgets.
           </Text>
         </div>
-      )}
+      ) : null}
     </main>
   );
 }

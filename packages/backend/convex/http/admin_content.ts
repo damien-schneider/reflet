@@ -3,11 +3,10 @@ import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import { RELEASE_LIST_STATUSES } from "../admin_api/releases";
 import { FEEDBACK_STATUS_VALUES } from "../shared/validators";
+import { adminGet, adminPost } from "./api_route";
 import type { ApiEndpoint } from "./endpoint";
 import { registerEndpoints } from "./endpoint";
 import {
-  adminGet,
-  adminPost,
   bool,
   num,
   optionalChoice,
@@ -17,7 +16,7 @@ import {
   requireStr,
   requireTagColor,
   str,
-} from "./helpers";
+} from "./fields";
 import { bodyId, optionalBodyId, requireId } from "./record_ids";
 
 const LINK_ACTIONS = ["link", "unlink"] as const;

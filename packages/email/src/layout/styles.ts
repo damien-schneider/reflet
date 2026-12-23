@@ -6,7 +6,7 @@ const colors = {
   card: "#FFFFFF",
   ground: "#F5F5F2",
   line: "#E9E9E3",
-  muted: "#6E6F67",
+  muted: "#61625A",
   title: "#2C2D27",
 } as const;
 
@@ -139,7 +139,7 @@ export const DARK_STYLES = `
   .rf-card { background-color: #292A24 !important; }
   .rf-title { color: #F6F5E6 !important; }
   .rf-text { color: #CDCCC0 !important; }
-  .rf-muted { color: #A4A598 !important; }
+  .rf-muted { color: #B4B5A8 !important; }
   .rf-line { border-color: #45463E !important; }
   .rf-button { background-color: #F9F9E1 !important; color: #2C2D27 !important; }
 }

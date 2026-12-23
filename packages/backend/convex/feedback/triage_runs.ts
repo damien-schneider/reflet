@@ -6,6 +6,7 @@ import { internalMutation, query } from "../_generated/server";
 import { EVALUATION_MODEL } from "../ai/models";
 import { settleNewFeedbackAlert } from "../notifications/new_feedback";
 import { requireOrgMember } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
 import { afterApproval } from "./after_create";
 import {
   isPublicationUpToTeam,
@@ -16,7 +17,7 @@ import { alertPlatformOnTriageFailure } from "./triage_alerts";
 import {
   triageAnswer,
   triageInput,
-  triageRunFields,
+  triageTables,
   triageTag,
 } from "./triage_contract";
 import {
@@ -302,6 +303,12 @@ export const complete = internalMutation({
   returns: v.boolean(),
 });
 
+const shownRun = storedRow(
+  "feedbackTriageRuns",
+  triageTables.feedbackTriageRuns
+).omit("error");
+
+/** Each time the AI read a request. What went wrong is for the log only. */
 export const list = query({
   args: { feedbackId: v.id("feedback") },
   handler: async (ctx, args) => {
@@ -319,7 +326,7 @@ export const list = query({
       .query("feedbackTags")
       .withIndex("by_feedback", (q) => q.eq("feedbackId", args.feedbackId))
       .collect();
-    return runs.map((run) => ({
+    return runs.map(({ error, ...run }) => ({
       ...run,
       currentSuggestions:
         run.suggestions?.map((suggestion) => {
@@ -337,10 +344,7 @@ export const list = query({
     }));
   },
   returns: v.array(
-    v.object({
-      ...triageRunFields,
-      _creationTime: v.number(),
-      _id: v.id("feedbackTriageRuns"),
+    shownRun.extend({
       currentSuggestions: v.array(
         v.object({ currentOutcome: v.string(), tagId: v.id("tags") })
       ),

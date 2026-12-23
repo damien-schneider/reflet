@@ -4,6 +4,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { Check, Minus } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
+import { CodeScroll } from "@/components/code/code-scroll";
 import { CodeSnippet } from "@/components/developer/code-snippet";
 import { ArrowLink } from "@/components/list/arrow-link";
 import { useProjectContext } from "@/features/project/components/project-context";
@@ -56,18 +57,22 @@ function Mark({ isAllowed }: { isAllowed: boolean }) {
 
 function CapabilityTable({ rows }: { rows: readonly Row[] }) {
   return (
-    <div className="-mx-1 overflow-x-auto px-1">
-      <table className="w-full min-w-130 table-fixed text-start">
+    <CodeScroll label="What people can do">
+      <table className="w-full min-w-72 table-fixed text-start">
         <caption className="sr-only">
           What people can do, by how much your app says about them
         </caption>
         <thead>
           <tr>
-            <th className="w-1/3 pb-1.5 text-start" scope="col">
+            <th className="w-[31%] pb-1.5 text-start md:w-1/3" scope="col">
               <span className="sr-only">What people can do</span>
             </th>
             {COLUMNS.map((column) => (
-              <th className="pb-1.5 text-start" key={column} scope="col">
+              <th
+                className="pe-1.5 pb-1.5 text-start align-bottom"
+                key={column}
+                scope="col"
+              >
                 <Text size="label" tone="muted" weight="normal">
                   {column}
                 </Text>
@@ -78,7 +83,7 @@ function CapabilityTable({ rows }: { rows: readonly Row[] }) {
         <tbody>
           {rows.map(([label, ...allowed]) => (
             <tr key={label}>
-              <th className="py-1 text-start" scope="row">
+              <th className="py-1 pe-3 text-start" scope="row">
                 <Text size="label" weight="normal">
                   {label}
                 </Text>
@@ -92,7 +97,7 @@ function CapabilityTable({ rows }: { rows: readonly Row[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </CodeScroll>
   );
 }
 

@@ -2,8 +2,8 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
 import { getEffectiveBranding } from "../organizations/branding";
+import { viewerMembership } from "../shared/access";
 import { subscriptionTier } from "../shared/validators";
 import {
   getOrgSubscription,
@@ -11,7 +11,7 @@ import {
   planTierFor,
 } from "./org_subscription";
 import { PLAN_LIMITS } from "./plan_limits";
-import { countRequests } from "./requests/count";
+import { usedRequests } from "./requests/used";
 import { stripeTimestampToMs } from "./stripe_timestamp";
 
 const planLimits = v.object({
@@ -41,18 +41,7 @@ const countMembers = async (
 export const getStatus = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return null;
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
+    const membership = await viewerMembership(ctx, args.organizationId);
     if (!membership) {
       return null;
     }
@@ -85,11 +74,7 @@ export const getStatus = query({
         : null,
       tier,
       usage: {
-        feedback: await countRequests(
-          ctx,
-          args.organizationId,
-          PLAN_LIMITS.pro.maxFeedback + 1
-        ),
+        feedback: await usedRequests(ctx, args.organizationId, tier),
         members: await countMembers(ctx, args.organizationId),
       },
     };

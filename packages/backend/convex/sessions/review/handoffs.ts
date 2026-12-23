@@ -13,6 +13,7 @@ import { buildSessionBrief } from "../brief/build";
 import { loadBriefInput, requireBriefEvidence } from "../brief/input";
 import { MAX_HANDOFF_DELIVERIES } from "../constants";
 import { shapeHandoff } from "../views/detail";
+import { handoffView } from "../views/session_views";
 
 const ONLY_KEPT = "Only confirmed intentions can be handed off.";
 
@@ -33,6 +34,17 @@ async function resolveFiles(ctx: QueryCtx, handoff: Doc<"sessionHandoffs">) {
   }
   return files;
 }
+
+const handoffResponseView = v.object({
+  files: v.array(
+    v.object({
+      evidenceId: v.id("sessionEvidence"),
+      name: v.string(),
+      url: v.string(),
+    })
+  ),
+  handoff: handoffView,
+});
 
 async function handoffResponse(ctx: QueryCtx, handoff: Doc<"sessionHandoffs">) {
   return {
@@ -131,6 +143,7 @@ export const preview = internalQuery({
     const { brief } = await buildChosenBrief(ctx, { ...args, session });
     return { brief: brief.markdown };
   },
+  returns: v.object({ brief: v.string() }),
 });
 
 export const create = internalMutation({
@@ -178,6 +191,7 @@ export const create = internalMutation({
     }
     return await handoffResponse(ctx, handoff);
   },
+  returns: handoffResponseView,
 });
 
 export const delivered = internalMutation({
@@ -200,4 +214,5 @@ export const delivered = internalMutation({
     await ctx.db.patch(handoff._id, { deliveries });
     return { handoff: shapeHandoff({ ...handoff, deliveries }) };
   },
+  returns: v.object({ handoff: handoffView }),
 });

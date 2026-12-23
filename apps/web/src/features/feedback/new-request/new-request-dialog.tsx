@@ -2,61 +2,147 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@ctrl-ui/react/ui/dialog";
+  ResponsiveDialogBody,
+  ResponsiveDialogClose,
+  ResponsiveDialogFooter,
+} from "@ctrl-ui/react/ui/responsive-dialog";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
+import { useRef } from "react";
+import { FormDialog } from "@/components/ui/form/form-dialog";
 import {
   RequestChoices,
   TeamOnlyChoice,
 } from "@/features/feedback/new-request/request-choices";
-import { SimilarRequests } from "@/features/feedback/new-request/similar-requests";
+import type { DraftStage } from "@/features/feedback/new-request/request-draft";
+import { askerName } from "@/features/feedback/new-request/request-draft";
+import { MoveSimilar } from "@/features/feedback/new-request/similar/move-similar";
+import { SimilarRequests } from "@/features/feedback/new-request/similar/similar-requests";
+import { useSimilarRequests } from "@/features/feedback/new-request/similar/use-similar-requests";
+import type { NewRequest } from "@/features/feedback/new-request/use-new-request";
 import { useNewRequest } from "@/features/feedback/new-request/use-new-request";
-import { RequestFields } from "@/features/feedback/workspace/request-fields";
-import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import { RequestFields } from "@/features/feedback/workspace/fields/request-fields";
+import { titleProblem } from "@/features/feedback/workspace/fields/request-title";
+import { requestHref } from "@/features/feedback/workspace/request-links";
+import type {
+  RequestCard,
+  WorkspaceRef,
+} from "@/features/feedback/workspace/types";
 import { submitWith } from "@/lib/submit-with";
 
 interface NewRequestDialogProps {
+  /** Given by the board: a request starts in a stage there, or moves to it. */
+  board?: {
+    onMove: (request: RequestCard, stage: DraftStage) => void;
+    startStage?: DraftStage;
+  };
   onOpenChange: (isOpen: boolean) => void;
   open: boolean;
-  workspace: RequestWorkspace;
+  workspace: WorkspaceRef;
+}
+
+interface AlreadyAskedProps
+  extends Pick<NewRequestDialogProps, "board" | "workspace"> {
+  onDone: () => void;
+  request: NewRequest;
+}
+
+/** The customer, or the stage, can go to a request that is there already. */
+function AlreadyAsked({
+  board,
+  onDone,
+  request: { addAskerTo, discard, draft },
+  workspace,
+}: AlreadyAskedProps) {
+  const similar = useSimilarRequests(workspace.id, draft.title);
+  const { stage } = draft;
+  const name = draft.asker ? askerName(draft.asker) : null;
+
+  const actionFor = (request: RequestCard) => {
+    if (name) {
+      return (
+        <Button
+          aria-label={`Add ${name} to ${request.title}`}
+          onClick={() => addAskerTo(request)}
+          size="xs"
+          variant="surface"
+        >
+          {`Add ${name}`}
+        </Button>
+      );
+    }
+    return board && stage ? (
+      <MoveSimilar
+        onMove={() => {
+          board.onMove(request, stage);
+          discard();
+          onDone();
+        }}
+        request={request}
+        stage={stage}
+      >
+        {`Move to ${stage.name}`}
+      </MoveSimilar>
+    ) : null;
+  };
+
+  return (
+    <SimilarRequests
+      action={actionFor}
+      hrefOf={(requestId) => requestHref(workspace.slug, requestId)}
+      requests={similar}
+    >
+      {name
+        ? `Somebody asked for this before. Add ${name} there?`
+        : "Somebody may have asked for this already."}
+    </SimilarRequests>
+  );
 }
 
 function NewRequestForm({
+  board,
   onOpenChange,
   workspace,
 }: Omit<NewRequestDialogProps, "open">) {
-  const request = useNewRequest(workspace, () => onOpenChange(false));
+  const close = () => onOpenChange(false);
+  const request = useNewRequest({
+    onDone: close,
+    startStage: board?.startStage,
+    workspace,
+  });
   const { draft, isSaving, save } = request;
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  /** Saving says what is wrong with the title, so that is where to go on. */
+  const submit = () => {
+    if (titleProblem(draft.title)) {
+      titleRef.current?.focus();
+    }
+    save();
+  };
+
   return (
-    <form className="contents" onSubmit={submitWith(save)}>
-      <DialogHeader>
-        <DialogTitle>New request</DialogTitle>
-      </DialogHeader>
-      <DialogBody className="flex flex-col gap-3.5">
+    <form className="contents" onSubmit={submitWith(submit)}>
+      <ResponsiveDialogBody className="flex flex-col gap-3.5">
         <RequestFields
+          by="team"
           description={draft.description}
           onChange={request.change}
-          onSubmit={save}
+          onSubmit={submit}
           problem={request.problem}
           title={draft.title}
+          titleRef={titleRef}
         />
-        <SimilarRequests
-          asker={draft.asker}
-          onAddAsker={request.addAskerTo}
-          title={draft.title}
+        <AlreadyAsked
+          board={board}
+          onDone={close}
+          request={request}
           workspace={workspace}
         />
         <RequestChoices request={request} workspace={workspace} />
-      </DialogBody>
-      <DialogFooter>
+      </ResponsiveDialogBody>
+      <ResponsiveDialogFooter>
         <TeamOnlyChoice request={request} />
-        <DialogClose>Cancel</DialogClose>
+        <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
         <Button
           aria-keyshortcuts="Meta+Enter Control+Enter"
           disabled={isSaving}
@@ -66,21 +152,25 @@ function NewRequestForm({
           {isSaving ? <Spinner size="xs" /> : null}
           Add request
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </form>
   );
 }
 
+/** The one way to write a request down, from the list and from the board. */
 export function NewRequestDialog({
   onOpenChange,
   open,
-  workspace,
+  ...form
 }: NewRequestDialogProps) {
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="[--cui-popup-dialog-max-inline-size:38rem]">
-        <NewRequestForm onOpenChange={onOpenChange} workspace={workspace} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      isWide
+      onOpenChange={onOpenChange}
+      open={open}
+      title="New request"
+    >
+      <NewRequestForm onOpenChange={onOpenChange} {...form} />
+    </FormDialog>
   );
 }

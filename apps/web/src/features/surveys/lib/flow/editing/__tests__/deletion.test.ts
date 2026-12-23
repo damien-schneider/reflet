@@ -57,7 +57,7 @@ describe("deleting a step", () => {
     const stats = {
       byEnding: new Map([["promoters", 1200]]),
       byQuestion: new Map([
-        ["plain", { answered: 12, dropOffs: 0, reached: 12 }],
+        ["plain", { answered: 12, left: 0, reached: 12, stillAnswering: 0 }],
       ]),
       started: 12,
     };

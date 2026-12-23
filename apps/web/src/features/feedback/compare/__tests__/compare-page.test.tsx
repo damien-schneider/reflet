@@ -99,7 +99,7 @@ describe("two requests that read alike", () => {
       },
     ]);
     await waitFor(() =>
-      expect(currentAddress()).toBe(`${ADDRESS}?a=notion&b=wiki`)
+      expect(currentAddress()).toBe(`${ADDRESS}?a=notion&b=wiki&queue=1`)
     );
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() =>
@@ -155,6 +155,15 @@ describe("two requests picked by hand", () => {
     visit(`${ADDRESS}?a=night&b=dark`);
     answer(api.duplicates.compare.get, comparison({ pairId: null }));
     showCompare([]);
+    await press("Merge requests");
+    await waitFor(() =>
+      expect(currentAddress()).toBe("/dashboard/acme/feedback/dark")
+    );
+  });
+
+  it("goes back to the request also when Reflet paired them before", async () => {
+    visit(`${ADDRESS}?a=night&b=dark`);
+    showCompare([OTHER, pair("p1")]);
     await press("Merge requests");
     await waitFor(() =>
       expect(currentAddress()).toBe("/dashboard/acme/feedback/dark")

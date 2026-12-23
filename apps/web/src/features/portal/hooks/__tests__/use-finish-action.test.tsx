@@ -5,11 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useFinishAction } from "@/features/portal/hooks/use-finish-action";
 import { toId } from "@/lib/convex-helpers";
 import type { PortalAction } from "@/store/portal";
-import { signInForAtom, waitingPortalActionAtom } from "@/store/portal";
+import {
+  commentDraftsAtom,
+  signInForAtom,
+  waitingPortalActionAtom,
+} from "@/store/portal";
 import {
   allSent,
   answer,
   answerPart,
+  refuse,
   resetConvex,
   sentTo,
 } from "@/testing/fake-convex";
@@ -18,6 +23,8 @@ vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const { comments, queries, subscriptions, votes } = api.feedback;
 const feedbackId = toId("feedback", "idea_1");
+
+const comment: PortalAction = { body: "Please.", feedbackId, kind: "comment" };
 
 const setup = (action: PortalAction | null) => {
   const store = createStore();
@@ -30,6 +37,7 @@ const setup = (action: PortalAction | null) => {
 };
 
 beforeEach(() => {
+  window.localStorage.clear();
   window.sessionStorage.clear();
   resetConvex();
   answerPart(queries.get, { userVoteType: null });
@@ -65,13 +73,23 @@ describe("what a visitor did before signing in", () => {
     expect(allSent()).toEqual([]);
   });
 
-  it("posts the comment as it was written", async () => {
-    const { signIn } = setup({ body: "Please.", feedbackId, kind: "comment" });
+  it("posts the comment as it was written and empties the box", async () => {
+    const { signIn, store } = setup(comment);
     signIn();
     await waitFor(() =>
       expect(sentTo(comments.create)).toEqual([
         { body: "Please.", feedbackId, parentId: undefined },
       ])
     );
+    await waitFor(() => expect(store.get(commentDraftsAtom)).toEqual({}));
+  });
+
+  it("keeps the words when the comment did not go through", async () => {
+    refuse(comments.create, new Error("Offline"));
+    const { signIn, store } = setup(comment);
+    signIn();
+    await waitFor(() => expect(sentTo(comments.create)).toHaveLength(1));
+    await act(() => Promise.resolve());
+    expect(store.get(commentDraftsAtom)).toEqual({ [feedbackId]: "Please." });
   });
 });

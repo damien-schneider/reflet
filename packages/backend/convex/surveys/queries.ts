@@ -12,10 +12,10 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { requireOrgMember } from "../shared/access";
+import { requireOrgMember, viewerMembership } from "../shared/access";
 import { cappedCountValidator } from "../shared/capped_count";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { goneError } from "../shared/gone";
+import { isOrgAdmin } from "../shared/membership";
 import { completedSoFar } from "./lib/completed_count";
 import { startOfPeriod, surveyPeriodValidator } from "./lib/insights/periods";
 import {
@@ -56,7 +56,7 @@ const MAX_WEEK_COUNT_LISTED = 99;
 const loadSurveyForMember = async (ctx: QueryCtx, surveyId: Id<"surveys">) => {
   const survey = await ctx.db.get(surveyId);
   if (!survey) {
-    throw new Error("Survey not found");
+    throw goneError("survey");
   }
   await requireOrgMember(ctx, survey.organizationId);
   return survey;
@@ -130,14 +130,6 @@ export const list = query({
   ),
 });
 
-const loadViewerMembership = async (
-  ctx: QueryCtx,
-  organizationId: Id<"organizations">
-) => {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  return user ? await getOrgMembership(ctx, organizationId, user._id) : null;
-};
-
 /**
  * One survey for its organization's members, or null when the id is malformed,
  * unknown, or belongs to an organization the viewer isn't in. `canEdit` tells
@@ -151,7 +143,7 @@ export const get = query({
     const surveyId = ctx.db.normalizeId("surveys", args.surveyId);
     const survey = surveyId ? await ctx.db.get(surveyId) : null;
     const membership =
-      survey && (await loadViewerMembership(ctx, survey.organizationId));
+      survey && (await viewerMembership(ctx, survey.organizationId));
     if (!(survey && membership)) {
       return null;
     }
@@ -256,7 +248,7 @@ export const getResponse = query({
     const response = responseId ? await ctx.db.get(responseId) : null;
     const survey = response && (await ctx.db.get(response.surveyId));
     const membership =
-      survey && (await loadViewerMembership(ctx, survey.organizationId));
+      survey && (await viewerMembership(ctx, survey.organizationId));
     return response && survey && membership
       ? await loadResponseDetail(ctx, survey, response)
       : null;

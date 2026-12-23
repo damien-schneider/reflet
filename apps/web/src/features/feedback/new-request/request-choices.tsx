@@ -15,13 +15,13 @@ import { AskerMenu } from "@/features/feedback/new-request/asker-menu";
 import type { NewRequest } from "@/features/feedback/new-request/use-new-request";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
 import { TagMenu } from "@/features/feedback/properties/tag-menu";
-import type { RequestWorkspace } from "@/features/feedback/workspace/types";
+import type { WorkspaceRef } from "@/features/feedback/workspace/types";
 import { TagMark } from "@/features/tags/tag-mark";
 import { personName } from "@/lib/person";
 
 interface ChoiceProps {
   request: Pick<NewRequest, "change" | "draft">;
-  workspace: RequestWorkspace;
+  workspace: WorkspaceRef;
 }
 
 const PILL = "max-w-full";
@@ -67,7 +67,7 @@ function StageChoice({ request, workspace }: ChoiceProps) {
         size="sm"
         variant="surface"
       >
-        <StageIcon showLabel={false} status={stage?.semanticStatus ?? "open"} />
+        <StageIcon label={null} status={stage?.semanticStatus ?? "open"} />
         <span className="truncate">{stage?.name ?? "Stage"}</span>
       </Button>
     </StageMenu>

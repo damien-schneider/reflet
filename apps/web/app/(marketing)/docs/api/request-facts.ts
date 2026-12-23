@@ -26,19 +26,22 @@ X-User-Token: <token from signUser>`;
 
 export const LIMIT_ROWS = [
   {
-    cells: ["Create, vote, comment, subscribe, unsubscribe", "30, shared"],
+    cells: ["Create, vote, comment, subscribe, unsubscribe", "30", "600"],
     key: "write",
   },
-  { cells: ["Ask for a screenshot upload address", "300"], key: "uploads" },
-  { cells: ["Start or dismiss a survey", "600, shared"], key: "start" },
-  { cells: ["Answer or complete a survey", "3,000, shared"], key: "answer" },
+  {
+    cells: ["Ask for a screenshot upload address", "60", "300"],
+    key: "uploads",
+  },
+  { cells: ["Start or dismiss a survey", "60", "600"], key: "start" },
+  { cells: ["Answer or complete a survey", "300", "3,000"], key: "answer" },
 ] as const;
 
 export const ERROR_ROWS = [
   {
     cells: [
       "400",
-      "The JSON, a field or a rule is wrong, such as a survey answer out of range. `error` says which.",
+      "The JSON, a field or a rule is wrong, such as a survey answer out of range. Or the plan has no room for another request. `error` says which.",
     ],
     key: "400",
   },

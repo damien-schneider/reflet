@@ -81,7 +81,7 @@ const COMPOSE = `
 .sent{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0 0;text-align:center}
 .sent-mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:8px;border-radius:50%;background:var(--rf-olive);color:var(--rf-on-olive);font-size:22px}
 .sent-title{color:var(--rf-title);font-size:20px;font-weight:600;line-height:28px;letter-spacing:-.02em}
-.sent-text{max-width:300px;margin:4px auto 16px;color:var(--rf-muted);line-height:21px}
+.sent-text{max-width:300px;margin:4px auto 16px;color:var(--rf-muted);line-height:21px;text-wrap:balance}
 .pending{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:8px;font-size:13px;line-height:20px;text-align:left}
 .pending svg{color:var(--rf-ochre);font-size:18px}
 .pending .text-button{margin-left:auto}`;

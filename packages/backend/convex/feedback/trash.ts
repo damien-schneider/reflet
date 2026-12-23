@@ -2,8 +2,8 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
-import { requireAuthUser, requireOrgAdmin } from "../shared/access";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { isOrgAdminViewer } from "../shared/access";
+import { requireRequestAdmin } from "./access/request";
 import { getFeedbackCategories } from "./categories/visibility";
 import { purgeFeedback } from "./cleanup";
 import { teamIdsOf } from "./first_answer";
@@ -32,15 +32,6 @@ const trashedRequest = v.object({
   voteCount: v.number(),
 });
 
-const isAdminOf = async (
-  ctx: QueryCtx,
-  organizationId: Id<"organizations">
-): Promise<boolean> => {
-  const user = await requireAuthUser(ctx);
-  const membership = await getOrgMembership(ctx, organizationId, user._id);
-  return isOrgAdmin(membership?.role);
-};
-
 const readTrash = (
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
@@ -58,7 +49,7 @@ const readTrash = (
 export const listDeleted = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, { organizationId }) => {
-    if (!(await isAdminOf(ctx, organizationId))) {
+    if (!(await isOrgAdminViewer(ctx, organizationId))) {
       return [];
     }
     const trash = await readTrash(ctx, organizationId, MAX_LISTED);
@@ -95,14 +86,10 @@ export const listDeleted = query({
 export const permanentlyDelete = mutation({
   args: { id: v.id("feedback") },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.id);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-    await requireOrgAdmin(
+    const { feedback } = await requireRequestAdmin(
       ctx,
-      feedback.organizationId,
-      "delete feedback permanently"
+      args.id,
+      "delete requests for good"
     );
     if (!feedback.deletedAt) {
       throw new ConvexError(

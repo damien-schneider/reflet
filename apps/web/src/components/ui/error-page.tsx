@@ -2,6 +2,7 @@
 
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { env } from "@reflet/env/web";
 import Link from "next/link";
 import { EmptyState } from "@/components/state/empty-state";
@@ -44,6 +45,7 @@ export function ErrorPage({
         className={className}
         description={description}
         headingLevel={1}
+        icon={<WarningCircleIcon aria-hidden="true" />}
         title={title}
       >
         <div className="flex flex-wrap items-center justify-center gap-2">

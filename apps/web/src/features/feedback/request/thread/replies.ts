@@ -42,11 +42,14 @@ export const answeredName = (
   if (!parent) {
     return null;
   }
+  if (parent.deletedAt) {
+    return "a deleted reply";
+  }
   const person = replyAuthor(parent);
   return personFirstName(person) ?? personName(person);
 };
 
-/** How many replies disappear with this one, at any depth. */
+/** How many replies there are to this one, at any depth. */
 export const countAnswers = (
   id: Reply["_id"],
   replies: readonly Reply[]

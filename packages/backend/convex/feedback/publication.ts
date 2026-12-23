@@ -2,7 +2,8 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
-import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
+import { requireRequestAdmin } from "./access/request";
 import { afterApproval } from "./after_create";
 import { archiveFeedback } from "./archive_feedback";
 import { announcedAtOf } from "./creation/announce";
@@ -64,15 +65,14 @@ export async function changePublication(
 export const setState = mutation({
   args: { feedbackId: v.id("feedback"), state: publicationStateValidator },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.deletedAt) {
-      throw new Error("Feedback not found");
-    }
-    const { user } = await requireOrgAdmin(
+    const { feedback, user } = await requireRequestAdmin(
       ctx,
-      feedback.organizationId,
-      "change publication"
+      args.feedbackId,
+      "decide who sees a request"
     );
+    if (feedback.deletedAt) {
+      throw goneError("request");
+    }
     await changePublication(ctx, feedback, {
       actorId: user._id,
       state: args.state,

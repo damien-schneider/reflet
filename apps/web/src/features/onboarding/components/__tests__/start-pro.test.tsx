@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 describe("StartPro", () => {
-  it("creates the first workspace, then opens its billing on the period picked", async () => {
+  it("creates the first workspace, then goes to pay the period picked", async () => {
     workspaces.all = [];
     render(<StartPro isYearly={false} />);
     await userEvent.type(
@@ -48,12 +48,21 @@ describe("StartPro", () => {
     );
     await waitFor(() =>
       expect(currentAddress()).toBe(
-        "/dashboard/acme/project/billing?period=monthly"
+        "/dashboard/acme/project/billing?period=monthly&checkout=start"
       )
     );
   });
 
-  it("opens the billing of the workspace you were in", () => {
+  it("goes to pay at once when there is one workspace to pay for", () => {
+    workspaces.all = [{ role: "owner", slug: "acme" }];
+    expect(() => render(<StartPro isYearly />)).toThrow("Redirected");
+    expect(redirect).toHaveBeenCalledWith(
+      "/dashboard/acme/project/billing?period=yearly&checkout=start",
+      "replace"
+    );
+  });
+
+  it("shows the billing of the workspace you were in, when there are several", () => {
     workspaces.active = { role: "member", slug: "beta" };
     workspaces.all = [{ role: "owner", slug: "acme" }, workspaces.active];
     expect(() => render(<StartPro isYearly />)).toThrow("Redirected");
@@ -78,6 +87,6 @@ describe("StartPro", () => {
   it("waits for the list before it decides", () => {
     render(<StartPro isYearly />);
     expect(redirect).not.toHaveBeenCalled();
-    expect(screen.getByText("Loading dashboard")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
   });
 });

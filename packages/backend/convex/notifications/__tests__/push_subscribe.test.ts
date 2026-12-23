@@ -39,7 +39,7 @@ describe("push subscribe", () => {
         ...keys,
         endpoint,
       })
-    ).rejects.toThrow("Unsupported push endpoint");
+    ).rejects.toThrow("can’t send messages to this browser");
   });
 
   test("accepts known push services", async () => {

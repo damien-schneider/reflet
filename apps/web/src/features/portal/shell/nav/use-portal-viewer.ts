@@ -2,6 +2,7 @@
 
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
+import { isWorkspaceAdmin } from "@/features/organizations/lib/workspace-role";
 import type { Portal } from "@/features/portal/lib/portal-request";
 import type { Person } from "@/lib/person";
 
@@ -9,6 +10,7 @@ export type PortalViewer =
   | { kind: "unknown" }
   | { kind: "visitor" }
   | {
+      isAdmin: boolean;
       /** Only a confirmed address can be put on a list without another email. */
       isEmailVerified: boolean;
       isTeam: boolean;
@@ -37,6 +39,7 @@ export function usePortalViewer({ org }: Pick<Portal, "org">): PortalViewer {
     return { kind: "unknown" };
   }
   return {
+    isAdmin: isWorkspaceAdmin(membership?.role),
     isEmailVerified: user.emailVerified,
     isTeam: membership !== null,
     kind: "person",

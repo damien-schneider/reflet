@@ -10,7 +10,7 @@ import type {
   Portal,
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
-import { PortalFrame } from "@/features/portal/shell/frame/portal-frame";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { usePortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 
 function ReadyIdeas({
@@ -22,14 +22,14 @@ function ReadyIdeas({
 }) {
   const viewer = usePortalViewer(portal);
   return (
-    <PortalFrame className="flex flex-col gap-5 pt-5 sm:pt-6">
+    <PortalPage className="gap-5">
       <Heading className="text-balance" level={1} size="heading-1">
         {portal.org.portal.headline}
       </Heading>
       <IdeaComposer portal={portal} viewer={viewer} />
       <HeldIdeas portal={portal} viewer={viewer} />
       <IdeasList portal={portal} seed={seed} />
-    </PortalFrame>
+    </PortalPage>
   );
 }
 

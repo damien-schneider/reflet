@@ -237,7 +237,9 @@ describe("a milestone of a release", () => {
 
     await setMilestone(own);
     expect((await org.release())?.milestoneId).toBe(own);
-    await expect(setMilestone(foreign)).rejects.toThrow("Milestone not found");
+    await expect(setMilestone(foreign)).rejects.toThrow(
+      "This milestone no longer exists"
+    );
     await expect(setMilestone(null, MEMBER)).rejects.toThrow("admin");
     await setMilestone(null);
     expect((await org.release())?.milestoneId).toBeUndefined();

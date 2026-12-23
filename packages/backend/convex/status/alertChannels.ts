@@ -12,6 +12,7 @@ import {
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH, MAX_URL_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import {
   assertPublicHttpUrl,
   describeFetchFailure,
@@ -159,7 +160,7 @@ export const updateAlertChannel = mutation({
   handler: async (ctx, args) => {
     const channel = await ctx.db.get(args.channelId);
     if (!channel) {
-      throw new Error("Alert channel not found");
+      throw goneError("alert");
     }
     await requireOrgAdmin(ctx, channel.organizationId, MANAGE_ALERTS);
     await ctx.db.patch(channel._id, {
@@ -195,12 +196,12 @@ export const sendTestAlert = mutation({
   handler: async (ctx, args) => {
     const channel = await ctx.db.get(args.channelId);
     if (!channel) {
-      throw new Error("Alert channel not found");
+      throw goneError("alert");
     }
     await requireOrgAdmin(ctx, channel.organizationId, MANAGE_ALERTS);
     const organization = await ctx.db.get(channel.organizationId);
     if (!organization) {
-      throw new Error("Workspace not found");
+      throw goneError("workspace");
     }
     await scheduleAlertDelivery(ctx, channel._id, {
       event: "test",

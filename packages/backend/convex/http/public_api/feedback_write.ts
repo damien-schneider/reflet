@@ -4,15 +4,10 @@ import type { Id } from "../../_generated/dataModel";
 import type { WidgetConfig } from "../../organizations/widget_config";
 import type { ApiEndpoint } from "../endpoint";
 import { registerEndpoints } from "../endpoint";
-import {
-  errorResponse,
-  jsonResponse,
-  optionalStorageId,
-  parseStorageId,
-} from "../helpers";
+import { optionalStorageId, parseStorageId } from "../fields";
 import { bodyId, optionalBodyId } from "../record_ids";
+import { errorResponse, jsonResponse } from "../responses";
 import type { ApiAuthContext } from "./auth";
-import { checkWriteQuota } from "./auth";
 import { publicApiRoute, readJsonBody } from "./route";
 import {
   commentBodySchema,
@@ -21,6 +16,7 @@ import {
   saveScreenshotSchema,
   voteFeedbackSchema,
 } from "./schemas";
+import { checkWriteQuota } from "./write_quota";
 
 const SCREENSHOTS_OFF = "Screenshots are turned off for this widget.";
 
@@ -230,11 +226,7 @@ const FEEDBACK_WRITE_ENDPOINTS: ApiEndpoint[] = [
   // POST /api/v1/feedback/screenshot/upload-url - Generate upload URL for screenshot
   {
     handler: publicApiRoute(async ({ auth, ctx }) => {
-      const quota = await checkWriteQuota(
-        ctx,
-        auth,
-        "publicApiScreenshotUploadPerPublicKey"
-      );
+      const quota = await checkWriteQuota(ctx, auth, "screenshot");
       if (!quota.allowed) {
         return quota.response;
       }

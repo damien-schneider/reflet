@@ -17,6 +17,7 @@ import { SignalDot } from "@/features/dashboard/components/signal/signal-dot";
 import { useRefletDesk } from "@/features/dashboard/hooks/use-reflet-desk";
 import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { feedbackTriggerAtom } from "@/features/dashboard/store/feedback-trigger";
+import { useSingleKey } from "@/hooks/use-single-key";
 import {
   refletSupportOpenAtom,
   shortcutSheetOpenAtom,
@@ -29,6 +30,7 @@ export function HelpItems() {
   const setSupportOpen = useSetAtom(refletSupportOpenAtom);
   const setShortcutsOpen = useSetAtom(shortcutSheetOpenAtom);
   const { isMobile, setOpenMobile } = useSidebar();
+  const sheetKey = useSingleKey("?");
 
   const leaveFor = (open: () => void) => () => {
     setOpenMobile(false);
@@ -44,7 +46,7 @@ export function HelpItems() {
         <DropdownMenuItem onClick={() => setShortcutsOpen(true)}>
           <Keyboard aria-hidden="true" />
           <span className="flex-1">Keyboard shortcuts</span>
-          <DropdownMenuShortcut>?</DropdownMenuShortcut>
+          <DropdownMenuShortcut>{sheetKey}</DropdownMenuShortcut>
         </DropdownMenuItem>
       )}
       {desk ? (

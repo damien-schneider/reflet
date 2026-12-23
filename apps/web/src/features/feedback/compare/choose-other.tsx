@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FindRequest } from "@/features/feedback/compare/find-request";
+import { RequestFinder } from "@/components/request/find/request-finder";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import { useRequest } from "@/features/feedback/request/use-request";
 import { compareHref } from "@/features/feedback/workspace/request-links";
 import { RequestsSubpage } from "@/features/feedback/workspace/requests-subpage";
@@ -24,7 +25,7 @@ export function ChooseOther({ param, workspace }: ChooseOtherProps) {
       : router.replace(compareHref(slug, { firstId: secondId }));
   return (
     <RequestsSubpage
-      crumb="Similar requests"
+      crumb={PAGE_NAMES["/feedback/duplicates"]}
       slug={slug}
       summary={
         request === undefined
@@ -34,11 +35,11 @@ export function ChooseOther({ param, workspace }: ChooseOtherProps) {
       title="Which request says the same?"
     >
       <div className="max-w-160">
-        <FindRequest
+        <RequestFinder
           hasCard
           onPick={({ _id }) => pick(_id)}
-          similarTo={request ?? undefined}
-          workspaceId={workspace.id}
+          organizationId={workspace.id}
+          similarTo={request?._id}
         />
       </div>
     </RequestsSubpage>

@@ -3,10 +3,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { apiKeySource } from "../admin_api/tableFields";
-import { authComponent } from "../auth/auth";
-import { requireOrgAdmin } from "../shared/access";
+import { requireOrgAdmin, viewerMembership } from "../shared/access";
 import { MAX_TITLE_LENGTH } from "../shared/constants";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { goneError } from "../shared/gone";
+import { isOrgAdmin } from "../shared/membership";
 import { validateInputLength } from "../shared/validators";
 import { insertApiKeys, replaceSecretKey } from "./api_keys";
 
@@ -33,7 +33,7 @@ async function requireOrganizationKey(
 ): Promise<Doc<"organizationApiKeys">> {
   const key = await ctx.db.get(args.apiKeyId);
   if (key?.organizationId !== args.organizationId) {
-    throw new ConvexError("API key not found");
+    throw goneError("key");
   }
   return key;
 }
@@ -44,10 +44,7 @@ export const getApiKeys = query({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    const membership = user
-      ? await getOrgMembership(ctx, args.organizationId, user._id)
-      : null;
+    const membership = await viewerMembership(ctx, args.organizationId);
     if (!isOrgAdmin(membership?.role)) {
       return [];
     }

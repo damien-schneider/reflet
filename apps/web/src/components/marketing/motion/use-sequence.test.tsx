@@ -66,11 +66,20 @@ describe("useSequence", () => {
     render(<Sequence />);
     expect(state()).toBe("3 still");
     tellView(false);
-    expect(state()).toBe("0 still");
+    expect(state()).toBe("0 running");
     tellView(true);
     wait(1);
     expect(state()).toBe("1 running");
     wait(3);
+    expect(state()).toBe("3 still");
+  });
+
+  it("can be skipped before it is in view", () => {
+    render(<Sequence />);
+    tellView(false);
+    act(() => screen.getByRole("button", { name: "finish" }).click());
+    tellView(true);
+    wait(1);
     expect(state()).toBe("3 still");
   });
 

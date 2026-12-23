@@ -6,6 +6,7 @@ import { X } from "@phosphor-icons/react";
 import type { ClipboardEvent } from "react";
 import { useAutosavedText } from "@/features/surveys/hooks/editor/use-autosaved-text";
 import { choicesFromPaste } from "@/features/surveys/lib/flow/editing/choices";
+import { takeFocus } from "@/lib/take-focus";
 
 interface ChoiceRowProps {
   choice: string;
@@ -43,7 +44,6 @@ export function ChoiceRow({
     <div className="flex items-center gap-1 ps-5">
       <Input
         aria-label={`Option ${number}`}
-        autoFocus={isNew}
         className="min-w-0 flex-1"
         onBlur={text.onBlur}
         onChange={(event) => text.onChange(event.target.value)}
@@ -55,6 +55,7 @@ export function ChoiceRow({
           }
         }}
         onPaste={pasteList}
+        ref={isNew ? takeFocus : undefined}
         value={text.value}
       />
       <Button

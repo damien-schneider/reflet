@@ -251,13 +251,13 @@ test("non-members cannot comment on or vote for unapproved feedback", async () =
       body: "hi",
       feedbackId,
     })
-  ).rejects.toThrow("You don’t have access to comment on this feedback");
+  ).rejects.toThrow("This request no longer exists");
   await expect(
     outsider.mutation(api.feedback.votes.toggle, {
       feedbackId,
       voteType: "upvote",
     })
-  ).rejects.toThrow("You don’t have access to vote on this feedback");
+  ).rejects.toThrow("This request no longer exists");
 
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
   await member.mutation(api.feedback.comments.create, {

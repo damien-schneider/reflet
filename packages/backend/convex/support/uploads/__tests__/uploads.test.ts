@@ -198,7 +198,7 @@ describe("upload permission", () => {
     for (const user of [MEMBER, OUTSIDER]) {
       await expect(
         team.as(user).mutation(request, { conversationId, organizationId })
-      ).rejects.toThrow("don’t have access");
+      ).rejects.toThrow("can’t open this conversation");
     }
     expect(
       await team.t.mutation(request, {
@@ -227,7 +227,7 @@ describe("upload permission", () => {
         credential: GUEST_CREDENTIAL,
         organizationId: team.organizationId,
       })
-    ).rejects.toThrow("Support is not enabled");
+    ).rejects.toThrow("doesn’t answer messages here");
   });
 
   test("runs out for one sender", async () => {

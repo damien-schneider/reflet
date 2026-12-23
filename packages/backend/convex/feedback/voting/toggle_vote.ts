@@ -4,6 +4,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { voteMilestoneTitle } from "../../notifications/told_words";
 import { nonUserActorName } from "../../shared/actors";
+import { goneError } from "../../shared/gone";
 import { settledFirstAnswer } from "../first_answer";
 import { feedbackNotificationUrl } from "../notification_url";
 import type { Participant } from "./participant";
@@ -81,20 +82,29 @@ async function notifyVoteMilestone(
   );
 }
 
+/** A merged request passed its votes on: one added to it now counts nowhere. */
+export const requireOpenToVotes = (feedback: Doc<"feedback">): void => {
+  if (feedback.deletedAt) {
+    throw goneError("request");
+  }
+  if (feedback.isMerged) {
+    throw new ConvexError(
+      "This request was merged into another one. Vote on that one instead."
+    );
+  }
+};
+
 /**
  * The one way a vote changes: the same type again takes it back, the other type
  * switches it. Keeps the counters of the request in step and leaves at most one
- * vote per person. A merged request passed its votes on, so one added to it now
- * would count nowhere.
+ * vote per person.
  */
 export async function toggleVote(
   ctx: MutationCtx,
   feedback: Doc<"feedback">,
   ballot: { voter: Participant; voteType: VoteType }
 ): Promise<{ voteCount: number; voted: boolean }> {
-  if (feedback.deletedAt || feedback.isMerged) {
-    throw new ConvexError("This request is gone");
-  }
+  requireOpenToVotes(feedback);
   const firstAnswer = await settledFirstAnswer(ctx, feedback);
   let counts = await voteCountsOf(ctx, feedback);
 

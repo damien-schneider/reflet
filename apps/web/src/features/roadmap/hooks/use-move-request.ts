@@ -7,8 +7,8 @@ import { useMutation } from "convex/react";
 import type { FunctionArgs } from "convex/server";
 import { ConvexError } from "convex/values";
 import { showUndoToast } from "@/components/state/undo-toast";
+import { movedText } from "@/features/feedback/actions/moved-text";
 import type { BoardRequest } from "@/features/roadmap/lib/board";
-import { moveMessage } from "@/features/roadmap/lib/board-copy";
 import type { Move } from "@/features/roadmap/lib/drag/move";
 import { applyMove } from "@/features/roadmap/lib/drag/move";
 
@@ -60,7 +60,7 @@ export function useMoveRequest() {
       });
       if (moved && undo) {
         showUndoToast({
-          message: moveMessage(stage, notifies),
+          message: movedText(stage, [notifies]),
           onUndo: () => moveOnRoadmap(undo),
         });
       }

@@ -1,14 +1,19 @@
 import { api } from "@reflet/backend/convex/_generated/api";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createStore, Provider } from "jotai";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  aMaintenance,
   aMonitor,
   anIncident,
   ORG_ID,
 } from "@/features/status/__tests__/monitor-fixture";
 import { ReportIncidentDialog } from "@/features/status/components/incidents/report-incident-dialog";
 import { UpdateForm } from "@/features/status/components/incidents/update-form";
+import { MaintenanceDialog } from "@/features/status/components/maintenance/maintenance-dialog";
+import type { Maintenance } from "@/features/status/lib/health/health-types";
 import { answer, refuse, resetConvex, sentTo } from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 
@@ -17,7 +22,19 @@ vi.mock("convex/react", () => import("@/testing/fake-convex"));
 const { createIncident, postIncidentUpdate } = api.status.incidents;
 const FOLLOWERS = { count: 128, isCapped: false };
 
+const SCOPE = {
+  isAdmin: true,
+  isPublic: true,
+  organizationId: ORG_ID,
+  orgSlug: "acme",
+};
+
+/** A page load of its own: only what the tab stored is still there. */
+const renderPage = (page: ReactNode) =>
+  render(<Provider store={createStore()}>{page}</Provider>);
+
 beforeEach(() => {
+  window.sessionStorage.clear();
   resetConvex();
   pretendLayout();
   answer(api.status.alertChannels.listAlertChannels, []);
@@ -28,7 +45,7 @@ describe("ReportIncidentDialog", () => {
   it("starts from what is failing and names who will be told", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    render(
+    renderPage(
       <ReportIncidentDialog
         monitors={[
           aMonitor({ id: "ok", name: "Website" }),
@@ -36,12 +53,7 @@ describe("ReportIncidentDialog", () => {
         ]}
         onOpenChange={onOpenChange}
         open
-        scope={{
-          isAdmin: true,
-          isPublic: true,
-          organizationId: ORG_ID,
-          orgSlug: "acme",
-        }}
+        scope={SCOPE}
       />
     );
     expect(screen.getByRole("button", { name: "API" })).toHaveAttribute(
@@ -51,9 +63,13 @@ describe("ReportIncidentDialog", () => {
     const publish = screen.getByRole("button", {
       name: "Publish and email 128 people",
     });
-    expect(publish).toBeDisabled();
+    const title = screen.getByLabelText("What is wrong");
+    await user.click(publish);
+    expect(title).toBeInvalid();
+    expect(title).toHaveFocus();
+    expect(sentTo(createIncident)).toEqual([]);
 
-    await user.type(screen.getByLabelText("What is wrong"), "Reports are slow");
+    await user.type(title, "Reports are slow");
     await user.type(
       screen.getByLabelText("What people should know"),
       "We are on it."
@@ -71,6 +87,81 @@ describe("ReportIncidentDialog", () => {
       },
     ]);
   });
+
+  it("still holds the text after it was closed by accident, until it is sent", async () => {
+    const user = userEvent.setup();
+    const open = () =>
+      renderPage(
+        <ReportIncidentDialog
+          monitors={[aMonitor({ id: "ok", name: "Website" })]}
+          onOpenChange={vi.fn()}
+          open
+          scope={SCOPE}
+        />
+      );
+    const first = open();
+    await user.type(screen.getByLabelText("What is wrong"), "Reports are slow");
+    await user.click(screen.getByRole("button", { name: "Website" }));
+    first.unmount();
+
+    const second = open();
+    expect(screen.getByLabelText("What is wrong")).toHaveValue(
+      "Reports are slow"
+    );
+    expect(screen.getByRole("button", { name: "Website" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.type(
+      screen.getByLabelText("What people should know"),
+      "We are on it."
+    );
+    await user.click(screen.getByRole("button", { name: /^Publish/ }));
+    await waitFor(() => expect(sentTo(createIncident)).toHaveLength(1));
+    second.unmount();
+
+    open();
+    expect(screen.getByLabelText("What is wrong")).toHaveValue("");
+  });
+});
+
+describe("MaintenanceDialog", () => {
+  const open = (maintenance?: Maintenance) =>
+    renderPage(
+      <MaintenanceDialog
+        maintenance={maintenance}
+        monitors={[aMonitor()]}
+        onOpenChange={vi.fn()}
+        open
+        scope={SCOPE}
+      />
+    );
+  const title = () => screen.getByLabelText("What is planned");
+
+  it("keeps a plan that was not scheduled yet", async () => {
+    const user = userEvent.setup();
+    const first = open();
+    await user.type(title(), "Database upgrade");
+    first.unmount();
+    open();
+    expect(title()).toHaveValue("Database upgrade");
+  });
+
+  it("keeps an edit through a stray click, and gives it up on Cancel", async () => {
+    const user = userEvent.setup();
+    const maintenance = aMaintenance({ title: "Database upgrade" });
+    const first = open(maintenance);
+    await user.type(title(), " to 18");
+    first.unmount();
+
+    const second = open(maintenance);
+    expect(title()).toHaveValue("Database upgrade to 18");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    second.unmount();
+
+    open(maintenance);
+    expect(title()).toHaveValue("Database upgrade");
+  });
 });
 
 describe("UpdateForm", () => {
@@ -79,7 +170,7 @@ describe("UpdateForm", () => {
   it("suggests the next stage and an all clear", async () => {
     const user = userEvent.setup();
     const incident = anIncident({ subscribersNotifiedAt: 1 });
-    render(<UpdateForm audience={audience} incident={incident} />);
+    renderPage(<UpdateForm audience={audience} incident={incident} />);
     expect(screen.getByRole("button", { name: "Identified" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -99,10 +190,35 @@ describe("UpdateForm", () => {
     ]);
   });
 
+  it("keeps the text and the stage through a reload, and forgets them once posted", async () => {
+    const user = userEvent.setup();
+    const incident = anIncident();
+    const open = () =>
+      renderPage(<UpdateForm audience={audience} incident={incident} />);
+    const field = () => screen.getByLabelText("Update on Reports are slow");
+    const first = open();
+    await user.click(screen.getByRole("button", { name: "Monitoring" }));
+    await user.type(field(), "The fix is out.");
+    first.unmount();
+
+    const second = open();
+    expect(field()).toHaveValue("The fix is out.");
+    expect(screen.getByRole("button", { name: "Monitoring" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.click(screen.getByRole("button", { name: "Post update" }));
+    await waitFor(() => expect(field()).toHaveValue(""));
+    second.unmount();
+
+    open();
+    expect(field()).toHaveValue("");
+  });
+
   it("keeps the text when posting fails", async () => {
     refuse(postIncidentUpdate);
     const user = userEvent.setup();
-    render(<UpdateForm audience={audience} incident={anIncident()} />);
+    renderPage(<UpdateForm audience={audience} incident={anIncident()} />);
     const field = screen.getByLabelText("Update on Reports are slow");
     await user.type(field, "Found it.");
     await user.click(screen.getByRole("button", { name: "Post update" }));

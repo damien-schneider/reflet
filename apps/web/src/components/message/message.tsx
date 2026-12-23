@@ -1,6 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { ReactNode } from "react";
+import { MessageActions } from "@/components/message/message-actions";
 import type {
   MessageDensity,
   MessageTone,
@@ -15,14 +16,6 @@ const DENSITY = {
   comfortable: { avatar: 36, body: "body-lg", column: "gap-1.5" },
   compact: { avatar: 28, body: "body", column: "gap-1" },
 } as const;
-
-function MessageActions({ children }: { children: ReactNode }) {
-  return (
-    <div className="bg-card shadow-raised absolute -top-1.5 right-0 flex gap-0.5 rounded-md opacity-0 transition-opacity duration-(--duration-fast) group-hover/message:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:bg-transparent pointer-coarse:opacity-100 pointer-coarse:shadow-none">
-      {children}
-    </div>
-  );
-}
 
 function MessageBody({
   children,

@@ -1,4 +1,5 @@
 import { MAX_TITLE_LENGTH } from "@reflet/backend/convex/shared/constants";
+import { publicNameProblem } from "@reflet/backend/convex/status/lib/monitors/monitor_name";
 import type { Monitor } from "@/features/status/lib/health/health-types";
 import { responseChecksFromDraft } from "@/features/status/lib/response-checks";
 
@@ -84,7 +85,7 @@ export const NEW_MONITOR_DRAFT: MonitorDraft = {
   alertThreshold: DEFAULT_ALERT_THRESHOLD,
   checkIntervalMinutes: DEFAULT_INTERVAL_MINUTES,
   groupName: "",
-  isPublic: true,
+  isPublic: false,
   keyword: "",
   method: "GET",
   name: "",
@@ -113,6 +114,20 @@ export const probeFromDraft = (draft: MonitorDraft) => ({
   method: draft.keyword.trim() ? ("GET" as const) : draft.method,
   url: toFullUrl(draft.url),
 });
+
+/** Visitors read the name of a public monitor, so it can't be taken from the address. */
+export const nameProblemOf = ({
+  isPublic,
+  name,
+}: Pick<MonitorDraft, "isPublic" | "name">): string | null => {
+  const written = name.trim();
+  if (!isPublic) {
+    return null;
+  }
+  return written === ""
+    ? "Visitors read this name. Write one they know, such as Website."
+    : publicNameProblem(written);
+};
 
 export const newMonitorFromDraft = (draft: MonitorDraft) => {
   const probe = probeFromDraft(draft);

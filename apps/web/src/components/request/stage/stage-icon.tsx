@@ -58,7 +58,8 @@ const STATUS_ICONS: Record<
 
 interface StageIconProps {
   className?: string;
-  label?: string;
+  /** Null where the name stands beside it already, so it is read once. */
+  label?: string | null;
   /** "wide" writes the label only where the container has room for it. */
   showLabel?: boolean | "wide";
   status: StageStatus;
@@ -71,23 +72,30 @@ export function StageIcon({
   showLabel = true,
   status,
 }: StageIconProps) {
-  const name = label ?? stageLabel(status);
+  const name = label === undefined ? stageLabel(status) : label;
   const { Icon, tone } = STATUS_ICONS[status];
   const isWritten = showLabel === true;
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
       <Icon aria-hidden="true" className={cn("size-4 shrink-0", tone)} />
-      <span
-        className={cn(
-          !isWritten && "sr-only",
-          showLabel === "wide" && "@sm:not-sr-only",
-          "min-w-0"
-        )}
-      >
-        <Text as="span" className="block truncate" size="label" weight="medium">
-          {name}
-        </Text>
-      </span>
+      {name === null ? null : (
+        <span
+          className={cn(
+            !isWritten && "sr-only",
+            showLabel === "wide" && "@sm:not-sr-only",
+            "min-w-0"
+          )}
+        >
+          <Text
+            as="span"
+            className="block truncate"
+            size="label"
+            weight="medium"
+          >
+            {name}
+          </Text>
+        </span>
+      )}
     </span>
   );
 }

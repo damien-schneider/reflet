@@ -6,8 +6,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { LightbulbIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { ProductIcon } from "@/components/brand/product-icon";
 import { AttachmentList } from "@/components/message/attachment-list";
 import { Message } from "@/components/message/message";
 import { MessageDelivery } from "@/components/message/message-delivery";
@@ -94,7 +94,7 @@ function CornerActions({
               />
             }
           >
-            <LightbulbIcon aria-hidden="true" />
+            <ProductIcon name="feedback" />
           </TooltipTrigger>
           <TooltipContent>Make a request from this message</TooltipContent>
         </Tooltip>

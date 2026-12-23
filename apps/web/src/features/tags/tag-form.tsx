@@ -21,6 +21,7 @@ import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { MAX_TAG_NAME } from "@/features/tags/tag-draft";
 import type { TagForm } from "@/features/tags/use-tag-form";
 import { getTagSwatchClass, TAG_COLOR_LABELS } from "@/lib/tag-colors";
+import { takeFocus } from "@/lib/take-focus";
 
 interface TagFieldProps {
   form: TagForm;
@@ -38,12 +39,12 @@ function NameField({ form }: TagFieldProps) {
         />
         <Input
           autoComplete="off"
-          autoFocus
           className="min-w-0 flex-1"
           id={id}
           maxLength={MAX_TAG_NAME}
           onChange={(event) => form.change({ name: event.target.value })}
           placeholder="Bug"
+          ref={takeFocus}
           size="sm"
           value={form.draft.name}
         />

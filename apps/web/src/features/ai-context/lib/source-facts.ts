@@ -1,4 +1,5 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
+import type { PageProblem } from "@reflet/backend/convex/integrations/page_problem";
 import type { FunctionReturnType } from "convex/server";
 
 export type AiSource = FunctionReturnType<
@@ -28,18 +29,13 @@ export const shortUrl = (url: string): string => url.replace(SHOWN_PREFIX, "");
 export const isReading = ({ status }: AiSource): boolean =>
   status === "pending" || status === "fetching";
 
-const HTTP_REASONS: Readonly<Record<string, string>> = {
-  "HTTP 401": "The page asks for a login.",
-  "HTTP 403": "The site refused Reflet.",
-  "HTTP 404": "There is no page at this address.",
+/** Why the page could not be read, and what to do about it. */
+export const PAGE_PROBLEM_TEXT: Record<PageProblem, string> = {
+  not_found:
+    "There is no page at this address. Remove it and add the right one.",
+  not_public:
+    "This address isn’t open to the public. Add a page anybody can open.",
+  refused:
+    "The site didn’t let Reflet in. Add a page that opens without a login.",
+  unreachable: "The site didn’t answer. Read it again in a few minutes.",
 };
-
-/** Why the page could not be read, in words. */
-export function readProblem({ errorMessage }: AiSource): string {
-  if (!errorMessage) {
-    return "The page couldn’t be read.";
-  }
-  return (
-    HTTP_REASONS[errorMessage] ?? `The page couldn’t be read: ${errorMessage}.`
-  );
-}

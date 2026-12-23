@@ -128,25 +128,49 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: DAY,
     rate: 100,
   },
-  publicApiScreenshotUploadPerPublicKey: {
+  publicApiScreenshotPerOrg: {
     capacity: 300,
     kind: "token bucket",
     period: MINUTE,
     rate: 300,
   },
-  publicApiSurveyAnswerPerPublicKey: {
+  publicApiScreenshotPerVisitor: {
+    capacity: 60,
+    kind: "token bucket",
+    period: MINUTE,
+    rate: 60,
+  },
+  publicApiSurveyAnswerPerOrg: {
     capacity: 3000,
     kind: "token bucket",
     period: MINUTE,
     rate: 3000,
   },
-  publicApiSurveyStartPerPublicKey: {
+  publicApiSurveyAnswerPerVisitor: {
+    capacity: 300,
+    kind: "token bucket",
+    period: MINUTE,
+    rate: 300,
+  },
+  publicApiSurveyStartPerOrg: {
     capacity: 600,
     kind: "token bucket",
     period: MINUTE,
     rate: 600,
   },
-  publicApiWritePerPublicKey: {
+  publicApiSurveyStartPerVisitor: {
+    capacity: 60,
+    kind: "token bucket",
+    period: MINUTE,
+    rate: 60,
+  },
+  publicApiWritePerOrg: {
+    capacity: 600,
+    kind: "token bucket",
+    period: MINUTE,
+    rate: 600,
+  },
+  publicApiWritePerVisitor: {
     capacity: 30,
     kind: "token bucket",
     period: MINUTE,

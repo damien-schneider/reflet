@@ -12,6 +12,7 @@ import { API_ACTOR_ID } from "../shared/actors";
 import { apiError } from "../shared/api_errors";
 import { MAX_CHANGELOG_VERSION_LENGTH } from "../shared/constants";
 import { feedbackStatus, validateInputLength } from "../shared/validators";
+import { linkedRequest } from "./linked_request";
 import { requireOwned } from "./owned_record";
 
 const releaseListStatus = v.union(
@@ -129,13 +130,23 @@ export const getRelease = internalQuery({
       createdAt: release.createdAt,
       description: release.description,
       id: release._id,
-      linkedFeedback: linkedFeedback.filter(Boolean),
+      linkedFeedback: linkedFeedback.filter((item) => item !== null),
       publishedAt: release.publishedAt,
       title: release.title,
       updatedAt: release.updatedAt,
       version: release.version,
     };
   },
+  returns: v.object({
+    createdAt: v.number(),
+    description: v.optional(v.string()),
+    id: v.id("releases"),
+    linkedFeedback: v.array(linkedRequest),
+    publishedAt: v.optional(v.number()),
+    title: v.string(),
+    updatedAt: v.number(),
+    version: v.optional(v.string()),
+  }),
 });
 
 export const createRelease = internalMutation({

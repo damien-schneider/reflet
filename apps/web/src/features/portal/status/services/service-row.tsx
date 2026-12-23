@@ -9,10 +9,7 @@ import type {
   PublicUptime,
   Service,
 } from "@/features/portal/status/status-words";
-import {
-  serviceNow,
-  serviceWords,
-} from "@/features/portal/status/status-words";
+import { serviceStanding } from "@/features/portal/status/status-words";
 
 /** Response times are for the curious, so they arrive when asked for. */
 const LatencyChart = dynamic(() =>
@@ -27,7 +24,8 @@ interface ServiceRowProps {
   onOpenDay?: (day: UptimeDay) => void;
   scrub: UptimeScrub;
   service: Service;
-  uptime?: PublicUptime[string];
+  /** `undefined` while the days load. */
+  uptime?: PublicUptime[string]["days"];
 }
 
 export function ServiceRow({
@@ -38,18 +36,18 @@ export function ServiceRow({
   uptime,
 }: ServiceRowProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const trouble = serviceWords(service, now);
+  const standing = serviceStanding(service, now);
   const hasLatency = service.latencyByHour.length > 0;
   return (
     <div className="flex flex-col gap-3">
       <UptimeRow
-        buckets={uptime?.days ?? []}
+        buckets={uptime}
         createdAt={service.createdAt}
         isOpen={hasLatency ? isOpen : undefined}
-        isTrouble={trouble !== undefined}
-        meta={trouble}
+        isTrouble={standing.words !== undefined}
+        meta={standing.words}
         name={service.name}
-        now={serviceNow(service, now)}
+        now={standing.now}
         onOpen={hasLatency ? () => setIsOpen(!isOpen) : undefined}
         onOpenDay={onOpenDay}
         openHint="Click to read what happened"

@@ -1,7 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "jotai";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShortcutSheet } from "@/features/dashboard/components/shortcuts/shortcut-sheet";
 import { workspaceSections } from "@/features/dashboard/lib/navigation/sections";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
@@ -37,6 +37,7 @@ describe("the keys of the dashboard", () => {
     visit("/dashboard/acme");
     closeConversation.mockReset();
   });
+  afterEach(() => window.localStorage.clear());
 
   it("open a section with G and its letter, and nothing else", async () => {
     renderPage();
@@ -73,5 +74,26 @@ describe("the keys of the dashboard", () => {
         .map((region) => within(region).getByRole("heading").textContent)
     ).toEqual(["Inbox", "Go to", "Anywhere"]);
     expect(within(sheet).getByText("Close conversation")).toBeVisible();
+    // On the list, so the arrows scroll it. The switch is one Tab further.
+    await waitFor(() =>
+      expect(document.activeElement).toContainElement(
+        within(sheet).getByText("Close conversation")
+      )
+    );
+  });
+
+  it("can be turned off, for people who speak to their computer", async () => {
+    renderPage();
+    await userEvent.keyboard("?");
+    await userEvent.click(
+      screen.getByRole("switch", { name: "Single-key shortcuts" })
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.keyboard("egi?");
+    expect(closeConversation).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.localStorage.getItem("reflet:single-keys")).toBe("false");
   });
 });

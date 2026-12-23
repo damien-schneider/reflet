@@ -20,6 +20,7 @@ import { useState } from "react";
 import { PersonAvatar } from "@/components/person/person-avatar";
 import type { TeamMember } from "@/features/inbox/lib/inbox-types";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
+import { useSingleKey } from "@/hooks/use-single-key";
 import { personName } from "@/lib/person";
 
 const NOBODY = "";
@@ -46,6 +47,7 @@ const viewerFirst = (
   );
 
 function AssigneeTrigger({ assignee }: { assignee: TeamMember | undefined }) {
+  const shortcut = useSingleKey("a");
   const label = assignee
     ? `Assigned to ${personName(assignee)}`
     : "Assign to someone";
@@ -56,7 +58,7 @@ function AssigneeTrigger({ assignee }: { assignee: TeamMember | undefined }) {
           <DropdownMenuTrigger
             render={
               <Button
-                aria-keyshortcuts="A"
+                aria-keyshortcuts={shortcut}
                 aria-label={label}
                 iconOnly
                 size="sm"

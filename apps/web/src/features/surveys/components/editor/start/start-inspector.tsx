@@ -7,7 +7,7 @@ import type { SurveyPosition } from "@reflet/survey-core";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { ChoiceBar } from "@/components/list/choices/choice-bar";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { AudienceFields } from "@/features/surveys/components/editor/start/audience-fields";
 import { ScheduleDateField } from "@/features/surveys/components/editor/start/schedule-date-field";
 import { TriggerFields } from "@/features/surveys/components/editor/start/trigger-fields";

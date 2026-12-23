@@ -10,17 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { BellSimple, SignOut, UserCircle } from "@phosphor-icons/react";
-import { signOut } from "@/features/auth/lib/sign-out";
+import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { HelpItems } from "@/features/dashboard/components/menus/help-items";
 import { MenuLink } from "@/features/dashboard/components/menus/menu-link";
 import { ThemeSubmenu } from "@/features/dashboard/components/menus/theme-submenu";
 import type { Person } from "@/lib/person";
-
-const leave = async () => {
-  if (await signOut()) {
-    window.location.href = "/";
-  }
-};
 
 interface AccountMenuProps {
   person: Person;
@@ -31,6 +25,13 @@ interface AccountMenuProps {
 
 /** What belongs to you rather than to a workspace, and help with Reflet. */
 export function AccountMenu({ person, side, trigger }: AccountMenuProps) {
+  const signOut = useSignOut();
+  const leave = async () => {
+    if (await signOut()) {
+      window.location.href = "/";
+    }
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />

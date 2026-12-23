@@ -1,9 +1,10 @@
 import type { Infer } from "convex/values";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
-import { isOrgMemberViewer, requireOrgAdmin } from "../shared/access";
+import { isOrgMemberViewer } from "../shared/access";
+import { requireRequestAdmin } from "./access/request";
 import { endClaim } from "./agent_claim_expiry";
 import {
   CLAIM_TTL_MS,
@@ -226,14 +227,10 @@ export const list = query({
 export const releaseClaim = mutation({
   args: { feedbackId: v.id("feedback") },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new ConvexError("Request not found");
-    }
-    const { user } = await requireOrgAdmin(
+    const { feedback, user } = await requireRequestAdmin(
       ctx,
-      feedback.organizationId,
-      "release a claim"
+      args.feedbackId,
+      "take work back from an agent"
     );
     if (feedback.claimedAt === undefined) {
       return false;

@@ -1,7 +1,9 @@
+import { useAtomValue } from "jotai";
 import { useEffect, useEffectEvent } from "react";
 import { isTyping } from "@/lib/typing-target";
+import { singleKeysAtom } from "@/store/page-shortcuts";
 
-type ShortcutMap = Record<string, () => void>;
+type ShortcutMap = Record<string, (event: KeyboardEvent) => void>;
 
 interface UseKeyboardShortcutsOptions {
   enabled?: boolean;
@@ -39,11 +41,18 @@ const matches = (event: KeyboardEvent, shortcut: string): boolean => {
   );
 };
 
-/** Keys that work on the whole page: "j", "meta+enter". */
+/** A letter or a sign alone. People can turn these off on the "?" sheet. */
+const isSingleKey = (shortcut: string): boolean => shortcut.length === 1;
+
+/**
+ * Keys that work on the whole page: "j", "escape", "meta+enter". The only place
+ * that listens for them, besides the G keys of the dashboard.
+ */
 export function useKeyboardShortcuts(
   shortcuts: ShortcutMap,
   { enabled = true }: UseKeyboardShortcutsOptions = {}
 ): void {
+  const hasSingleKeys = useAtomValue(singleKeysAtom);
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const found = Object.entries(shortcuts).find(([shortcut]) =>
       matches(event, shortcut)
@@ -52,11 +61,14 @@ export function useKeyboardShortcuts(
       return;
     }
     const [shortcut, run] = found;
-    if (!shortcut.includes("+") && isTyping()) {
+    if (!shortcut.includes("+") && isTyping(event)) {
+      return;
+    }
+    if (isSingleKey(shortcut) && !hasSingleKeys) {
       return;
     }
     event.preventDefault();
-    run();
+    run(event);
   });
 
   useEffect(() => {

@@ -1,23 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { api } from "../../_generated/api";
-import type { Doc, Id } from "../../_generated/dataModel";
-import type { MutationCtx } from "../../_generated/server";
+import type { Id } from "../../_generated/dataModel";
 import { mutation } from "../../_generated/server";
-import { requireOrgAdmin } from "../../shared/access";
+import { goneError } from "../../shared/gone";
+import { requireConversationAdmin } from "../access";
 import { findLiveFeedback } from "./linked_request";
-
-const requireTeamConversation = async (
-  ctx: MutationCtx,
-  conversationId: Id<"supportConversations">,
-  action: string
-): Promise<Doc<"supportConversations">> => {
-  const conversation = await ctx.db.get(conversationId);
-  if (!conversation) {
-    throw new Error("Conversation not found");
-  }
-  await requireOrgAdmin(ctx, conversation.organizationId, action);
-  return conversation;
-};
 
 export const link = mutation({
   args: {
@@ -25,7 +12,7 @@ export const link = mutation({
     feedbackId: v.id("feedback"),
   },
   handler: async (ctx, args) => {
-    const conversation = await requireTeamConversation(
+    const { conversation } = await requireConversationAdmin(
       ctx,
       args.conversationId,
       "link requests to conversations"
@@ -36,7 +23,7 @@ export const link = mutation({
       conversation.organizationId
     );
     if (!feedback) {
-      throw new ConvexError("This request no longer exists.");
+      throw goneError("request");
     }
     await ctx.db.patch(conversation._id, { linkedFeedbackId: feedback._id });
     return null;
@@ -47,7 +34,7 @@ export const link = mutation({
 export const unlink = mutation({
   args: { conversationId: v.id("supportConversations") },
   handler: async (ctx, args) => {
-    const conversation = await requireTeamConversation(
+    const { conversation } = await requireConversationAdmin(
       ctx,
       args.conversationId,
       "unlink requests from conversations"
@@ -70,7 +57,7 @@ export const createFromConversation = mutation({
     title: v.string(),
   },
   handler: async (ctx, args): Promise<Id<"feedback">> => {
-    const conversation = await requireTeamConversation(
+    const { conversation } = await requireConversationAdmin(
       ctx,
       args.conversationId,
       "create requests from conversations"

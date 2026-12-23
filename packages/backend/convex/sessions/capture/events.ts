@@ -83,4 +83,9 @@ export const record = internalMutation({
       limitReached,
     };
   },
+  returns: v.object({
+    accepted: v.number(),
+    dropped: v.number(),
+    limitReached: v.boolean(),
+  }),
 });

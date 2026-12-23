@@ -1,34 +1,26 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
-import { Calendar } from "@ctrl-ui/react/ui/calendar";
-import { Field, FieldControl, FieldLabel } from "@ctrl-ui/react/ui/field";
 import { Input } from "@ctrl-ui/react/ui/input";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogClose,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from "@ctrl-ui/react/ui/responsive-dialog";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { format, startOfDay } from "date-fns";
+import { addDays } from "date-fns";
 import { useState } from "react";
+import { DayCalendar } from "@/components/date/day-calendar";
+import { DialogForm } from "@/components/ui/form/dialog-form";
+import { FormDialog } from "@/components/ui/form/form-dialog";
+import { FormField } from "@/components/ui/form/form-field";
+import type { ReleaseEditing } from "@/features/changelog/hooks/editor/use-release-editing";
 import {
-  combineDayAndTime,
+  morningOf,
   timesElsewhere,
+  upcoming,
 } from "@/features/changelog/lib/editor/publish-times";
+import { dayTimeOf, momentOf, yourTimeLabel } from "@/lib/day-time";
 import { nearMomentLabel } from "@/lib/moment-label";
 
-const DEFAULT_TIME = "09:00";
-
 interface PickTimeDialogProps {
+  editing: Pick<ReleaseEditing, "choice" | "publication" | "text">;
   onOpenChange: (isOpen: boolean) => void;
-  onPick: (at: number) => void;
   open: boolean;
-  value: number | null;
 }
 
 /** The same moment on other clocks, so nobody is woken up by an email. */
@@ -49,88 +41,79 @@ function Elsewhere({ at }: { at: number }) {
   );
 }
 
+const timeProblem = (at: number | null): string | null => {
+  if (at === null) {
+    return "Say at what time.";
+  }
+  return at <= Date.now() ? "That moment has passed. Pick a later one." : null;
+};
+
 function PickTimeForm({
-  onOpenChange,
-  onPick,
-  value,
-}: Omit<PickTimeDialogProps, "open">) {
+  editing: { choice, publication, text },
+  onDone,
+}: Pick<PickTimeDialogProps, "editing"> & { onDone: () => void }) {
   const [openedAt] = useState(() => Date.now());
-  const [day, setDay] = useState(() =>
-    value === null ? undefined : new Date(value)
+  const from = upcoming(text.release?.scheduledPublishAt, openedAt);
+  const [picked, setPicked] = useState(() =>
+    dayTimeOf(from ?? morningOf(addDays(openedAt, 1)))
   );
-  const [time, setTime] = useState(
-    value === null ? DEFAULT_TIME : format(value, "HH:mm")
-  );
-  const at = combineDayAndTime(day, time);
-  const isPast = at !== undefined && at <= openedAt;
+  const at = momentOf(picked);
+  const verb = from === undefined ? "Schedule for" : "Move to";
 
   return (
-    <>
-      <ResponsiveDialogBody className="flex flex-col gap-6 sm:flex-row">
-        <Calendar
+    <DialogForm
+      failure="Couldn’t schedule the release. Try again."
+      onDone={onDone}
+      onSubmit={async () => {
+        if (at !== null) {
+          await publication.setSchedule({
+            announcement: choice.announcement,
+            from,
+            to: at,
+          });
+        }
+      }}
+      problems={{ time: timeProblem(at) }}
+      submitLabel={at === null ? "Schedule" : `${verb} ${nearMomentLabel(at)}`}
+    >
+      <div className="flex flex-col gap-6 sm:flex-row">
+        <DayCalendar
           className="max-sm:self-center"
-          defaultMonth={day}
-          disabled={(date) => date < startOfDay(openedAt)}
-          mode="single"
-          onSelect={setDay}
-          selected={day}
+          from={openedAt}
+          onPick={(day) => setPicked({ ...picked, day })}
+          value={picked.day}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <Field>
-            <FieldLabel>Time</FieldLabel>
-            <FieldControl
-              render={
-                <Input
-                  onChange={(event) => setTime(event.target.value)}
-                  type="time"
-                  value={time}
-                />
+          <FormField hint={yourTimeLabel()} label="Time" name="time">
+            <Input
+              onChange={(event) =>
+                setPicked({ ...picked, time: event.target.value })
               }
+              type="time"
+              value={picked.time}
             />
-          </Field>
-          <Text
-            as="p"
-            role="status"
-            size="label"
-            tone={isPast ? "danger" : "muted"}
-          >
-            {isPast
-              ? "That moment has passed. Pick a later one."
-              : `Your time, ${Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll("_", " ")}.`}
-          </Text>
-          {at === undefined || isPast ? null : <Elsewhere at={at} />}
+          </FormField>
+          {at === null ? null : <Elsewhere at={at} />}
         </div>
-      </ResponsiveDialogBody>
-      <ResponsiveDialogFooter>
-        <ResponsiveDialogClose>Cancel</ResponsiveDialogClose>
-        <Button
-          disabled={at === undefined || isPast}
-          onClick={() => {
-            if (at !== undefined) {
-              onPick(at);
-              onOpenChange(false);
-            }
-          }}
-          variant="solid"
-        >
-          {at === undefined || isPast ? "Use this time" : nearMomentLabel(at)}
-        </Button>
-      </ResponsiveDialogFooter>
-    </>
+      </div>
+    </DialogForm>
   );
 }
 
-export function PickTimeDialog({ open, ...form }: PickTimeDialogProps) {
+/** Any moment, on a calendar. The release is scheduled when it closes. */
+export function PickTimeDialog({
+  editing,
+  onOpenChange,
+  open,
+}: PickTimeDialogProps) {
   return (
-    <ResponsiveDialog onOpenChange={form.onOpenChange} open={open}>
-      <ResponsiveDialogContent className="sm:max-w-xl">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            When should it go online?
-          </ResponsiveDialogTitle>
-        </ResponsiveDialogHeader>
-        <PickTimeForm {...form} />
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+    <FormDialog
+      isWide
+      onOpenChange={onOpenChange}
+      open={open}
+      title="When should it go online?"
+    >
+      <PickTimeForm editing={editing} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   );
 }

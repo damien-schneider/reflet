@@ -3,6 +3,7 @@ import {
   CheckboxGroup,
   CheckboxGroupItem,
 } from "@ctrl-ui/react/ui/checkbox-group";
+import { Field, FieldError, FieldTitle } from "@ctrl-ui/react/ui/field";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import { useId } from "react";
 import type { WebhookEvent } from "@/features/webhooks/lib/webhook-events";
@@ -16,10 +17,8 @@ interface EventPickerProps {
 export function EventPicker({ events, onChange }: EventPickerProps) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-2">
-      <Text id={`${id}-label`} size="label" weight="medium">
-        Events
-      </Text>
+    <Field name="events">
+      <FieldTitle id={`${id}-label`}>Events</FieldTitle>
       <CheckboxGroup
         aria-labelledby={`${id}-label`}
         className="gap-3"
@@ -58,6 +57,7 @@ export function EventPicker({ events, onChange }: EventPickerProps) {
           </CheckboxGroupItem>
         ))}
       </CheckboxGroup>
-    </div>
+      <FieldError />
+    </Field>
   );
 }

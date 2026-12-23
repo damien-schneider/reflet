@@ -94,9 +94,9 @@ export function SortingRunView({ run }: { run: SortingRun }) {
       >
         {runTitle(run)}
       </Heading>
-      {run.error ? (
-        <Text className="wrap-anywhere" size="label" tone="danger">
-          {run.error}
+      {run.status === "failed" ? (
+        <Text size="label">
+          The AI didn’t answer. Choose Sort again in a few minutes.
         </Text>
       ) : null}
       <RunTags run={run} />

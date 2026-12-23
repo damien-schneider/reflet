@@ -1,6 +1,6 @@
 "use client";
 
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { IncidentEntry } from "@/features/status/components/incidents/incident-entry";
 import { UpdateForm } from "@/features/status/components/incidents/update-form";
 import { useAudience } from "@/features/status/hooks/use-audience";
@@ -24,7 +24,7 @@ function OpenIncident({
 }: Omit<OpenIncidentsProps, "incidents"> & { incident: Incident }) {
   const audience = useAudience(
     scope,
-    !isTeamOnly(monitors, new Set(incident.affectedMonitorIds))
+    !isTeamOnly(monitors, incident.affectedMonitorIds)
   );
   return (
     <IncidentEntry

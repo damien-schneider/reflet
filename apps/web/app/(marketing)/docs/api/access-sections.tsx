@@ -108,15 +108,17 @@ export function LimitsSection() {
     <DocsSection id="rate-limiting" page={PAGE}>
       <ReferenceTable
         columns={[
-          { kind: "text", label: "With a public key" },
           { kind: "text", label: "Calls per minute" },
+          { kind: "text", label: "One visitor" },
+          { kind: "text", label: "All visitors" },
         ]}
         rows={LIMIT_ROWS}
       />
       <DocsText>
-        A secret key has 300 of these writes per minute in total. Reading has no
-        limit. A 429 carries no `Retry-After` header. Its `error` says how long
-        to wait.
+        This is what a public key allows. A visitor is the signed-in user, or
+        else the network the call comes from. A secret key has 300 of these
+        writes per minute in total. Reading has no limit. A 429 carries no
+        `Retry-After` header. Its `error` says how long to wait.
       </DocsText>
     </DocsSection>
   );

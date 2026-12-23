@@ -68,8 +68,8 @@ function ActiveFilters({
 }
 
 /**
- * The line above a list: search on the left, choices on the right. On a phone
- * the search takes a full line and the choices wrap under it.
+ * The line above a list: search on the left, choices on the right. Where they
+ * don't both fit, the choices take their own line instead of cutting their words.
  */
 export function ListControls({
   filters = [],
@@ -79,12 +79,12 @@ export function ListControls({
   views,
 }: ListControlsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
       {search ? <div className="w-full sm:w-auto">{search}</div> : null}
       {menus || views ? (
         <div
           className={cn(
-            "-ms-2 flex min-w-0 flex-1 flex-wrap items-center gap-1 sm:justify-end",
+            "-ms-2 flex min-w-0 flex-wrap items-center gap-1 max-sm:grow",
             !views && "-me-2"
           )}
         >

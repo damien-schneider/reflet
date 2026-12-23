@@ -4,11 +4,9 @@ import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { EyeSlashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AttachmentList } from "@/components/message/attachment-list";
-import { WrittenText } from "@/components/written/written-text";
+import { PostedPictures, PostedText } from "@/components/written/posted-text";
 import { SimilarRequest } from "@/features/feedback/request/answer/similar-request";
 import { AuthorLine } from "@/features/feedback/request/head/author-line";
-import { picturesOf } from "@/features/feedback/request/thread/pictures";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import {
   isVague,
@@ -50,6 +48,7 @@ function HeldBecause({ request, workspace }: RequestPartProps) {
 }
 
 function AskedWords({ request, workspace }: RequestPartProps) {
+  const { attachments, author, description } = request;
   return (
     <>
       <Heading className="text-pretty" level={2} size="heading-2">
@@ -61,14 +60,14 @@ function AskedWords({ request, workspace }: RequestPartProps) {
         </Link>
       </Heading>
       <AuthorLine request={request} workspace={workspace} />
-      {request.description.trim() ? (
-        <WrittenText headingLevel={3} keepsLines text={request.description} />
+      {description.trim() ? (
+        <PostedText by={author.kind} headingLevel={3} text={description} />
       ) : (
         <Text as="p" tone="muted">
           They wrote nothing besides the title.
         </Text>
       )}
-      <AttachmentList attachments={picturesOf(request.attachments)} />
+      <PostedPictures by={author.kind} urls={attachments} />
     </>
   );
 }

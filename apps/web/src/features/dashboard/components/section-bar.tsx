@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { SectionMenu } from "@/components/page/section-menu";
+import { SectionMenu } from "@/components/page/section/section-menu";
 import { TopBar } from "@/components/page/top-bar";
 import {
   findActivePage,

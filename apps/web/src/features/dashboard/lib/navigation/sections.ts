@@ -1,3 +1,4 @@
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
 import type {
   PageEntry,
   SectionEntry,
@@ -14,6 +15,7 @@ export const GROUP_LABELS = {
 
 export interface SectionPage extends Omit<PageEntry, "path" | "prefix"> {
   href: string;
+  label: string;
   prefix: string;
 }
 
@@ -25,6 +27,7 @@ export interface Section extends Omit<SectionEntry, "pages"> {
 const toPage = (base: string, { path, prefix, ...page }: PageEntry) => ({
   ...page,
   href: `${base}${path}`,
+  label: PAGE_NAMES[path],
   prefix: `${base}${prefix ?? path}/`,
 });
 

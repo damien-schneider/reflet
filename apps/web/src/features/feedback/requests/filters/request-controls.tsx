@@ -24,6 +24,7 @@ import type {
 import { personName } from "@/lib/person";
 
 const SORT_OPTIONS: readonly TextMenuOption<RequestSort>[] = [
+  { label: "Needs an answer first", value: "waiting" },
   { label: "Most votes", value: "votes" },
   { label: "Newest", value: "newest" },
   { label: "Oldest", value: "oldest" },
@@ -107,7 +108,7 @@ export function RequestControls({
           variant="ghost"
         >
           <KanbanIcon aria-hidden="true" />
-          Board
+          <span className="max-sm:sr-only">Board</span>
         </ButtonLink>
       }
     />

@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
 import { useRouter } from "next/navigation";
-import { FindRequest } from "@/features/feedback/compare/find-request";
+import { RequestFinder } from "@/components/request/find/request-finder";
 import { compareHref } from "@/features/feedback/workspace/request-links";
 import type {
   RequestDetail,
@@ -39,7 +39,7 @@ export function MergeDialog({
             You see both side by side before anything moves.
           </DialogDescription>
         </DialogHeader>
-        <FindRequest
+        <RequestFinder
           onPick={({ _id }) =>
             router.push(
               compareHref(workspace.slug, {
@@ -48,8 +48,8 @@ export function MergeDialog({
               })
             )
           }
-          similarTo={request}
-          workspaceId={workspace.id}
+          organizationId={workspace.id}
+          similarTo={request._id}
         />
       </DialogContent>
     </Dialog>

@@ -224,7 +224,7 @@ test("only admins of the workspace change milestones and what they hold", async 
       feedbackId: foreignId,
       milestoneId,
     })
-  ).rejects.toThrow("Feedback not found");
+  ).rejects.toThrow("This request no longer exists");
   const linkId = await admin.mutation(
     api.organizations.milestone_actions.addFeedback,
     link

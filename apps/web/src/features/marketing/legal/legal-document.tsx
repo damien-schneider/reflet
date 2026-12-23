@@ -30,7 +30,7 @@ function DocumentSwitch({ path }: { path: LegalPath }) {
               <Link
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "focus-visible:outline-ring ease-standard flex min-h-11 items-center rounded-lg px-3.5 transition-colors duration-(--duration-fast) focus-visible:outline-2 sm:min-h-9",
+                  "ease-standard flex min-h-11 items-center rounded-lg px-3.5 transition-colors duration-(--duration-fast) sm:min-h-9",
                   isCurrent ? "bg-pill" : "hover:bg-hover"
                 )}
                 href={href}
@@ -54,7 +54,7 @@ function DocumentSwitch({ path }: { path: LegalPath }) {
 function ShortContents({ sections }: { sections: readonly LegalSection[] }) {
   return (
     <details className="group/contents bg-well rounded-xl lg:hidden">
-      <summary className="focus-visible:outline-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-4 focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-4 [&::-webkit-details-marker]:hidden">
         <Text size="label" weight="medium">
           Contents
         </Text>

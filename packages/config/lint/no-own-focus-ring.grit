@@ -1,0 +1,11 @@
+language js(typescript, jsx)
+
+// The one focus ring is drawn by app/globals.css on everything with the focus.
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $text where {
+  $text <: r"(?s)(?:.*[^a-z-]|)focus-visible:(?:outline|ring)-.*",
+  register_diagnostic(span=$text, message="The focus ring comes from app/globals.css. Only its place may change, with outline-offset.", severity="error")
+}

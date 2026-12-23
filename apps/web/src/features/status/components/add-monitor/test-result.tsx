@@ -88,7 +88,12 @@ function TestLine({ test }: { test: MonitorTest }) {
 /** What the address said a moment ago, read out as soon as it is known. */
 export function TestResult({ test }: { test: MonitorTest }) {
   return (
-    <output aria-live="polite" className="flex min-h-5 items-start gap-1.5">
+    <output
+      aria-live="polite"
+      className={
+        test.state === "idle" ? "sr-only" : "flex min-h-5 items-start gap-1.5"
+      }
+    >
       <TestLine test={test} />
     </output>
   );

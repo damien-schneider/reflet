@@ -5,10 +5,9 @@ import {
   categoryHref,
   formatPostDate,
 } from "@/features/blog/lib/blog-labels";
-import type { BlogPostMeta } from "@/lib/blog";
+import type { BlogPostMeta } from "@/lib/blog-sources";
 
-const CRUMB =
-  "focus-visible:outline-ring rounded-sm hover:underline underline-offset-4 focus-visible:outline-2";
+const CRUMB = "rounded-sm hover:underline underline-offset-4";
 
 function Breadcrumb({ meta }: { meta: BlogPostMeta }) {
   return (

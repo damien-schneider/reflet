@@ -14,6 +14,7 @@ export function TiptapTestEditor() {
       </Heading>
       <div className="rounded-lg border p-4" data-testid="editor-container">
         <TiptapMarkdownEditor
+          aria-label="Text"
           onChange={setContent}
           placeholder="Type / for commands…"
           value={content}

@@ -19,7 +19,7 @@ export function SiteNavLinks() {
               aria-current={
                 isCurrentPath(pathname, link.href) ? "page" : undefined
               }
-              className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground focus-visible:outline-ring rounded-sm py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground rounded-sm py-2 transition-colors"
               href={link.href}
             >
               {link.label}

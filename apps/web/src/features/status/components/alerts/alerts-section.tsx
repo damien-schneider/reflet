@@ -5,7 +5,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useState } from "react";
-import { SectionHead } from "@/components/page/section-head";
+import { SectionHead } from "@/components/page/section/section-head";
 import { AlertsDialog } from "@/features/status/components/alerts/alerts-dialog";
 import { ChannelSummary } from "@/features/status/components/alerts/channel-row";
 import type { HealthScope } from "@/features/status/lib/health/health-types";

@@ -27,6 +27,8 @@ function useFollowedFocus(requestId: string) {
 }
 
 interface DraggableCardProps {
+  /** Changes when the lane rearranges its cards. Only then do they slide. */
+  arrangement: string;
   canMove: boolean;
   href: string;
   onMove: (request: BoardRequest, stage: BoardStage) => void;
@@ -36,6 +38,7 @@ interface DraggableCardProps {
 
 /** The whole card can be dragged, and the whole card opens the request. */
 export function DraggableCard({
+  arrangement,
   canMove,
   href,
   onMove,
@@ -56,6 +59,7 @@ export function DraggableCard({
       )}
       data-card={request._id}
       layout={isStill ? false : "position"}
+      layoutDependency={arrangement}
       transition={isStill ? { duration: 0 } : SLIDE}
     >
       <div {...(canMove ? listeners : {})} ref={setNodeRef}>

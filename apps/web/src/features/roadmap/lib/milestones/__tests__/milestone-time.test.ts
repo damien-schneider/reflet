@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import {
   dueText,
-  fromDateField,
   groupMilestones,
   horizonOf,
   milestonesSentence,
-  toDateField,
 } from "@/features/roadmap/lib/milestones/milestone-time";
 import { makeStage } from "@/features/roadmap/lib/testing/board-fixtures";
 import { toId } from "@/lib/convex-helpers";
@@ -106,11 +104,4 @@ describe("the sentence under the title", () => {
   it("explains itself when there is nothing open", () => {
     expect(milestonesSentence([])).toContain("Group requests");
   });
-});
-
-it("reads and writes a date field in local time", () => {
-  expect(fromDateField("2027-01-08")).toBe(new Date(2027, 0, 8).getTime());
-  expect(toDateField(new Date(2027, 0, 8).getTime())).toBe("2027-01-08");
-  expect(fromDateField("")).toBeUndefined();
-  expect(toDateField(undefined)).toBe("");
 });

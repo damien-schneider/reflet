@@ -1,5 +1,18 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
+import type { GithubFailure } from "@reflet/backend/convex/integrations/github/github_failure";
+import { githubFailureOf } from "@reflet/backend/convex/integrations/github/github_failure";
 import { convexErrorMessage } from "@/lib/convex-error-message";
+
+/** Why GitHub refused, and what to do about it. After "The last sync failed." */
+export const GITHUB_FAILURE_TEXT: Record<GithubFailure, string> = {
+  access_lost:
+    "GitHub no longer lets Reflet into this repository. Connect it again.",
+  busy: "Reflet asked GitHub for too much at once. Try again in an hour.",
+  local_address:
+    "GitHub can’t reach a local address. Turn this on in your deployed workspace, or use a tunnel.",
+  unavailable: "GitHub has a problem of its own. Try again in a few minutes.",
+  unknown: "Try again, and connect GitHub again if it keeps failing.",
+};
 
 export interface WebhookSetupError {
   /** The person can fix it by approving more on GitHub. */
@@ -7,30 +20,30 @@ export interface WebhookSetupError {
   message: string;
 }
 
-const PERMISSION_DENIED_PATTERN = /forbidden|resource not accessible|\b403\b/i;
-const LOCALHOST_PATTERN = /localhost|not reachable over the public internet/i;
-
+/** GitHub did not agree to tell Reflet about new releases. */
 export function toWebhookSetupError(error: unknown): WebhookSetupError {
-  const detail = error instanceof Error ? error.message : "";
-  if (PERMISSION_DENIED_PATTERN.test(detail)) {
-    return {
-      canReconnect: true,
-      message:
-        "GitHub doesn’t let Reflet watch this repository yet. Reconnect, approve the new permissions, then turn this on again.",
-    };
+  const failure = githubFailureOf(error);
+  switch (failure) {
+    case "access_lost": {
+      return {
+        canReconnect: true,
+        message:
+          "GitHub doesn’t let Reflet watch this repository yet. Reconnect, approve the new permissions, then turn this on again.",
+      };
+    }
+    case "unknown": {
+      return {
+        canReconnect: false,
+        message: convexErrorMessage(
+          error,
+          `GitHub didn’t accept the connection for new releases. ${GITHUB_FAILURE_TEXT.unknown}`
+        ),
+      };
+    }
+    default: {
+      return { canReconnect: false, message: GITHUB_FAILURE_TEXT[failure] };
+    }
   }
-  if (LOCALHOST_PATTERN.test(detail)) {
-    return {
-      canReconnect: false,
-      message:
-        "GitHub can’t reach a local address. Turn this on in your deployed workspace, or use a tunnel.",
-    };
-  }
-  return {
-    canReconnect: false,
-    message:
-      "GitHub didn’t accept the connection for new releases. Try again, and reconnect GitHub if it keeps failing.",
-  };
 }
 
 /** Runs a change that has no place of its own for an error. True when it worked. */
@@ -42,7 +55,12 @@ export async function runOrToast(
     await task();
     return true;
   } catch (error) {
-    toast.error(convexErrorMessage(error, failureMessage));
+    const failure = githubFailureOf(error);
+    toast.error(
+      failure === "unknown"
+        ? convexErrorMessage(error, failureMessage)
+        : GITHUB_FAILURE_TEXT[failure]
+    );
     return false;
   }
 }

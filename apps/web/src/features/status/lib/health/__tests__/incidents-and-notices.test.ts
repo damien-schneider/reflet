@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { UptimeDay } from "@/components/status/uptime/uptime-days";
 import {
+  aMaintenance,
   aMonitor,
   anIncident,
   monitorId,
@@ -19,10 +20,12 @@ import {
   incidentOnDay,
 } from "@/features/status/lib/health/incident-views";
 import {
-  fromLocalInput,
+  draftFromMaintenance,
+  maintenanceChanges,
+  maintenanceProblems,
   newMaintenanceDraft,
-  windowProblem,
 } from "@/features/status/lib/health/maintenance-draft";
+import { dayTimeOf, momentOf } from "@/lib/day-time";
 
 const dayOf = (date: string): UptimeDay => ({
   bucket: null,
@@ -98,12 +101,12 @@ describe("who hears about it", () => {
   });
 
   it("stays in the team when only hidden services are picked", () => {
-    expect(isTeamOnly(services, new Set([monitorId("hidden")]))).toBe(true);
-    expect(
-      isTeamOnly(services, new Set([monitorId("hidden"), monitorId("open")]))
-    ).toBe(false);
+    expect(isTeamOnly(services, [monitorId("hidden")])).toBe(true);
+    expect(isTeamOnly(services, [monitorId("hidden"), monitorId("open")])).toBe(
+      false
+    );
     // Picking none means everything is affected.
-    expect(isTeamOnly(services, new Set())).toBe(false);
+    expect(isTeamOnly(services, [])).toBe(false);
   });
 });
 
@@ -133,13 +136,42 @@ describe("maintenance window", () => {
   it("starts at the next full hour and lasts one", () => {
     const now = new Date(2026, 11, 4, 10, 7).getTime();
     const draft = newMaintenanceDraft(now);
-    expect(fromLocalInput(draft.startsAt)).toBe(
-      new Date(2026, 11, 4, 11).getTime()
-    );
-    expect(windowProblem(draft)).toBeNull();
-    expect(windowProblem({ ...draft, endsAt: draft.startsAt })).toBe(
-      "ends-before-start"
-    );
-    expect(windowProblem({ ...draft, startsAt: "" })).toBe("missing");
+    expect(momentOf(draft.startsAt)).toBe(new Date(2026, 11, 4, 11).getTime());
+  });
+
+  it("says what is missing at the field it is about", () => {
+    const draft = { ...newMaintenanceDraft(0), title: "Database upgrade" };
+    const fine = { endsAt: null, startsAt: null, title: null };
+    expect(maintenanceProblems(draft)).toEqual(fine);
+    expect(maintenanceProblems({ ...draft, title: " " })).toEqual({
+      ...fine,
+      title: "Say what is planned, in a few words.",
+    });
+    expect(maintenanceProblems({ ...draft, endsAt: draft.startsAt })).toEqual({
+      ...fine,
+      endsAt: "The end must come after the start.",
+    });
+    expect(
+      maintenanceProblems({
+        ...draft,
+        startsAt: { ...draft.startsAt, day: null },
+      })
+    ).toEqual({
+      ...fine,
+      startsAt: "Say when it starts.",
+    });
+  });
+
+  it("sends only what changed, and not the seconds a field can’t show", () => {
+    const before = aMaintenance({
+      endsAt: Date.UTC(2026, 11, 18, 2, 30, 12),
+      startsAt: Date.UTC(2026, 11, 18, 2, 0, 12),
+    });
+    const draft = draftFromMaintenance(before);
+    const later = Date.UTC(2026, 11, 18, 3, 0);
+    expect(maintenanceChanges(before, draft)).toEqual({});
+    expect(
+      maintenanceChanges(before, { ...draft, endsAt: dayTimeOf(later) })
+    ).toEqual({ endsAt: later });
   });
 });

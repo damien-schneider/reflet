@@ -70,7 +70,10 @@ test("the yearly switch changes the price and states the real saving", async ({
   await expect(price).toHaveText("€15");
   await expect(
     page.getByRole("link", { name: "Get started with Pro" }).first()
-  ).toHaveAttribute("href", "/dashboard/start-pro/monthly");
+  ).toHaveAttribute(
+    "href",
+    "/auth/sign-in?redirect=%2Fdashboard%2Fstart-pro%2Fmonthly"
+  );
   await expect(
     page.getByText("Pro costs €180 a year. Pay yearly and keep €30.")
   ).toBeVisible();

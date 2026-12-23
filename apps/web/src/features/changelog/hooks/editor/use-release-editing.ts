@@ -56,8 +56,6 @@ export function useReleaseEditing({
   const writtenFor = useWrittenFor({ releaseId, saveRelease });
   const matches = useRequestMatches({
     linkedIds: writtenFor.requests.map(({ id }) => id),
-    organizationId,
-    releaseId,
     saveRelease,
   });
   const notes = useReleaseNotes({

@@ -24,6 +24,8 @@ export interface WidgetSettings {
 export interface WidgetConfig {
   hideBranding: boolean;
   isPublic: boolean;
+  /** The team reads every idea before it goes public. */
+  needsApproval: boolean;
   primaryColor: string | null;
   widget: WidgetSettings;
   /** Null when the workspace is private. */
@@ -45,6 +47,7 @@ export const DEFAULT_WIDGET_SETTINGS: WidgetSettings = {
 export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   hideBranding: false,
   isPublic: true,
+  needsApproval: false,
   primaryColor: null,
   widget: DEFAULT_WIDGET_SETTINGS,
   workspace: null,
@@ -101,6 +104,10 @@ export const parseWidgetConfig = (data: unknown): WidgetConfig => {
   return {
     hideBranding: flag(found.hideBranding, DEFAULT_WIDGET_CONFIG.hideBranding),
     isPublic: flag(found.isPublic, DEFAULT_WIDGET_CONFIG.isPublic),
+    needsApproval: flag(
+      found.needsApproval,
+      DEFAULT_WIDGET_CONFIG.needsApproval
+    ),
     primaryColor: text(found.primaryColor),
     widget: parseSettings(found.widget),
     workspace: isWorkspace(found.workspace) ? found.workspace : null,

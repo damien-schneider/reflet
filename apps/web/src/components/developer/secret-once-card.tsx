@@ -6,6 +6,7 @@ import { Heading, Text } from "@ctrl-ui/react/ui/typography";
 import { Key } from "@phosphor-icons/react";
 import { useId } from "react";
 import { CopyButton } from "@/components/copy-button";
+import { takeFocus } from "@/lib/take-focus";
 
 interface SecretOnceCardProps {
   /** Layout only. */
@@ -18,7 +19,10 @@ interface SecretOnceCardProps {
   title: string;
 }
 
-/** A secret the server shows a single time, until the reader says it is safe. */
+/**
+ * A secret the server shows a single time, until the reader says it is safe.
+ * Focus goes to it, so nobody misses it behind the dialog that made it.
+ */
 export function SecretOnceCard({
   className,
   hint = "Store it on your server, never in the browser or the repository.",
@@ -35,6 +39,8 @@ export function SecretOnceCard({
         "bg-card shadow-raised flex flex-wrap items-start gap-x-3 gap-y-3.5 rounded-xl px-5 py-4.5",
         className
       )}
+      ref={takeFocus}
+      tabIndex={-1}
     >
       <div className="flex min-w-0 flex-1 basis-60 items-start gap-3">
         <Key

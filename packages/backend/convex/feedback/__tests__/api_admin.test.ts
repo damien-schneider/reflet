@@ -220,7 +220,7 @@ describe("access", () => {
     const apiKeyId = await seedKey();
     const ids = { apiKeyId, organizationId: otherOrganizationId };
     for (const attempt of attempts(as(OUTSIDER), ids).slice(2)) {
-      await expect(attempt()).rejects.toThrow("API key not found");
+      await expect(attempt()).rejects.toThrow("This key no longer exists");
     }
     expect(await keys()).toHaveLength(1);
   });

@@ -178,7 +178,7 @@ describe("ResponsesPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("heading", { name: "Response not found" })
+      screen.getByRole("heading", { name: "This response isn’t here" })
     ).toBeVisible();
     const list = screen.getByRole("list", { name: "Responses" });
     expect(within(list).getAllByRole("link")).toHaveLength(2);

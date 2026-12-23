@@ -4,11 +4,11 @@ import { toast } from "@ctrl-ui/react/ui/toast";
 import { useState } from "react";
 import type { Attachment } from "@/components/message/attachment-list";
 import { useImageUpload } from "@/components/ui/tiptap/media/use-image-upload";
+import { picturesOf } from "@/components/written/outside-media";
 import type {
   ReplyDraftState,
   ReplyMode,
 } from "@/features/feedback/request/reply/use-reply-draft";
-import { picturesOf } from "@/features/feedback/request/thread/pictures";
 import { previewFile } from "@/lib/file-preview";
 
 const MAX_FILES = 10;
@@ -62,7 +62,7 @@ export function useReplyFiles({ drafts, write }: ReplyDraftState) {
 
   return {
     addFiles,
-    attachments: [...picturesOf(ready), ...waiting],
+    attachments: [...picturesOf(ready, { by: "team" }), ...waiting],
     isUploading: waiting.length > 0,
     removeFile: ({ url }: Attachment) =>
       write(mode, ({ files }) => ({

@@ -22,8 +22,8 @@ export function FullCircleSection() {
             <span className="block">Every request </span>
             <span className="block">comes full circle.</span>
           </Heading>
-          <div className="text-prose text-balance">
-            <Text as="p" size="body-lg">
+          <div className="text-prose">
+            <Text as="p" className="text-balance" size="body-lg">
               Take one report as an example. At 9:41 a visitor at Acme presses
               an Export button that does nothing. Fifty minutes later the fix is
               merged.

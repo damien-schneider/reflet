@@ -1,6 +1,7 @@
 import type { PlanTier } from "@reflet/backend/convex/billing/plan_limits";
 import { PLAN_LIMITS } from "@reflet/backend/convex/billing/plan_limits";
 import { SUPPORT_EMAIL } from "@reflet/backend/convex/shared/constants";
+import { NOT_COUNTED } from "@/features/homepage/components/pricing/pricing-plans";
 import { countOf } from "@/lib/count-words";
 
 /** Text for an amount, `true` for "included", `false` for "not included". */
@@ -42,7 +43,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
         plans: fromLimits(({ maxMembers }) => amount(maxMembers)),
       },
       {
-        hint: "The trash doesn’t count.",
+        hint: NOT_COUNTED,
         label: "Requests on your board",
         plans: fromLimits(({ maxFeedback }) => amount(maxFeedback)),
       },

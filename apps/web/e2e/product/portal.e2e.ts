@@ -1,6 +1,10 @@
 import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { makeTestUser, openWorkspaceMenu } from "../helpers/auth";
+import {
+  fillNewAccount,
+  makeTestUser,
+  openWorkspaceMenu,
+} from "../helpers/auth";
 import { declineCookies } from "../helpers/cookies";
 import { addRequest, openEmptyWorkspace } from "../helpers/requests";
 
@@ -42,12 +46,10 @@ const newVisitor = async (browser: Browser): Promise<Page> => {
 
 /** The page behind the dialog stays where it is. */
 const joinInDialog = async (dialog: Locator): Promise<void> => {
-  const { email, password } = makeTestUser("portal-visitor");
-  await dialog.getByTestId("email-input").fill(email);
+  const visitor = makeTestUser("portal-visitor");
+  await dialog.getByTestId("email-input").fill(visitor.email);
   await dialog.getByRole("button", { exact: true, name: "Continue" }).click();
-  await dialog.getByTestId("password-input").fill(password);
-  await dialog.getByTestId("confirm-password-input").fill(password);
-  await dialog.getByRole("button", { name: "Create account" }).click();
+  await fillNewAccount(dialog, visitor);
 };
 
 const scrollsSideways = (page: Page): Promise<boolean> =>

@@ -1,7 +1,8 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { roomForRequests } from "../../billing/requests/room";
 import { requireOrgAdmin } from "../../shared/access";
+import { goneError } from "../../shared/gone";
 import { requireGithubConnection } from "./find_connection";
 import {
   findMatchingMapping,
@@ -36,7 +37,7 @@ export const upsertLabelMapping = mutation({
     if (args.targetTagId) {
       const targetTag = await ctx.db.get(args.targetTagId);
       if (targetTag?.organizationId !== args.organizationId) {
-        throw new ConvexError("Tag not found");
+        throw goneError("tag");
       }
     }
 
@@ -78,6 +79,7 @@ export const upsertLabelMapping = mutation({
 
     return mappingId;
   },
+  returns: v.id("githubLabelMappings"),
 });
 
 export const deleteLabelMapping = mutation({
@@ -87,7 +89,7 @@ export const deleteLabelMapping = mutation({
   handler: async (ctx, args) => {
     const mapping = await ctx.db.get(args.mappingId);
     if (!mapping) {
-      throw new ConvexError("Mapping not found");
+      throw goneError("label");
     }
 
     await requireOrgAdmin(ctx, mapping.organizationId, "delete label mappings");
@@ -95,6 +97,7 @@ export const deleteLabelMapping = mutation({
     await ctx.db.delete(args.mappingId);
     return true;
   },
+  returns: v.boolean(),
 });
 
 /**
@@ -137,4 +140,5 @@ export const autoImportIssuesByLabel = internalMutation({
 
     return { imported };
   },
+  returns: v.object({ imported: v.number() }),
 });

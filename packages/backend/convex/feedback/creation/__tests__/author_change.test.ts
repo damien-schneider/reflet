@@ -17,7 +17,7 @@ const NOT_CHANGED =
   "Other people have voted on this request or answered it, so it can’t be changed anymore. Add a comment instead.";
 const NOT_REMOVED =
   "Other people have voted on this request or answered it, so it can’t be removed anymore. Add a comment instead.";
-const GONE = "This request doesn’t exist anymore.";
+const GONE = "This request no longer exists.";
 
 beforeEach(() => {
   vi.useFakeTimers();

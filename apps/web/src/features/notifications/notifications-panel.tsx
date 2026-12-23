@@ -16,15 +16,17 @@ const MARK_READ_FAILED = "Couldn’t mark notifications as read. Try again.";
 function PanelHead({
   onLeave,
   onMarkAllAsRead,
+  settingsHref,
 }: {
   onLeave: () => void;
   onMarkAllAsRead: (() => void) | undefined;
+  settingsHref: string;
 }) {
   return (
     <div className="flex items-center gap-1 py-2 ps-4.5 pe-2">
       <PopoverTitle className="min-w-0 flex-1">Notifications</PopoverTitle>
       <PopoverDescription className="sr-only">
-        What happened in your workspaces
+        What is new for you
       </PopoverDescription>
       {onMarkAllAsRead ? (
         <Button
@@ -40,12 +42,7 @@ function PanelHead({
         aria-label="Notification settings"
         className="pointer-coarse:size-11"
         iconOnly
-        render={
-          <Link
-            href="/dashboard/account?tab=notifications"
-            onNavigate={onLeave}
-          />
-        }
+        render={<Link href={settingsHref} onNavigate={onLeave} />}
         size="sm"
         variant="ghost"
       >
@@ -83,16 +80,36 @@ const useNotifications = () => {
 const canMark = ({ isRead, kind }: NotificationListItem) =>
   kind === "notification" && !isRead;
 
-export function NotificationsPanel({ onLeave }: { onLeave: () => void }) {
+/** Yours, or the ones whose public pages you follow. */
+const useHasSeveralWorkspaces = (
+  notifications: readonly NotificationListItem[] = []
+): boolean => {
+  const yours = useQuery(api.organizations.queries.list) ?? [];
+  const named = new Set(
+    notifications.flatMap(({ organizationName }) => organizationName ?? [])
+  );
+  return yours.length > 1 || named.size > 1;
+};
+
+export function NotificationsPanel({
+  onLeave,
+  settingsHref,
+}: {
+  onLeave: () => void;
+  settingsHref: string;
+}) {
   const { markAll, markOne, notifications } = useNotifications();
+  const hasWorkspaces = useHasSeveralWorkspaces(notifications);
 
   return (
     <>
       <PanelHead
         onLeave={onLeave}
         onMarkAllAsRead={notifications?.some(canMark) ? markAll : undefined}
+        settingsHref={settingsHref}
       />
       <NotificationsContent
+        hasWorkspaces={hasWorkspaces}
         notifications={notifications}
         onOpen={(notification) => {
           onLeave();

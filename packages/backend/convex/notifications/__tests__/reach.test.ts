@@ -187,6 +187,6 @@ describe("who hears about a request", () => {
     expect(await reachFor(OUTSIDER)).toBeNull();
     await expect(
       t.query(api.notifications.reach.forRequest, { feedbackId })
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
   });
 });

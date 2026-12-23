@@ -14,7 +14,7 @@ import { useDraftFiles } from "@/features/support/hooks/use-draft-files";
 import { useGuestSession } from "@/features/support/hooks/use-guest-session";
 import { topicOf } from "@/features/support/lib/customer-words";
 import { ATTACHMENT_ACCEPT } from "@/features/support/lib/draft-files";
-import { contactDraftsAtom } from "@/store/portal";
+import { contactDraftsAtom } from "@/store/portal-drafts";
 
 export interface SupportTeam {
   _id: Id<"organizations">;
@@ -75,7 +75,7 @@ function useReplyAddress({ account, team: { slug } }: ContactFormProps) {
 export function ContactForm(props: ContactFormProps) {
   const { account, onStarted, team } = props;
   const create = useMutation(api.support.conversations.create);
-  const [drafts, setDrafts] = useAtom(contactDraftsAtom);
+  const [drafts, setDraft] = useAtom(contactDraftsAtom);
   const address = useReplyAddress(props);
   const { guest } = address;
   const files = useDraftFiles({
@@ -130,7 +130,7 @@ export function ContactForm(props: ContactFormProps) {
           label="Message"
           onFiles={files.add}
           onSend={({ text }) => send(text)}
-          onValueChange={(text) => setDrafts({ ...drafts, [team._id]: text })}
+          onValueChange={(text) => setDraft({ id: team._id, text })}
           placeholder="What do you need help with?"
           sendLabel="Send message"
           value={drafts[team._id] ?? ""}

@@ -25,9 +25,10 @@ import { useChangeTags } from "@/features/feedback/actions/use-change-tags";
 import { useTrashRequests } from "@/features/feedback/actions/use-trash-request";
 import { OwnerMenu } from "@/features/feedback/properties/owner-menu";
 import { TagMenu } from "@/features/feedback/properties/tag-menu";
-import type { RequestListActions } from "@/features/feedback/requests/list/use-request-list-actions";
+import type { RequestListActions } from "@/features/feedback/requests/list/actions/use-request-list-actions";
 import { compareHref } from "@/features/feedback/workspace/request-links";
 import type { RequestRow } from "@/features/feedback/workspace/types";
+import { useSingleKey } from "@/hooks/use-single-key";
 
 interface SelectionBarProps {
   actions: RequestListActions;
@@ -58,9 +59,11 @@ const sharedValue = <Value,>(
 
 function AdminActions({ actions, requests }: SelectionBarProps) {
   const changeTags = useChangeTags();
+  const shortcut = useSingleKey("a");
   return (
     <>
       <OwnerMenu
+        {...actions.menuAt("selection", "owner")}
         align="center"
         currentId={sharedValue(
           requests,
@@ -69,7 +72,9 @@ function AdminActions({ actions, requests }: SelectionBarProps) {
         onSelect={(owner) => actions.assign(requests, owner)}
         workspaceId={actions.workspace.id}
       >
-        <Button variant="ghost">Owner</Button>
+        <Button aria-keyshortcuts={shortcut} variant="ghost">
+          Owner
+        </Button>
       </OwnerMenu>
       <TagMenu
         align="center"
@@ -150,6 +155,7 @@ function MoreActions({ actions, requests }: SelectionBarProps) {
 
 /** Acts on every selected request at once. It floats over the end of the list. */
 export function SelectionBar({ actions, requests }: SelectionBarProps) {
+  const stageKey = useSingleKey("s");
   if (requests.length === 0) {
     return null;
   }
@@ -169,6 +175,7 @@ export function SelectionBar({ actions, requests }: SelectionBarProps) {
         {requests.length} selected
       </Text>
       <StageMenu
+        {...actions.menuAt("selection", "stage")}
         align="center"
         currentId={sharedValue(
           requests,
@@ -177,7 +184,9 @@ export function SelectionBar({ actions, requests }: SelectionBarProps) {
         onSelect={(stage) => actions.move(requests, stage)}
         stages={actions.stages}
       >
-        <Button variant="ghost">Stage</Button>
+        <Button aria-keyshortcuts={stageKey} variant="ghost">
+          Stage
+        </Button>
       </StageMenu>
       {actions.workspace.isAdmin ? (
         <AdminActions actions={actions} requests={requests} />

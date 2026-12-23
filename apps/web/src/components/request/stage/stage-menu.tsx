@@ -17,7 +17,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import { CheckIcon } from "@phosphor-icons/react";
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import type { WorkspaceStage } from "@/lib/stage";
 import { groupStages } from "@/lib/stage";
 
@@ -134,10 +134,7 @@ export function StageMenu<Stage extends WorkspaceStage>({
     setIsOpenHere(next);
     onOpenChange?.(next);
   };
-  useHotkeys("s", () => setIsOpen(true), {
-    enabled: hasShortcut,
-    preventDefault: true,
-  });
+  useKeyboardShortcuts({ s: () => setIsOpen(true) }, { enabled: hasShortcut });
   return (
     <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger render={children} />

@@ -38,6 +38,10 @@
   --color-slow: var(--slow);
   --color-down: var(--down);
   --color-free: var(--free);
+  --color-mark-neutral: var(--mark-neutral);
+  --color-mark-slow: var(--mark-slow);
+  --color-mark-soft: var(--mark-soft);
+  --color-field-ring: var(--field-ring);
   --color-highlight: var(--highlight);
   --shadow-raised: var(--reflet-raised-shadow);
   --shadow-lifted: var(--reflet-lifted-shadow);
@@ -87,7 +91,18 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+
+  /* The one focus ring. Control UI draws the same one on its controls. */
+  :where(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Only a script moves focus here, as after a navigation: nothing to press. */
+  :where([tabindex="-1"]:focus-visible) {
+    outline: none;
   }
 
   html {
@@ -103,7 +118,7 @@
 
   ::selection {
     color: currentColor;
-    background-color: oklch(from var(--brand) l c h / 0.2);
+    background-color: color-mix(in oklab, var(--brand) 20%, transparent);
   }
 
   :where(h1, h2, h3) {

@@ -41,9 +41,9 @@ export function WorkspacesWelcome({
         </header>
         {isInvited ? <InvitationRows invitations={invitations} /> : null}
         <CreateWorkspaceForm
-          autoFocus={!isInvited}
           nextPage={nextPage}
           onCreated={done}
+          takesFocus={!isInvited}
         />
       </div>
     </ScrollPane>

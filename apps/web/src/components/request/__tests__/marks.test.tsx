@@ -29,6 +29,7 @@ describe("RequestLinkRow", () => {
     render(
       <RequestLinkRow
         href="/a"
+        stageName="On the list"
         status="planned"
         title="Dark mode"
         vote={<LiftVote count={48} isVoted={false} title="Dark mode" />}

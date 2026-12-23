@@ -3,7 +3,7 @@
 import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { ArrowSquareOut, Globe } from "@phosphor-icons/react";
+import { ArrowUpRight, Globe } from "@phosphor-icons/react";
 import type { MemberOrganization } from "@reflet/backend/convex/organizations/queries";
 import { CopyButton } from "@/components/copy-button";
 import { usePublishPortal } from "@/features/dashboard/hooks/use-public-page";
@@ -63,7 +63,7 @@ export function PortalStep({ org }: { org: MemberOrganization }) {
       >
         Open it
         <span className="sr-only"> (opens in a new tab)</span>
-        <ArrowSquareOut aria-hidden="true" />
+        <ArrowUpRight aria-hidden="true" />
       </ButtonLink>
     </div>
   );

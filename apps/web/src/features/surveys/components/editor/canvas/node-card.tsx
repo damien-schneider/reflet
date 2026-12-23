@@ -5,10 +5,7 @@ import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Icon } from "@phosphor-icons/react";
 import { Position } from "@xyflow/react";
 import type { ReactNode } from "react";
-import {
-  FLOW_NODE_MAX_HEIGHT,
-  FLOW_NODE_WIDTH,
-} from "@/features/surveys/lib/flow/map/layout";
+import { FLOW_NODE_WIDTH } from "@/features/surveys/lib/flow/map/places";
 
 interface NodeCardProps {
   /** Whether lines arrive at the top and leave from the bottom. */
@@ -19,7 +16,7 @@ interface NodeCardProps {
   kind: string;
   /** Beside the kind, e.g. what is wrong with the step. */
   mark?: ReactNode;
-  /** The one line under it: how many people got here. */
+  /** Under the title: how many people got here. */
   stat: string | null;
   title: string;
 }
@@ -43,10 +40,7 @@ export function NodeCard({
           type="target"
         />
       ) : null}
-      <FlowNode
-        selected={isSelected}
-        style={{ maxHeight: FLOW_NODE_MAX_HEIGHT, width: FLOW_NODE_WIDTH }}
-      >
+      <FlowNode selected={isSelected} style={{ width: FLOW_NODE_WIDTH }}>
         <div className="flex flex-col gap-1.5 px-3.5 py-3">
           <div className="flex h-5 items-center gap-1.5">
             <KindIcon

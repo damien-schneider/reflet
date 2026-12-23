@@ -1,6 +1,7 @@
 "use client";
 
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
+import { FlagBannerIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
@@ -15,9 +16,8 @@ import type {
   PortalRequest,
 } from "@/features/portal/lib/portal-request";
 import { MilestoneEntry } from "@/features/portal/roadmap/milestones/milestone-entry";
-import { BackBar } from "@/features/portal/shell/frame/back-bar";
 import { PortalPageHead } from "@/features/portal/shell/frame/page-head";
-import { PortalColumn } from "@/features/portal/shell/frame/portal-column";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import type { BoardMilestone } from "@/features/roadmap/lib/board";
 import type { MilestoneGroup } from "@/features/roadmap/lib/milestones/milestone-time";
 import { groupMilestones } from "@/features/roadmap/lib/milestones/milestone-time";
@@ -59,6 +59,7 @@ function NoMilestones({ roadmap }: { roadmap: string }) {
         </ButtonLink>
       }
       description="Ideas that ship together will be grouped here."
+      icon={<FlagBannerIcon aria-hidden="true" />}
       title="No milestones yet"
     />
   );
@@ -79,23 +80,23 @@ function ReadyMilestones({
     seed ??
     undefined;
   return (
-    <PortalColumn>
-      <BackBar href={links.roadmap} label="Roadmap" />
-      <div className="mt-3 flex flex-col gap-8">
-        <PortalPageHead title="Milestones">
-          What {org.name} plans to ship together, soonest first.
-        </PortalPageHead>
-        {milestones === undefined ? (
-          <ListSkeleton label="Loading milestones" rows={4} shape="request" />
-        ) : null}
-        {milestones?.length === 0 ? (
-          <NoMilestones roadmap={links.roadmap} />
-        ) : null}
-        {groupMilestones(milestones ?? []).map((group) => (
-          <MilestoneSection group={group} key={group.id} links={links} />
-        ))}
-      </div>
-    </PortalColumn>
+    <PortalPage className="gap-8" width="column">
+      <PortalPageHead
+        back={{ href: links.roadmap, label: "Roadmap" }}
+        title="Milestones"
+      >
+        What {org.name} plans to ship together, soonest first.
+      </PortalPageHead>
+      {milestones === undefined ? (
+        <ListSkeleton label="Loading milestones" rows={4} shape="request" />
+      ) : null}
+      {milestones?.length === 0 ? (
+        <NoMilestones roadmap={links.roadmap} />
+      ) : null}
+      {groupMilestones(milestones ?? []).map((group) => (
+        <MilestoneSection group={group} key={group.id} links={links} />
+      ))}
+    </PortalPage>
   );
 }
 

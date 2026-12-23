@@ -1,15 +1,15 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { declineCookies } from "../helpers/cookies";
+import { hideDevBadge } from "../helpers/dev-badge";
 
 export async function openWidget(page: Page) {
   await declineCookies(page);
+  await hideDevBadge(page);
   await page.goto("/sdk-demo");
   await expect(
     page.getByRole("heading", { name: "Plans & billing" })
   ).toBeVisible();
-  // The dev server draws its own badge over the launcher while it compiles.
-  await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
   await page.getByRole("button", { exact: true, name: "Feedback" }).click();
   await expect(page.locator(".screenshot-preview")).toBeVisible({
     timeout: 20_000,

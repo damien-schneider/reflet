@@ -54,6 +54,12 @@ const toHex = ({ b, g, r }: Rgb): string =>
     .map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
     .join("")}`;
 
+/** The six-digit code of what a person typed, `undefined` when it is no color. */
+export const toHexColor = (typed: string): string | undefined => {
+  const color = parseHex(typed);
+  return color ? toHex(color) : undefined;
+};
+
 const linear = (channel: number): number => {
   const value = channel / 255;
   return value <= 0.040_45 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
