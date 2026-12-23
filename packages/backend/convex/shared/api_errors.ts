@@ -8,6 +8,7 @@ import { ConvexError } from "convex/values";
 const API_ERROR_STATUS = {
   conflict: 409,
   not_found: 404,
+  too_many_requests: 429,
 } as const;
 
 type ApiErrorCode = keyof typeof API_ERROR_STATUS;
@@ -31,7 +32,9 @@ function isApiErrorData(data: unknown): data is ApiErrorData {
     "code" in data &&
     "message" in data &&
     typeof data.message === "string" &&
-    (data.code === "conflict" || data.code === "not_found")
+    (data.code === "conflict" ||
+      data.code === "not_found" ||
+      data.code === "too_many_requests")
   );
 }
 

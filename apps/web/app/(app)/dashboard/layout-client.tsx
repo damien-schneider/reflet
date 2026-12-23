@@ -1,16 +1,32 @@
 "use client";
 
-import { DashboardShellBoundary } from "@app/(app)/dashboard/shell/dashboard-error-boundary";
 import { AppShell } from "@ctrl-ui/react/ui/app-shell";
 import { useConvexAuth } from "convex/react";
-import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { AuthPage } from "@/features/auth/components/auth-page";
 import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
-import { DashboardContent } from "./dashboard-content";
-import { DashboardLoading } from "./shell/dashboard-loading";
-import { isInboxRoute } from "./shell/dashboard-workspace";
+import { DashboardFrame } from "@/features/dashboard/components/frame/dashboard-frame";
+import { FrameContent } from "@/features/dashboard/components/frame/frame-content";
+import { FrameBoundary } from "@/features/dashboard/components/frame/frame-errors";
+import { PageLoading } from "@/features/dashboard/components/frame/frame-loading";
+import { FrameTitle } from "@/features/dashboard/components/frame/frame-title";
+import { Navigation } from "@/features/dashboard/components/frame/navigation";
+import { useIsClient } from "@/hooks/use-browser-value";
+import { pageTitle } from "@/lib/page-title";
 
-const subscribeToNothing = () => () => undefined;
+/** Signed in, people land on the very view they opened, filters included. */
+function DashboardSignIn({ pathname }: { pathname: string }) {
+  const query = useSearchParams()?.toString();
+  const opened = query ? `${pathname}?${query}` : pathname;
+  return (
+    <AuthPage>
+      <title>{pageTitle("Sign in")}</title>
+      <UnifiedAuthForm
+        redirectTo={opened === "/dashboard" ? undefined : opened}
+      />
+    </AuthPage>
+  );
+}
 
 export default function DashboardLayoutClient({
   children,
@@ -18,41 +34,39 @@ export default function DashboardLayoutClient({
   children: React.ReactNode;
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const pathname = usePathname();
-  const isClient = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false
-  );
-  const loading = !isClient || isLoading;
-  const scroll = isInboxRoute(pathname ?? "") ? "none" : "inset";
+  const pathname = usePathname() ?? "/dashboard";
+  const isClient = useIsClient();
+  const isPending = !isClient || isLoading;
 
-  if (!(loading || isAuthenticated)) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-background pb-[10vh]">
-        <UnifiedAuthForm
-          redirectTo={
-            pathname && pathname !== "/dashboard" ? pathname : undefined
-          }
-        />
-      </div>
-    );
+  if (!(isPending || isAuthenticated)) {
+    return <DashboardSignIn pathname={pathname} />;
   }
 
   return (
     <AppShell
-      defaultWidth={288}
+      keyboardShortcut={null}
       open={false}
       persistOpen={false}
-      scroll={scroll}
+      scroll="inset"
       style={{ "--sidebar-width-icon": "3.5rem" }}
     >
-      {loading ? (
-        <DashboardLoading pathname={pathname ?? ""} />
+      {isPending ? (
+        <>
+          <FrameTitle pathname={pathname} />
+          <Navigation
+            isLoading
+            org={undefined}
+            pathname={pathname}
+            sections={[]}
+          />
+          <FrameContent>
+            <PageLoading />
+          </FrameContent>
+        </>
       ) : (
-        <DashboardShellBoundary pathname={pathname ?? "/dashboard"}>
-          <DashboardContent>{children}</DashboardContent>
-        </DashboardShellBoundary>
+        <FrameBoundary pathname={pathname}>
+          <DashboardFrame>{children}</DashboardFrame>
+        </FrameBoundary>
       )}
     </AppShell>
   );

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { DEFAULT_API_URL } from "../../client";
-import { EDITORS, type EditorId } from "../protocol";
+import type { EditorId } from "../protocol";
+import { EDITORS } from "../protocol";
 
 export interface DevtoolsServerOptions {
   /** Dev hostnames besides localhost, e.g. `app.test`. Falls back to REFLET_DEVTOOLS_HOSTS, comma-separated. */

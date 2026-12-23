@@ -4,7 +4,8 @@ import { z } from "zod";
 
 const CONNECT_CONTEXT_COOKIE = "github_connect_context";
 const CONNECT_CONTEXT_COOKIE_PATH = "/api/github";
-const CONNECT_CONTEXT_MAX_AGE_SECONDS = 60 * 10;
+/** Installing the app can wait for a password, a second factor, a colleague. */
+const CONNECT_CONTEXT_MAX_AGE_SECONDS = 60 * 60;
 
 const connectContextSchema = z.object({
   installationId: z.string().nullable(),

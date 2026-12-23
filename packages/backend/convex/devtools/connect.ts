@@ -85,7 +85,7 @@ export const storeConnectCode = internalMutation({
   handler: async (ctx, args) => {
     const key = await findActivePublicApiKey(ctx, args.publicKey);
     if (!key) {
-      throw new ConvexError("This widget key isn't active on Reflet.");
+      throw new ConvexError("This widget key isn’t active on Reflet.");
     }
     const membership = await getOrgMembership(
       ctx,
@@ -94,7 +94,7 @@ export const storeConnectCode = internalMutation({
     );
     if (!membership) {
       throw new ConvexError(
-        "You're not a member of the organization that owns this widget."
+        "You’re not a member of the workspace that owns this widget."
       );
     }
     await ctx.db.insert("devtoolsConnectCodes", {

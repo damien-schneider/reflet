@@ -1,6 +1,9 @@
-import { ConvexError, type ObjectType, v } from "convex/values";
+import type { ObjectType } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation } from "../_generated/server";
+import { apiError } from "../shared/api_errors";
 import {
   MAX_COMMENT_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -8,9 +11,15 @@ import {
 } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
 import { scheduleAfterCreate } from "./after_create";
+import { reportWords } from "./creation/contact_email";
 import { isFeedbackPubliclyVisible } from "./public_projection";
 import { statusFieldsFor } from "./status_target";
+import { enforceFeedbackLimit, refusalForOutsider } from "./submission_limits";
 import { feedbackContextValidator } from "./tableFields";
+import { postComment } from "./thread/post_comment";
+import { follow, unfollow } from "./voting/follows";
+import { toggleVote } from "./voting/toggle_vote";
+import { startingVotes } from "./voting/vote_counts";
 
 const feedbackActorArgs = {
   externalUserId: v.id("externalUsers"),
@@ -43,11 +52,13 @@ async function requireActionableFeedback(
 
 const createFeedbackArgs = {
   authorId: v.optional(v.string()),
+  contactEmail: v.optional(v.string()),
   context: v.optional(feedbackContextValidator),
   description: v.string(),
   externalUserId: v.optional(v.id("externalUsers")),
   isInternal: v.optional(v.boolean()),
   organizationId: v.id("organizations"),
+  source: v.optional(v.union(v.literal("api"), v.literal("widget"))),
   tagId: v.optional(v.id("tags")),
   title: v.string(),
 };
@@ -80,7 +91,7 @@ async function applyCreationTag(
 ): Promise<void> {
   const tag = await ctx.db.get(options.tagId);
   if (tag?.organizationId !== options.organizationId) {
-    throw new Error("Category does not belong to this organization");
+    throw new ConvexError("Category does not belong to this workspace");
   }
   await ctx.db.insert("feedbackTags", {
     appliedByAi: false,
@@ -121,7 +132,7 @@ async function defaultStatusOf(
 ) {
   const org = await ctx.db.get(organizationId);
   if (!org) {
-    throw new Error("Organization not found");
+    throw apiError("not_found", "Workspace not found");
   }
   return org.feedbackSettings?.defaultStatus ?? "open";
 }
@@ -137,7 +148,6 @@ export async function insertOrganizationFeedback(
 
   const defaultStatus = await defaultStatusOf(ctx, args.organizationId);
 
-  const isAnonymous = !args.externalUserId;
   const isInternal = args.isInternal === true;
   const isApproved = false;
   const now = Date.now();
@@ -145,6 +155,7 @@ export async function insertOrganizationFeedback(
   const feedbackId = await ctx.db.insert("feedback", {
     authorId: args.authorId,
     commentCount: 0,
+    contactEmail: args.contactEmail,
     context: args.context,
     createdAt: now,
     description: args.description,
@@ -154,14 +165,14 @@ export async function insertOrganizationFeedback(
     isPinned: false,
     organizationId: args.organizationId,
     sessionProposalId: args.sessionProposalId,
-    source: "api",
+    source: args.source ?? "api",
     ...(await statusFieldsFor(ctx, {
       organizationId: args.organizationId,
       status: defaultStatus,
     })),
     title: args.title,
     updatedAt: now,
-    voteCount: isAnonymous ? 0 : 1,
+    ...startingVotes(args.externalUserId ? 1 : 0),
   });
 
   await applyAuthorAndTag(ctx, { args, feedbackId });
@@ -175,8 +186,32 @@ export async function insertOrganizationFeedback(
 }
 
 export const createFeedbackByOrganization = internalMutation({
-  args: createFeedbackArgs,
-  handler: (ctx, args) => insertOrganizationFeedback(ctx, args),
+  args: {
+    ...createFeedbackArgs,
+    /** The team’s own secret key, which has a limit of its own. */
+    hasPrivateAccess: v.boolean(),
+    /** The author, when the server of the customer vouched for them. */
+    signedUserId: v.optional(v.id("externalUsers")),
+  },
+  handler: async (ctx, { hasPrivateAccess, signedUserId, ...args }) => {
+    const { organizationId } = args;
+    const refusal = hasPrivateAccess
+      ? null
+      : await refusalForOutsider(ctx, organizationId, signedUserId);
+    if (refusal) {
+      throw apiError("too_many_requests", refusal);
+    }
+    await enforceFeedbackLimit(
+      ctx,
+      organizationId,
+      hasPrivateAccess ? "team" : "outsider"
+    );
+    return await insertOrganizationFeedback(ctx, {
+      ...args,
+      ...reportWords(args),
+    });
+  },
+  returns: v.object({ feedbackId: v.id("feedback"), isApproved: v.boolean() }),
 });
 
 export const voteFeedbackByOrganization = internalMutation({
@@ -185,44 +220,13 @@ export const voteFeedbackByOrganization = internalMutation({
     voteType: v.optional(v.union(v.literal("upvote"), v.literal("downvote"))),
   },
   handler: async (ctx, args) => {
-    const voteType = args.voteType ?? "upvote";
     const feedback = await requireActionableFeedback(ctx, args);
-
-    const existingVote = await ctx.db
-      .query("feedbackVotes")
-      .withIndex("by_feedback_external_user", (q) =>
-        q
-          .eq("feedbackId", args.feedbackId)
-          .eq("externalUserId", args.externalUserId)
-      )
-      .unique();
-
-    const delta = voteType === "upvote" ? 1 : -1;
-    let newVoteCount = feedback.voteCount;
-    let voted = false;
-
-    if (existingVote?.voteType === voteType) {
-      await ctx.db.delete(existingVote._id);
-      newVoteCount -= delta;
-    } else if (existingVote) {
-      await ctx.db.patch(existingVote._id, { voteType });
-      newVoteCount += 2 * delta;
-      voted = true;
-    } else {
-      await ctx.db.insert("feedbackVotes", {
-        createdAt: Date.now(),
-        externalUserId: args.externalUserId,
-        feedbackId: args.feedbackId,
-        voteType,
-      });
-      newVoteCount += delta;
-      voted = true;
-    }
-
-    await ctx.db.patch(args.feedbackId, { voteCount: newVoteCount });
-
-    return { voteCount: newVoteCount, voted };
+    return await toggleVote(ctx, feedback, {
+      voter: { externalUserId: args.externalUserId },
+      voteType: args.voteType ?? "upvote",
+    });
   },
+  returns: v.object({ voteCount: v.number(), voted: v.boolean() }),
 });
 
 export const addCommentByOrganization = internalMutation({
@@ -232,86 +236,44 @@ export const addCommentByOrganization = internalMutation({
     parentId: v.optional(v.id("comments")),
   },
   handler: async (ctx, args) => {
-    const { feedbackId, body, externalUserId, parentId } = args;
+    const { body, externalUserId, parentId } = args;
 
     validateInputLength(body, MAX_COMMENT_LENGTH, "Comment");
 
     const feedback = await requireActionableFeedback(ctx, args);
 
-    if (parentId) {
-      const parent = await ctx.db.get(parentId);
-      if (!parent || parent.feedbackId !== feedbackId) {
-        throw new Error("Parent comment not found");
-      }
-    }
-
-    const now = Date.now();
-    const commentId = await ctx.db.insert("comments", {
-      body,
-      createdAt: now,
-      externalUserId,
-      feedbackId,
-      isOfficial: false,
-      parentId,
-      updatedAt: now,
+    const id = await postComment(ctx, feedback, {
+      draft: { body, externalUserId, isOfficial: false, parentId },
+      isMember: false,
     });
-
-    await ctx.db.patch(feedbackId, {
-      commentCount: (feedback.commentCount ?? 0) + 1,
-      updatedAt: now,
-    });
-
-    return { id: commentId };
+    return { id };
   },
+  returns: v.object({ id: v.id("comments") }),
 });
 
 export const subscribeFeedbackByOrganization = internalMutation({
   args: feedbackActorArgs,
   handler: async (ctx, args) => {
-    const { feedbackId, externalUserId } = args;
-
     await requireActionableFeedback(ctx, args);
-
-    const existing = await ctx.db
-      .query("feedbackSubscriptions")
-      .withIndex("by_feedback_external_user", (q) =>
-        q.eq("feedbackId", feedbackId).eq("externalUserId", externalUserId)
-      )
-      .unique();
-
-    if (existing) {
-      return { alreadySubscribed: true, subscribed: true };
-    }
-
-    await ctx.db.insert("feedbackSubscriptions", {
-      createdAt: Date.now(),
-      externalUserId,
-      feedbackId,
+    const isNew = await follow(ctx, args.feedbackId, {
+      externalUserId: args.externalUserId,
     });
-
-    return { alreadySubscribed: false, subscribed: true };
+    return { alreadySubscribed: !isNew, subscribed: true };
   },
+  returns: v.object({
+    alreadySubscribed: v.boolean(),
+    subscribed: v.boolean(),
+  }),
 });
 
 export const unsubscribeFeedbackByOrganization = internalMutation({
   args: feedbackActorArgs,
   handler: async (ctx, args) => {
-    const { feedbackId, externalUserId } = args;
-
     await requireActionableFeedback(ctx, args);
-
-    const subscription = await ctx.db
-      .query("feedbackSubscriptions")
-      .withIndex("by_feedback_external_user", (q) =>
-        q.eq("feedbackId", feedbackId).eq("externalUserId", externalUserId)
-      )
-      .unique();
-
-    if (subscription) {
-      await ctx.db.delete(subscription._id);
-      return { unsubscribed: true };
-    }
-
-    return { unsubscribed: false };
+    const unsubscribed = await unfollow(ctx, args.feedbackId, {
+      externalUserId: args.externalUserId,
+    });
+    return { unsubscribed };
   },
+  returns: v.object({ unsubscribed: v.boolean() }),
 });

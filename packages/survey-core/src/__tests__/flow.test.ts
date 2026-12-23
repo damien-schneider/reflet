@@ -65,7 +65,7 @@ describe("walkPath", () => {
     expect(path.questions.map((q) => q._id)).toEqual(["a", "b"]);
   });
 
-  it("never lets a statement's logic run", () => {
+  it("never lets a statement’s logic run", () => {
     const flow = [
       question("intro", 0, {
         logic: [
@@ -133,7 +133,7 @@ describe("resolveNextStep", () => {
     if (!first) {
       throw new Error("fixture");
     }
-    expect(resolveNextStep(flow, first, "x")).toMatchObject({
+    expect(resolveNextStep({ questions: flow }, first, "x")).toMatchObject({
       ending: { id: "default" },
     });
   });

@@ -1,11 +1,9 @@
 import type { z } from "zod";
 import type { httpAction } from "../../_generated/server";
-import { apiRoute, errorResponse } from "../helpers";
-import {
-  type ApiAuthContext,
-  authenticateApiRequest,
-  type PublicApiCtx,
-} from "./auth";
+import { apiRoute } from "../api_route";
+import { errorResponse } from "../responses";
+import type { ApiAuthContext, PublicApiCtx } from "./auth";
+import { authenticateApiRequest } from "./auth";
 
 export interface PublicRouteArgs {
   auth: ApiAuthContext;
@@ -14,7 +12,7 @@ export interface PublicRouteArgs {
   url: URL;
 }
 
-type PublicHandler = (args: PublicRouteArgs) => Promise<Response>;
+export type PublicHandler = (args: PublicRouteArgs) => Promise<Response>;
 
 export function publicApiRoute(
   handler: PublicHandler

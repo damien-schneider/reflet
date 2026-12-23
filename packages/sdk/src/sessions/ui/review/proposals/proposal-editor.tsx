@@ -4,7 +4,8 @@ import type { SessionProposal } from "../../../protocol";
 import { useSessionWorkspace } from "../../session-workspace";
 import { submitOnModEnter } from "../../submit-shortcut";
 import { SaveProblemMessage, useGuardedSave } from "../guarded-save";
-import { type ReviewHandle, withProposal } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withProposal } from "../use-session-detail";
 
 const MAX_LIST_ITEMS = 8;
 

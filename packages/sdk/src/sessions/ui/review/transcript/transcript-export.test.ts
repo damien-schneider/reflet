@@ -11,7 +11,7 @@ const SAVE_BUTTON = {
   source: "src/settings/save-button.tsx:12",
 };
 
-it("gives an agent each passage with the hovered element's locators and its screenshot link", () => {
+it("gives an agent each passage with the hovered element’s locators and its screenshot link", () => {
   const transcript = transcriptForAgent(
     aDetail({
       evidence: [

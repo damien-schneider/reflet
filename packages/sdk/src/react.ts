@@ -46,7 +46,6 @@ export type {
   SurveySessionSnapshot,
   SurveyTransport,
 } from "@reflet/survey-core/client";
-// biome-ignore lint/performance/noBarrelFile: SDK packages need clean export API
 export { previewTransport, SurveySession } from "@reflet/survey-core/client";
 // Re-export client for advanced usage
 export { Reflet } from "./client";

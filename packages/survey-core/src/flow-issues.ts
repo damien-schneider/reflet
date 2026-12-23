@@ -59,21 +59,26 @@ const questionShapeIssues = (question: SurveyQuestion): FlowIssue[] => {
 const targetIssue = (
   question: SurveyQuestion,
   target: FlowTarget,
-  byId: ReadonlyMap<string, SurveyQuestion>,
-  endings: readonly SurveyEnding[]
+  {
+    byId,
+    endings,
+  }: {
+    byId: ReadonlyMap<string, SurveyQuestion>;
+    endings: readonly SurveyEnding[];
+  }
 ): string | null => {
   if (target.kind === "ending") {
     return endings.some((ending) => ending.id === target.endingId)
       ? null
-      : "This jump points to an ending that no longer exists.";
+      : "This path leads to an ending that no longer exists.";
   }
   const destination = byId.get(target.questionId);
   if (!destination) {
-    return "This jump points to a question that no longer exists.";
+    return "This path leads to a question that no longer exists.";
   }
   return destination.order > question.order
     ? null
-    : "Jumps can only go to a later question.";
+    : "A path can only lead to a later question.";
 };
 
 export const ruleIssue = (
@@ -158,7 +163,7 @@ export const flowIssues = (
     const ruleIssues = (question.logic ?? []).flatMap((rule) => {
       const message =
         ruleIssue(question, rule) ??
-        targetIssue(question, rule.target, byId, endings);
+        targetIssue(question, rule.target, { byId, endings });
       return message
         ? [
             {
@@ -171,7 +176,7 @@ export const flowIssues = (
         : [];
     });
     const nextMessage =
-      question.next && targetIssue(question, question.next, byId, endings);
+      question.next && targetIssue(question, question.next, { byId, endings });
     const nextIssues: FlowIssue[] = nextMessage
       ? [{ message: nextMessage, questionId: question._id, severity: "error" }]
       : [];

@@ -3,7 +3,7 @@ import { arrowOutline } from "../arrow-geometry";
 
 describe("arrow outline", () => {
   it.each([2, 11, 100, 800, 5000])(
-    "keeps a %i px arrow's head between its endpoints",
+    "keeps a %i px arrow’s head between its endpoints",
     (length) => {
       const { points, strokeWidth } = arrowOutline(
         { x: 0, y: 0 },

@@ -92,9 +92,7 @@ it("asks a signed-out member to sign in with Reflet", async () => {
   renderLayer();
 
   expect(
-    screen.getByText(
-      "Only members of the app's Reflet organization can sign in."
-    )
+    screen.getByText("Only members of the app’s Reflet workspace can sign in.")
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Sign in with Reflet" }));
 
@@ -132,11 +130,11 @@ it("finishes signing in when the member comes back from Reflet", async () => {
 it("says why a sign-in that came back from Reflet did not finish", async () => {
   mocks.hasTeamSignInReturn.mockReturnValue(true);
   mocks.finishTeamSignIn.mockReturnValue(
-    Promise.reject(new Error("Sign-in was cancelled."))
+    Promise.reject(new Error("Sign-in was canceled."))
   );
   renderLayer();
 
-  expect(await screen.findByText("Sign-in was cancelled.")).toBeTruthy();
+  expect(await screen.findByText("Sign-in was canceled.")).toBeTruthy();
   expect(screen.queryByText("Finishing sign-in…")).toBeNull();
   expect(signInButton().disabled).toBe(false);
 });
@@ -170,7 +168,7 @@ it("returns focus to the Sessions button when the panel closes", async () => {
   await waitFor(() => expect(document.activeElement).toBe(sessionsButton));
 });
 
-it("signs out and removes this device's session data", async () => {
+it("signs out and removes this device’s session data", async () => {
   mocks.readTeamAccess.mockReturnValue(ACCESS);
   renderLayer();
 
@@ -243,7 +241,7 @@ it("signs a desktop app in through the system browser while the page stays", asy
   expect(await screen.findByRole("button", { name: "Sessions" })).toBeTruthy();
 });
 
-it("opens a signed-in desktop app's team tools at once and signs out through its bridge", async () => {
+it("opens a signed-in desktop app’s team tools at once and signs out through its bridge", async () => {
   const bridge = fakeBridge({ organizationName: "Acme" });
   render(<TeamLayer bridge={bridge} position="bottom-right" />);
 

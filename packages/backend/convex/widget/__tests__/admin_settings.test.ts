@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
@@ -8,8 +8,8 @@ import { setupTest } from "../../test.helpers";
 const OWNER = { _id: "user_owner", email: "owner@acme.test" };
 const MEMBER = { _id: "user_member", email: "member@acme.test" };
 
-const setup = async () => {
-  const t = setupTest({ authUsers: [OWNER, MEMBER] });
+const setup = async (options: { maxDocumentsRead?: number } = {}) => {
+  const t = setupTest({ ...options, authUsers: [OWNER, MEMBER] });
   const organizationId = await t.run(async (ctx) => {
     const orgId = await seedOrganization(ctx, {
       primaryColor: "#123456",
@@ -75,7 +75,7 @@ describe("live chat settings", () => {
 
     const config = await t.query(api.widget.public.getConfig, { widgetId });
     expect(config?.greetingMessage).toBeUndefined();
-    expect(config?.welcomeMessage).toBe("Hi there! How can we help you?");
+    expect(config?.welcomeMessage).toBe("Hi there. How can we help?");
   });
 
   test("a color that is not a hex value never reaches the widget stylesheet", async () => {
@@ -143,5 +143,70 @@ describe("live chat settings", () => {
         widgetId: id,
       })
     ).rejects.toThrow("Only admins");
+  });
+});
+
+describe("a chat with many conversations", () => {
+  const setupBusyChat = async (count: number, maxDocumentsRead: number) => {
+    const chat = await setup({ maxDocumentsRead });
+    await chat.t.run(async (ctx) => {
+      const conversationId = await ctx.db.insert("supportConversations", {
+        adminUnreadCount: 0,
+        createdAt: 1,
+        lastMessageAt: 1,
+        organizationId: chat.organizationId,
+        status: "open",
+        updatedAt: 1,
+        userId: "visitor",
+        userUnreadCount: 0,
+      });
+      for (let index = 0; index < count; index++) {
+        await ctx.db.insert("widgetConversations", {
+          conversationId,
+          createdAt: 1,
+          lastSeenAt: 1,
+          visitorId: `visitor-${index}`,
+          widgetId: chat.id,
+        });
+      }
+    });
+    const listed = async () => {
+      const [first] = await chat.owner.query(api.widget.admin.list, {
+        organizationId: chat.organizationId,
+      });
+      return first;
+    };
+    return { ...chat, listed };
+  };
+
+  test("is counted up to a thousand", async () => {
+    const few = await setupBusyChat(3, 100);
+    expect(await few.listed()).toMatchObject({
+      conversationCount: 3,
+      hasMoreConversations: false,
+    });
+
+    const many = await setupBusyChat(1500, 1100);
+    expect(await many.listed()).toMatchObject({
+      conversationCount: 1000,
+      hasMoreConversations: true,
+    });
+  });
+
+  test("is deleted at once, its conversations in batches", async () => {
+    vi.useFakeTimers();
+    const { id, listed, owner, t } = await setupBusyChat(700, 500);
+
+    await owner.mutation(api.widget.admin_settings.remove, { widgetId: id });
+    expect(await listed()).toBeUndefined();
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    expect(
+      await t.run((ctx) => ctx.db.query("widgetConversations").first())
+    ).toBeNull();
+    expect(
+      await t.run((ctx) => ctx.db.query("supportConversations").collect())
+    ).toHaveLength(1);
+    vi.useRealTimers();
   });
 });

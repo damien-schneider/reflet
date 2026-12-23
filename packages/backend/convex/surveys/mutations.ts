@@ -1,7 +1,8 @@
 import { endingsOf, ruleIssue } from "@reflet/survey-core";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { type MutationCtx, mutation } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { assertButtonLinksSafe } from "./editing/button_links";
 import { deleteQuestionAnswers, deleteSurveyCascade } from "./editing/cleanup";
@@ -201,7 +202,11 @@ export const updateQuestion = mutation({
       ...(next ? [next] : []),
     ];
     for (const target of targets) {
-      assertTargetValid(target, question.order, siblings, endingIds);
+      assertTargetValid(target, {
+        endingIds,
+        fromOrder: question.order,
+        siblings,
+      });
     }
     const nextType = type ?? question.type;
     const carriedOverLogic =

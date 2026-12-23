@@ -84,7 +84,7 @@ import { EmojiPicker } from "./emoji-picker";
 
 describe("EmojiPicker", () => {
   it("offers to pick an icon when none is set", () => {
-    render(<EmojiPicker onChange={vi.fn()} />);
+    render(<EmojiPicker onChange={vi.fn()} value={null} />);
 
     expect(
       screen.getByRole("button", { name: "Pick an icon" })
@@ -102,7 +102,7 @@ describe("EmojiPicker", () => {
 
   it("reports the picked emoji and closes", () => {
     const onChange = vi.fn();
-    render(<EmojiPicker onChange={onChange} />);
+    render(<EmojiPicker onChange={onChange} value={null} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Pick an icon" }));
     expect(screen.getByLabelText("Search emoji")).toBeInTheDocument();
@@ -121,11 +121,11 @@ describe("EmojiPicker", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove icon" }));
 
-    expect(onChange).toHaveBeenCalledWith(undefined);
+    expect(onChange).toHaveBeenCalledWith(null);
   });
 
   it("offers no removal when no icon is set", () => {
-    render(<EmojiPicker onChange={vi.fn()} />);
+    render(<EmojiPicker onChange={vi.fn()} value={null} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Pick an icon" }));
 

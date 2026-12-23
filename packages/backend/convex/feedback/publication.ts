@@ -1,13 +1,17 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { type MutationCtx, mutation } from "../_generated/server";
-import { requireOrgAdmin } from "../shared/access";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../_generated/server";
+import { goneError } from "../shared/gone";
+import { requireRequestAdmin } from "./access/request";
 import { afterApproval } from "./after_create";
 import { archiveFeedback } from "./archive_feedback";
+import { announcedAtOf } from "./creation/announce";
+import type { PublicationState } from "./property_values";
 import {
   isFeedbackPublishable,
-  type PublicationState,
   publicationState,
+  waitsForApproval,
 } from "./property_values";
 
 export const publicationStateValidator = v.union(
@@ -16,6 +20,8 @@ export const publicationStateValidator = v.union(
   v.literal("approved"),
   v.literal("rejected")
 );
+
+const TO_DECIDE = "decide who sees a request";
 
 export async function changePublication(
   ctx: MutationCtx,
@@ -30,14 +36,17 @@ export async function changePublication(
     publicationRejectedAt: decision.state === "rejected" ? now : undefined,
     publicationReviewedAt: now,
     publicationReviewedBy: decision.actorId,
+    reviewRequestedBy: undefined,
     updatedAt: now,
   };
   await ctx.db.patch(feedback._id, {
+    announcedAt: announcedAtOf(feedback),
     isApproved: updated.isApproved,
     isInternal: updated.isInternal,
     publicationRejectedAt: updated.publicationRejectedAt,
     publicationReviewedAt: now,
     publicationReviewedBy: decision.actorId,
+    reviewRequestedBy: undefined,
     updatedAt: now,
   });
   if (decision.state === "rejected") {
@@ -55,22 +64,21 @@ export async function changePublication(
     organizationId: feedback.organizationId,
   });
   if (isFeedbackPublishable(updated) && !isFeedbackPublishable(feedback)) {
-    await afterApproval(ctx, updated);
+    await afterApproval(ctx, feedback._id);
   }
 }
 
 export const setState = mutation({
   args: { feedbackId: v.id("feedback"), state: publicationStateValidator },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.deletedAt) {
-      throw new Error("Feedback not found");
-    }
-    const { user } = await requireOrgAdmin(
+    const { feedback, user } = await requireRequestAdmin(
       ctx,
-      feedback.organizationId,
-      "change publication"
+      args.feedbackId,
+      TO_DECIDE
     );
+    if (feedback.deletedAt) {
+      throw goneError("request");
+    }
     await changePublication(ctx, feedback, {
       actorId: user._id,
       state: args.state,
@@ -78,4 +86,28 @@ export const setState = mutation({
     return null;
   },
   returns: v.null(),
+});
+
+/**
+ * For many at once. One that somebody answered meanwhile keeps that answer, so
+ * it says whether this one was approved.
+ */
+export const approveWaiting = mutation({
+  args: { feedbackId: v.id("feedback") },
+  handler: async (ctx, args) => {
+    const { feedback, user } = await requireRequestAdmin(
+      ctx,
+      args.feedbackId,
+      TO_DECIDE
+    );
+    if (!waitsForApproval(feedback)) {
+      return false;
+    }
+    await changePublication(ctx, feedback, {
+      actorId: user._id,
+      state: "approved",
+    });
+    return true;
+  },
+  returns: v.boolean(),
 });

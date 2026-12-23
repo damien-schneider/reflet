@@ -1,0 +1,167 @@
+import {
+  isFailingNow,
+  isSlowNow,
+} from "@reflet/backend/convex/status/lib/monitors/monitor_health";
+import type { UptimeNow } from "@/components/status/uptime/uptime-marks";
+import { PAGE_NAMES } from "@/features/dashboard/lib/navigation/page-names";
+import type {
+  CappedCount,
+  Monitor,
+  MonitorList,
+} from "@/features/status/lib/health/health-types";
+import { countOf, wordFor } from "@/lib/count-words";
+
+type MonitorState = Pick<Monitor, "consecutiveFailures" | "status">;
+
+/** The core of today's ring. Nothing is claimed before the first check. */
+export const monitorNow = (
+  monitor: Pick<Monitor, "lastCheckedAt"> & MonitorState
+): UptimeNow => {
+  if (monitor.status === "paused" || monitor.lastCheckedAt === undefined) {
+    return "none";
+  }
+  if (isFailingNow(monitor)) {
+    return "down";
+  }
+  return isSlowNow(monitor) ? "slow" : "up";
+};
+
+/** One word or two for where a monitor stands, for its sheet and its menu. */
+export const monitorStateWords = (
+  monitor: Pick<Monitor, "lastCheckedAt"> & MonitorState
+): string => {
+  if (monitor.status === "paused") {
+    return "Paused";
+  }
+  if (monitor.lastCheckedAt === undefined) {
+    return "Waiting for the first check";
+  }
+  if (monitor.status === "major_outage") {
+    return "Down";
+  }
+  if (isFailingNow(monitor)) {
+    return "Having trouble";
+  }
+  return isSlowNow(monitor) ? "Slow" : "Operational";
+};
+
+interface Watched {
+  /** The team says "monitor", its customers read "service". */
+  noun?: "monitor" | "service";
+  total: number;
+}
+
+export const troubleTitle = (
+  names: readonly string[],
+  verb: string,
+  { noun = "monitor", total }: Watched
+): string | null => {
+  const [first] = names;
+  if (first === undefined) {
+    return null;
+  }
+  if (names.length === 1) {
+    return `${first} is ${verb}`;
+  }
+  return names.length === total
+    ? `Every ${noun} is ${verb}`
+    : `${names.length} ${noun}s are ${verb}`;
+};
+
+interface HealthTitleInput extends MonitorList {
+  openIncidents: number;
+}
+
+/** The title of the page is the answer: is everything fine, and if not, what isn't. */
+export const healthTitle = ({
+  monitors,
+  openIncidents,
+  overallStatus,
+}: HealthTitleInput): string => {
+  if (monitors.length === 0) {
+    return PAGE_NAMES["/status"];
+  }
+  const watched = monitors.filter((monitor) => monitor.status !== "paused");
+  if (watched.length === 0) {
+    return "Every monitor is paused";
+  }
+  if (overallStatus === "maintenance") {
+    return "Scheduled maintenance in progress";
+  }
+  if (watched.every((monitor) => monitor.lastCheckedAt === undefined)) {
+    return "Waiting for the first check";
+  }
+  const namesOf = (matches: (monitor: Monitor) => boolean) =>
+    watched.filter(matches).map((monitor) => monitor.name);
+  const total = watched.length;
+  const trouble =
+    troubleTitle(
+      namesOf((monitor) => monitor.status === "major_outage"),
+      "down",
+      { total }
+    ) ??
+    troubleTitle(namesOf(isFailingNow), "having trouble", { total }) ??
+    troubleTitle(namesOf(isSlowNow), "slow", { total });
+  if (trouble) {
+    return trouble;
+  }
+  return openIncidents > 0
+    ? "An incident is still open"
+    : "All systems operational";
+};
+
+const MINUTES_PER_HOUR = 60;
+
+/** "every minute", "every 5 minutes", "every 1 to 10 minutes". */
+export const intervalWords = (minutes: readonly number[]): string => {
+  const shortest = Math.min(...minutes);
+  const longest = Math.max(...minutes);
+  if (shortest !== longest) {
+    return `every ${shortest} to ${longest} minutes`;
+  }
+  if (shortest === MINUTES_PER_HOUR) {
+    return "every hour";
+  }
+  return shortest === 1 ? "every minute" : `every ${shortest} minutes`;
+};
+
+/** "1 person", "128 people", "2,000+ people". */
+export const peopleWords = ({ count, isCapped }: CappedCount): string =>
+  countOf({ count, isPartial: isCapped }, "person", "people");
+
+const followerSentence = (
+  followers: CappedCount,
+  isPublic: boolean
+): string => {
+  if (!isPublic) {
+    return "Your workspace is private, so only your team sees this.";
+  }
+  if (followers.count === 0) {
+    return "Nobody follows the public page yet.";
+  }
+  const verb = wordFor(followers.count, "follows", "follow");
+  return `${peopleWords(followers)} ${verb} the public page.`;
+};
+
+interface HealthSummaryInput {
+  followers: CappedCount;
+  isPublic: boolean;
+  monitors: readonly Pick<Monitor, "checkIntervalMinutes" | "status">[];
+}
+
+export const healthSummary = ({
+  followers,
+  isPublic,
+  monitors,
+}: HealthSummaryInput): string => {
+  const watched = monitors.filter((monitor) => monitor.status !== "paused");
+  const paused = monitors.length - watched.length;
+  const count = countOf(watched.length, "monitor");
+  const facts = [
+    watched.length > 0
+      ? `${count}, checked ${intervalWords(watched.map((monitor) => monitor.checkIntervalMinutes))}`
+      : "Nothing is checked right now",
+    paused > 0 && watched.length > 0 ? `${paused} paused` : null,
+  ].filter(Boolean);
+  return `${facts.join(", ")}. ${followerSentence(followers, isPublic)}`;
+};

@@ -26,7 +26,7 @@ export function TextAnnotationEditor({
   }, []);
   return (
     <form
-      className="glass text-annotation-editor"
+      className="raised text-annotation-editor"
       id={id}
       onSubmit={(event) => {
         event.preventDefault();

@@ -72,12 +72,7 @@ export interface OrganizationStatus {
 }
 
 export type FeedbackStatus =
-  | "open"
-  | "under_review"
-  | "planned"
-  | "in_progress"
-  | "completed"
-  | "closed";
+  "open" | "under_review" | "planned" | "in_progress" | "completed" | "closed";
 
 // ============================================
 // Feedback
@@ -197,6 +192,8 @@ export interface FeedbackContext extends PageContext {
 }
 
 export interface CreateFeedbackParams {
+  /** Where the team can answer somebody without an account. Only the team sees it. */
+  contactEmail?: string;
   context?: FeedbackContext;
   description: string;
   title: string;
@@ -255,6 +252,8 @@ export interface Comment {
   author: FeedbackAuthor | null;
   body: string;
   createdAt: number;
+  /** Set when its author deleted it. It stays for the replies to it. */
+  deletedAt?: number;
   id: string;
   isOfficial: boolean;
   replies: CommentReply[];
@@ -265,6 +264,8 @@ export interface CommentReply {
   author: FeedbackAuthor | null;
   body: string;
   createdAt: number;
+  /** Set when its author deleted it. It stays for the replies to it. */
+  deletedAt?: number;
   id: string;
   isOfficial: boolean;
   updatedAt: number;
@@ -277,7 +278,8 @@ export interface AddCommentParams {
 }
 
 export interface AddCommentResponse {
-  commentId: string;
+  /** The id of the new comment. */
+  id: string;
 }
 
 // ============================================

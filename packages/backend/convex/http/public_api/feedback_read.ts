@@ -1,12 +1,11 @@
-import type { httpRouter } from "convex/server";
+import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
-import { errorResponse, jsonResponse, parseId } from "../helpers";
-import {
-  checkOrganizationAccess,
-  parseEnumParam,
-  parseIntParam,
-  parseOptionalId,
-} from "./auth";
+import type { ApiEndpoint } from "../endpoint";
+import { registerEndpoints } from "../endpoint";
+import { optionalId, requireId } from "../record_ids";
+import { errorResponse, jsonResponse } from "../responses";
+import { checkOrganizationAccess, parseEnumParam, parseIntParam } from "./auth";
+import type { PublicHandler } from "./route";
 import { publicApiRoute } from "./route";
 import {
   COMMENTS_SORT_OPTIONS,
@@ -14,48 +13,39 @@ import {
   FEEDBACK_STATUSES,
 } from "./schemas";
 
-type Router = ReturnType<typeof httpRouter>;
+/** A public key reads a board only while the workspace shows it. */
+const boardRoute = (handler: PublicHandler) =>
+  publicApiRoute(async (args) => {
+    const { auth, ctx } = args;
+    const access = await checkOrganizationAccess(
+      ctx,
+      auth.organizationId,
+      auth.hasPrivateAccess
+    );
+    return access.allowed ? await handler(args) : access.response;
+  });
 
-export function registerFeedbackReadRoutes(http: Router): void {
+const FEEDBACK_READ_ENDPOINTS: ApiEndpoint[] = [
   // GET /api/v1/feedback - Get organization config
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx }) => {
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
-      }
-
+  {
+    handler: boardRoute(async ({ auth, ctx }) => {
       const config = await ctx.runQuery(
         internal.feedback.api_public.getOrganizationConfig,
         { organizationId: auth.organizationId }
       );
 
       if (!config) {
-        return errorResponse("Organization not found", 404);
+        return errorResponse("Workspace not found", 404);
       }
 
       return jsonResponse(config);
     }),
     method: "GET",
     path: "/api/v1/feedback",
-  });
-
+  },
   // GET /api/v1/feedback/list - List feedback items
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, url }) => {
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
-      }
-
+  {
+    handler: boardRoute(async ({ auth, ctx, url }) => {
       const result = await ctx.runQuery(
         internal.feedback.api_public_list.listFeedbackByOrganization,
         {
@@ -74,10 +64,14 @@ export function registerFeedbackReadRoutes(http: Router): void {
             url.searchParams.get("status"),
             FEEDBACK_STATUSES
           ),
-          statusId: parseOptionalId<"organizationStatuses">(
-            url.searchParams.get("statusId")
-          ),
-          tagId: parseOptionalId<"tags">(url.searchParams.get("tagId")),
+          statusId: await optionalId(ctx, "organizationStatuses", {
+            name: "statusId",
+            value: url.searchParams.get("statusId"),
+          }),
+          tagId: await optionalId(ctx, "tags", {
+            name: "tagId",
+            value: url.searchParams.get("tagId"),
+          }),
         }
       );
 
@@ -85,30 +79,23 @@ export function registerFeedbackReadRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/feedback/list",
-  });
-
+  },
   // GET /api/v1/feedback/item - Get single feedback item
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, url }) => {
+  {
+    handler: boardRoute(async ({ auth, ctx, url }) => {
       const feedbackIdParam = url.searchParams.get("id");
       if (!feedbackIdParam) {
         return errorResponse("Missing feedback ID", 400);
-      }
-
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
       }
 
       const result = await ctx.runQuery(
         internal.feedback.api_public_list.getFeedbackByOrganization,
         {
           externalUserId: auth.externalUserId,
-          feedbackId: parseId<"feedback">(feedbackIdParam, "id"),
+          feedbackId: await requireId(ctx, "feedback", {
+            name: "id",
+            value: feedbackIdParam,
+          }),
           includePrivateContext: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
         }
@@ -122,20 +109,10 @@ export function registerFeedbackReadRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/feedback/item",
-  });
-
+  },
   // GET /api/v1/feedback/similar - Search for similar feedback ("Did you mean?")
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, url }) => {
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
-      }
-
+  {
+    handler: boardRoute(async ({ auth, ctx, url }) => {
       const title = url.searchParams.get("title");
       if (!title || title.length < 3) {
         return jsonResponse([]);
@@ -150,29 +127,22 @@ export function registerFeedbackReadRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/feedback/similar",
-  });
-
+  },
   // GET /api/v1/feedback/comments - List comments for feedback
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, url }) => {
+  {
+    handler: boardRoute(async ({ auth, ctx, url }) => {
       const feedbackIdParam = url.searchParams.get("feedbackId");
       if (!feedbackIdParam) {
         return errorResponse("Feedback ID is required", 400);
       }
 
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
-      }
-
       const result = await ctx.runQuery(
         internal.feedback.api_public.listCommentsByOrganization,
         {
-          feedbackId: parseId<"feedback">(feedbackIdParam, "feedbackId"),
+          feedbackId: await requireId(ctx, "feedback", {
+            name: "feedbackId",
+            value: feedbackIdParam,
+          }),
           includePrivateContext: auth.hasPrivateAccess,
           organizationId: auth.organizationId,
           sortBy: parseEnumParam(
@@ -186,20 +156,10 @@ export function registerFeedbackReadRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/feedback/comments",
-  });
-
+  },
   // GET /api/v1/feedback/roadmap - Get roadmap data
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx }) => {
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
-      }
-
+  {
+    handler: boardRoute(async ({ auth, ctx }) => {
       const result = await ctx.runQuery(
         internal.feedback.api_public.getRoadmapByOrganization,
         { organizationId: auth.organizationId }
@@ -213,20 +173,10 @@ export function registerFeedbackReadRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/feedback/roadmap",
-  });
-
+  },
   // GET /api/v1/feedback/changelog - Get changelog/releases
-  http.route({
-    handler: publicApiRoute(async ({ auth, ctx, url }) => {
-      const access = await checkOrganizationAccess(
-        ctx,
-        auth.organizationId,
-        auth.hasPrivateAccess
-      );
-      if (!access.allowed) {
-        return access.response;
-      }
-
+  {
+    handler: boardRoute(async ({ auth, ctx, url }) => {
       const result = await ctx.runQuery(
         internal.feedback.api_public.getChangelogByOrganization,
         {
@@ -239,5 +189,9 @@ export function registerFeedbackReadRoutes(http: Router): void {
     }),
     method: "GET",
     path: "/api/v1/feedback/changelog",
-  });
+  },
+];
+
+export function registerFeedbackReadRoutes(http: HttpRouter): void {
+  registerEndpoints(http, FEEDBACK_READ_ENDPOINTS);
 }

@@ -1,4 +1,5 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -210,8 +211,10 @@ export async function importMirroredRelease(
 async function applyGithubProse(
   ctx: MutationCtx,
   release: Doc<"releases">,
-  previous: Doc<"githubReleases">,
-  mirror: Doc<"githubReleases">
+  {
+    mirror,
+    previous,
+  }: { mirror: Doc<"githubReleases">; previous: Doc<"githubReleases"> }
 ): Promise<GithubProseOutcome> {
   const proseChanged =
     githubReleaseTitle(mirror) !== githubReleaseTitle(previous) ||
@@ -262,7 +265,10 @@ export async function applyGithubEdit(
     : null;
   const tagConflict = tagOwner !== null && tagOwner._id !== release._id;
   const adoptTag = tagRenamed && !tagConflict;
-  const proseOutcome = await applyGithubProse(ctx, release, previous, mirror);
+  const proseOutcome = await applyGithubProse(ctx, release, {
+    mirror,
+    previous,
+  });
   const proseApplied = proseOutcome.kind === "applied";
   if (!(adoptTag || tagConflict || proseApplied)) {
     return;

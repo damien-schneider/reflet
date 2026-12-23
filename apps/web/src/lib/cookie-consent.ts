@@ -1,3 +1,5 @@
+import { browserStorage } from "@/lib/safe-storage";
+
 export const CONSENT_KEY = "cookie-consent";
 
 const CONSENT_CHANGE_EVENT = "reflet:cookie-consent-change";
@@ -5,10 +7,7 @@ const CONSENT_CHANGE_EVENT = "reflet:cookie-consent-change";
 export type ConsentValue = "accepted" | "rejected";
 
 export function getCookieConsent(): ConsentValue | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  const value = localStorage.getItem(CONSENT_KEY);
+  const value = browserStorage.getItem(CONSENT_KEY);
   if (value === "accepted" || value === "rejected") {
     return value;
   }
@@ -28,12 +27,15 @@ export function subscribeToCookieConsent(onChange: () => void): () => void {
   };
 }
 
-// PostHog starts once per page load (instrumentation-client.ts), so turning
-// analytics on or off only takes effect after a reload.
+/**
+ * PostHog starts once per page load (instrumentation-client.ts), so turning
+ * analytics on or off only takes effect after a reload. In a browser that keeps
+ * nothing a reload would ask again, and analytics stay off.
+ */
 export function setCookieConsent(value: ConsentValue): void {
   const analyticsWereAllowed = hasAnalyticsConsent();
-  localStorage.setItem(CONSENT_KEY, value);
-  if (analyticsWereAllowed !== (value === "accepted")) {
+  const isKept = browserStorage.setItem(CONSENT_KEY, value);
+  if (isKept && analyticsWereAllowed !== (value === "accepted")) {
     window.location.reload();
     return;
   }

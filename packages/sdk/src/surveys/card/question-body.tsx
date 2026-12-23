@@ -1,8 +1,5 @@
-import {
-  type AnswerValue,
-  type SurveyQuestion,
-  textMaxChars,
-} from "@reflet/survey-core";
+import type { AnswerValue, SurveyQuestion } from "@reflet/survey-core";
+import { textMaxChars } from "@reflet/survey-core";
 import {
   BooleanField,
   MultipleChoiceField,
@@ -34,7 +31,7 @@ function TextField({
         className="rfs-input"
         maxLength={max}
         onChange={(event) => onChange(event.target.value || undefined)}
-        placeholder={question.config?.placeholder ?? "Type your answer…"}
+        placeholder={question.config?.placeholder ?? "Type your answer"}
         rows={3}
         value={text}
       />

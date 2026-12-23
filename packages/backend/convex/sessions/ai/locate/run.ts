@@ -1,21 +1,18 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
-import { type ActionCtx, internalQuery } from "../../../_generated/server";
-import {
-  type calloutTargetValidator,
-  elementRefValidator,
-} from "../../validators";
+import type { ActionCtx } from "../../../_generated/server";
+import { internalQuery } from "../../../_generated/server";
+import type { calloutTargetValidator } from "../../validators";
+import { elementRefValidator } from "../../validators";
 import { loadSessionCapture } from "../../views/detail";
 import type { ResolvedProposal } from "../analysis_model";
 import { attemptGeneration } from "../attempt_generation";
-import { type LocateQuestion, locateQuestion } from "./candidates";
-import {
-  generateLocations,
-  type LocateRequest,
-  locatePrompt,
-  resolveLocations,
-} from "./model";
+import type { LocateQuestion } from "./candidates";
+import { locateQuestion } from "./candidates";
+import type { LocateRequest } from "./model";
+import { generateLocations, locatePrompt, resolveLocations } from "./model";
 
 const calloutAnchorValidator = v.object({
   calloutSegmentId: v.union(v.id("sessionSegments"), v.null()),

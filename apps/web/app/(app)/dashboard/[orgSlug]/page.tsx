@@ -1,42 +1,24 @@
-"use client";
+import { redirect } from "next/navigation";
+import { RequestsPage } from "@/features/feedback/requests/requests-page";
 
-import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { use } from "react";
-import { OrgNotFound } from "@/features/dashboard/components/org-not-found";
-import { FeedbackBoard } from "@/features/feedback/components/feedback-board";
-import { LoadingState } from "@/features/feedback/components/feedback-board/board-states";
+/** The roadmap and its milestones were views of this page once. */
+const FORMER_VIEWS: Partial<Record<string, string>> = {
+  milestones: "/roadmap/milestones",
+  roadmap: "/roadmap",
+};
 
-export default function OrgDashboard({
+export default async function AllRequests({
   params,
+  searchParams,
 }: {
   params: Promise<{ orgSlug: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
-  const { orgSlug } = use(params);
-  const org = useQuery(api.organizations.queries.getBySlug, { slug: orgSlug });
-
-  if (org === undefined) {
-    return <LoadingState />;
+  const { orgSlug } = await params;
+  const { view = "" } = await searchParams;
+  const formerView = FORMER_VIEWS[view];
+  if (formerView) {
+    redirect(`/dashboard/${orgSlug}${formerView}`);
   }
-
-  if (org === null) {
-    return <OrgNotFound />;
-  }
-
-  const isMember = org.role !== null;
-  const isAdmin = org.role === "admin" || org.role === "owner";
-  const primaryColor = org.primaryColor;
-  const defaultView = org.feedbackSettings?.defaultView ?? "feed";
-
-  return (
-    <FeedbackBoard
-      defaultView={defaultView}
-      isAdmin={isAdmin}
-      isMember={isMember}
-      isPublic={org.isPublic ?? false}
-      organizationId={org._id}
-      orgSlug={orgSlug}
-      primaryColor={primaryColor}
-    />
-  );
+  return <RequestsPage slug={orgSlug} />;
 }

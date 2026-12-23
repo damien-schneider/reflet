@@ -1,4 +1,5 @@
-import { generateText, type LanguageModel } from "ai";
+import type { LanguageModel } from "ai";
+import { generateText } from "ai";
 import type { z } from "zod";
 
 const JSON_CODE_BLOCK_REGEX = /```(?:json)?\s*([\s\S]*?)```/;

@@ -3,8 +3,9 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
-import { describeFetchFailure } from "../shared/outbound/public_fetch";
 import { fetchPublicUrlPinned } from "../shared/outbound/public_fetch_node";
+import type { PageProblem } from "./page_problem";
+import { problemOfFetch, problemOfStatus } from "./page_problem";
 
 const MAX_HTML_BYTES = 1_000_000;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -55,10 +56,10 @@ export const scrapeWebsite = internalAction({
       { id: args.referenceId, status: "fetching" }
     );
 
-    const recordError = (errorMessage: string) =>
+    const recordProblem = (problem: PageProblem) =>
       ctx.runMutation(internal.integrations.website_references.updateStatus, {
-        errorMessage,
         id: args.referenceId,
+        problem,
         status: "error",
       });
 
@@ -73,12 +74,13 @@ export const scrapeWebsite = internalAction({
         timeoutMs: FETCH_TIMEOUT_MS,
       });
       if (!response.ok) {
-        await recordError(`HTTP ${response.status}`);
+        await recordProblem(problemOfStatus(response.status));
         return null;
       }
       html = response.text;
     } catch (error) {
-      await recordError(describeFetchFailure(error));
+      console.error(`[ai sources] Couldn’t read ${reference.url}:`, error);
+      await recordProblem(problemOfFetch(error));
       return null;
     }
 

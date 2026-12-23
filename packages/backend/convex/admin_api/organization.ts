@@ -7,6 +7,8 @@ import {
 import { organizationTables } from "../organizations/tableFields";
 import { logVisibilityChange } from "../organizations/visibility_log";
 import { API_ACTOR_ID } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
+import { parsePrimaryColor } from "../shared/primary_color";
 
 const orgFields = organizationTables.organizations.validator.fields;
 
@@ -73,7 +75,7 @@ export const updateOrganization = internalMutation({
     const name = parseOrganizationName(args.name);
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw apiError("not_found", "Workspace not found");
     }
     await assertPlanAllowsBranding(ctx, {
       id: org._id,
@@ -90,7 +92,7 @@ export const updateOrganization = internalMutation({
       ...(name !== undefined && { name }),
       ...(args.isPublic !== undefined && { isPublic: args.isPublic }),
       ...(args.primaryColor !== undefined && {
-        primaryColor: args.primaryColor,
+        primaryColor: parsePrimaryColor(args.primaryColor),
       }),
       ...(args.supportEnabled !== undefined && {
         supportEnabled: args.supportEnabled,

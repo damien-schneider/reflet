@@ -47,7 +47,7 @@ const withDevToken = (init: RequestInit = {}): RequestInit => ({
 });
 
 describe("devtools tokens on the HTTP API", () => {
-  test("read a private organization's board through the devtools paths", async () => {
+  test("read a private organization’s board through the devtools paths", async () => {
     const t = await setup();
     const response = await t.fetch("/api/v1/feedback/list", withDevToken());
     expect(response.status).toBe(200);

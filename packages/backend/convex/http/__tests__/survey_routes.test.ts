@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { hashSecretKey } from "../../feedback/api_auth";
-import { seedBranchingSurvey } from "../../surveys/__tests__/branching_seed";
+import { seedBranchingSurvey } from "../../surveys/__tests__/branching_seed.fixture";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 

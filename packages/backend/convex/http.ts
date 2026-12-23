@@ -2,11 +2,12 @@ import { registerRoutes as registerStripeRoutes } from "@convex-dev/stripe";
 import { httpRouter } from "convex/server";
 import type Stripe from "stripe";
 import { components, internal } from "./_generated/api";
-import { type ActionCtx, httpAction } from "./_generated/server";
+import type { ActionCtx } from "./_generated/server";
+import { httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth/auth";
 import { cancellationFromStripeSubscription } from "./billing/cancellations";
-import { registerChangelogRoutes } from "./changelog/http_routes";
 import { generateRssFeed } from "./changelog/rss";
+import { registerUnsubscribeRoutes } from "./email/customers/unsubscribe_routes";
 import { resend } from "./email/send";
 import { registerAdminAgentRoutes } from "./http/admin_agent";
 import { registerAdminContentRoutes } from "./http/admin_content";
@@ -61,8 +62,7 @@ const syncSubscribedOrg = async (
   }
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: @convex-dev/stripe compiled against older convex version
-registerStripeRoutes(http, components.stripe as any, {
+registerStripeRoutes(http, components.stripe, {
   events: {
     "customer.subscription.created": syncSubscribedOrg,
     "customer.subscription.deleted": syncSubscribedOrg,
@@ -89,7 +89,7 @@ http.route({
 });
 
 registerSupportEmailRoutes(http);
-registerChangelogRoutes(http);
+registerUnsubscribeRoutes(http);
 
 http.route({
   handler: httpAction(async (ctx, request) => {
@@ -99,7 +99,7 @@ http.route({
     ).replace(TRAILING_SLASH_PATTERN, "");
 
     if (!orgSlug) {
-      return new Response("Organization slug required", { status: 400 });
+      return new Response("Add the address of a workspace", { status: 400 });
     }
 
     const org = await ctx.runQuery(
@@ -108,11 +108,11 @@ http.route({
     );
 
     if (!org) {
-      return new Response("Organization not found", { status: 404 });
+      return new Response("Workspace not found", { status: 404 });
     }
 
     if (!org.isPublic) {
-      return new Response("RSS feed not available for private organizations", {
+      return new Response("A private workspace has no RSS feed", {
         status: 404,
       });
     }

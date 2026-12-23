@@ -44,18 +44,18 @@ export async function resolveStatusTarget(
   change: StatusChange
 ) {
   if (change.organizationStatusId === null) {
-    throw new ConvexError("Choose a status instead of clearing it");
+    throw new ConvexError("Choose a stage instead of clearing it");
   }
   if (change.organizationStatusId !== undefined) {
     const column = await ctx.db.get(change.organizationStatusId);
     if (!column || column.organizationId !== feedback.organizationId) {
-      throw new ConvexError("Invalid status for this organization");
+      throw new ConvexError("This stage isn’t in this workspace");
     }
     if (
       change.status !== undefined &&
       change.status !== column.semanticStatus
     ) {
-      throw new ConvexError("Status and column disagree");
+      throw new ConvexError("The stage doesn’t match the status");
     }
     return { organizationStatusId: column._id, status: column.semanticStatus };
   }

@@ -106,7 +106,7 @@ function useContributionActions({
           api.detachContribution(contributionId)
         )
       ) {
-        announce("This session's contribution was removed");
+        announce("This session’s contribution was removed");
       }
     },
     verify: async (status, note) => {

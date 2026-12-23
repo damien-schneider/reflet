@@ -54,7 +54,7 @@ export function DevtoolsAccount({
         }))}
         badge="Sessions only"
         groupLabel="Record sessions as"
-        note="Connected from your other apps on this machine. Adding to a board needs this app's own connection."
+        note="Connected from your other apps on this machine. Adding to a board needs this app’s own connection."
         organizationName={account.chosen.organizationName}
         person={personOf(sessions.state)}
       />

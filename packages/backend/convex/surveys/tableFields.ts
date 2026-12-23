@@ -190,6 +190,7 @@ export const surveyTables = {
   })
     .index("by_response", ["responseId"])
     .index("by_question", ["questionId"])
+    .index("by_question_date", ["questionId", "answeredAt"])
     .index("by_survey", ["surveyId"])
     .index("by_survey_date", ["surveyId", "answeredAt"]),
 
@@ -211,6 +212,8 @@ export const surveyTables = {
   surveyResponses: defineTable({
     channel: v.optional(responseChannelValidator),
     completedAt: v.optional(v.number()),
+    /** When the person closed the survey themselves. They can’t answer on. */
+    dismissedAt: v.optional(v.number()),
     endingId: v.optional(v.string()),
     externalUserId: v.optional(v.id("externalUsers")),
     metadata: v.optional(
@@ -226,10 +229,12 @@ export const surveyTables = {
     surveyId: v.id("surveys"),
   })
     .index("by_survey", ["surveyId"])
+    .index("by_survey_started", ["surveyId", "startedAt"])
     .index("by_survey_status", ["surveyId", "status"])
     .index("by_survey_respondent", ["surveyId", "respondentId"])
     .index("by_survey_external_user", ["surveyId", "externalUserId"])
     .index("by_status_started", ["status", "startedAt"])
+    .index("by_org_status", ["organizationId", "status"])
     .index("by_organization", ["organizationId"]),
 
   surveys: defineTable({
@@ -253,5 +258,9 @@ export const surveyTables = {
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_organization_status", ["organizationId", "status"]),
+    .index("by_organization_status", ["organizationId", "status"])
+    .searchIndex("search_title", {
+      filterFields: ["organizationId"],
+      searchField: "title",
+    }),
 };

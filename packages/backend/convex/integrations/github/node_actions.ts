@@ -5,11 +5,13 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
-import { type ActionCtx, internalAction } from "../../_generated/server";
+import type { ActionCtx } from "../../_generated/server";
+import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
+import { githubFailureOf, githubRefusal } from "./github_failure";
+import { shouldPushToGithub } from "./release_sync_state";
 
 const HTTP_NOT_FOUND = 404;
-const HTTP_FORBIDDEN = 403;
 
 const githubReleaseResponseSchema = z.object({
   html_url: z.string(),
@@ -22,7 +24,8 @@ const installationTokenResponseSchema = z.object({
 });
 
 interface PushFailure {
-  error: string;
+  /** A sentence of Reflet. Left out when GitHub refused: the type says why. */
+  error?: string;
   errorType: string;
 }
 
@@ -33,6 +36,12 @@ interface PushTarget {
   targetCommitish: string;
   version: string;
 }
+
+const releaseNotes = ({ release, version }: PushTarget) => ({
+  body: release.description ?? "",
+  name: release.title,
+  tag_name: version,
+});
 
 async function markPushFailed(
   ctx: ActionCtx,
@@ -45,88 +54,82 @@ async function markPushFailed(
   );
 }
 
-async function sendReleaseToGithub(
+/** GitHub's answer to the write, or why nothing was written. */
+async function writeGithubRelease(
   ctx: ActionCtx,
-  target: PushTarget,
-  token: string
-): Promise<PushFailure | null> {
+  token: string,
+  target: PushTarget
+): Promise<Response | PushFailure> {
   const { release } = target;
   const releasesUrl = `${GITHUB_API_URL}/repos/${target.repositoryFullName}/releases`;
   const headers = githubApiHeaders(token);
-  const pushed = {
-    body: release.description ?? "",
-    name: release.title,
-    tagName: target.version,
-  };
-  const proseFields = {
-    body: pushed.body,
-    name: pushed.name,
-    tag_name: pushed.tagName,
-  };
+  const notes = releaseNotes(target);
   const patchRelease = (githubReleaseId: string) =>
     fetch(`${releasesUrl}/${githubReleaseId}`, {
-      body: JSON.stringify(proseFields),
+      body: JSON.stringify(notes),
       headers,
       method: "PATCH",
     });
 
-  let response = release.githubReleaseId
-    ? await patchRelease(release.githubReleaseId)
-    : null;
-  if (response?.status === HTTP_NOT_FOUND) {
+  if (release.githubReleaseId) {
+    const patched = await patchRelease(release.githubReleaseId);
+    if (patched.status !== HTTP_NOT_FOUND) {
+      return patched;
+    }
     await ctx.runMutation(
       internal.integrations.github.release_mutations.clearGithubLink,
       { releaseId: release._id }
     );
-    response = null;
   }
 
-  if (!response) {
-    const releaseWithTag = await fetch(
-      `${releasesUrl}/tags/${encodeURIComponent(target.version)}`,
-      { headers }
-    );
-    if (releaseWithTag.ok && !target.manual) {
-      return {
-        error: `A GitHub release already uses tag ${target.version}. Push manually to replace its notes.`,
-        errorType: "tag_exists",
-      };
-    }
-    response = releaseWithTag.ok
-      ? await patchRelease(
-          String(
-            githubReleaseResponseSchema.parse(await releaseWithTag.json()).id
-          )
-        )
-      : await fetch(releasesUrl, {
-          body: JSON.stringify({
-            ...proseFields,
-            draft: false,
-            prerelease: false,
-            target_commitish: target.targetCommitish,
-          }),
-          headers,
-          method: "POST",
-        });
+  const releaseWithTag = await fetch(
+    `${releasesUrl}/tags/${encodeURIComponent(target.version)}`,
+    { headers }
+  );
+  if (!releaseWithTag.ok) {
+    return await fetch(releasesUrl, {
+      body: JSON.stringify({
+        ...notes,
+        draft: false,
+        prerelease: false,
+        target_commitish: target.targetCommitish,
+      }),
+      headers,
+      method: "POST",
+    });
   }
-
-  if (!response.ok) {
+  if (!target.manual) {
     return {
-      error: `GitHub rejected the release: ${response.status} ${await response.text()}`,
-      errorType:
-        response.status === HTTP_FORBIDDEN ? "permission_denied" : "unknown",
+      error: `A GitHub release already uses tag ${target.version}. Push manually to replace its notes.`,
+      errorType: "tag_exists",
     };
   }
+  const { id } = githubReleaseResponseSchema.parse(await releaseWithTag.json());
+  return await patchRelease(String(id));
+}
 
-  const githubRelease = githubReleaseResponseSchema.parse(
-    await response.json()
-  );
+async function sendReleaseToGithub(
+  ctx: ActionCtx,
+  token: string,
+  target: PushTarget
+): Promise<PushFailure | null> {
+  const { release } = target;
+  const outcome = await writeGithubRelease(ctx, token, target);
+  if ("errorType" in outcome) {
+    return outcome;
+  }
+  if (!outcome.ok) {
+    throw await githubRefusal(outcome, "writing a release");
+  }
+
+  const githubRelease = githubReleaseResponseSchema.parse(await outcome.json());
+  const { body, name, tag_name: tagName } = releaseNotes(target);
   await ctx.runMutation(
     internal.integrations.github.release_mutations.recordGithubPush,
     {
       githubHtmlUrl: githubRelease.html_url,
       githubReleaseId: String(githubRelease.id),
-      pushed,
+      pushed: { body, name, tagName },
       releaseId: release._id,
       syncedAt: release.updatedAt,
     }
@@ -138,6 +141,8 @@ export const pushReleaseToGithub = internalAction({
   args: {
     manual: v.optional(v.boolean()),
     releaseId: v.id("releases"),
+    /** Chosen for this release, whatever the workspace usually does. */
+    requested: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const context = await ctx.runQuery(
@@ -150,22 +155,16 @@ export const pushReleaseToGithub = internalAction({
     const { connection, headSha, organization, release } = context;
     const settings = organization.changelogSettings;
     const manual = args.manual === true;
-
-    if (!manual && settings?.pushToGithubOnPublish !== true) {
-      return;
-    }
-    if (!connection?.repositoryFullName || release.syncedFromGithub) {
-      return;
-    }
-    const linkedToGithubReleaseRefletDidNotAuthor =
-      release.githubReleaseId !== undefined &&
-      release.githubSyncedAt === undefined;
-    if (!manual && linkedToGithubReleaseRefletDidNotAuthor) {
+    const isWanted = shouldPushToGithub(release, settings, {
+      isManual: manual,
+      isRequested: args.requested === true,
+    });
+    if (!(isWanted && connection?.repositoryFullName)) {
       return;
     }
     if (!release.version) {
       await markPushFailed(ctx, release._id, {
-        error: "Set a version before pushing — it becomes the git tag.",
+        error: "Set a version first. It becomes the git tag.",
         errorType: "missing_version",
       });
       return;
@@ -181,7 +180,7 @@ export const pushReleaseToGithub = internalAction({
         internal.integrations.github.node_actions.getInstallationTokenInternal,
         { installationId: connection.installationId }
       );
-      const target: PushTarget = {
+      const failure = await sendReleaseToGithub(ctx, token, {
         manual,
         release,
         repositoryFullName: connection.repositoryFullName,
@@ -191,18 +190,18 @@ export const pushReleaseToGithub = internalAction({
           connection.repositoryDefaultBranch ??
           "main",
         version: release.version,
-      };
-      const failure = await sendReleaseToGithub(ctx, target, token);
+      });
       if (failure) {
         await markPushFailed(ctx, release._id, failure);
       }
     } catch (error) {
+      console.error("[github] A release was not pushed", error);
       await markPushFailed(ctx, release._id, {
-        error: error instanceof Error ? error.message : "Push to GitHub failed",
-        errorType: "unknown",
+        errorType: githubFailureOf(error),
       });
     }
   },
+  returns: v.null(),
 });
 
 export const getInstallationTokenInternal = internalAction({
@@ -246,10 +245,7 @@ export const getInstallationTokenInternal = internalAction({
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(
-        `Failed to get installation token: ${response.statusText} - ${errorText}`
-      );
+      throw await githubRefusal(response, "opening the installation");
     }
 
     const data = installationTokenResponseSchema.parse(await response.json());
@@ -258,4 +254,5 @@ export const getInstallationTokenInternal = internalAction({
       token: data.token,
     };
   },
+  returns: v.object({ expiresAt: v.string(), token: v.string() }),
 });

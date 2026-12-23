@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { ReleaseCommit } from "../tableFields";
 import { generateWithAssistant } from "./assistant";
 import { getErrorMessage } from "./github";
-import { buildGroupMapFromFlat, type GroupMap } from "./grouping";
+import type { GroupMap } from "./grouping";
+import { buildGroupMapFromFlat } from "./grouping";
 
 const clusterResponseSchema = z.array(
   z.object({ commits: z.array(z.number()), title: z.string() })
@@ -30,8 +31,8 @@ function buildClusteringPrompt(commits: ReleaseCommit[]): string {
 ## Key Principles
 - Group by SEMANTIC RELATEDNESS, NOT by time. Commits from the same week can be in different releases, and commits weeks apart can be in the same release if they relate to the same feature.
 - Look at the commit message content: what area of the codebase does it touch? What feature or fix is it about? Common prefixes like "feat:", "fix:", "refactor:", "chore:" and path references help identify related work.
-- A release should tell a coherent story — "we improved authentication" or "we redesigned the dashboard" — not "here's what happened this week".
-- Prefer fewer, more meaningful releases over many tiny ones. A single focused commit can be its own release if it's significant (e.g., a breaking change), but group small related commits together.
+- A release should tell a coherent story — "we improved authentication" or "we redesigned the dashboard" — not "here’s what happened this week".
+- Prefer fewer, more meaningful releases over many tiny ones. A single focused commit can be its own release if it’s significant (e.g., a breaking change), but group small related commits together.
 - Ideal group size: 3-30 commits, but 1-2 commit groups are fine for significant standalone changes.
 
 ## Commits (index: message (date))

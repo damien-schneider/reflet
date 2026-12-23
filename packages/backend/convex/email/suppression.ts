@@ -1,12 +1,8 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import {
-  internalQuery,
-  type MutationCtx,
-  mutation,
-  type QueryCtx,
-  query,
-} from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { internalQuery, mutation, query } from "../_generated/server";
 import { assertSuperAdmin } from "../shared/access";
 import { isValidEmail } from "../shared/validators";
 import { suppressionReason } from "./tableFields";
@@ -71,6 +67,7 @@ export const isEmailSuppressed = internalQuery({
   returns: v.boolean(),
 });
 
+// The three below are for the platform admin console, which lives outside this repository (shared/platform_admin.ts).
 export const listSuppressions = query({
   args: {},
   handler: async (ctx) => {

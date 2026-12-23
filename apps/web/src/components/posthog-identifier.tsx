@@ -1,20 +1,20 @@
 "use client";
 
 import { api } from "@reflet/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { useParams } from "next/navigation";
-import { usePostHog } from "posthog-js/react";
+import type { PostHog } from "posthog-js";
 import { useEffect, useRef } from "react";
+import { useSideQuery } from "@/hooks/use-side-query";
 import { authClient } from "@/lib/auth-client";
 
-export function PostHogIdentifier() {
-  const posthog = usePostHog();
+/** Tells PostHog who is signed in, and in which workspace they are. */
+export function PostHogIdentifier({ posthog }: { posthog: PostHog }) {
   const { data: session } = authClient.useSession();
   const params = useParams();
   const rawOrgSlug = params?.orgSlug;
   const orgSlug = typeof rawOrgSlug === "string" ? rawOrgSlug : undefined;
 
-  const org = useQuery(
+  const { data: org } = useSideQuery(
     api.organizations.queries.getBySlug,
     orgSlug ? { slug: orgSlug } : "skip"
   );

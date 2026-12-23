@@ -29,7 +29,7 @@ Question types and config:
 - statement: a message with a continue button (config.buttonLabel); collects no answer, has no logic. Use rarely.
 
 Branching:
-- A question's "logic" rules test only that question's own answer; the first matching rule wins, otherwise "next", otherwise the following question.
+- A question’s "logic" rules test only that question’s own answer; the first matching rule wins, otherwise "next", otherwise the following question.
 - Targets: {"kind":"question","questionIndex":N} where N is the 0-based index of a LATER question, or {"kind":"ending","endingId":"default"} to finish the survey. Never point to the same or an earlier question.
 - Allowed operators per type:
 ${operatorsByType}

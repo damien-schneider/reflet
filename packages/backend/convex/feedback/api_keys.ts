@@ -1,85 +1,68 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../_generated/server";
+import type { apiKeySource } from "../admin_api/tableFields";
 import { generateApiKey, hashSecretKey } from "./api_auth";
+import { recordSeenHost } from "./install_hosts";
 
-/**
- * Generate API keys for an organization
- */
-export const generateOrganizationApiKeys = internalMutation({
-  args: {
-    name: v.string(),
-    organizationId: v.id("organizations"),
-    tagId: v.optional(v.id("tags")),
-  },
-  handler: async (ctx, args) => {
-    const { organizationId, name, tagId } = args;
+interface NewApiKeys {
+  allowedDomains?: string[];
+  name: string;
+  organizationId: Id<"organizations">;
+  source?: Infer<typeof apiKeySource>;
+  tagId?: Id<"tags">;
+}
 
-    const publicKey = generateApiKey("fb_pub");
-    const secretKey = generateApiKey("fb_sec");
-    const secretKeyHash = await hashSecretKey(secretKey);
+/** Only the hash of the secret is stored: the returned one can't be read again. */
+export async function insertApiKeys(ctx: MutationCtx, key: NewApiKeys) {
+  const publicKey = generateApiKey("fb_pub");
+  const secretKey = generateApiKey("fb_sec");
+  const now = Date.now();
+  const apiKeyId = await ctx.db.insert("organizationApiKeys", {
+    allowedDomains: key.allowedDomains,
+    createdAt: now,
+    isActive: true,
+    name: key.name,
+    organizationId: key.organizationId,
+    publicKey,
+    secretCreatedAt: now,
+    secretKeyHash: await hashSecretKey(secretKey),
+    source: key.source,
+    tagId: key.tagId,
+  });
+  return { apiKeyId, publicKey, secretKey };
+}
 
-    const apiKeyId = await ctx.db.insert("organizationApiKeys", {
-      createdAt: Date.now(),
-      isActive: true,
-      name,
-      organizationId,
-      publicKey,
-      secretKeyHash,
-      tagId,
-    });
+export async function replaceSecretKey(
+  ctx: MutationCtx,
+  apiKeyId: Id<"organizationApiKeys">
+): Promise<string> {
+  const secretKey = generateApiKey("fb_sec");
+  await ctx.db.patch(apiKeyId, {
+    secretCreatedAt: Date.now(),
+    secretKeyHash: await hashSecretKey(secretKey),
+  });
+  return secretKey;
+}
 
-    // Return the unhashed secret key (only shown once)
-    return {
-      apiKeyId,
-      publicKey,
-      secretKey, // Only returned on creation!
-    };
-  },
-  returns: v.object({
-    apiKeyId: v.id("organizationApiKeys"),
-    publicKey: v.string(),
-    secretKey: v.string(),
-  }),
-});
-
-/**
- * Regenerate secret key for an organization API key
- */
-export const regenerateOrganizationSecretKey = internalMutation({
-  args: {
-    apiKeyId: v.id("organizationApiKeys"),
-  },
-  handler: async (ctx, args) => {
-    const existingKey = await ctx.db.get(args.apiKeyId);
-    if (!existingKey) {
-      throw new Error("API key not found");
-    }
-
-    const newSecretKey = generateApiKey("fb_sec");
-    const secretKeyHash = await hashSecretKey(newSecretKey);
-
-    await ctx.db.patch(args.apiKeyId, {
-      secretKeyHash,
-    });
-
-    return {
-      secretKey: newSecretKey, // Only returned on regeneration!
-    };
-  },
-  returns: v.object({ secretKey: v.string() }),
-});
-
-/**
- * Update organization API key last used timestamp
- */
 export const updateOrganizationApiKeyLastUsed = internalMutation({
   args: {
     apiKeyId: v.id("organizationApiKeys"),
+    // The site a public key was used from.
+    host: v.optional(v.string()),
+    sdkVersion: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.apiKeyId, {
-      lastUsedAt: Date.now(),
-    });
+    const { apiKeyId, host, sdkVersion } = args;
+    const now = Date.now();
+    await ctx.db.patch(apiKeyId, { lastUsedAt: now });
+    const key = host ? await ctx.db.get(apiKeyId) : null;
+    if (host && key) {
+      const { organizationId } = key;
+      await recordSeenHost(ctx, { host, organizationId, sdkVersion });
+    }
     return null;
   },
   returns: v.null(),

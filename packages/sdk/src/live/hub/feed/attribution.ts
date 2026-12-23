@@ -18,7 +18,7 @@ function latestAtOrBefore(
 ): FocusTransition | null {
   for (let index = transitions.length - 1; index >= 0; index -= 1) {
     const transition = transitions[index];
-    if (transition.atMs <= atMs && matches(transition)) {
+    if (transition && transition.atMs <= atMs && matches(transition)) {
       return transition;
     }
   }

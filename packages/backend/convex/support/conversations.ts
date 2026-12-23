@@ -1,28 +1,40 @@
 import { ConvexError, v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { normalizeEmail } from "../email/suppression";
 import { MAX_SUPPORT_SUBJECT_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { rateLimiter } from "../shared/rate_limits";
 import { isValidEmail, validateInputLength } from "../shared/validators";
 import { resolveConversationAccess, supportCredential } from "./access";
+import type { ConversationCustomer } from "./conversation_writes";
 import {
-  type ConversationCustomer,
   createCustomerConversation,
+  GUEST_ID_PATTERN,
   requireMessageBody,
 } from "./conversation_writes";
 import { requestContactConfirmation } from "./email/contacts";
+import type { CustomerDelivery } from "./email/delivery_policy";
 import {
-  type CustomerDelivery,
+  customerRecipient,
   resolveCustomerDelivery,
 } from "./email/delivery_policy";
 import { resolveAssignedUser, resolveConversationPerson } from "./people";
-import {
-  type SupportConversationDetail,
-  type SupportEmailChannel,
-  supportConversationDetail,
-  supportConversationDoc,
+import { loadLinkedRequest } from "./requests/linked_request";
+import { messageUpload, requireMessageFiles } from "./uploads/files";
+import type {
+  SupportConversationDetail,
+  SupportEmailChannel,
+  SupportReplyEmail,
 } from "./validators";
+import {
+  supportConversationDetail,
+  supportCustomerConversation,
+  toCustomerConversation,
+} from "./validators";
+import { loadVisitor } from "./visitor/visitor";
 
 const toEmailChannel = (delivery: CustomerDelivery): SupportEmailChannel => {
   switch (delivery.kind) {
@@ -35,13 +47,38 @@ const toEmailChannel = (delivery: CustomerDelivery): SupportEmailChannel => {
   }
 };
 
+/** Says no more than "off" when it is: why is the team's business. */
+const loadReplyEmail = async (
+  ctx: QueryCtx,
+  conversation: Doc<"supportConversations">
+): Promise<SupportReplyEmail | undefined> => {
+  const recipient = await customerRecipient(ctx, conversation);
+  if (!recipient) {
+    return undefined;
+  }
+  const delivery = await resolveCustomerDelivery(ctx, conversation);
+  if (delivery.kind !== "none") {
+    return { address: recipient.email, state: "on" };
+  }
+  return {
+    address: recipient.email,
+    state: delivery.reason === "unverified_contact" ? "confirm" : "off",
+  };
+};
+
 const byMostRecent = (
   a: { lastMessageAt: number },
   b: { lastMessageAt: number }
 ) => b.lastMessageAt - a.lastMessageAt;
 
-const GUEST_ID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_CUSTOMER_CONVERSATIONS = 100;
+
+/** Checks the shape only, for an address somebody typed or shared. */
+export const resolveId = query({
+  args: { id: v.string() },
+  handler: (ctx, args) => ctx.db.normalizeId("supportConversations", args.id),
+  returns: v.union(v.id("supportConversations"), v.null()),
+});
 
 export const listForUser = query({
   args: {
@@ -58,11 +95,15 @@ export const listForUser = query({
       .withIndex("by_org_user", (q) =>
         q.eq("organizationId", args.organizationId).eq("userId", user._id)
       )
-      .collect();
+      .order("desc")
+      .take(MAX_CUSTOMER_CONVERSATIONS);
 
-    return conversations.filter((c) => !c.guestId).sort(byMostRecent);
+    return conversations
+      .filter((c) => !c.guestId)
+      .sort(byMostRecent)
+      .map(toCustomerConversation);
   },
-  returns: v.array(supportConversationDoc),
+  returns: v.array(supportCustomerConversation),
 });
 
 export const listForGuest = query({
@@ -74,13 +115,15 @@ export const listForGuest = query({
     const conversations = await ctx.db
       .query("supportConversations")
       .withIndex("by_guest", (q) => q.eq("guestId", args.guestId))
-      .collect();
+      .order("desc")
+      .take(MAX_CUSTOMER_CONVERSATIONS);
 
     return conversations
       .filter((c) => c.organizationId === args.organizationId)
-      .sort(byMostRecent);
+      .sort(byMostRecent)
+      .map(toCustomerConversation);
   },
-  returns: v.array(supportConversationDoc),
+  returns: v.array(supportCustomerConversation),
 });
 
 export const getUnreadCountForUser = query({
@@ -98,7 +141,8 @@ export const getUnreadCountForUser = query({
       .withIndex("by_org_user", (q) =>
         q.eq("organizationId", args.organizationId).eq("userId", user._id)
       )
-      .collect();
+      .order("desc")
+      .take(MAX_CUSTOMER_CONVERSATIONS);
 
     return conversations
       .filter((c) => !c.guestId)
@@ -128,13 +172,15 @@ export const get = query({
     }
 
     const user = await resolveConversationPerson(ctx, conversation);
+    const linkedRequest = await loadLinkedRequest(ctx, conversation, access);
     if (!access.isAdmin) {
-      const {
-        guestId: _guestId,
-        userId: _userId,
-        ...customerView
-      } = conversation;
-      return { ...customerView, isAdmin: false, user };
+      return {
+        ...toCustomerConversation(conversation),
+        isAdmin: false,
+        linkedRequest,
+        replyEmail: await loadReplyEmail(ctx, conversation),
+        user,
+      };
     }
     return {
       ...conversation,
@@ -143,13 +189,17 @@ export const get = query({
         await resolveCustomerDelivery(ctx, conversation)
       ),
       isAdmin: true,
+      linkedRequest,
       user,
+      visitor: await loadVisitor(ctx, conversation._id),
     };
   },
   returns: v.union(supportConversationDetail, v.null()),
 });
+
 export const create = mutation({
   args: {
+    attachments: v.optional(v.array(messageUpload)),
     guestEmail: v.optional(v.string()),
     guestId: v.optional(v.string()),
     initialMessage: v.string(),
@@ -160,15 +210,18 @@ export const create = mutation({
     const user = await authComponent.safeGetAuthUser(ctx);
     const customer = resolveNewConversationCustomer(user?._id, args);
 
-    const body = requireMessageBody(args.initialMessage);
+    const files = await requireMessageFiles(ctx, args.attachments);
+    const body = requireMessageBody(args.initialMessage, files);
     validateInputLength(args.subject, MAX_SUPPORT_SUBJECT_LENGTH, "Subject");
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw goneError("workspace");
     }
     if (!org.supportEnabled) {
-      throw new ConvexError("Support is not enabled for this organization.");
+      throw new ConvexError(
+        "This team doesn’t answer messages here right now."
+      );
     }
 
     await rateLimiter.limit(ctx, "supportConversationPerOrg", {
@@ -177,7 +230,7 @@ export const create = mutation({
     });
     if (customer.kind === "guest" && customer.guestEmail) {
       await rateLimiter.limit(ctx, "supportConversationPerGuestEmail", {
-        key: `${args.organizationId}:${normalizeEmail(customer.guestEmail)}`,
+        key: `${args.organizationId}:${customer.guestEmail}`,
         throws: true,
       });
     }
@@ -185,6 +238,7 @@ export const create = mutation({
     const { conversationId } = await createCustomerConversation(ctx, {
       body,
       customer,
+      files,
       now: Date.now(),
       organizationId: args.organizationId,
       subject: args.subject,
@@ -212,7 +266,11 @@ const resolveNewConversationCustomer = (
     throw new ConvexError("Enter a valid email address.");
   }
   if (!(args.guestId && GUEST_ID_PATTERN.test(args.guestId))) {
-    throw new Error("Invalid guest session");
+    throw new ConvexError("Reload the page, then send your message again.");
   }
-  return { guestEmail: args.guestEmail, guestId: args.guestId, kind: "guest" };
+  return {
+    guestEmail: normalizeEmail(args.guestEmail),
+    guestId: args.guestId,
+    kind: "guest",
+  };
 };

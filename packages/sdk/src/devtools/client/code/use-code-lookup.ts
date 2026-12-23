@@ -5,8 +5,10 @@ import {
   resolveComponentStack,
 } from "../../../feedback/core/react-source";
 import { isServerFrame } from "../../protocol";
-import { type CodeFrame, traceElementSource } from "../element-source";
-import { fetchSourceFile, type SourceRequest } from "../route/dev-route";
+import type { CodeFrame } from "../element-source";
+import { traceElementSource } from "../element-source";
+import type { SourceRequest } from "../route/dev-route";
+import { fetchSourceFile } from "../route/dev-route";
 
 export interface CodeTarget {
   request: SourceRequest;
@@ -35,7 +37,9 @@ export function inspectedNode(lookup: CodeLookup | null): Element | null {
   if (lookup?.kind === "locating") {
     return lookup.element;
   }
-  return lookup?.kind === "located" ? lookup.trail[lookup.selected].node : null;
+  return lookup?.kind === "located"
+    ? (lookup.trail[lookup.selected]?.node ?? null)
+    : null;
 }
 
 /** The route maps server frames to the file they come from, and refuses library code. */

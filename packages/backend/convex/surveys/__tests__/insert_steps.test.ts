@@ -9,7 +9,7 @@ import {
   DETRACTOR_ENDING,
   PROMOTER_ENDING,
   seedBranchingSurvey,
-} from "./branching_seed";
+} from "./branching_seed.fixture";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 const OUTSIDER = { _id: "user_outsider", email: "outsider@example.com" };
@@ -67,7 +67,11 @@ const stepAfter = (
   if (!current) {
     throw new Error("Question missing from the survey.");
   }
-  const step = resolveNextStep(questions, current, answer, ENDINGS);
+  const step = resolveNextStep(
+    { endings: ENDINGS, questions },
+    current,
+    answer
+  );
   return step.kind === "question" ? step.question._id : step.ending.id;
 };
 

@@ -1,4 +1,5 @@
-import { detectProject, type FileSystemPort } from "../project";
+import type { FileSystemPort } from "../project";
+import { detectProject } from "../project";
 import { SDK_PACKAGE } from "./init";
 
 export interface DoctorCheck {
@@ -33,7 +34,7 @@ export function runDoctor(
       ok: project.entryFile !== null,
     },
     {
-      hint: "add <RefletFeedback /> to your app entry — see `reflet prompt`",
+      hint: "add <RefletFeedback /> to your app entry, see `reflet prompt`",
       label: "widget mounted",
       ok: entrySource?.includes("RefletFeedback") ?? false,
     },

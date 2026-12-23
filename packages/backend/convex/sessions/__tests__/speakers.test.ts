@@ -10,12 +10,8 @@ import {
 import type { TestContext } from "../../test.helpers";
 import { SPEAKER_DETECTION_NOT_CONFIGURED } from "../ai/configuration";
 import { SPEAKER_TURN_LIMITS } from "../constants";
-import {
-  errorBody,
-  type SessionClient,
-  setupSessionWorld,
-  testFrame,
-} from "./session.fixtures";
+import type { SessionClient } from "./session.fixtures";
+import { errorBody, setupSessionWorld, testFrame } from "./session.fixtures";
 
 const TOKEN = "/api/v1/sessions/speakers/token";
 const TURNS = "/api/v1/sessions/speakers";

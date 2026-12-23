@@ -1,4 +1,4 @@
-import { type MouseEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { PencilIcon } from "../../../../feedback/ui/icons";
 import type { SessionSegment, SpokenRun } from "../../../protocol";
 import { formatClock, speakerLabel } from "../../session-format";
@@ -6,20 +6,23 @@ import { useSessionAction, useSessionWorkspace } from "../../session-workspace";
 import { submitOnModEnter } from "../../submit-shortcut";
 import { SaveProblemMessage, useGuardedSave } from "../guarded-save";
 import { FormActions } from "../proposals/proposal-editor";
-import { type ReviewHandle, withSegment } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withSegment } from "../use-session-detail";
 
 function SegmentEditor({
+  initialText,
   onDone,
   review,
   segment,
 }: {
+  initialText: string;
   onDone: () => void;
   review: ReviewHandle;
   segment: SessionSegment;
 }) {
   const { api } = useSessionWorkspace();
   const { isSaving, problem, save } = useGuardedSave();
-  const [text, setText] = useState(segment.text);
+  const [text, setText] = useState(initialText);
   const submit = () =>
     save(async () => {
       const saved = await api.correctSegment({
@@ -90,7 +93,7 @@ function SegmentBody({
       <div className="dt-actions">
         <p className="dt-error">
           {state === "failed"
-            ? "Couldn't transcribe"
+            ? "Couldn’t transcribe"
             : "Audio expired — type what you said"}
         </p>
         {onType && state === "failed" && segment.hasAudio && (
@@ -183,33 +186,6 @@ export function MomentTime({
   );
 }
 
-const TEXT_DRAG_THRESHOLD_PX = 4;
-
-export function useOpenMomentOnRowClick() {
-  const pressedAt = useRef<{ x: number; y: number } | null>(null);
-  return {
-    onClick(event: MouseEvent<HTMLElement>) {
-      const start = pressedAt.current;
-      const isTextDrag =
-        start !== null &&
-        Math.hypot(event.clientX - start.x, event.clientY - start.y) >
-          TEXT_DRAG_THRESHOLD_PX;
-      const isOnControl =
-        event.target instanceof Element &&
-        event.target.closest("a, button, input, select, textarea") !== null;
-      if (isTextDrag || isOnControl) {
-        return;
-      }
-      event.currentTarget
-        .querySelector<HTMLButtonElement>(":scope > .dt-open")
-        ?.click();
-    },
-    onMouseDown(event: MouseEvent<HTMLElement>) {
-      pressedAt.current = { x: event.clientX, y: event.clientY };
-    },
-  };
-}
-
 export interface SegmentEditing {
   canEdit: boolean;
   review: ReviewHandle;
@@ -229,20 +205,14 @@ export function SegmentRow({
   const time = formatClock(segment.startMs);
   const isSettled = ["done", "empty"].includes(segment.transcription.state);
   const canStartEditing = canEdit && isSettled && !isEditing;
-  const rowClick = useOpenMomentOnRowClick();
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: pointer shortcut; the time button is the keyboard path
-    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer shortcut; the time button is the keyboard path
-    <li
-      className="dt-ses-seg dt-openable"
-      onClick={rowClick.onClick}
-      onMouseDown={rowClick.onMouseDown}
-    >
+    <li className="dt-ses-seg dt-openable">
       <MomentTime onShowMoment={isEditing ? null : onShowMoment} time={time} />
       <div className="dt-ses-seg-body">
         {isEditing ? (
           <SegmentEditor
+            initialText={segment.text}
             onDone={() => setIsEditing(false)}
             review={review}
             segment={segment}
@@ -260,7 +230,7 @@ export function SegmentRow({
         <div className="dt-hover-actions">
           <button
             aria-label={`Edit passage at ${time}`}
-            className="icon-btn glass"
+            className="icon-btn raised"
             onClick={() => setIsEditing(true)}
             title="Edit"
             type="button"

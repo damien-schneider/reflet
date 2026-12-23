@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { DISCOVERY_LINKS } from "./discovery-headers";
 import { prefersMarkdown } from "./negotiation";
 

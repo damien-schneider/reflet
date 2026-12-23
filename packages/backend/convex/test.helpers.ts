@@ -4,11 +4,18 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import resendTest from "@convex-dev/resend/test";
 import { defineSchema, queryGeneric } from "convex/server";
 import { v } from "convex/values";
-import { convexTest, type TestConvex } from "convex-test";
+import type { TestConvex } from "convex-test";
+import { convexTest } from "convex-test";
 import { onTestFinished, vi } from "vitest";
 import schema from "./schema";
 
 const MAX_DRAIN_ROUNDS = 50;
+
+/**
+ * Transactions pin their clock at or after the last write, so a function they
+ * schedule can become due a few milliseconds past the faked wall clock.
+ */
+export const SCHEDULER_SLACK_MS = 100;
 
 export const modules = import.meta.glob("./**/*.*s");
 
@@ -24,6 +31,8 @@ export interface AuthTestUser {
 interface TestOptions {
   authUsers?: AuthTestUser[];
   enforceTransactionLimits?: boolean;
+  /** Fails a function that reads more documents than this in one go. */
+  maxDocumentsRead?: number;
   stripeSubscriptionStatus?: string | null;
 }
 
@@ -150,11 +159,14 @@ export const setupTest = ({
   authUsers = [],
   stripeSubscriptionStatus = null,
   enforceTransactionLimits = false,
+  maxDocumentsRead,
 }: TestOptions = {}) => {
   const test = convexTest({
     modules,
     schema,
-    transactionLimits: enforceTransactionLimits,
+    transactionLimits: maxDocumentsRead
+      ? { documentsRead: maxDocumentsRead }
+      : enforceTransactionLimits,
   });
   test.registerComponent(
     "stripe",

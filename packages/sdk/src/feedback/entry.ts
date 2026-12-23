@@ -24,7 +24,6 @@ export type {
   TeamToolsCall,
   TeamToolsReply,
 } from "../sessions/team/team-tools-bridge";
-// biome-ignore lint/performance/noBarrelFile: published entry point for `reflet-sdk/feedback`
 export { captureViewport, releaseCapture } from "./core/capture";
 export { buildElementSelection } from "./core/element-selector";
 export { collectPageContext } from "./core/page-context";

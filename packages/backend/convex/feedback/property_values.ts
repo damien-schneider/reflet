@@ -119,6 +119,27 @@ export function publicationState(feedback: {
   return feedback.isApproved ? "approved" : "pending";
 }
 
+/** It is still around, and nobody has decided yet whether people see it. */
+export const waitsForApproval = (
+  feedback: Pick<
+    Doc<"feedback">,
+    | "deletedAt"
+    | "isApproved"
+    | "isInternal"
+    | "isMerged"
+    | "publicationRejectedAt"
+  >
+): boolean =>
+  !(feedback.deletedAt || feedback.isMerged) &&
+  publicationState(feedback) === "pending";
+
+/** A teammate decided who sees it, or asked to look at it first. Triage may not. */
+export const isPublicationUpToTeam = (
+  feedback: Pick<Doc<"feedback">, "publicationReviewedAt" | "reviewRequestedBy">
+): boolean =>
+  feedback.publicationReviewedAt !== undefined ||
+  feedback.reviewRequestedBy !== undefined;
+
 export const isFeedbackPublishable = (
   feedback: Pick<
     Doc<"feedback">,

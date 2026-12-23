@@ -1,29 +1,23 @@
-import type { FeedbackWidgetLabels, RefletFeedbackProps } from "../../types";
-import { CloseIcon, GripIcon } from "../icons";
 import { Launcher } from "../launcher";
-import { FeedbackPanel } from "../panel";
+import { FeedbackPanel } from "../panel/feedback-panel";
 import { SelectionOutline } from "../selection-outline";
 import type { WidgetState } from "../use-widget-state";
-import { useFloatingPosition } from "./use-floating-position";
+import { useFloatingPosition } from "./position/use-floating-position";
 import { useFloatingWidgetKeyboard } from "./use-floating-widget-keyboard";
 import type { WidgetLauncher } from "./use-widget-launcher";
 
 interface FloatingWidgetProps {
-  config: {
-    hotkey: string | null;
-    labels: FeedbackWidgetLabels;
-    position: RefletFeedbackProps["position"];
-  };
+  hotkey: string | null;
   launcher: WidgetLauncher & { custom: boolean };
   state: WidgetState;
 }
 
 export function FloatingWidget({
-  config,
+  hotkey,
   launcher,
   state,
 }: FloatingWidgetProps) {
-  const { hotkey, position } = config;
+  const { isSettling, position } = state.settings;
   const showPanel = state.isOpen && !launcher.minimized;
   const floating = useFloatingPosition(position, showPanel);
 
@@ -43,43 +37,32 @@ export function FloatingWidget({
       }
       data-moved={Boolean(floating.position)}
       data-position={position}
+      data-settling={isSettling && !state.isOpen}
       ref={floating.rootRef}
     >
       <style>{floating.styles}</style>
-      <FloatingComposer
-        config={config}
-        launcher={launcher}
-        panel={{ floating, showPanel, state }}
-      />
+      {showPanel ? (
+        <FloatingPanel
+          handleProps={floating.handleProps}
+          launcher={launcher}
+          state={state}
+        />
+      ) : (
+        <WaitingLauncher launcher={launcher} state={state} />
+      )}
     </div>
   );
 }
 
-function FloatingComposer({
-  config,
+function FloatingPanel({
+  handleProps,
   launcher,
-  panel,
+  state,
 }: {
-  config: FloatingWidgetProps["config"];
-  launcher: FloatingWidgetProps["launcher"];
-  panel: {
-    floating: ReturnType<typeof useFloatingPosition>;
-    showPanel: boolean;
-    state: WidgetState;
-  };
+  handleProps: ReturnType<typeof useFloatingPosition>["handleProps"];
+  launcher: WidgetLauncher;
+  state: WidgetState;
 }) {
-  const { labels } = config;
-  const { floating, showPanel, state } = panel;
-  if (!showPanel) {
-    return launcher.custom ? null : (
-      <Launcher
-        buttonRef={launcher.triggerProps.ref}
-        isOpen={false}
-        label={state.isOpen ? labels.resume : labels.trigger}
-        onClick={launcher.triggerProps.onClick}
-      />
-    );
-  }
   return (
     <>
       {state.step === "compose" &&
@@ -89,49 +72,35 @@ function FloatingComposer({
           ) : null
         )}
       <FeedbackPanel
-        floatingControls={
-          <FloatingControls
-            floating={floating}
-            labels={labels}
-            minimize={launcher.minimize}
-          />
-        }
-        labels={labels}
+        controls={{
+          close: launcher.close,
+          handleProps,
+          leave: launcher.leave,
+          minimize: launcher.minimize,
+        }}
         state={state}
       />
     </>
   );
 }
 
-function FloatingControls({
-  labels,
-  floating,
-  minimize,
-}: {
-  labels: FeedbackWidgetLabels;
-  floating: ReturnType<typeof useFloatingPosition>;
-  minimize: () => void;
-}) {
+/** A team can take the launcher away. A draft that waits still needs one to come back. */
+function WaitingLauncher({
+  launcher,
+  state,
+}: Omit<FloatingWidgetProps, "hotkey">) {
+  const { labels, launcher: shape } = state.settings;
+  if (launcher.custom || (shape === "hidden" && !state.isOpen)) {
+    return null;
+  }
+  const waiting =
+    state.step === "success" ? labels.successTitle : labels.resume;
   return (
-    <div className="floating-controls">
-      <button
-        aria-label={labels.moveFeedback}
-        className="icon-btn drag-handle"
-        title={labels.moveFeedback}
-        type="button"
-        {...floating.handleProps}
-      >
-        <GripIcon />
-      </button>
-      <button
-        aria-label={labels.minimize}
-        className="icon-btn"
-        onClick={minimize}
-        title={labels.minimize}
-        type="button"
-      >
-        <CloseIcon />
-      </button>
-    </div>
+    <Launcher
+      buttonRef={launcher.triggerProps.ref}
+      label={state.isOpen ? waiting : labels.trigger}
+      onClick={launcher.triggerProps.onClick}
+      shape={state.isOpen || shape === "hidden" ? "icon_text" : shape}
+    />
   );
 }

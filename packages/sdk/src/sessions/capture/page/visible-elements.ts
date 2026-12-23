@@ -1,4 +1,4 @@
-import { isWidgetOwned } from "../../../feedback/ui/floating/element-walk";
+import { isWidgetOwned } from "../../../feedback/ui/picker/element-walk";
 import type { ElementRef } from "../../protocol";
 import {
   describeElementRef,

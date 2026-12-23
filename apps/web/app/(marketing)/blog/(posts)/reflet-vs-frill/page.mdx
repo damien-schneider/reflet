@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Frill: Open Source vs Developer-Friendly SaaS Feedback Tool",
-  description: "Compare Reflet and Frill for product feedback collection. See how an open-source platform with real-time sync compares to a developer-friendly SaaS tool.",
+  title: "Reflet vs Frill: start for free, or stay with Jira?",
+  description: "Two tidy feedback tools. Frill connects to Jira and has a 14-day trial. Reflet has a free plan and a loop that ends in a pull request.",
   date: "2026-02-15",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["frill alternative", "comparison", "product feedback", "feature voting"],
-  readingTime: "6 min read",
-  seoKeywords: ["frill alternative", "reflet vs frill", "frill comparison", "frill feedback alternative"],
+  competitor: "Frill",
+  tags: ["comparison", "Frill", "alternatives"],
+  readingTime: "2 min read",
+  seoKeywords: ["Frill alternative", "Reflet vs Frill", "Frill pricing"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,90 +26,66 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-frill">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-frill">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-Frill is a developer-friendly feedback platform with clean integrations and a focus on simplicity. Reflet shares that developer-first ethos but goes further with open source, real-time architecture, and a generous free tier.
+Frill and Reflet want the same thing: ideas, a roadmap and announcements without a heavy tool. Both have surveys too. Most small teams would be fine with either. These are the points that decide it.
 
-## Quick Summary
-
-| Aspect | Reflet | Frill |
-|--------|--------|-------|
-| **Pricing** | Free tier + Pro at €15/mo | $25-149/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **Real-Time** | Built on Convex (under 50ms) | Standard updates |
-| **Best For** | Open-source first teams | Small dev teams |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="Frill"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "yes", competitor: "yes", description: "Let users upvote feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "yes", description: "Share product direction publicly" },
-    { name: "Changelog", reflet: "yes", competitor: "yes", description: "Announce updates and new features" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "partial", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "GitHub Integration", reflet: "yes", competitor: "yes", description: "Sync with development tools" },
-    { name: "Jira Integration", reflet: "partial", competitor: "yes", description: "Sync with Jira issues" },
-    { name: "Embeddable Widget", reflet: "yes", competitor: "yes", description: "Embed feedback collection in your app" },
-    { name: "Custom Branding", reflet: "yes", competitor: "yes", description: "White-label your portal" },
-    { name: "AI-Powered Triage", reflet: "yes", competitor: "no", description: "Automatic feedback categorization" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "yes",
+    roadmap: "yes",
+    changelog: "yes",
+    widget: "yes",
+    surveys: "yes",
+    aiTriage: "partial",
+    github: "no",
+    jira: "yes",
+    api: "yes",
+    branding: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
+  }}
 />
 
-### Where Reflet Excels
+Frill can spot duplicate ideas. We found nothing about suggested tags, so AI triage says partly. GitHub isn’t on its [list of integrations](https://frill.co/integrations) as of December 2026.
 
-**Real-Time Architecture**: Built on Convex, Reflet delivers sub-50ms synchronization. Votes, comments, and status changes appear instantly for all connected users.
-
-**Open Source Advantage**: Full code transparency, self-hosting capability, and the ability to contribute back. Frill is closed-source SaaS only.
-
-**AI-Powered Triage**: Reflet uses AI to automatically categorize and detect duplicate feedback — a feature Frill doesn't offer.
-
-**Free Tier**: Start collecting feedback at no cost. Frill's plans start at $25/mo.
-
-### Where Frill Excels
-
-**Jira Integration**: Frill offers a native Jira integration that's more mature, which is important for teams deeply invested in the Jira ecosystem.
-
-**Established Track Record**: Frill has been around longer and has a proven track record with small development teams.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="Frill"
   competitorPricing={{
-    free: "Not available",
-    paid: "$25-149/mo",
-    enterprise: "Not available",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Startup $25, Business $49 or Growth $149 a month. As of December 2026",
+    enterprise: "$349 a month. As of December 2026",
   }}
 />
 
-## When to Choose Reflet
+White labeling, privacy and unlimited surveys are add-ons. Check [Frill’s pricing page](https://frill.co/pricing) before you decide.
 
-- **Open source matters**: You want code transparency and self-hosting
-- **Real-time is important**: Instant updates create a better team experience
-- **Free tier is needed**: You want to start without financial commitment
-- **AI features help**: Automated triage saves time on high-volume feedback
-- **You're growing**: Reflet scales from free to enterprise
+## Where Reflet fits better
 
-## When to Choose Frill
+- **The free plan has no time limit.** You can collect real feedback before you decide.
+- **Support in the same place.** Support conversations and a [status page](/docs/using-reflet#status) come with it. Frill’s pricing page mentions neither.
+- **Merging is enough.** Mention a request in a pull request, and it is marked as shipped when you merge.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. Frill lists dedicated hosting on its Enterprise plan. Ask them if you need to run it on your own servers.
 
-- **Deep Jira integration**: Your team lives in Jira and needs tight sync
-- **Proven stability**: You prefer a longer-established tool
-- **Simple needs**: Basic feedback, roadmap, and changelog without extras
+## Where Frill fits better
 
-## The Verdict
+- **Jira.** Frill turns an idea into a Jira issue in one click. For Reflet, Jira is [planned](/integrations), not built.
+- **More connections.** Its list also has Linear, Slack, Trello, Zendesk and Intercom.
+- **Requests from other tools.** Frill’s AI Inbox finds feature requests in Slack, Jira, Linear, Trello and Zendesk. You approve, edit or dismiss each one.
 
-Both Reflet and Frill are solid developer-friendly feedback tools. Reflet differentiates with open source, real-time sync, AI triage, and a free tier.
+## Which one to choose
 
-**Choose Reflet** for more features, more flexibility, and better pricing.
+Choose **Reflet** if you want to start for free, or you want support conversations in the same place.
 
-**Choose Frill** if Jira integration is your top priority and you prefer established SaaS.
-
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+Choose **Frill** if your work happens in Jira, or your requests are spread over other tools.

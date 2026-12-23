@@ -29,8 +29,32 @@ const setup = async () => {
   return { admin, organizationId, t };
 };
 
+type Setup = Awaited<ReturnType<typeof setup>>;
+
+/** Adds the page, reads it and returns what the workspace sees of it. */
+const readPage = async (
+  { admin, organizationId, t }: Setup,
+  url = "https://docs.example.com/"
+) => {
+  const referenceId = await admin.mutation(
+    api.integrations.website_references.create,
+    { organizationId, url }
+  );
+  await t.action(internal.integrations.website_reference_scrape.scrapeWebsite, {
+    referenceId,
+  });
+  const [page] = await admin.query(api.integrations.website_references.list, {
+    organizationId,
+  });
+  return page;
+};
+
 /** DNS answers with `resolvedAddress`; the page itself returns `html`. */
-const stubInternet = (resolvedAddress: string, html: string) => {
+const stubInternet = (
+  resolvedAddress: string,
+  html: string,
+  statusCode = 200
+) => {
   dns.lookup.mockResolvedValue([{ address: resolvedAddress, family: 4 }]);
   https.request.mockImplementation(
     (_url: URL, _options: unknown, onResponse: (page: Readable) => void) => ({
@@ -38,7 +62,7 @@ const stubInternet = (resolvedAddress: string, html: string) => {
         onResponse(
           Object.assign(Readable.from([Buffer.from(html)]), {
             headers: {},
-            statusCode: 200,
+            statusCode,
           })
         ),
       on: vi.fn(),
@@ -68,46 +92,51 @@ describe("website references", () => {
   });
 
   test("scrapes a public page", async () => {
-    const { admin, organizationId, t } = await setup();
     stubInternet("93.184.216.34", "<title>Docs</title><p>Hello</p>");
-    const referenceId = await admin.mutation(
-      api.integrations.website_references.create,
-      { organizationId, url: "https://docs.example.com/" }
-    );
-
-    await t.action(
-      internal.integrations.website_reference_scrape.scrapeWebsite,
-      {
-        referenceId,
-      }
-    );
-
-    const reference = await t.run((ctx) => ctx.db.get(referenceId));
-    expect(reference).toMatchObject({ status: "success", title: "Docs" });
+    const page = await readPage(await setup());
+    expect(page).toMatchObject({ status: "success", title: "Docs" });
+    expect(page).not.toHaveProperty("scrapedContent");
   });
 
   test("does not fetch a host that resolves to a private address", async () => {
-    const { admin, organizationId, t } = await setup();
+    const setUp = await setup();
     const { pageRequests } = stubInternet("10.0.0.7", "internal secrets");
-    const referenceId = await admin.mutation(
-      api.integrations.website_references.create,
-      { organizationId, url: "https://rebind.example.com/" }
-    );
+    const page = await readPage(setUp, "https://rebind.example.com/");
 
-    await t.action(
-      internal.integrations.website_reference_scrape.scrapeWebsite,
-      {
-        referenceId,
-      }
-    );
-
-    const reference = await t.run((ctx) => ctx.db.get(referenceId));
     expect(pageRequests()).toEqual([]);
-    expect(reference).toMatchObject({
-      errorMessage: "URL must point to a public address",
-      status: "error",
+    expect(page).toMatchObject({ problem: "not_public", status: "error" });
+    const stored = await setUp.t.run((ctx) =>
+      ctx.db.query("websiteReferences").first()
+    );
+    expect(stored?.scrapedContent).toBeUndefined();
+  });
+
+  test.each([
+    [404, "not_found"],
+    [403, "refused"],
+    [500, "unreachable"],
+  ])("a page that answers %i is %s", async (statusCode, problem) => {
+    stubInternet("93.184.216.34", "Never read", statusCode);
+    const page = await readPage(await setup());
+    expect(page).toMatchObject({ problem, status: "error" });
+  });
+
+  test("a raw error text from before the codes is not shown", async () => {
+    const { admin, organizationId, t } = await setup();
+    await t.run((ctx) =>
+      ctx.db.insert("websiteReferences", {
+        createdAt: 0,
+        errorMessage: "connect ECONNREFUSED 10.0.0.7",
+        organizationId,
+        status: "error",
+        updatedAt: 0,
+        url: "https://example.com",
+      })
+    );
+    const [page] = await admin.query(api.integrations.website_references.list, {
+      organizationId,
     });
-    expect(reference?.scrapedContent).toBeUndefined();
+    expect(page?.problem).toBe("unreachable");
   });
 
   test("keeps the query string that selects a page", async () => {
@@ -129,8 +158,8 @@ describe("website references", () => {
       { organizationId, url: "https://docs.example.com/" }
     );
     await t.mutation(internal.integrations.website_references.updateStatus, {
-      errorMessage: "Timed out",
       id: referenceId,
+      problem: "unreachable",
       status: "error",
     });
 

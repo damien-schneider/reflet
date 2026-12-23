@@ -75,7 +75,7 @@ export const createDuplicatePair = internalMutation({
       feedbackA?.organizationId === args.organizationId &&
       feedbackB?.organizationId === args.organizationId;
     if (!sameOrganization) {
-      throw new Error("Duplicate pair must stay within one organization");
+      throw new Error("Duplicate pair must stay within one workspace");
     }
 
     const existingA = await ctx.db

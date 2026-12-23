@@ -1,6 +1,6 @@
+import type { SurveyTemplate } from "@/features/surveys/lib/templates/template-draft";
 import {
   optionalText,
-  type SurveyTemplate,
   toEnding,
   toQuestion,
 } from "@/features/surveys/lib/templates/template-draft";
@@ -74,7 +74,7 @@ export const PRODUCT_TEMPLATES: SurveyTemplate[] = [
       {
         description: "We’ll use your answers to shape what we build next.",
         id: "thanks",
-        title: "Thanks for checking in!",
+        title: "Thanks for checking in.",
       },
       {
         description:

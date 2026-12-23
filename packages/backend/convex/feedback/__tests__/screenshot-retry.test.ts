@@ -122,7 +122,7 @@ describe("public screenshot attachments", () => {
     }
     const extra = await upload(png("one too many"));
 
-    await expect(save(extra)).rejects.toThrow("maximum screenshots");
+    await expect(save(extra)).rejects.toThrow("A request holds up to");
     expect(await save(first)).toBe(firstId);
   });
 

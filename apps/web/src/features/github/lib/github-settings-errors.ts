@@ -1,42 +1,60 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
+import {
+  GITHUB_FAILURE_TEXT,
+  githubFailureOf,
+} from "@reflet/backend/convex/integrations/github/github_failure";
+import { convexErrorMessage } from "@/lib/convex-error-message";
 
 export interface WebhookSetupError {
-  code: "GITHUB_PERMISSION_DENIED" | "LOCALHOST_NOT_SUPPORTED" | "SETUP_FAILED";
+  /** The person can fix it by approving more on GitHub. */
+  canReconnect: boolean;
   message: string;
 }
 
-const PERMISSION_DENIED_PATTERN = /forbidden|resource not accessible|\b403\b/i;
-const LOCALHOST_PATTERN = /localhost|not reachable over the public internet/i;
-
+/** GitHub did not agree to tell Reflet about new releases. */
 export function toWebhookSetupError(error: unknown): WebhookSetupError {
-  const detail = error instanceof Error ? error.message : "";
-  if (PERMISSION_DENIED_PATTERN.test(detail)) {
-    return {
-      code: "GITHUB_PERMISSION_DENIED",
-      message:
-        "The Reflet GitHub App can’t create webhooks on this repository yet.",
-    };
+  const failure = githubFailureOf(error);
+  switch (failure) {
+    case "access_lost": {
+      return {
+        canReconnect: true,
+        message:
+          "GitHub doesn’t let Reflet watch this repository yet. Reconnect, approve the new permissions, then turn this on again.",
+      };
+    }
+    case "unknown": {
+      return {
+        canReconnect: false,
+        message: convexErrorMessage(
+          error,
+          `GitHub didn’t accept the connection for new releases. ${GITHUB_FAILURE_TEXT.unknown}`
+        ),
+      };
+    }
+    default: {
+      return { canReconnect: false, message: GITHUB_FAILURE_TEXT[failure] };
+    }
   }
-  if (LOCALHOST_PATTERN.test(detail)) {
-    return {
-      code: "LOCALHOST_NOT_SUPPORTED",
-      message: "GitHub can’t send webhooks to a local address.",
-    };
-  }
-  return {
-    code: "SETUP_FAILED",
-    message:
-      "GitHub didn’t accept the webhook. Try again, or reconnect GitHub if it keeps failing.",
-  };
 }
 
+/** What GitHub refused, or else our own error, or else `fallback`. */
+export function githubErrorMessage(error: unknown, fallback: string): string {
+  const failure = githubFailureOf(error);
+  return failure === "unknown"
+    ? convexErrorMessage(error, fallback)
+    : GITHUB_FAILURE_TEXT[failure];
+}
+
+/** Runs a change that has no place of its own for an error. True when it worked. */
 export async function runOrToast(
   task: () => Promise<unknown>,
   failureMessage: string
-): Promise<void> {
+): Promise<boolean> {
   try {
     await task();
-  } catch {
-    toast.error(failureMessage);
+    return true;
+  } catch (error) {
+    toast.error(githubErrorMessage(error, failureMessage));
+    return false;
   }
 }

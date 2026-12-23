@@ -2,29 +2,32 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { format } from "date-fns";
-import type { ReactNode } from "react";
+import { Spinner } from "@ctrl-ui/react/ui/spinner";
 import { useState } from "react";
+import { RowCard, RowCell, RowTitle } from "@/components/list/rows/row-card";
+import { Notice } from "@/components/state/notice";
+import { convexErrorMessage } from "@/lib/convex-error-message";
+import { dayWithYearLabel } from "@/lib/moment-label";
 
-const ACCESS_DATE_FORMAT = "MMM d, yyyy";
+const REVOKE_FAILED = "Couldn’t revoke access. Try again.";
 
-export interface RevocableAccess<TId extends string> {
-  details: ReactNode;
+interface RevocableAccess<TId extends string> {
+  details: React.ReactNode;
   id: TId;
   label: string;
 }
 
 interface RevocableAccessListProps<TId extends string> {
-  accesses: RevocableAccess<TId>[] | undefined;
-  empty: ReactNode;
+  accesses: readonly RevocableAccess<TId>[] | undefined;
+  empty: React.ReactNode;
+  /** What the rows are, for a screen reader. */
+  label: string;
   onRevoke: (id: TId) => Promise<unknown>;
 }
 
 export function AccessDate({ at }: { at: number }) {
   return (
-    <time className="tabular-nums" dateTime={new Date(at).toISOString()}>
-      {format(at, ACCESS_DATE_FORMAT)}
-    </time>
+    <time dateTime={new Date(at).toISOString()}>{dayWithYearLabel(at)}</time>
   );
 }
 
@@ -40,11 +43,7 @@ function useRevokeAccess<TId extends string>(
     try {
       await onRevoke(id);
     } catch (revokeError) {
-      setError(
-        revokeError instanceof Error
-          ? revokeError.message
-          : "Couldn’t revoke access. Try again."
-      );
+      setError(convexErrorMessage(revokeError, REVOKE_FAILED));
     }
     setPendingId(null);
   };
@@ -52,29 +51,26 @@ function useRevokeAccess<TId extends string>(
   return { error, pendingId, revokeAccess };
 }
 
+/** What can act for you, each with one way to end it. */
 export function RevocableAccessList<TId extends string>({
   accesses,
   empty,
+  label,
   onRevoke,
 }: RevocableAccessListProps<TId>) {
   const { error, pendingId, revokeAccess } = useRevokeAccess(onRevoke);
 
+  if (accesses === undefined) {
+    return <Skeleton className="h-18 w-full" shape="panel" />;
+  }
+
   return (
     <>
-      {error ? (
-        <p className="text-body text-destructive-text" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {accesses === undefined ? (
-        <Skeleton className="h-18 w-full" shape="panel" />
-      ) : null}
-
-      {accesses?.length === 0 ? empty : null}
-
-      {accesses && accesses.length > 0 ? (
-        <ul className="divide-y rounded-(--radius-panel) border">
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {accesses.length === 0 ? (
+        empty
+      ) : (
+        <RowCard label={label}>
           {accesses.map((access) => (
             <RevocableAccessRow
               access={access}
@@ -83,8 +79,8 @@ export function RevocableAccessList<TId extends string>({
               pendingId={pendingId}
             />
           ))}
-        </ul>
-      ) : null}
+        </RowCard>
+      )}
     </>
   );
 }
@@ -100,23 +96,21 @@ function RevocableAccessRow<TId extends string>({
 }) {
   const isPending = pendingId === access.id;
   return (
-    <li className="flex items-center justify-between gap-4 p-4">
-      <div className="min-w-0">
-        <p className="truncate text-label" title={access.label}>
-          {access.label}
-        </p>
-        <p className="text-caption text-muted-foreground">{access.details}</p>
-      </div>
+    <li className="flex items-center justify-between gap-4 px-4 py-3">
+      <RowCell>
+        <RowTitle sub={access.details} title={access.label} />
+      </RowCell>
       <Button
         aria-busy={isPending || undefined}
         aria-label={`Revoke ${access.label}`}
         disabled={pendingId !== null}
+        focusableWhenDisabled
         onClick={() => onRevoke(access.id)}
-        size="sm"
         tone="danger"
         variant="ghost"
       >
-        {isPending ? "Revoking…" : "Revoke"}
+        {isPending ? <Spinner data-icon="inline-start" size="xs" /> : null}
+        Revoke
       </Button>
     </li>
   );

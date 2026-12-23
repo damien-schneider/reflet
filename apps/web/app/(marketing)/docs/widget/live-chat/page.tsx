@@ -1,91 +1,62 @@
-import type { Metadata } from "next";
-import { CodeBlock } from "@/components/docs/code-block";
-import {
-  DocsLink,
-  DocsList,
-  DocsPage,
-  DocsSection,
-  DocsText,
-} from "@/components/docs/docs-page";
-import { ReferenceTable } from "@/components/docs/reference-table";
-import { generatePageMetadata } from "@/lib/seo-config";
+import { docsMetadata } from "@/components/docs/catalogue/docs-metadata";
+import { WIDGET_PAGES } from "@/components/docs/catalogue/widget-pages";
+import { CodeBlock } from "@/components/docs/code/code-block";
+import { DocsPage } from "@/components/docs/page/docs-page";
+import { DocsSection } from "@/components/docs/page/docs-section";
+import { DocsList, DocsText } from "@/components/docs/prose/docs-prose";
+import { ReferenceTable } from "@/components/docs/reference/reference-table";
 
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Create and embed a live chat, configure its launcher, and understand visitor identity and storage.",
-  path: "/docs/widget/live-chat",
-  title: "Live chat",
-});
-const SECTIONS = [
-  { id: "embed", label: "Create and embed" },
-  { id: "settings", label: "Configure the chat" },
-  { id: "identity", label: "Identity and privacy" },
-  { id: "limits", label: "Errors and limits" },
-] as const;
-const EMBED = `<script src="https://www.reflet.app/widget/reflet-widget.v1.js" data-widget-id="YOUR_WIDGET_ID"></script>`;
+const PAGE = WIDGET_PAGES.chat;
+
+export const metadata = docsMetadata(PAGE);
+
+const EMBED = `<script
+  src="https://www.reflet.app/widget/reflet-widget.v1.js"
+  data-widget-id="YOUR_WIDGET_ID"
+></script>`;
+
+const METHODS = `// Once the script has started.
+const chat = window.__refletWidgetInstance;
+chat.open();
+chat.close();
+chat.destroy();`;
+
 const OPTIONS = [
+  ["Greeting", "The first line people see. A line under it is optional."],
+  ["Color", "The launcher, the buttons and the focus rings."],
+  ["Position", "Bottom right or bottom left."],
   [
-    "Primary color",
-    "Header, launcher and send button color, as a hex value. Text on it switches to black or white, whichever reads better. Defaults to the organization's color.",
+    "Show the chat bubble",
+    "On by default. Turn it off to open the chat from a button of your own.",
   ],
-  ["Position", "Bottom right (default) or bottom left."],
-  [
-    "Welcome message / subtitle",
-    "Header text (required) and an optional line beneath it. Leave the subtitle empty to hide it. Set your own response expectations.",
-  ],
-  [
-    "Show launcher",
-    "On by default. Turn it off to open the chat from your own button with window.__refletWidgetInstance.open().",
-  ],
-  [
-    "Open automatically",
-    "Off by default. Opens the panel when the page loads, without moving the visitor's focus.",
-  ],
-  [
-    "Z-index",
-    "Default 9999, a whole number up to 2147483647. Raise it if the launcher is behind another surface.",
-  ],
+  ["Open when the page loads", "Off by default. It does not take the focus."],
+  ["Z-index", "Under Advanced. Raise it if the chat hides behind your page."],
 ] as const;
 
 export default function LiveChatPage() {
   return (
-    <DocsPage
-      description="A script-based conversation with your support team. Live chat uses a widget id, not the public API key used by feedback and changelog widgets."
-      sections={SECTIONS}
-      title="Live chat"
-    >
-      <DocsSection id="embed" sections={SECTIONS}>
-        <DocsList>
-          <li>
-            As an organization owner or admin, open In-app in the dashboard and
-            choose Add live chat.
-          </li>
-          <li>Name the chat, create it, then copy Embed code from its card.</li>
-          <li>
-            Add the script once near the end of your site's body. Replace
-            YOUR_WIDGET_ID below with the id in the copied code.
-          </li>
-        </DocsList>
-        <CodeBlock code={EMBED} />
+    <DocsPage page={PAGE}>
+      <DocsSection id="embed" page={PAGE}>
+        <DocsList
+          items={[
+            "Open Settings, Widgets, then Support chat, and add a chat. Admins can do this.",
+            "Turn on support if the page says it is off. Until then the chat stays hidden.",
+            "Copy the tag into the HTML of every page. The one below shows its shape.",
+          ]}
+          ordered
+        />
+        <CodeBlock code={EMBED} language="html" />
         <DocsText>
-          The launcher appears after the active widget's settings load. Support
-          must be on: while it is off, the chat stays hidden and visitors
-          can&apos;t send messages. A visitor can send the first message without
-          an account or email. Reply from the organization&apos;s support inbox.
-          After the first message, the visitor can request email replies; a
-          confirmation may be required before delivery.
+          People write without an account. Their message lands in the Inbox, and
+          your answer shows in the same window. After the first message they can
+          leave an email. Once they confirm it, answers go there too.
         </DocsText>
       </DocsSection>
-      <DocsSection id="settings" sections={SECTIONS}>
-        <DocsText>
-          Open Settings from the chat card. Appearance and behavior are stored
-          in Reflet, not script attributes. Reload the host page to load changed
-          settings.
-        </DocsText>
+      <DocsSection id="settings" page={PAGE}>
         <ReferenceTable
           columns={[
-            { kind: "name", label: "Dashboard setting" },
-            { kind: "text", label: "Behavior" },
+            { kind: "name", label: "Setting" },
+            { kind: "text", label: "What it does" },
           ]}
           rows={OPTIONS.map(([name, description]) => ({
             cells: [name, description],
@@ -93,83 +64,34 @@ export default function LiveChatPage() {
           }))}
         />
         <DocsText>
-          Deactivate the chat to stop public config and visitor operations.
-          Deleting it removes settings and visitor links, but leaves support
-          conversation records. Remove the embed when retiring the integration.
+          A site picks up new settings on the next page load, with the same tag.
+          The chat is light. Add `data-theme="dark"` to the tag, or
+          `data-theme="auto"` to follow the visitor’s system. If you delete a
+          chat, its tag stops working and the conversations stay in the Inbox.
         </DocsText>
       </DocsSection>
-      <DocsSection id="identity" sections={SECTIONS}>
-        <DocsList>
-          <li>
-            The browser stores a random visitor id in localStorage under
-            reflet_visitor_id. That id and the widget id identify the
-            conversation; this is not an authenticated product-user session.
-          </li>
-          <li>
-            Visitors using the same browser origin and storage share this
-            identity. Clearing storage or switching browser/device loses access
-            to that browser's thread. Protect the visitor id like conversation
-            access data.
-          </li>
-          <li>
-            The widget sends message text, optional email, full page URL,
-            document referrer and browser user agent. Keep credentials and
-            sensitive data out of page URLs.
-          </li>
-          <li>
-            The embed does not use SDK userToken signing or feedback-key Allowed
-            domains. An entered email is not verified customer identity.
-          </li>
-          <li>
-            Requests go to the backend URL compiled into the hosted script. Your
-            Content Security Policy must allow the script host and that
-            backend's fetch connections. The panel uses a closed shadow root, so
-            host CSS cannot style its internals.
-          </li>
-        </DocsList>
+      <DocsSection id="identity" page={PAGE}>
+        <DocsList
+          items={[
+            "A random id in the browser’s storage, `reflet_visitor_id`, keeps the conversation together. On another device, or after clearing storage, people start a new one.",
+            "It is not a sign-in. Two people who share a browser share the conversation, and an email someone types is not checked against your accounts.",
+            "Each message comes with the address of the page, the page before it, the browser, its language and its time zone. Keep secrets out of your addresses.",
+          ]}
+        />
       </DocsSection>
-      <DocsSection id="limits" sections={SECTIONS}>
-        <DocsList>
-          <li>
-            Messages are limited to 10,000 characters. The backend rate-limits
-            sends, new conversations and email changes. A failed send restores
-            the draft and displays an error so the visitor can retry.
-          </li>
-          <li>
-            Existing conversations poll every five seconds: messages while open,
-            unread counts while closed.
-          </li>
-          <li>
-            The composer sends text only; it can display supported attachments
-            received in the conversation. Enter sends, Shift+Enter inserts a
-            newline.
-          </li>
-          <li>
-            Storage access is required during initialization. If the widget does
-            not appear, check that it is active, the id matches, localStorage is
-            available and script/network requests are allowed. Initial
-            configuration failures do not show an in-page error.
-          </li>
-          <li>
-            window.__refletWidgetInstance exposes open(), close() and destroy().
-            destroy() stops polling and removes the panel. Callbacks are not
-            exposed.
-          </li>
-          <li>
-            The panel is a labeled dialog. Opening it from the launcher or with
-            open() moves focus into the panel, Escape closes it and returns
-            focus, and new replies are announced to screen readers. Focus is not
-            trapped inside the panel.
-          </li>
-        </DocsList>
+      <DocsSection id="limits" page={PAGE}>
+        <CodeBlock code={METHODS} language="ts" />
+        <DocsList
+          items={[
+            "A message holds 10,000 characters and up to 10 files: PNG, JPEG, WebP, GIF or PDF, 10 MB each. Your team and the visitor see the same files.",
+            "If a message cannot be sent, it stays in the conversation with a Try again button.",
+            "New answers arrive within about five seconds.",
+            "No bubble? Check that support is on, that the id in the tag is right, and that your page may load scripts from `www.reflet.app` and store data in the browser.",
+          ]}
+        />
         <DocsText>
-          For the support inbox workflow, see{" "}
-          <DocsLink href="/docs/using-reflet">using Reflet</DocsLink>. To
-          collect structured reports rather than conversations, use{" "}
-          <DocsLink href="/docs/widget/floating-feedback">
-            floating feedback
-          </DocsLink>
-          .
+          To collect requests instead of conversations, use the [feedback
+          collector](/docs/widget/floating-feedback).
         </DocsText>
       </DocsSection>
     </DocsPage>

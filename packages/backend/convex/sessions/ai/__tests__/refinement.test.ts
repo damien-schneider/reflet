@@ -3,10 +3,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Doc } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
-import { setupTest, type TestContext } from "../../../test.helpers";
+import type { TestContext } from "../../../test.helpers";
+import { setupTest } from "../../../test.helpers";
 import { requestRefinement } from "../analysis_request";
-import { proposalOutput, SAVED_NEED, seedOstalSession } from "./ostal_session";
-import { seedProposal } from "./session_fixtures";
+import {
+  proposalOutput,
+  SAVED_NEED,
+  seedOstalSession,
+} from "./ostal_session.fixture";
+import { seedProposal } from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({
   generateStructured: vi.fn(),
@@ -52,7 +57,7 @@ describe("proposal refinement", () => {
     vi.mocked(generateStructured).mockReset();
   });
 
-  test("rewrites the proposal from the author's precision", async () => {
+  test("rewrites the proposal from the author’s precision", async () => {
     const t = setupTest();
     const { proposal, runId } = await startRefinement(t);
     expect(proposal.clarifications).toHaveLength(1);

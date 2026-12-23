@@ -1,34 +1,17 @@
 import type { Metadata } from "next";
-import { fetchPublicOrgName } from "@/features/public-org/lib/public-org-name";
-import { generatePageMetadata } from "@/lib/seo-config";
-import PublicRoadmapPageClient from "./page-client";
+import { roadmapMetadata } from "@/features/portal/roadmap/roadmap-metadata";
+import { RoadmapRoute } from "@/features/portal/roadmap/roadmap-route";
 
-export async function generateMetadata({
-  params,
-}: {
+interface PageProps {
   params: Promise<{ orgSlug: string }>;
-}): Promise<Metadata> {
-  const { orgSlug } = await params;
-  const orgName = await fetchPublicOrgName(orgSlug);
-
-  return generatePageMetadata({
-    description: `See what ${orgName} is working on and what’s coming next. Transparent product roadmap with planned features and development progress.`,
-    keywords: [
-      "roadmap",
-      "product roadmap",
-      "development progress",
-      "planned features",
-      orgName,
-    ],
-    path: `/${orgSlug}/roadmap`,
-    title: `Roadmap – ${orgName}`,
-  });
 }
 
-export default function PublicRoadmapPage({
+export const generateMetadata = async ({
   params,
-}: {
-  params: Promise<{ orgSlug: string }>;
-}) {
-  return <PublicRoadmapPageClient params={params} />;
+}: PageProps): Promise<Metadata> =>
+  await roadmapMetadata({ slug: (await params).orgSlug });
+
+export default async function PortalRoadmapPage({ params }: PageProps) {
+  const { orgSlug } = await params;
+  return <RoadmapRoute source={{ slug: orgSlug }} />;
 }

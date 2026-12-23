@@ -1,20 +1,30 @@
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
-import { type QueryCtx, query } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
 import { findOrganizationBySlug } from "../organizations/slug_history";
-import {
-  loadLatencyByHour,
-  loadUptimeBarsByMonitor,
-  uptimeBarsValidator,
-} from "./history";
-import { listActiveIncidents } from "./lib/activeIncidents";
+import { DAY_MS } from "../shared/utc_time";
+import { listActiveIncidents } from "./lib/incidents/activeIncidents";
 import {
   isMaintenanceActive,
   listUnfinishedMaintenances,
 } from "./lib/maintenanceWindows";
-import { sortInDisplayOrder } from "./lib/monitorOrder";
+import { sortInDisplayOrder } from "./lib/monitors/monitorOrder";
+import { listOrgMonitors } from "./lib/monitors/orgMonitors";
 import {
-  affectedMonitorNames,
+  latestTimesOf,
+  loadPublicActiveIncident,
+  loadPublicMonitor,
+  loadPublicPastIncident,
+  publicPastIncidentValidator,
+  publicStatusValidator,
+  toPublicMaintenance,
+} from "./lib/publicStatus";
+import {
+  loadUptimeBarsByMonitor,
+  uptimeBarsValidator,
+} from "./lib/uptime/uptime_bars";
+import {
   canViewStatusPage,
   isPublicNotice,
   isShownOnStatusPage,
@@ -22,10 +32,12 @@ import {
   withMaintenanceStatus,
 } from "./lib/visibility";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_INCIDENT_HISTORY_DAYS = 14;
 const MAX_INCIDENT_HISTORY_DAYS = 90;
+const MAX_PAST_INCIDENTS_READ = 200;
 const UPCOMING_MAINTENANCE_DAYS = 14;
+/** Enough to find the last post: closing one of these is what moved the page. */
+const CLOSED_INCIDENTS_READ = 20;
 
 const findViewableOrganization = async (ctx: QueryCtx, slug: string) => {
   const organization = await findOrganizationBySlug(ctx, slug);
@@ -35,27 +47,49 @@ const findViewableOrganization = async (ctx: QueryCtx, slug: string) => {
   return null;
 };
 
-const listMonitors = (ctx: QueryCtx, organizationId: Id<"organizations">) =>
-  ctx.db
-    .query("statusMonitors")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
-
-const loadUpdatesOldestFirst = async (
+/** What visitors may know about, everything team-only already left out. */
+const loadPublicNotices = async (
   ctx: QueryCtx,
-  incidentId: Id<"statusIncidents">
+  organizationId: Id<"organizations">
 ) => {
-  const updates = await ctx.db
-    .query("statusIncidentUpdates")
-    .withIndex("by_incident", (q) => q.eq("incidentId", incidentId))
-    .collect();
-  return updates
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map((update) => ({
-      createdAt: update.createdAt,
-      message: update.message,
-      status: update.status,
-    }));
+  const now = Date.now();
+  const monitors = await listOrgMonitors(ctx, organizationId);
+  const publicMonitors = monitors.filter((m) => m.isPublic);
+  const publicMonitorIds = new Set(publicMonitors.map((m) => m._id));
+  const unfinishedMaintenances = await listUnfinishedMaintenances(
+    ctx,
+    organizationId,
+    now
+  );
+  const closedIncidents = await ctx.db
+    .query("statusIncidents")
+    .withIndex("by_org_status", (q) =>
+      q.eq("organizationId", organizationId).eq("status", "resolved")
+    )
+    .order("desc")
+    .take(CLOSED_INCIDENTS_READ);
+  const isPublic = (incident: Doc<"statusIncidents">) =>
+    isPublicNotice(incident, publicMonitorIds);
+  return {
+    activeIncidents: (await listActiveIncidents(ctx, organizationId)).filter(
+      isPublic
+    ),
+    closedIncidents: closedIncidents.filter(isPublic),
+    maintenances: unfinishedMaintenances
+      .filter(
+        (maintenance) =>
+          maintenance.startsAt <= now + UPCOMING_MAINTENANCE_DAYS * DAY_MS &&
+          isPublicNotice(maintenance, publicMonitorIds)
+      )
+      .sort((a, b) => a.startsAt - b.startsAt)
+      .map((maintenance) =>
+        toPublicMaintenance(maintenance, publicMonitors, now)
+      ),
+    shownMonitors: withMaintenanceStatus(
+      sortInDisplayOrder(monitors.filter(isShownOnStatusPage)),
+      unfinishedMaintenances.filter((m) => isMaintenanceActive(m, now))
+    ),
+  };
 };
 
 export const getPublicStatus = query({
@@ -66,79 +100,34 @@ export const getPublicStatus = query({
       return null;
     }
 
-    const now = Date.now();
-    const monitors = await listMonitors(ctx, org._id);
-    const publicMonitors = monitors.filter((m) => m.isPublic);
-    const publicMonitorIds = new Set(publicMonitors.map((m) => m._id));
-    const unfinishedMaintenances = await listUnfinishedMaintenances(
-      ctx,
-      org._id,
-      now
-    );
-    const shownMonitors = withMaintenanceStatus(
-      sortInDisplayOrder(monitors.filter(isShownOnStatusPage)),
-      unfinishedMaintenances.filter((m) => isMaintenanceActive(m, now))
-    );
-
-    const activeIncidents = (await listActiveIncidents(ctx, org._id)).filter(
-      (incident) => isPublicNotice(incident, publicMonitorIds)
-    );
-    const activeWithUpdates = await Promise.all(
-      activeIncidents.map(async (incident) => ({
-        _id: incident._id,
-        affectedMonitors: affectedMonitorNames(incident, shownMonitors),
-        severity: incident.severity,
-        startedAt: incident.startedAt,
-        status: incident.status,
-        title: incident.title,
-        updates: (await loadUpdatesOldestFirst(ctx, incident._id)).reverse(),
-      }))
-    );
-
-    const upcomingCutoff = now + UPCOMING_MAINTENANCE_DAYS * DAY_MS;
-    const maintenances = unfinishedMaintenances
-      .filter(
-        (maintenance) =>
-          maintenance.startsAt <= upcomingCutoff &&
-          isPublicNotice(maintenance, publicMonitorIds)
+    const { activeIncidents, closedIncidents, maintenances, shownMonitors } =
+      await loadPublicNotices(ctx, org._id);
+    const monitorViews = await Promise.all(
+      shownMonitors.map((monitor) =>
+        loadPublicMonitor(ctx, monitor, activeIncidents)
       )
-      .sort((a, b) => a.startsAt - b.startsAt)
-      .map((maintenance) => ({
-        _id: maintenance._id,
-        affectedMonitors: affectedMonitorNames(maintenance, publicMonitors),
-        endsAt: maintenance.endsAt,
-        isActive: isMaintenanceActive(maintenance, now),
-        message: maintenance.message,
-        startsAt: maintenance.startsAt,
-        title: maintenance.title,
-      }));
-
-    const publicMonitorViews = await Promise.all(
-      shownMonitors.map(async (m) => ({
-        _id: m._id,
-        groupName: m.groupName ?? "Services",
-        lastResponseTimeMs: m.lastResponseTimeMs,
-        latencyByHour: await loadLatencyByHour(ctx, m._id),
-        name: m.name,
-        status: m.status,
-      }))
     );
-    const groupNames = [...new Set(publicMonitorViews.map((m) => m.groupName))];
-    const monitorGroups = groupNames.map((name) => ({
-      monitors: publicMonitorViews.filter((m) => m.groupName === name),
-      name,
-    }));
+    const groupNames = [...new Set(monitorViews.map((m) => m.groupName))];
 
     return {
-      activeIncidents: activeWithUpdates,
+      ...latestTimesOf(shownMonitors, [...activeIncidents, ...closedIncidents]),
+      activeIncidents: await Promise.all(
+        activeIncidents.map((incident) =>
+          loadPublicActiveIncident(ctx, incident, shownMonitors)
+        )
+      ),
       canSubscribe: org.isPublic,
       maintenances,
-      monitorGroups,
+      monitorGroups: groupNames.map((name) => ({
+        monitors: monitorViews.filter((m) => m.groupName === name),
+        name,
+      })),
       organizationId: org._id,
       orgName: org.name,
-      overallStatus: overallStatusOf(shownMonitors),
+      overallStatus: overallStatusOf(shownMonitors, activeIncidents),
     };
   },
+  returns: v.union(v.null(), publicStatusValidator),
 });
 
 export const getPublicIncidentHistory = query({
@@ -159,29 +148,23 @@ export const getPublicIncidentHistory = query({
       .withIndex("by_org_created", (q) =>
         q.eq("organizationId", org._id).gte("createdAt", cutoff)
       )
-      .collect();
+      .order("desc")
+      .take(MAX_PAST_INCIDENTS_READ);
 
-    const monitors = await listMonitors(ctx, org._id);
+    const monitors = await listOrgMonitors(ctx, org._id);
     const publicMonitors = monitors.filter((m) => m.isPublic);
     const publicMonitorIds = new Set(publicMonitors.map((m) => m._id));
     const resolved = incidents.filter(
       (i) => i.status === "resolved" && isPublicNotice(i, publicMonitorIds)
     );
-
-    const withUpdates = await Promise.all(
-      resolved.map(async (incident) => ({
-        _id: incident._id,
-        affectedMonitors: affectedMonitorNames(incident, publicMonitors),
-        resolvedAt: incident.resolvedAt,
-        severity: incident.severity,
-        startedAt: incident.startedAt,
-        title: incident.title,
-        updates: await loadUpdatesOldestFirst(ctx, incident._id),
-      }))
+    const views = await Promise.all(
+      resolved.map((incident) =>
+        loadPublicPastIncident(ctx, incident, publicMonitors)
+      )
     );
-
-    return withUpdates.sort((a, b) => b.startedAt - a.startedAt);
+    return views.sort((a, b) => b.startedAt - a.startedAt);
   },
+  returns: v.array(publicPastIncidentValidator),
 });
 
 export const getPublicUptimeBars = query({
@@ -192,21 +175,11 @@ export const getPublicUptimeBars = query({
       return null;
     }
 
-    const monitors = await listMonitors(ctx, org._id);
+    const monitors = await listOrgMonitors(ctx, org._id);
     return await loadUptimeBarsByMonitor(
       ctx,
       monitors.filter(isShownOnStatusPage)
     );
   },
   returns: v.union(v.null(), uptimeBarsValidator),
-});
-
-/** Just the name, for the status page's server-rendered title. */
-export const getPublicStatusMeta = query({
-  args: { orgSlug: v.string() },
-  handler: async (ctx, args) => {
-    const org = await findViewableOrganization(ctx, args.orgSlug);
-    return org ? { orgName: org.name } : null;
-  },
-  returns: v.union(v.null(), v.object({ orgName: v.string() })),
 });

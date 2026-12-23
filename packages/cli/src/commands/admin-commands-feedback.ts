@@ -1,12 +1,12 @@
+import type { CommandSpec } from "./admin-flags";
 import {
   arg,
   bool,
-  type CommandSpec,
   choice,
+  day,
   list,
   optionalChoice,
   req,
-  timestamp,
   wholeNumber,
 } from "./admin-flags";
 import { downloadScreenshots } from "./screenshot-download";
@@ -92,7 +92,7 @@ export const FEEDBACK_COMMANDS: Record<string, Record<string, CommandSpec>> = {
       run: (c, p, f) =>
         c.updateFeedbackAnalysis({
           complexity: optionalChoice(f.complexity, COMPLEXITIES),
-          deadline: timestamp(f.deadline),
+          deadline: day(f.deadline),
           feedbackId: arg(p, 0, "feedbackId"),
           priority: optionalChoice(f.priority, PRIORITIES),
           timeEstimate: f["time-estimate"],

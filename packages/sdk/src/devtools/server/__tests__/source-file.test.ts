@@ -10,10 +10,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  type ProjectRoots,
-  resolveProjectRoots,
-} from "../source/project-roots";
+import type { ProjectRoots } from "../source/project-roots";
+import { resolveProjectRoots } from "../source/project-roots";
 import { normalizeSourceFileName, readSourceFile } from "../source/source-file";
 
 const PAGE_SOURCE = [
@@ -149,7 +147,7 @@ describe("readSourceFile", () => {
     expect(outcome).toMatchObject({ ok: false, status: 404 });
   });
 
-  it("maps a Server Component frame through the chunk's map on disk", async () => {
+  it("maps a Server Component frame through the chunk’s map on disk", async () => {
     const chunk = join(roots.root, ".next/dev/server/chunks/ssr/page.js");
     const outcome = await readSourceFile(
       {

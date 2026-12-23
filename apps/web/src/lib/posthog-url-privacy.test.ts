@@ -30,8 +30,4 @@ describe("stripUrlQueriesBeforeSend", () => {
       uuid: "1",
     });
   });
-
-  it("passes a dropped event through", () => {
-    expect(stripUrlQueriesBeforeSend(null)).toBeNull();
-  });
 });

@@ -203,6 +203,19 @@ export interface ReleaseListItem {
   version?: string;
 }
 
+export interface ScheduledReleaseResponse extends SuccessResponse {
+  scheduledPublishAt: number;
+  willTell: {
+    /** Addresses that get an email, each counted once. */
+    emailCount: number;
+    emailSubscribers: boolean;
+    /** There are more people than were counted. */
+    isPartial: boolean;
+    notifyVoters: boolean;
+    pushToGithub: boolean;
+  };
+}
+
 export interface ReleaseListResponse {
   hasMore: boolean;
   items: ReleaseListItem[];
@@ -250,6 +263,7 @@ export interface MilestoneDetailResponse {
   isPublic: boolean;
   linkedFeedback: Array<{
     id: string;
+    organizationStatus: { color: string; id: string; name: string } | null;
     title: string;
     status: string;
     voteCount: number;

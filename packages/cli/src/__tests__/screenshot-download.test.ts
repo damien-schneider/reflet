@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  type BinaryWriter,
-  downloadScreenshots,
-} from "../commands/screenshot-download";
+import type { BinaryWriter } from "../commands/screenshot-download";
+import { downloadScreenshots } from "../commands/screenshot-download";
 
 function screenshot(overrides: Record<string, unknown> = {}) {
   return {

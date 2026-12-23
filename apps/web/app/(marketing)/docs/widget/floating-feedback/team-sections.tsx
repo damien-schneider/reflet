@@ -1,25 +1,20 @@
-import {
-  DocsLink,
-  DocsList,
-  DocsSection,
-  DocsText,
-} from "@/components/docs/docs-page";
-import { SECTIONS } from "./sections";
+import { WIDGET_PAGES } from "@/components/docs/catalogue/widget-pages";
+import { DocsSection } from "@/components/docs/page/docs-section";
+import { DocsList, DocsText } from "@/components/docs/prose/docs-prose";
+
+const PAGE = WIDGET_PAGES.feedbackCollector;
 
 export function DevtoolsSection() {
   return (
-    <DocsSection id="devtools" sections={SECTIONS}>
+    <DocsSection id="devtools" page={PAGE}>
       <DocsText>
-        In development, RefletFeedback can load a toolbar for element notes,
-        source lookup, the page's feedback and sessions. Development tools are
-        guarded by NODE_ENV. Source and account actions also need a server
-        integration; mounting the widget alone does not install it.
+        While you develop, the same component shows a toolbar to your team:
+        point at an element, open its source, read the requests of this page and
+        record a session. None of it is in a production build.
       </DocsText>
       <DocsText>
-        Follow the <DocsLink href="/docs/sdk/devtools">devtools setup</DocsLink>{" "}
-        for Next.js or Vite. Keep its server route on a trusted local
-        development server: it can read source files and perform account
-        actions.
+        Opening source files needs a small route on your development server.
+        [Developer tools](/docs/sdk/devtools) sets it up for Next.js and Vite.
       </DocsText>
     </DocsSection>
   );
@@ -27,33 +22,23 @@ export function DevtoolsSection() {
 
 export function SessionsSection() {
   return (
-    <DocsSection id="sessions" sections={SECTIONS}>
+    <DocsSection id="sessions" page={PAGE}>
       <DocsText>
-        For team access on a deployed web app, keep teamTools enabled and open a
-        page with ?reflet-team. Sign in to Reflet and approve the app. The
-        activation makes the sign-in UI available; organization membership is
-        checked by the server, not by the URL parameter or your app's user prop.
+        Your team can use the same tools on a deployed site. Open a page with
+        `?reflet-team` at the end of its address, sign in to Reflet and approve
+        the site.
       </DocsText>
-      <DocsList>
-        <li>
-          Add the app's exact origin to the public key's Allowed domains. A key
-          with no allowed origins cannot authorize deployed team access.
-        </li>
-        <li>
-          Team access uses your Reflet account, not your product's customer
-          identity. A stored team connection can activate tools on later visits.
-        </li>
-        <li>
-          Set teamTools=false to remove deployed team tools. enabled=false only
-          controls the customer report UI.
-        </li>
-      </DocsList>
+      <DocsList
+        items={[
+          "The site has to be on the key’s list of domains, in Developers, Keys. A key without a list cannot open team tools.",
+          "The address alone gives nothing away. Reflet checks that you belong to the workspace.",
+          "Set `teamTools={false}` to leave them out. `enabled={false}` only hides the button for your users.",
+        ]}
+      />
       <DocsText>
-        For recording permissions, collection, storage and handoff, read{" "}
-        <DocsLink href="/docs/sdk/devtools#sessions">sessions</DocsLink>.
-        Desktop hosts use the{" "}
-        <DocsLink href="/docs/sdk/desktop-live">desktop integration</DocsLink>{" "}
-        rather than browser popup sign-in.
+        [Recordings](/docs/sdk/devtools#sessions) explains what is captured and
+        where it goes. In a desktop app, use the [desktop
+        bridge](/docs/sdk/desktop-live).
       </DocsText>
     </DocsSection>
   );

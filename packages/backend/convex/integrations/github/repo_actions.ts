@@ -3,49 +3,41 @@
  * The installation token is minted and used server-side only — it never
  * reaches the browser.
  */
-import { v } from "convex/values";
+
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
 import { action } from "../../_generated/server";
-import { authComponent } from "../../auth/auth";
-import { isOrgAdmin } from "../../shared/membership";
+import { requireOrgAdminInAction } from "../../shared/action_access";
+import { CONNECT_GITHUB_FIRST } from "./find_connection";
+import { githubBranch } from "./release_actions";
 
 interface RepoAccess {
   repositoryFullName: string;
   token: string;
 }
 
-interface Branch {
-  isProtected: boolean;
-  name: string;
-}
-
 async function requireRepoAccess(
   ctx: ActionCtx,
   organizationId: Id<"organizations">
 ): Promise<RepoAccess> {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  if (!user) {
-    throw new Error("Not authenticated");
-  }
-  const membership = await ctx.runQuery(
-    internal.shared.access.membershipForUser,
-    { organizationId, userId: user._id }
+  await requireOrgAdminInAction(
+    ctx,
+    organizationId,
+    "browse the connected repository"
   );
-  if (!isOrgAdmin(membership?.role)) {
-    throw new Error("Only admins can browse the connected repository");
-  }
   const connection = await ctx.runQuery(
     internal.integrations.github.queries.getConnectionInternal,
     { organizationId }
   );
   if (!connection) {
-    throw new Error("No GitHub connection found");
+    throw new ConvexError(CONNECT_GITHUB_FIRST);
   }
 
   if (!connection.repositoryFullName) {
-    throw new Error("No repository connected");
+    throw new ConvexError("Pick a repository first.");
   }
 
   const { token } = await ctx.runAction(
@@ -58,7 +50,7 @@ async function requireRepoAccess(
 
 export const listBranches = action({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args): Promise<Branch[]> => {
+  handler: async (ctx, args): Promise<Infer<typeof githubBranch>[]> => {
     const { repositoryFullName, token } = await requireRepoAccess(
       ctx,
       args.organizationId
@@ -69,4 +61,5 @@ export const listBranches = action({
       { installationToken: token, repositoryFullName }
     );
   },
+  returns: v.array(githubBranch),
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { requestUserAuthorization } from "../connect-flow";
 import { GET } from "./route";
 
 vi.mock("../connect-flow", () => ({
@@ -29,4 +30,16 @@ describe("GET /api/github/install", () => {
       expect((await install(secFetchSite)).status).toBe(403);
     }
   );
+
+  it("comes back to the GitHub page when this server has no GitHub App", async () => {
+    const log = vi.spyOn(console, "error").mockReturnValue(undefined);
+    vi.mocked(requestUserAuthorization).mockRejectedValueOnce(
+      new Error("GitHub App OAuth credentials not configured")
+    );
+    const response = await install("same-origin");
+    expect(response.headers.get("location")).toBe(
+      "https://www.reflet.app/dashboard/acme/project/github?problem=not_set_up"
+    );
+    log.mockRestore();
+  });
 });

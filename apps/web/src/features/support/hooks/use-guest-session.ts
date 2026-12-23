@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { browserStorage } from "@/lib/safe-storage";
 
 const guestSessionSchema = z.object({
   guestEmail: z.string(),
@@ -12,6 +13,8 @@ type StoredGuestSession = z.infer<typeof guestSessionSchema>;
 
 export interface GuestSession {
   clearGuestSession: () => void;
+  /** Makes the id on first use, so reading a page stores nothing. */
+  ensureGuestId: () => string;
   guestEmail: string | null;
   guestId: string | null;
   saveGuestSession: (email: string) => string;
@@ -40,7 +43,7 @@ function readSession(key: string): StoredGuestSession | null {
     return null;
   }
   if (!snapshotCache.has(key)) {
-    snapshotCache.set(key, parseSession(localStorage.getItem(key)));
+    snapshotCache.set(key, parseSession(browserStorage.getItem(key)));
   }
   return snapshotCache.get(key) ?? null;
 }
@@ -57,9 +60,9 @@ function subscribe(key: string, onStoreChange: () => void) {
 
 function writeSession(key: string, session: StoredGuestSession | null) {
   if (session) {
-    localStorage.setItem(key, JSON.stringify(session));
+    browserStorage.setItem(key, JSON.stringify(session));
   } else {
-    localStorage.removeItem(key);
+    browserStorage.removeItem(key);
   }
   snapshotCache.set(key, session);
 
@@ -77,14 +80,17 @@ export function useGuestSession(orgSlug: string): GuestSession {
     () => null
   );
 
+  const save = (email: string) => {
+    const guestId = readSession(key)?.guestId ?? crypto.randomUUID();
+    writeSession(key, { guestEmail: email, guestId });
+    return guestId;
+  };
+
   return {
     clearGuestSession: () => writeSession(key, null),
-    guestEmail: session?.guestEmail ?? null,
+    ensureGuestId: () => save(readSession(key)?.guestEmail ?? ""),
+    guestEmail: session?.guestEmail || null,
     guestId: session?.guestId ?? null,
-    saveGuestSession: (email: string) => {
-      const guestId = readSession(key)?.guestId ?? crypto.randomUUID();
-      writeSession(key, { guestEmail: email, guestId });
-      return guestId;
-    },
+    saveGuestSession: save,
   };
 }

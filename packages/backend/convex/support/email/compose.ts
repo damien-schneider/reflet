@@ -1,25 +1,24 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import type { Id } from "../../_generated/dataModel";
+import type { MutationCtx } from "../../_generated/server";
 import { mutation, query } from "../../_generated/server";
 import {
   isSupportRecipientSuppressed,
   normalizeEmail,
 } from "../../email/suppression";
-import { requireOrgAdmin } from "../../shared/access";
+import { isOrgAdminViewer, requireOrgAdmin } from "../../shared/access";
 import {
   MAX_EMAIL_LENGTH,
   MAX_SUPPORT_SUBJECT_LENGTH,
 } from "../../shared/constants";
 import { rateLimiter } from "../../shared/rate_limits";
 import { isValidEmail, validateInputLength } from "../../shared/validators";
-import { isOrgAdminViewer } from "../access";
 import { customerSenderId, requireMessageBody } from "../conversation_writes";
 import { scheduleCustomerDelivery } from "../customer_delivery";
 import { buildMessagePreview } from "../validators";
-import {
-  chooseCustomerDelivery,
-  loadOrgSendingState,
-  type OrgSendingState,
-} from "./delivery_policy";
+import type { OrgSendingState } from "./delivery_policy";
+import { chooseCustomerDelivery, loadOrgSendingState } from "./delivery_policy";
 import { sendingPauseReason } from "./tableFields";
 
 const composeBlocker = v.union(
@@ -34,7 +33,7 @@ const COMPOSE_BLOCKER_MESSAGES: Record<ComposeBlocker, string> = {
   no_verified_domain:
     "Verify a sending domain in Settings → Support email before starting an email conversation.",
   not_pro: "Starting email conversations is a Pro feature.",
-  paused: "Email sending is paused for your organization.",
+  paused: "Email sending is paused for your workspace.",
 };
 
 const findComposeBlocker = (
@@ -73,6 +72,44 @@ export const getOutboundStatus = query({
   ),
 });
 
+/** The recipient, subject and text as they are stored, or what is wrong. */
+const requireDraft = (draft: { body: string; subject: string; to: string }) => {
+  const to = normalizeEmail(draft.to);
+  if (to.length > MAX_EMAIL_LENGTH || !isValidEmail(to)) {
+    throw new ConvexError("Enter a valid email address.");
+  }
+  const subject = draft.subject.trim();
+  if (!subject) {
+    throw new ConvexError("Add a subject.");
+  }
+  validateInputLength(subject, MAX_SUPPORT_SUBJECT_LENGTH, "Subject");
+  return { body: requireMessageBody(draft.body), subject, to };
+};
+
+const requireDeliverable = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  to: string
+): Promise<void> => {
+  const sending = await loadOrgSendingState(ctx, organizationId);
+  const blocker = findComposeBlocker(sending);
+  if (blocker) {
+    throw new ConvexError(COMPOSE_BLOCKER_MESSAGES[blocker]);
+  }
+  const delivery = chooseCustomerDelivery({
+    domain: sending.domain,
+    isPro: sending.isPro,
+    paused: sending.paused,
+    recipient: { email: to, verified: false },
+    suppressed: await isSupportRecipientSuppressed(ctx, to, organizationId),
+  });
+  if (delivery.kind !== "full") {
+    throw new ConvexError(
+      `${to} bounced or unsubscribed, so it can’t receive email from your team.`
+    );
+  }
+};
+
 export const startEmailConversation = mutation({
   args: {
     body: v.string(),
@@ -80,43 +117,14 @@ export const startEmailConversation = mutation({
     subject: v.string(),
     to: v.string(),
   },
-  handler: async (ctx, args) => {
-    const { organizationId } = args;
+  handler: async (ctx, { organizationId, ...draft }) => {
     const { user } = await requireOrgAdmin(
       ctx,
       organizationId,
       "start email conversations"
     );
-
-    const to = normalizeEmail(args.to);
-    if (to.length > MAX_EMAIL_LENGTH || !isValidEmail(to)) {
-      throw new ConvexError("Enter a valid email address.");
-    }
-    const subject = args.subject.trim();
-    if (!subject) {
-      throw new ConvexError("Add a subject.");
-    }
-    validateInputLength(subject, MAX_SUPPORT_SUBJECT_LENGTH, "Subject");
-    const body = requireMessageBody(args.body);
-
-    const sending = await loadOrgSendingState(ctx, organizationId);
-    const blocker = findComposeBlocker(sending);
-    if (blocker) {
-      throw new ConvexError(COMPOSE_BLOCKER_MESSAGES[blocker]);
-    }
-    const delivery = chooseCustomerDelivery({
-      domain: sending.domain,
-      isPro: sending.isPro,
-      paused: sending.paused,
-      recipient: { email: to, verified: false },
-      suppressed: await isSupportRecipientSuppressed(ctx, to, organizationId),
-    });
-    if (delivery.kind !== "full") {
-      throw new ConvexError(
-        `${to} bounced or unsubscribed, so it can't receive email from your team.`
-      );
-    }
-
+    const { body, subject, to } = requireDraft(draft);
+    await requireDeliverable(ctx, organizationId, to);
     await rateLimiter.limit(ctx, "supportOutboundConversationPerOrg", {
       key: organizationId,
       throws: true,
@@ -149,7 +157,7 @@ export const startEmailConversation = mutation({
 
     const conversation = await ctx.db.get(conversationId);
     if (!conversation) {
-      throw new Error("Conversation not found");
+      throw new Error("The new conversation vanished");
     }
     await scheduleCustomerDelivery(ctx, conversation, messageId);
 

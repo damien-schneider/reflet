@@ -1,19 +1,14 @@
 import { useEffect, useState } from "react";
-import {
-  LIVE_HUB_ENDPOINTS,
-  type LiveApp,
-  type LiveCapture,
-  type LiveCommand,
-  type LiveFocus,
-  type LiveHubEntry,
-  type LiveWindowMessage,
-  liveWindowMessageSchema,
+import type {
+  LiveApp,
+  LiveCapture,
+  LiveCommand,
+  LiveFocus,
+  LiveHubEntry,
+  LiveWindowMessage,
 } from "../../protocol";
-import { HUB_HEADERS } from "./hub-client";
-
-const RECONNECT_DELAY_MS = 2000;
-
-export type StreamLink = "connecting" | "open" | "lost" | "elsewhere";
+import type { StreamLink } from "./follow-hub";
+import { followHub } from "./follow-hub";
 
 export interface HubActivity {
   agentFollowing: boolean;
@@ -63,56 +58,6 @@ function createCommandChannel() {
   };
 }
 
-async function* readLines(
-  body: ReadableStream<Uint8Array>
-): AsyncGenerator<string> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffered = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    buffered += decoder.decode(value, { stream: true });
-    const lines = buffered.split("\n");
-    buffered = lines.pop() ?? "";
-    yield* lines.filter((line) => line.trim() !== "");
-  }
-  if (buffered.trim() !== "") {
-    yield buffered;
-  }
-}
-
-async function followStream(
-  signal: AbortSignal,
-  handlers: {
-    onMessage: (message: LiveWindowMessage) => void;
-    onOpen: () => void;
-  }
-): Promise<"ended" | "elsewhere"> {
-  const response = await fetch(LIVE_HUB_ENDPOINTS.windowStream, {
-    headers: HUB_HEADERS,
-    signal,
-  });
-  if (!(response.ok && response.body)) {
-    throw new Error(`The Reflet Live hub answered ${response.status}.`);
-  }
-  let isOpen = false;
-  for await (const line of readLines(response.body)) {
-    const message = liveWindowMessageSchema.parse(JSON.parse(line));
-    if (message.kind === "elsewhere") {
-      return "elsewhere";
-    }
-    if (!isOpen) {
-      isOpen = true;
-      handlers.onOpen();
-    }
-    handlers.onMessage(message);
-  }
-  return "ended";
-}
-
 function withMessage(
   activity: HubActivity,
   message: LiveWindowMessage
@@ -141,20 +86,15 @@ export function useHubStream(): HubStream {
   const [epoch, setEpoch] = useState(0);
   const [activity, setActivity] = useState(NO_ACTIVITY);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const reconnectLater = () => {
-      if (controller.signal.aborted) {
-        return;
-      }
-      setLink("lost");
-      setTimeout(connect, RECONNECT_DELAY_MS);
-    };
-    const connect = () => {
-      if (controller.signal.aborted) {
-        return;
-      }
-      followStream(controller.signal, {
+  useEffect(
+    () =>
+      followHub({
+        onLink: (next) => {
+          setLink(next);
+          if (next === "open") {
+            setEpoch((current) => current + 1);
+          }
+        },
         onMessage: (message) => {
           if (message.kind === "command") {
             commands.emit(message.action);
@@ -162,21 +102,9 @@ export function useHubStream(): HubStream {
             setActivity((current) => withMessage(current, message));
           }
         },
-        onOpen: () => {
-          setLink("open");
-          setEpoch((current) => current + 1);
-        },
-      }).then((end) => {
-        if (end === "elsewhere") {
-          setLink("elsewhere");
-        } else {
-          reconnectLater();
-        }
-      }, reconnectLater);
-    };
-    connect();
-    return () => controller.abort();
-  }, [commands]);
+      }),
+    [commands]
+  );
 
   return { activity, commands, epoch, link };
 }

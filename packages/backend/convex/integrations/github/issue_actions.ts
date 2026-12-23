@@ -1,19 +1,26 @@
 import { v } from "convex/values";
 import { z } from "zod";
 import type { Doc } from "../../_generated/dataModel";
-import {
-  internalAction,
-  internalMutation,
-  type MutationCtx,
-} from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalAction, internalMutation } from "../../_generated/server";
+import { roomForRequests } from "../../billing/requests/room";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
+import { githubRefusal } from "./github_failure";
 import { feedbackIdFromIssueBody } from "./issue_body";
 import {
   findMatchingMapping,
   importIssueAsFeedback,
   listConnectionMappings,
 } from "./issue_import";
-import { attachIssueToFeedback } from "./issue_promote";
+import { syncedIssue } from "./issue_sync";
+import { attachIssueToFeedback } from "./promotion/linked_issue";
+
+export const githubLabel = v.object({
+  color: v.string(),
+  description: v.union(v.null(), v.string()),
+  id: v.string(),
+  name: v.string(),
+});
 
 const githubLabelsResponse = z.array(
   z.object({
@@ -67,7 +74,7 @@ export const fetchIssues = internalAction({
     );
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch issues: ${response.statusText}`);
+      throw await githubRefusal(response, "reading issues");
     }
 
     const issues = githubIssuesResponse.parse(await response.json());
@@ -94,6 +101,7 @@ export const fetchIssues = internalAction({
       title: issue.title,
     }));
   },
+  returns: v.array(syncedIssue),
 });
 
 export const fetchLabels = internalAction({
@@ -108,7 +116,7 @@ export const fetchLabels = internalAction({
     );
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch labels: ${response.statusText}`);
+      throw await githubRefusal(response, "reading labels");
     }
 
     const labels = githubLabelsResponse.parse(await response.json());
@@ -120,6 +128,7 @@ export const fetchLabels = internalAction({
       name: label.name,
     }));
   },
+  returns: v.array(githubLabel),
 });
 
 async function linkPromotedFeedback(
@@ -160,7 +169,7 @@ export const autoImportIssueToFeedback = internalMutation({
       issue,
       mappings.filter((candidate) => candidate.autoSync)
     );
-    if (mapping) {
+    if (mapping && (await roomForRequests(ctx, issue.organizationId)) > 0) {
       await importIssueAsFeedback(ctx, issue, mapping);
     }
     return null;

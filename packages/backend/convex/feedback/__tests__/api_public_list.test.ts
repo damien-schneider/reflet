@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { seedFeedback, seedOrganization } from "../../test.fixtures";
-import { modules } from "../../test.helpers";
+import { modules, setupTest } from "../../test.helpers";
 import { toPagePathPattern } from "../page_path";
 import { collectPendingReview } from "../review";
 
@@ -127,7 +127,7 @@ describe("feedback API detail", () => {
 
 describe("internal feedback via the API", () => {
   test("is readable only with private context and never enters moderation", async () => {
-    const t = convexTest(schema, modules);
+    const t = setupTest();
     const organizationId = await t.run(
       async (ctx) => await seedOrganization(ctx)
     );
@@ -138,6 +138,7 @@ describe("internal feedback via the API", () => {
       {
         context: { url: pageUrl },
         description: "Totals overflow on narrow screens",
+        hasPrivateAccess: true,
         isInternal: true,
         organizationId,
         title: "Invoice totals overflow",

@@ -1,10 +1,8 @@
 import { useState } from "react";
-import {
-  DEFAULT_WIDGET_LABELS,
-  type FeedbackWidgetLabels,
-} from "../../../feedback/types";
+import type { FeedbackWidgetLabels } from "../../../feedback/types";
+import { DEFAULT_WIDGET_LABELS } from "../../../feedback/types";
 import { SquareIcon, TargetIcon } from "../../../feedback/ui/icons";
-import { ElementPicker } from "../../../feedback/ui/picker";
+import { ElementPicker } from "../../../feedback/ui/picker/element-picker";
 import type { LiveCommand } from "../../../live/protocol";
 import { PauseIcon, PlayIcon } from "../../../sessions/ui/session-icons";
 import { BarButton } from "../devtools-bar";

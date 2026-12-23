@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import { setupTest } from "../../test.helpers";
-import { createFeedback, createOrg } from "./test_helpers";
+import { createFeedback, createOrg } from "./admin_api.fixture";
 
 describe("admin_api_comments", () => {
   test("createComment posts an official comment and counts it", async () => {
@@ -48,6 +48,6 @@ describe("admin_api_comments", () => {
         feedbackId,
         organizationId: orgId,
       })
-    ).rejects.toThrow("Comment body can't be empty");
+    ).rejects.toThrow("Comment body can’t be empty");
   });
 });

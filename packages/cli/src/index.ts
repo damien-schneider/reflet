@@ -9,12 +9,14 @@ import { AGENT_PROMPT } from "./agent-prompt";
 import { ADMIN_RESOURCES, runAdmin } from "./commands/admin";
 import { runAgentInstall } from "./commands/agent-install";
 import { runDoctor } from "./commands/doctor";
-import { type InitReport, runInit, SDK_PACKAGE } from "./commands/init";
+import type { InitReport } from "./commands/init";
+import { runInit, SDK_PACKAGE } from "./commands/init";
 import { runLogin } from "./commands/login";
 import { runLive } from "./live/live-command";
 import { LIVE_AGENT_PROMPT } from "./live/live-prompt";
 import { DEFAULT_TIMEOUT_SECONDS } from "./live/watch";
-import { nodeFileSystem, type PackageManager } from "./project";
+import type { PackageManager } from "./project";
+import { nodeFileSystem } from "./project";
 import { heading, indent, SYMBOL, style, terminalSafe } from "./render";
 import { SETUP_PROMPT } from "./setup-prompt";
 import { isWidgetPosition, WIDGET_POSITIONS } from "./widget-position";
@@ -42,7 +44,7 @@ const INSTALL_COMMAND: Record<PackageManager, string[]> = {
   yarn: ["add"],
 };
 
-const HELP = `${style.bold("reflet")} — the Reflet feedback widget and admin API from your terminal
+const HELP = `${style.bold("reflet")}: the Reflet feedback widget and admin API from your terminal
 
 ${style.bold("Widget setup")}
   reflet init [options]     install the SDK and mount the widget
@@ -101,7 +103,7 @@ function install(manager: PackageManager, cwd: string): void {
   const result = spawnSync(manager, args, { cwd, stdio: "inherit" });
   if (result.status !== 0) {
     throw new Error(
-      `${manager} ${args.join(" ")} failed — install ${SDK_PACKAGE} yourself and rerun with --skip-install`
+      `${manager} ${args.join(" ")} failed. Install ${SDK_PACKAGE} yourself and run again with --skip-install`
     );
   }
 }
@@ -124,7 +126,7 @@ function reportChanges(report: InitReport, dryRun: boolean): void {
 
   for (const change of report.changes) {
     const symbol = change.status === "skipped" ? SYMBOL.warn : SYMBOL.tick;
-    const note = change.note ? style.dim(` — ${change.note}`) : "";
+    const note = change.note ? style.dim(`, ${change.note}`) : "";
     process.stdout.write(
       indent(`${symbol} ${change.path} ${style.dim(change.status)}${note}\n`)
     );
@@ -145,7 +147,7 @@ function reportChanges(report: InitReport, dryRun: boolean): void {
     `\n${indent(
       [
         needsKey
-          ? `Set ${style.cyan(report.envKey)} to your fb_pub_… key (Reflet dashboard → Settings → API Keys & Widget).`
+          ? `Set ${style.cyan(report.envKey)} to your fb_pub_… key (Reflet, Developers → Keys).`
           : null,
         "Start the app and click the floating button.",
         `Stuck? ${style.cyan("npx reflet-cli doctor")}`,
@@ -169,7 +171,7 @@ async function commandInit(values: {
   const position = values.position;
   if (position !== undefined && !isWidgetPosition(position)) {
     process.stderr.write(
-      `${SYMBOL.cross} Unknown position "${position}" — expected one of ${WIDGET_POSITIONS.join(", ")}\n`
+      `${SYMBOL.cross} Unknown position "${position}". Use one of ${WIDGET_POSITIONS.join(", ")}\n`
     );
     return 1;
   }
@@ -202,7 +204,7 @@ function commandDoctor(cwd: string): number {
   process.stdout.write("\n");
   for (const check of checks) {
     const symbol = check.ok ? SYMBOL.tick : SYMBOL.cross;
-    const hint = check.ok || !check.hint ? "" : style.dim(` — ${check.hint}`);
+    const hint = check.ok || !check.hint ? "" : style.dim(`: ${check.hint}`);
     process.stdout.write(indent(`${symbol} ${check.label}${hint}\n`));
   }
   process.stdout.write("\n");
@@ -238,7 +240,7 @@ function commandAgentInstall(argv: string[]): number {
   process.stdout.write("\n");
   for (const change of changes) {
     const symbol = change.status === "skipped" ? SYMBOL.warn : SYMBOL.tick;
-    const note = change.note ? style.dim(` — ${change.note}`) : "";
+    const note = change.note ? style.dim(`, ${change.note}`) : "";
     const path = isGlobal ? `~/${change.path}` : change.path;
     process.stdout.write(
       indent(`${symbol} ${path} ${style.dim(change.status)}${note}\n`)

@@ -1,5 +1,6 @@
 import { shortenSourcePath } from "../../feedback/core/react-source";
-import { fetchSourceFile, type SourceRequest } from "./route/dev-route";
+import type { SourceRequest } from "./route/dev-route";
+import { fetchSourceFile } from "./route/dev-route";
 
 /** `file:line:column` with a 1-based column, the way editors and agents read it. */
 function withPosition(

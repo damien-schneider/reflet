@@ -1,8 +1,11 @@
 import { v } from "convex/values";
 import { z } from "zod";
 import { internalAction } from "../_generated/server";
+import type { DomainProblem } from "./domain_problem";
+import { domainProblem, domainProblemOf } from "./domain_problem";
 
 const VERCEL_API_BASE = "https://api.vercel.com";
+const HTTP_NOT_FOUND = 404;
 
 const DOMAIN_FORMAT_REGEX =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
@@ -34,16 +37,12 @@ const getProjectId = (): string => {
 export const validateDomainFormat = (domain: string): boolean =>
   DOMAIN_FORMAT_REGEX.test(domain.toLowerCase());
 
-const vercelDomainResponseSchema = z.object({
-  apexName: z.string().optional(),
-  error: z
-    .object({
-      code: z.string(),
-      message: z.string(),
-    })
-    .optional(),
-  name: z.string(),
-  projectId: z.string().optional(),
+const vercelErrorSchema = z.object({
+  error: z.object({ code: z.string().catch(""), message: z.string() }),
+});
+
+/** An answer with an `error` holds nothing else. */
+const vercelDomainResponseSchema = vercelErrorSchema.partial().extend({
   verification: z
     .array(
       z.object({
@@ -71,38 +70,61 @@ const vercelDomainConfigSchema = z.object({
   misconfigured: z.boolean(),
 });
 
+type VercelDomain = Omit<
+  z.infer<typeof vercelDomainResponseSchema>,
+  "error"
+> & { problem?: DomainProblem };
+
+const readAnswer = async (
+  response: Response,
+  doing: string
+): Promise<VercelDomain> => {
+  const { error, ...domain } = vercelDomainResponseSchema.parse(
+    await response.json()
+  );
+  return error
+    ? { problem: domainProblemOf({ ...error, doing, status: response.status }) }
+    : domain;
+};
+
+const postDomain = async (domain: string): Promise<VercelDomain> => {
+  const response = await fetch(
+    `${VERCEL_API_BASE}/v10/projects/${getProjectId()}/domains?${getTeamParam()}`,
+    {
+      body: JSON.stringify({ name: domain }),
+      headers: getVercelHeaders(),
+      method: "POST",
+    }
+  );
+  return await readAnswer(response, `adding ${domain}`);
+};
+
+const readDomain = async (domain: string): Promise<VercelDomain> => {
+  const response = await fetch(
+    `${VERCEL_API_BASE}/v9/projects/${getProjectId()}/domains/${domain}?${getTeamParam()}`,
+    { headers: getVercelHeaders() }
+  );
+  return await readAnswer(response, `reading ${domain}`);
+};
+
 export const addDomainToVercel = internalAction({
   args: { domain: v.string() },
   handler: async (_ctx, args) => {
-    const projectId = getProjectId();
-    const response = await fetch(
-      `${VERCEL_API_BASE}/v10/projects/${projectId}/domains?${getTeamParam()}`,
-      {
-        body: JSON.stringify({ name: args.domain }),
-        headers: getVercelHeaders(),
-        method: "POST",
-      }
-    );
+    const added = await postDomain(args.domain);
+    // Another workspace’s claim may have put it on our project already.
+    const data = added.problem ? await readDomain(args.domain) : added;
 
-    const raw: unknown = await response.json();
-    const data = vercelDomainResponseSchema.parse(raw);
-
-    if (data.error) {
-      return { error: data.error.message, success: false };
+    if (added.problem && data.problem) {
+      return { problem: added.problem, success: false };
     }
 
     return {
       success: true,
-      verification: data.verification?.map((v) => ({
-        domain: v.domain,
-        reason: v.reason,
-        type: v.type,
-        value: v.value,
-      })),
+      verification: data.verification,
     };
   },
   returns: v.object({
-    error: v.optional(v.string()),
+    problem: v.optional(domainProblem),
     success: v.boolean(),
     verification: v.optional(
       v.array(
@@ -129,21 +151,16 @@ export const removeDomainFromVercel = internalAction({
       }
     );
 
-    if (!response.ok) {
-      const raw: unknown = await response.json();
-      const errorMessage =
-        typeof raw === "object" && raw !== null && "error" in raw
-          ? String((raw as { error: { message: string } }).error.message)
-          : "Failed to remove domain from Vercel";
-      return { error: errorMessage, success: false };
+    // Already gone is what was asked for: the workspace must get free of it.
+    if (response.ok || response.status === HTTP_NOT_FOUND) {
+      return { success: true };
     }
-
-    return { success: true };
+    console.error(
+      `[domains] Refused while removing ${args.domain}: ${response.status} ${await response.text()}`
+    );
+    return { success: false };
   },
-  returns: v.object({
-    error: v.optional(v.string()),
-    success: v.boolean(),
-  }),
+  returns: v.object({ success: v.boolean() }),
 });
 
 export const verifyDomain = internalAction({
@@ -158,25 +175,21 @@ export const verifyDomain = internalAction({
       }
     );
 
-    const raw: unknown = await response.json();
-    const data = vercelDomainResponseSchema.parse(raw);
+    const data = await readAnswer(response, `verifying ${args.domain}`);
 
-    if (data.error) {
-      return { error: data.error.message, verified: false };
-    }
+    // A refusal does not say which record is missing, the domain itself does.
+    const { verification } = data.problem
+      ? await readDomain(args.domain)
+      : data;
 
     return {
-      verification: data.verification?.map((v) => ({
-        domain: v.domain,
-        reason: v.reason,
-        type: v.type,
-        value: v.value,
-      })),
-      verified: data.verified ?? false,
+      problem: data.problem,
+      verification,
+      verified: !data.problem && (data.verified ?? false),
     };
   },
   returns: v.object({
-    error: v.optional(v.string()),
+    problem: v.optional(domainProblem),
     verification: v.optional(
       v.array(
         v.object({
@@ -203,14 +216,10 @@ export const getDomainConfig = internalAction({
     );
 
     if (!response.ok) {
-      return {
-        error: "Failed to get domain configuration",
-        misconfigured: true,
-      };
+      return { misconfigured: true };
     }
 
-    const raw: unknown = await response.json();
-    const data = vercelDomainConfigSchema.parse(raw);
+    const data = vercelDomainConfigSchema.parse(await response.json());
 
     return {
       configuredBy: data.configuredBy ?? undefined,
@@ -219,7 +228,6 @@ export const getDomainConfig = internalAction({
   },
   returns: v.object({
     configuredBy: v.optional(v.string()),
-    error: v.optional(v.string()),
     misconfigured: v.boolean(),
   }),
 });

@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Savio: Open Source vs B2B Feedback Centralization",
-  description: "Compare Reflet and Savio for product feedback. See how an open-source platform compares to a B2B-focused feedback centralization tool.",
+  title: "Reflet vs Savio: ask your users, or your sales team?",
+  description: "Savio gathers requests from your CRM and support tools and ties them to revenue. Reflet starts with a public board and in-app widgets.",
   date: "2026-02-09",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["savio alternative", "comparison", "product feedback", "B2B feedback"],
-  readingTime: "5 min read",
-  seoKeywords: ["savio alternative", "reflet vs savio", "savio comparison", "savio feedback alternative"],
+  competitor: "Savio",
+  tags: ["comparison", "Savio", "alternatives"],
+  readingTime: "2 min read",
+  seoKeywords: ["Savio alternative", "Reflet vs Savio", "Savio pricing"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,95 +26,68 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-savio">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-savio">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-Savio specializes in centralizing feature requests from multiple sources — Slack, HubSpot, Intercom, Zendesk, and Salesforce. It's built for B2B SaaS companies that want to tie feedback to customer revenue. Reflet takes a different approach with open-source transparency and real-time collaboration.
+These two start in different places. Savio starts with your sales, support and success teams, and what customers told them. Reflet starts with the customers.
 
-## Quick Summary
+They meet at the voting board. Savio has one too, and you decide whether it is public, private or internal.
 
-| Aspect | Reflet | Savio |
-|--------|--------|-------|
-| **Pricing** | Free tier + Pro at €15/mo | $79-299/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **Focus** | Public feedback & roadmaps | B2B feedback centralization |
-| **Best For** | All team sizes | Mid-market B2B SaaS |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="Savio"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "strong", competitor: "partial", description: "Public voting on feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "yes", description: "Share product direction publicly" },
-    { name: "Changelog", reflet: "yes", competitor: "partial", description: "Announce updates and new features" },
-    { name: "Multi-Source Ingestion", reflet: "partial", competitor: "strong", description: "Pull feedback from Slack, HubSpot, etc." },
-    { name: "Revenue Attribution", reflet: "no", competitor: "yes", description: "Tie feedback to customer revenue" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "partial", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "AI-Powered Triage", reflet: "yes", competitor: "no", description: "Automatic feedback categorization" },
-    { name: "GitHub Integration", reflet: "yes", competitor: "partial", description: "Two-way sync with GitHub" },
-    { name: "Salesforce Integration", reflet: "no", competitor: "yes", description: "Sync with Salesforce CRM" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "yes",
+    roadmap: "yes",
+    jira: "yes",
+    slack: "yes",
+    intercom: "yes",
+    salesforce: "yes",
+    revenue: "yes",
+    publicPrices: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
+  }}
 />
 
-### Where Reflet Excels
+We left out what we could not check. On Savio’s pages we found nothing about AI triage, a GitHub integration, its source code or hosting it yourself, so ask them if you need one of these.
 
-**Public Engagement**: Reflet's public feedback boards and voting system create genuine user engagement. Savio focuses more on internal team workflows.
-
-**Pricing**: At €15/mo for Pro vs Savio's $79-299/mo, Reflet is significantly more affordable.
-
-**Open Source**: Full code transparency, self-hosting, and community contributions.
-
-**AI Triage**: Automated categorization and duplicate detection.
-
-**Real-Time**: Sub-50ms synchronization for instant collaboration.
-
-### Where Savio Excels
-
-**Feedback Centralization**: Savio excels at pulling feedback from Slack, HubSpot, Intercom, Zendesk, and Salesforce into one place.
-
-**Revenue Attribution**: Tie feature requests to customer MRR, making it easier to prioritize high-value feedback.
-
-**B2B Workflows**: Purpose-built for B2B SaaS teams that manage feedback across sales, support, and customer success.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="Savio"
   competitorPricing={{
-    free: "Not available",
-    paid: "$79-299/mo",
-    enterprise: "Custom",
+    free: "No free plan. A 14-day trial, no card needed",
+    paid: "Essential $39, Professional $79 or Business $249 a month, billed yearly, with 1 paid user. As of December 2026",
+    enterprise: "By quote",
   }}
 />
 
-## When to Choose Reflet
+Each further paid user costs $23, $39 or $49 a month, depending on the plan. Colleagues who only log feedback or read it are free. The plan also decides what you can connect: Slack and Intercom come with Essential, Jira and Zendesk with Professional, HubSpot and Salesforce with Business. See [Savio’s pricing page](https://www.savio.io/pricing).
 
-- **Public-facing feedback**: You want a user-facing feedback board with voting
-- **Budget matters**: Savio's pricing is 3-6x higher than Reflet's
-- **Open source is important**: Code transparency and self-hosting
-- **You're not B2B enterprise**: Your feedback workflow doesn't need CRM integration
-- **Developer workflow**: GitHub integration is your priority
+## Where Reflet fits better
 
-## When to Choose Savio
+- **People ask for themselves.** They post on your portal or in your app, vote on what others asked for, and follow it.
+- **They hear back.** Publish a release and it shows in What’s New. On Pro, the people who asked also get an email. Savio has emails for this too.
+- **It suits any size.** You can start alone on the [free plan](/pricing).
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service.
 
-- **Multi-source centralization**: You need to pull feedback from 5+ tools
-- **Revenue-based prioritization**: Tying feedback to customer MRR is critical
-- **B2B SaaS**: You have sales, support, and CS teams all collecting feedback
-- **Salesforce integration**: CRM sync is a must-have
+## Where Savio fits better
 
-## The Verdict
+- **It gathers from other tools.** Slack, HubSpot, Intercom, Zendesk and Salesforce all feed into one list. From Professional up there is an API as well.
+- **Revenue.** Savio saves what a customer pays with their feedback, and you can sort requests by it.
+- **Closed doors.** If your customers would never post on a public board, their account managers can vote for them.
 
-Savio and Reflet serve different primary use cases. Savio is a B2B feedback centralization tool. Reflet is a public-facing feedback platform.
+## Which one to choose
 
-**Choose Reflet** if you want user-facing feedback boards, voting, roadmaps, and changelogs — at an affordable price with open-source benefits.
+Choose **Reflet** if you have many users and want them to talk to you directly.
 
-**Choose Savio** if you specifically need to centralize internal feedback from CRM and support tools with revenue attribution.
+Choose **Savio** if you have a few hundred accounts and your team talks to all of them.
 
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+You sell to businesses but want a board as well? Read [feedback for B2B products](/blog/b2b-saas-feedback).

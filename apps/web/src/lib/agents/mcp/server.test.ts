@@ -57,12 +57,12 @@ describe("public documentation MCP", () => {
 
 describe("MCP request boundaries", () => {
   it.each([
-    { host: "untrusted.example" },
-    { origin: "https://untrusted.example" },
-  ])("rejects an untrusted host or origin", async (headers) => {
+    ["host", "untrusted.example"],
+    ["origin", "https://untrusted.example"],
+  ])("rejects an untrusted %s", async (header, value) => {
     const response = await handleDocumentationRequest(
       new Request("https://www.reflet.app/api/mcp", {
-        headers: { host: "www.reflet.app", ...headers },
+        headers: { host: "www.reflet.app", [header]: value },
       })
     );
     expect(response.status).toBe(403);

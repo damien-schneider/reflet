@@ -1,6 +1,8 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 
+const MAX_UNFINISHED_MAINTENANCES_READ = 100;
+
 export const listUnfinishedMaintenances = (
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
@@ -11,7 +13,7 @@ export const listUnfinishedMaintenances = (
     .withIndex("by_org_ends", (q) =>
       q.eq("organizationId", organizationId).gt("endsAt", now)
     )
-    .collect();
+    .take(MAX_UNFINISHED_MAINTENANCES_READ);
 
 export const isMaintenanceActive = (
   maintenance: Doc<"statusMaintenances">,

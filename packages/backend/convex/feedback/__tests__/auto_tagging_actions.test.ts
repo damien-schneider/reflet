@@ -69,8 +69,8 @@ describe("feedback triage action", () => {
         status: "completed",
       },
     ]);
-    expect(runs[0].questions).toHaveLength(3);
-    expect(runs[0].answers).toHaveLength(3);
+    expect(runs[0]?.questions).toHaveLength(3);
+    expect(runs[0]?.answers).toHaveLength(3);
   });
 });
 

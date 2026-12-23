@@ -1,10 +1,30 @@
 /// <reference types="vite/client" />
+import type { TestConvex } from "convex-test";
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../_generated/api";
 import schema from "../../schema";
 import { seedFeedback, seedOrganization } from "../../test.fixtures";
 import { modules, setupTest } from "../../test.helpers";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const runDailyJob = async (t: TestConvex<typeof schema>) => {
+  await t.mutation(internal.feedback.stale.archiveStaleFeedback, {});
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+};
+
+const untouched = (t: TestConvex<typeof schema>) =>
+  t.run(async (ctx) => {
+    const [request] = await ctx.db.query("feedback").collect();
+    return request?.updatedAt === request?.createdAt;
+  });
 
 describe("feedback_stale", () => {
   test("archiveStaleFeedback closes stale items", async () => {
@@ -44,16 +64,12 @@ describe("feedback_stale", () => {
       });
     });
 
-    const result = await t.mutation(
-      internal.feedback.stale.archiveStaleFeedback,
-      {}
-    );
-    expect(result.processed).toBe(1);
+    await runDailyJob(t);
 
     // Verify the feedback was closed
     await t.run(async (ctx) => {
       const feedback = await ctx.db.query("feedback").collect();
-      expect(feedback[0].status).toBe("closed");
+      expect(feedback[0]?.status).toBe("closed");
     });
   });
 
@@ -94,11 +110,9 @@ describe("feedback_stale", () => {
       });
     });
 
-    const result = await t.mutation(
-      internal.feedback.stale.archiveStaleFeedback,
-      {}
-    );
-    expect(result.processed).toBe(0);
+    await runDailyJob(t);
+
+    expect(await untouched(t)).toBe(true);
   });
 
   test("archiveStaleFeedback skips excluded statuses", async () => {
@@ -138,11 +152,9 @@ describe("feedback_stale", () => {
       });
     });
 
-    const result = await t.mutation(
-      internal.feedback.stale.archiveStaleFeedback,
-      {}
-    );
-    expect(result.processed).toBe(0);
+    await runDailyJob(t);
+
+    expect(await untouched(t)).toBe(true);
   });
 
   test("archiveStaleFeedback skips disabled orgs", async () => {
@@ -181,11 +193,9 @@ describe("feedback_stale", () => {
       });
     });
 
-    const result = await t.mutation(
-      internal.feedback.stale.archiveStaleFeedback,
-      {}
-    );
-    expect(result.processed).toBe(0);
+    await runDailyJob(t);
+
+    expect(await untouched(t)).toBe(true);
   });
 
   test("the archive action moves stale feedback to the trash instead of closing it", async () => {
@@ -205,7 +215,7 @@ describe("feedback_stale", () => {
       });
     });
 
-    await t.mutation(internal.feedback.stale.archiveStaleFeedback, {});
+    await runDailyJob(t);
 
     const feedback = await t.run(async (ctx) => await ctx.db.get(feedbackId));
     expect(feedback?.deletedAt).toBeDefined();
@@ -274,11 +284,14 @@ test("only admins save stale settings, and the daily job applies what they saved
     await asMember.query(api.feedback.stale.getSettings, { organizationId })
   ).toEqual({ settings });
 
-  const result = await t.mutation(
-    internal.feedback.stale.archiveStaleFeedback,
-    {}
+  await runDailyJob(t);
+
+  const trashed = await t.run(async (ctx) =>
+    (await ctx.db.query("feedback").collect()).filter(
+      (request) => request.deletedAt
+    )
   );
-  expect(result.processed).toBe(1);
+  expect(trashed).toHaveLength(1);
   const planned = await t.run((ctx) => ctx.db.get(plannedId));
   expect(planned?.deletedAt).toBeUndefined();
 });

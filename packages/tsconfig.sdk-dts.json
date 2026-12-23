@@ -1,11 +1,12 @@
 {
-  "//": "reflet-sdk type bundling only (tsdown dts.tsconfig). tsgo emits declarations only under this file's folder, and @reflet/survey-core is bundled into the SDK, so it lives above both packages.",
+  "//": "reflet-sdk type bundling only (tsdown dts.tsconfig). tsgo emits declarations only under this file's folder, and @reflet/survey-core and @reflet/widget-core are bundled into the SDK, so it lives above all three.",
   "extends": "./sdk/tsconfig.json",
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
       "@reflet/survey-core": ["./survey-core/src/index.ts"],
-      "@reflet/survey-core/client": ["./survey-core/src/client.ts"]
+      "@reflet/survey-core/client": ["./survey-core/src/client.ts"],
+      "@reflet/widget-core/*": ["./widget-core/src/*.ts"]
     }
   },
   "include": ["sdk/src"],

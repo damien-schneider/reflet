@@ -20,7 +20,7 @@ const usage = (
   Checks a secret key against the API, then stores it in ${configPath}.
   Without --api-key, asks for it when run in a terminal.
 
-  --api-key <key>  secret key from Settings → Agents & CLI
+  --api-key <key>  secret key from Developers → Keys
   --api-url <url>  API origin of a self-hosted Reflet, kept for later commands
 
   REFLET_API_KEY and REFLET_API_URL override the stored values.
@@ -30,7 +30,7 @@ async function askForSecretKey(): Promise<string> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const answer = await rl.question(
-      `${SYMBOL.info} Secret key from Reflet dashboard → Settings → Agents & CLI ${style.dim("(fb_sec_…)")}: `
+      `${SYMBOL.info} Secret key from Developers → Keys in Reflet ${style.dim("(fb_sec_…)")}: `
     );
     return answer.trim();
   } finally {
@@ -51,7 +51,7 @@ async function readKey(flag: string | undefined): Promise<string | undefined> {
   const answer = await askForSecretKey();
   if (!answer) {
     process.stderr.write(
-      `${SYMBOL.cross} No key entered. Create one in Settings → Agents & CLI, then run reflet login again.\n`
+      `${SYMBOL.cross} No key entered. Create one in Developers → Keys, then run reflet login again.\n`
     );
     return undefined;
   }

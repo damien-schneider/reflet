@@ -3,6 +3,8 @@ import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { isOrgMemberViewer } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
+import { changelogTables } from "./tableFields";
 
 export async function findMaintainerNotes(
   ctx: QueryCtx,
@@ -44,4 +46,10 @@ export const getReleaseCommits = query({
         : undefined,
     };
   },
+  returns: v.union(
+    v.null(),
+    storedRow("releaseCommits", changelogTables.releaseCommits).extend({
+      maintainerNotes: v.optional(v.string()),
+    })
+  ),
 });

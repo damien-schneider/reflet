@@ -9,7 +9,7 @@ import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { generateStructured } from "../../ai/structured_output";
 import type { TestContext } from "../../test.helpers";
-import { proposalOutput } from "../ai/__tests__/ostal_session";
+import { proposalOutput } from "../ai/__tests__/ostal_session.fixture";
 import {
   MEMBER_A,
   seedSession,

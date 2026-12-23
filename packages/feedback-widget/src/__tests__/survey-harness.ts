@@ -4,7 +4,8 @@ import type {
   SurveyQuestion,
 } from "@reflet/survey-core";
 import { vi } from "vitest";
-import type { WidgetConfig } from "../types";
+import type { WidgetConfig } from "../config";
+import { SurveyController } from "../survey/controller";
 import { RefletFeedbackWidget } from "../widget";
 
 export interface RecordedCall {
@@ -18,14 +19,6 @@ export interface MockedRefletApi {
   calls: RecordedCall[];
   surveyPaths: () => string[];
 }
-
-const BOARD_CONFIG = {
-  id: "board_1",
-  name: "Board",
-  organization: { id: "org_1", name: "Acme" },
-  slug: "board",
-  statuses: [],
-};
 
 export const buildQuestion = (
   id: string,
@@ -53,13 +46,16 @@ export const buildSurvey = (
 
 const routeResponse = (
   path: string,
-  options: { active: PublicSurvey | null; surveys: PublicSurvey[] }
+  options: {
+    active: PublicSurvey | null;
+    hideBranding: boolean;
+    isPublic: boolean;
+    surveys: PublicSurvey[];
+  }
 ): unknown => {
   switch (path) {
-    case "/api/v1/feedback":
-      return BOARD_CONFIG;
-    case "/api/v1/feedback/list":
-      return { hasMore: false, items: [], total: 0 };
+    case "/api/v1/widget/config":
+      return { hideBranding: options.hideBranding, isPublic: options.isPublic };
     case "/api/v1/surveys/eligible":
       return { surveys: options.surveys };
     case "/api/v1/surveys/active":
@@ -80,6 +76,7 @@ const routeResponse = (
 /** Stubs `fetch` with an in-memory Reflet API and records every request. */
 export const mockRefletApi = (options: {
   active?: PublicSurvey | null;
+  hideBranding?: boolean;
   isBoardPrivate?: boolean;
   surveys: PublicSurvey[];
 }): MockedRefletApi => {
@@ -94,18 +91,12 @@ export const mockRefletApi = (options: {
         path: url.pathname,
         search: url.search,
       });
-      if (options.isBoardPrivate && url.pathname === "/api/v1/feedback") {
-        return Promise.resolve(
-          Response.json(
-            { error: "This organization is not public" },
-            { status: 403 }
-          )
-        );
-      }
       return Promise.resolve(
         Response.json(
           routeResponse(url.pathname, {
             active: options.active ?? null,
+            hideBranding: options.hideBranding ?? false,
+            isPublic: !options.isBoardPrivate,
             surveys: options.surveys,
           })
         )
@@ -121,13 +112,16 @@ export const mockRefletApi = (options: {
   };
 };
 
+const { attachShadow } = Element.prototype;
+
 /** Mounts the widget and returns its (closed) shadow root so tests can see what respondents see. */
 export const mountWidget = async (
   config: Partial<WidgetConfig> = {},
   whileInitializing?: (widget: RefletFeedbackWidget) => void
 ) => {
+  // jsdom loads no scripts, so the second script of the widget is already there.
+  window.RefletSurveys = SurveyController;
   const roots: ShadowRoot[] = [];
-  const attachShadow = Element.prototype.attachShadow;
   vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (
     this: Element,
     init: ShadowRootInit
@@ -151,10 +145,11 @@ export const mountWidget = async (
 };
 
 export const surveyDialog = (root: ShadowRoot): HTMLElement | null =>
-  root.querySelector<HTMLElement>(".reflet-survey");
+  root.querySelector<HTMLElement>(".rf-survey");
 
 export const visibleQuestionTitle = (root: ShadowRoot): string | null =>
-  root.querySelector(".reflet-survey-question-title")?.textContent ?? null;
+  root.querySelector(".rfs-progress ~ .rfs-step .rfs-title")?.textContent ??
+  null;
 
 export const click = (root: ShadowRoot, selector: string): void => {
   const element = root.querySelector<HTMLElement>(selector);

@@ -1,6 +1,6 @@
 import type { ElementSelection } from "../../../types";
 import type { BoardFeedback } from "../route/dev-route";
-import type { DevNote } from "./note-store";
+import type { DevNote } from "./store/dev-note";
 
 const NOTES_BRIEF =
   "These notes were written by the team on elements of the running app. For each one, open the source it points at and make the change the note asks for.";

@@ -6,8 +6,12 @@ import { PKCE_CODE_VERIFIER, pkceChallengeFor } from "../../devtools/pkce";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { randomSecretHex } from "../../shared/hmac";
 import { TEAM_TOKEN_PREFIX } from "../../team_access/constants";
-import { corsPreflightResponse, errorResponse, jsonResponse } from "../helpers";
 import { readJsonBody } from "../public_api/route";
+import {
+  corsPreflightResponse,
+  errorResponse,
+  jsonResponse,
+} from "../responses";
 
 const TEAM_TOKEN_PATH = "/api/v1/team/token";
 const TEAM_REVOKE_PATH = "/api/v1/team/revoke";

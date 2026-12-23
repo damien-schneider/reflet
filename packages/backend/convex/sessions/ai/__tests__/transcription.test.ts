@@ -4,10 +4,11 @@ import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { TRANSCRIPTION_MODEL } from "../../../ai/models";
 import { rateLimiter } from "../../../shared/rate_limits";
-import { setupTest, type TestContext } from "../../../test.helpers";
+import type { TestContext } from "../../../test.helpers";
+import { setupTest } from "../../../test.helpers";
 import { TRANSCRIPTION_NOT_CONFIGURED } from "../configuration";
 import { scheduleTranscription } from "../transcription";
-import { captureLogs, seedSegment, seedSession } from "./session_fixtures";
+import { captureLogs, seedSegment, seedSession } from "./session.fixture";
 
 const SPOKEN = "Il faudrait un historique.";
 const WAV_BYTES = new Uint8Array([82, 73, 70, 70, 1, 2, 3, 250]);
@@ -158,7 +159,7 @@ describe("segment transcription", () => {
     ]);
   });
 
-  test("keeps the author's correction typed while the audio was being transcribed", async () => {
+  test("keeps the author’s correction typed while the audio was being transcribed", async () => {
     const t = setupTest();
     const ids = await seedVoiceSegment(t);
     stubTranscriptionService(async () => {
@@ -290,7 +291,7 @@ describe("segment transcription", () => {
     const state = await readState(t, ids);
     expect(state.segment?.transcription).toMatchObject({
       error:
-        "Your organization reached its hourly transcription limit. Retry later or type this passage.",
+        "Your workspace reached its hourly transcription limit. Retry later or type this passage.",
       state: "failed",
     });
     expect(state.scheduled).not.toContain(

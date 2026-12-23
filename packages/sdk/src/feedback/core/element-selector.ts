@@ -226,6 +226,12 @@ export function describeElement(element: Element): string {
   return truncate(firstClass ? `${tag}.${firstClass}` : tag, MAX_LABEL_LENGTH);
 }
 
+const QUOTED_NAME = /"(.*)"$/;
+
+/** The stored label reads `button "Sign in"`; people see typographic quotes around the name. */
+export const labelForPeople = (label: string): string =>
+  label.replace(QUOTED_NAME, "“$1”");
+
 function describeLandmark(element: Element): string | null {
   const landmark = element.parentElement?.closest(LANDMARK_SELECTOR);
   if (!landmark) {

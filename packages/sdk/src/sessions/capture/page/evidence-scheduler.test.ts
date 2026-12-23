@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureViewport } from "../../../feedback/core/capture";
 import type { CapturedImage } from "../../../feedback/types";
-import {
-  type CapturedEvidence,
-  createEvidenceScheduler,
-  type EvidenceSchedulerOptions,
+import type {
+  CapturedEvidence,
+  EvidenceSchedulerOptions,
 } from "./evidence-scheduler";
+import { createEvidenceScheduler } from "./evidence-scheduler";
 
 vi.mock("../../../feedback/core/capture", () => ({
   captureViewport: vi.fn(),

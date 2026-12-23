@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../_generated/api";
 import { seedGithubConnection, seedOrganization } from "../../../test.fixtures";
 import { setupTest } from "../../../test.helpers";
+import { stubGithubApp } from "./github_app.fixtures";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 const HOOK_URL = "https://api.github.com/repos/acme/app/hooks/hook-1";
@@ -45,15 +45,9 @@ async function setup() {
   return { admin, connection, connectionId, organizationId, t };
 }
 
-describe("Reflet's webhook on the GitHub repository", () => {
+describe("Reflet’s webhook on the GitHub repository", () => {
   beforeEach(() => {
-    const { privateKey } = generateKeyPairSync("rsa", {
-      modulusLength: 2048,
-      privateKeyEncoding: { format: "pem", type: "pkcs8" },
-      publicKeyEncoding: { format: "pem", type: "spki" },
-    });
-    vi.stubEnv("GITHUB_APP_ID", "1");
-    vi.stubEnv("GITHUB_APP_PRIVATE_KEY", privateKey);
+    stubGithubApp();
   });
 
   afterEach(() => {

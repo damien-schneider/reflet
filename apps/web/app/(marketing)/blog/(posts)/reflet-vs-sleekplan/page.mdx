@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs Sleekplan: Open Source vs Budget All-in-One Feedback Tool",
-  description: "Compare Reflet and Sleekplan for product feedback. See how a modern open-source platform compares to a budget-friendly all-in-one feedback tool.",
+  title: "Reflet vs Sleekplan: two all-in-one tools",
+  description: "Both combine feedback, a roadmap, a changelog and surveys, and both work with coding agents. The differences are in the plans, the integrations and the code.",
   date: "2026-02-13",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["sleekplan alternative", "comparison", "product feedback", "feature voting"],
-  readingTime: "6 min read",
-  seoKeywords: ["sleekplan alternative", "reflet vs sleekplan", "sleekplan comparison", "sleekplan feedback alternative"],
+  competitor: "Sleekplan",
+  tags: ["comparison", "Sleekplan", "alternatives"],
+  readingTime: "2 min read",
+  seoKeywords: ["Sleekplan alternative", "Reflet vs Sleekplan", "Sleekplan pricing"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,90 +26,70 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-sleekplan">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-sleekplan">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-Sleekplan is a budget-friendly all-in-one feedback tool that includes NPS/CSAT surveys alongside feedback boards and changelogs. Reflet covers the same ground — feedback boards, roadmap, changelog and in-app surveys — with the advantages of open source and a real-time architecture.
+Sleekplan covers much of the same ground as Reflet. Both put feedback, a roadmap, a changelog and surveys behind one login, and both start for free.
 
-## Quick Summary
+They also share two things that are easy to miss. Surveys in both can branch on an answer and be sent as a link. And both work with coding agents: Sleekplan has a desktop app, [Sleekcode](https://sleekplan.com/sleekcode), that hands work to Claude Code, Codex or OpenCode. Reflet has a [command line](/docs/cli) that lets your agent claim a request.
 
-| Aspect | Reflet | Sleekplan |
-|--------|--------|-----------|
-| **Pricing** | Free tier + Pro at €15/mo | Free (limited) / $15-63/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **Surveys** | NPS, CSAT & custom surveys with branching | NPS & CSAT included |
-| **Real-Time** | Sub-50ms sync | Standard updates |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="Sleekplan"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "yes", competitor: "yes", description: "Let users upvote feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "yes", description: "Share product direction publicly" },
-    { name: "Changelog", reflet: "yes", competitor: "yes", description: "Announce updates and new features" },
-    { name: "NPS/CSAT Surveys", reflet: "yes", competitor: "yes", description: "Built-in satisfaction surveys" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "partial", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "AI-Powered Triage", reflet: "yes", competitor: "no", description: "Automatic feedback categorization" },
-    { name: "GitHub Integration", reflet: "yes", competitor: "partial", description: "Two-way sync with GitHub" },
-    { name: "Duplicate Detection", reflet: "yes", competitor: "no", description: "Detect and merge duplicate feedback" },
-    { name: "Embeddable Widget", reflet: "yes", competitor: "yes", description: "Embed feedback in your app" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "yes",
+    roadmap: "yes",
+    changelog: "yes",
+    widget: "yes",
+    surveys: "yes",
+    aiTriage: "yes",
+    github: "yes",
+    jira: "yes",
+    slack: "yes",
+    intercom: "yes",
+    api: "yes",
+    customDomain: "yes",
+    branding: "yes",
+    sso: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
+  }}
 />
 
-### Where Reflet Excels
-
-**Real-Time Architecture**: Reflet's Convex-powered backend delivers instant synchronization. Changes appear in under 50ms for all connected users.
-
-**AI-Powered Features**: Automatic feedback triage and duplicate detection help teams manage high volumes of feedback efficiently.
-
-**Open Source**: Full code transparency, self-hosting capability, and community contributions.
-
-**Modern Interface**: Reflet's UI is built with modern web standards, offering a cleaner, more responsive experience than Sleekplan's dated interface.
-
-**Surveys That Branch**: Reflet's in-app surveys go beyond a single score. Build NPS, CSAT or custom surveys with ratings, choices, text and yes/no questions, send respondents down different paths based on their answers, and end on different screens. Target them by page, time on page, exit intent, a custom event or a submitted feedback post, control how often each person sees them and sample a share of your audience. Any survey can also be shared as a hosted link, and its results show NPS, completion and drop-off per question.
-
-### Where Sleekplan Excels
-
-**All-in-One Simplicity**: If you want feedback, roadmaps, changelogs, and surveys in one tool at a budget price, Sleekplan bundles it all.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="Sleekplan"
   competitorPricing={{
-    free: "Very limited",
-    paid: "$15-63/mo",
-    enterprise: "Not available",
+    free: "Indie: a board and a changelog for one admin, with no limit on requests",
+    paid: "Starter $13 or Business $38 a month, billed yearly. As of December 2026",
+    enterprise: "Custom",
   }}
 />
 
-## When to Choose Reflet
+The roadmap, CSAT, NPS and the API start with Starter. Surveys with your own questions, a custom domain and removing Sleekplan’s name start with Business. The page has a switch for monthly prices, which are higher. Check [Sleekplan’s pricing page](https://sleekplan.com/pricing) before you decide.
 
-- **Real-time collaboration**: Instant updates are important for your team workflow
-- **Open source**: You value code transparency, self-hosting, or customization
-- **AI features**: Automated triage and duplicate detection save you time
-- **Modern UX**: A polished, responsive interface matters to your team
-- **Scalability**: You need a tool that grows from free to enterprise
+## Where Reflet fits better
 
-## When to Choose Sleekplan
+- **One paid plan, everyone in it.** Reflet Pro has no limit on members. Sleekplan’s Starter comes with 3 seats and Business with 10.
+- **An API on the free plan.** The [REST API](/docs/api) and [webhooks](/docs/webhooks) work on every Reflet plan. Sleekplan’s start with Starter.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. We found nothing on Sleekplan’s site about hosting it yourself, so ask them if you need to.
 
-- **Familiar setup**: Your team already runs its NPS and CSAT surveys in Sleekplan
-- **Budget all-in-one**: You want the most features per dollar without separate tools
-- **Simple needs**: Basic feedback management at a low price point
+## Where Sleekplan fits better
 
-## The Verdict
+- **More connections.** Sleekplan works with GitHub, Jira, Linear, ClickUp, Slack, Intercom and others. Reflet connects to GitHub. For Reflet, Jira is [planned](/integrations), not built.
+- **AI that does more.** Its assistant, Sleekmate, drafts surveys and turns requests into work items. Reflet’s AI suggests tags and flags the same request asked twice. A person decides the rest.
+- **Single sign-on.** SAML is an add-on on Business and part of Enterprise. In Reflet your team signs in with an email, Google or GitHub.
+- **No limit on requests.** That is true on every Sleekplan plan. Reflet has a limit on each plan, and the [pricing page](/pricing) says how many.
 
-Sleekplan offers decent value as a budget all-in-one, but its dated interface and lack of AI features show its age. Reflet provides a more modern, powerful experience with the bonus of open source.
+## Which one to choose
 
-**Choose Reflet** for a more capable, modern, and flexible feedback platform.
+Choose **Reflet** if you want one price for the whole team, or you want to read the code and run it yourself.
 
-**Choose Sleekplan** if your team already runs its surveys there and wants a simple all-in-one tool for basic feedback needs.
-
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+Choose **Sleekplan** if you need Jira, Linear or Slack connected, single sign-on, or an AI that takes on more of the work.

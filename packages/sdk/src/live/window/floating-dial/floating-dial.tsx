@@ -1,9 +1,7 @@
-import { type ReactNode, useState } from "react";
-import {
-  dismissNotice,
-  type Notice,
-  useNotices,
-} from "../../../devtools/client/notices";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import type { Notice } from "../../../devtools/client/notices";
+import { dismissNotice, useNotices } from "../../../devtools/client/notices";
 import type {
   RecorderSnapshot,
   SessionRecorder,
@@ -12,11 +10,10 @@ import type { HubActivity } from "../hub-link/use-hub-stream";
 import { DialFrame } from "./dial/dial-frame";
 import { DialNotice } from "./dial/dial-notice";
 import { LiveLegend } from "./dial-news";
+import type { OrganizationChoice, RecorderActions } from "./dial-pages";
 import {
   HomePage,
-  type OrganizationChoice,
   OrganizationPage,
-  type RecorderActions,
   SessionPage,
   selectedOrganizationName,
 } from "./dial-pages";

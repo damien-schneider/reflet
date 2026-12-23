@@ -1,4 +1,5 @@
-import { type RenderResult, render } from "@testing-library/react";
+import type { RenderResult } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { Notices } from "../../../devtools/client/notices";
@@ -16,10 +17,8 @@ import type {
   SessionRecorder,
 } from "../../recorder/session-recorder";
 import type { ReviewLinks } from "../review/session-review";
-import {
-  type SessionWorkspace,
-  SessionWorkspaceProvider,
-} from "../session-workspace";
+import type { SessionWorkspace } from "../session-workspace";
+import { SessionWorkspaceProvider } from "../session-workspace";
 
 const LIMITS: SessionIdentity["limits"] = {
   audioRetentionMs: 86_400_000,

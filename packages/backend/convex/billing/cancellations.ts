@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import type Stripe from "stripe";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type QueryCtx } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { internalMutation } from "../_generated/server";
 import { stripeTimestampToMs } from "./stripe_timestamp";
 
 export type CancellationSource = Pick<

@@ -1,28 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { BASE_URL } from "./seo-config";
+import { BASE_URL, TEAM_AUTHOR } from "./seo-config";
 import {
   getBlogPostJsonLd,
-  getComparisonJsonLd,
   getHomePageJsonLd,
   getOrgPageJsonLd,
 } from "./seo-json-ld";
 
 describe("getHomePageJsonLd", () => {
-  it("contains a FAQPage entry with questions", () => {
-    const ld = getHomePageJsonLd();
-    const faq = ld["@graph"].find(
-      (item: Record<string, unknown>) => item["@type"] === "FAQPage"
-    );
-    expect(faq).toBeDefined();
-    expect(faq.mainEntity).toBeInstanceOf(Array);
-    expect(faq.mainEntity.length).toBeGreaterThan(0);
+  it("names the site, who is behind it, the product and the questions", () => {
+    const types = getHomePageJsonLd()["@graph"].map((item) => item["@type"]);
+    expect(types).toEqual([
+      "WebSite",
+      "Organization",
+      "SoftwareApplication",
+      "FAQPage",
+    ]);
+  });
 
-    for (const q of faq.mainEntity) {
-      expect(q["@type"]).toBe("Question");
-      expect(q.name).toBeTruthy();
-      expect(q.acceptedAnswer).toBeDefined();
-      expect(q.acceptedAnswer["@type"]).toBe("Answer");
-      expect(q.acceptedAnswer.text).toBeTruthy();
+  it("answers every question", () => {
+    const faq = getHomePageJsonLd()["@graph"].find(
+      (item) => "mainEntity" in item
+    );
+    const questions = faq?.mainEntity ?? [];
+    expect(questions.length).toBeGreaterThan(0);
+    for (const question of questions) {
+      expect(question["@type"]).toBe("Question");
+      expect(question.name).toBeTruthy();
+      expect(question.acceptedAnswer["@type"]).toBe("Answer");
+      expect(question.acceptedAnswer.text).toBeTruthy();
     }
   });
 });
@@ -110,10 +115,14 @@ describe("getBlogPostJsonLd", () => {
     expect(ld.dateModified).toBe("2025-02-01");
   });
 
-  it("sets author as Person", () => {
-    const ld = getBlogPostJsonLd(baseArgs);
-    expect(ld.author["@type"]).toBe("Person");
-    expect(ld.author.name).toBe("John Doe");
+  it("tells a person from the team", () => {
+    expect(getBlogPostJsonLd(baseArgs).author).toEqual({
+      "@type": "Person",
+      name: "John Doe",
+    });
+    expect(
+      getBlogPostJsonLd({ ...baseArgs, author: TEAM_AUTHOR }).author
+    ).toEqual({ "@type": "Organization", name: TEAM_AUTHOR });
   });
 
   it("joins tags with comma for keywords", () => {
@@ -121,9 +130,11 @@ describe("getBlogPostJsonLd", () => {
     expect(ld.keywords).toBe("react, nextjs");
   });
 
-  it("uses default og-image when ogImage not provided", () => {
+  it("shares the same generated picture as the page itself", () => {
     const ld = getBlogPostJsonLd(baseArgs);
-    expect(ld.image).toBe(`${BASE_URL}/og-image.png`);
+    expect(ld.image).toBe(
+      `${BASE_URL}/api/og?title=My+Post&description=A+test+post`
+    );
   });
 
   it("uses custom ogImage when provided", () => {
@@ -131,37 +142,22 @@ describe("getBlogPostJsonLd", () => {
       ...baseArgs,
       ogImage: "/custom.png",
     });
-    expect(ld.image).toBe("/custom.png");
-  });
-});
-
-describe("getComparisonJsonLd", () => {
-  it("returns WebPage type", () => {
-    const ld = getComparisonJsonLd({
-      competitorName: "Canny",
-      description: "Comparison",
-      slug: "reflet-vs-canny",
-      title: "Reflet vs Canny",
-    });
-
-    expect(ld["@context"]).toBe("https://schema.org");
-    expect(ld["@type"]).toBe("WebPage");
-    expect(ld.name).toBe("Reflet vs Canny");
-    expect(ld.url).toBe(`${BASE_URL}/blog/reflet-vs-canny`);
+    expect(ld.image).toBe(`${BASE_URL}/custom.png`);
   });
 
-  it("contains both Reflet and competitor in about array", () => {
-    const ld = getComparisonJsonLd({
-      competitorName: "Productboard",
-      description: "Compare",
-      slug: "reflet-vs-productboard",
-      title: "Reflet vs Productboard",
-    });
+  it("names both products on a comparison", () => {
+    const ld = getBlogPostJsonLd({ ...baseArgs, competitorName: "Canny" });
+    expect(ld.about?.map((product) => product.name)).toEqual([
+      "Reflet",
+      "Canny",
+    ]);
+    expect(ld.about?.map((product) => product["@type"])).toEqual([
+      "SoftwareApplication",
+      "SoftwareApplication",
+    ]);
+  });
 
-    expect(ld.about).toHaveLength(2);
-    expect(ld.about[0].name).toBe("Reflet");
-    expect(ld.about[1].name).toBe("Productboard");
-    expect(ld.about[0]["@type"]).toBe("SoftwareApplication");
-    expect(ld.about[1]["@type"]).toBe("SoftwareApplication");
+  it("says nothing about products on any other post", () => {
+    expect(getBlogPostJsonLd(baseArgs).about).toBeUndefined();
   });
 });

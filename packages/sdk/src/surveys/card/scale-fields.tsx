@@ -1,12 +1,7 @@
-import {
-  NPS_MAX,
-  NPS_MIN,
-  ratingRange,
-  type SurveyQuestion,
-} from "@reflet/survey-core";
+import type { SurveyQuestion } from "@reflet/survey-core";
+import { NPS_MAX, NPS_MIN, ratingFace, ratingRange } from "@reflet/survey-core";
 import { useState } from "react";
 
-const EMOJI_FACES = ["😞", "🙁", "😐", "🙂", "😄"] as const;
 const DEFAULT_NPS_MIN_LABEL = "Not likely";
 const DEFAULT_NPS_MAX_LABEL = "Very likely";
 
@@ -58,11 +53,6 @@ export function RatingField({
   const values = valuesBetween(min, max);
   const lit = hovered ?? value ?? Number.NEGATIVE_INFINITY;
 
-  const faceFor = (option: number) => {
-    const step = values.length > 1 ? (option - min) / (max - min) : 1;
-    return EMOJI_FACES[Math.round(step * (EMOJI_FACES.length - 1))];
-  };
-
   return (
     <>
       <fieldset
@@ -84,7 +74,7 @@ export function RatingField({
           >
             {style === "number" && option}
             {style === "star" && <StarIcon />}
-            {style === "emoji" && faceFor(option)}
+            {style === "emoji" && ratingFace(option, question.config)}
           </button>
         ))}
       </fieldset>

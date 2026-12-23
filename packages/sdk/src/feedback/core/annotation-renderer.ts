@@ -1,3 +1,4 @@
+import { LIGHT_PALETTE } from "@reflet/widget-core/theme/palette";
 import type { ElementRect } from "../../types";
 import type { Annotation, CapturedImage, Point } from "../types";
 import { isDegenerate, normalizeRect } from "./annotations";
@@ -6,7 +7,7 @@ import { capturedFromCanvas } from "./capture";
 
 const STROKE_WIDTH = 3;
 const HIGHLIGHT_ALPHA = 0.3;
-const REDACTION_FILL = "#111827";
+const REDACTION_FILL = LIGHT_PALETTE.ink;
 const PIXEL_BLOCK = 10;
 
 export interface AnnotationCanvasContext {

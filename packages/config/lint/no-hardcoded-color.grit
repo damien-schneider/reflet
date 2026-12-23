@@ -1,0 +1,13 @@
+language js(typescript, jsx)
+
+// Colours have one source: the tokens in src/styles/reflet-theme.css.
+JsxAttribute(name=`className`) as $attr where {
+  $attr <: contains or {
+    JsxString(),
+    JsStringLiteralExpression(),
+    JsTemplateChunkElement()
+  } as $text where {
+    $text <: r"(?s).*(?:-\[(?:#|rgb|hsl|oklch|oklab|color-mix)|(?:^|[^\w-])(?:bg|text|border|ring|fill|stroke|from|via|to|shadow|outline|decoration|divide|accent|caret)-(?:black|white|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d{2,3})?\b).*"
+  },
+  register_diagnostic(span=$attr, message="Colour outside the tokens: use a role such as bg-well, text-prose, border-line or bg-olive.", severity="error")
+}

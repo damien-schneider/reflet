@@ -2,27 +2,21 @@
 
 import { toast } from "@ctrl-ui/react/ui/toast";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import { type Editor, useEditor as useTiptapEditor } from "@tiptap/react";
-import { useEffect, useRef } from "react";
-import { createEditorProps, createExtensions } from "../editor-extensions";
-import { type MediaUploadResult, useMediaUpload } from "../use-media-upload";
-
-const getMarkdown = (storage: unknown): string => {
-  const storageWithMarkdown = storage as {
-    markdown?: { getMarkdown?: () => string };
-  };
-  return storageWithMarkdown?.markdown?.getMarkdown?.() ?? "";
-};
-
-function useEditorExtensions(options: Parameters<typeof createExtensions>[0]) {
-  return createExtensions(options);
-}
+import type { Editor, UseEditorOptions } from "@tiptap/react";
+import { useEditor as useTiptapEditor } from "@tiptap/react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createExtensions } from "@/components/ui/tiptap/editor-extensions";
+import { markdownOf } from "@/components/ui/tiptap/editor-markdown";
+import { createEditorProps } from "@/components/ui/tiptap/editor-props";
+import type { MediaUploadResult } from "@/components/ui/tiptap/media/use-media-upload";
+import { useMediaUpload } from "@/components/ui/tiptap/media/use-media-upload";
 
 interface UseTiptapMarkdownEditorOptions {
-  autoFocus?: boolean;
+  "aria-label": string;
   debounceMs?: number;
   disabled?: boolean;
   editable?: boolean;
+  holdsOutsideMedia?: boolean;
   maxLength?: number;
   minimal?: boolean;
   onChange: (value: string) => void;
@@ -50,66 +44,32 @@ interface UseTiptapMarkdownEditorReturn {
   videoInputRef: React.RefObject<HTMLInputElement | null>;
 }
 
-export function useTiptapMarkdownEditor(
-  options: UseTiptapMarkdownEditorOptions
-): UseTiptapMarkdownEditorReturn {
-  const {
-    value,
-    onChange,
-    placeholder = "Write something… Type / for commands",
-    disabled = false,
-    maxLength,
-    autoFocus = false,
-    editable = true,
-    minimal = false,
-    debounceMs = 0,
-    onSubmit,
-  } = options;
+const insertMedia = (editor: Editor, { type, url }: MediaUploadResult) => {
+  if (type === "image") {
+    editor.chain().focus().setImage({ src: url }).run();
+  } else if (type === "video") {
+    editor
+      .chain()
+      .focus()
+      .insertContent({ attrs: { src: url }, type: "video" })
+      .run();
+  }
+};
 
+/** The hidden file inputs, and where a picked file goes. */
+function useEditorMedia(editorRef: React.RefObject<Editor | null>) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
-  const editorRef = useRef<ReturnType<typeof useTiptapEditor>>(null);
-  const hasInitializedRef = useRef(false);
-  const initialValueRef = useRef(value);
-  const onSubmitRef = useRef(onSubmit);
-
-  useEffect(() => {
-    onSubmitRef.current = onSubmit;
-  }, [onSubmit]);
-
-  const debouncedOnChange = useDebouncedCallback(onChange, {
-    wait: debounceMs,
-  });
-  const effectiveOnChange = debounceMs > 0 ? debouncedOnChange : onChange;
-
   const { uploadMedia, isUploading, uploadProgress } = useMediaUpload({
-    onError: (error: Error) => {
-      toast.error(error.message);
+    onError: (problem) => {
+      toast.error(problem);
     },
-    onSuccess: (result: MediaUploadResult) => {
-      const ed = editorRef.current;
-      if (!ed) {
-        return;
-      }
-
-      if (result.type === "image") {
-        ed.chain().focus().setImage({ src: result.url }).run();
-      } else if (result.type === "video") {
-        ed.chain()
-          .focus()
-          .insertContent({ attrs: { src: result.url }, type: "video" })
-          .run();
+    onSuccess: (result) => {
+      if (editorRef.current) {
+        insertMedia(editorRef.current, result);
       }
     },
   });
-
-  const handleImageUpload = () => {
-    imageInputRef.current?.click();
-  };
-
-  const handleVideoUpload = () => {
-    videoInputRef.current?.click();
-  };
 
   const handleMediaChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -121,89 +81,112 @@ export function useTiptapMarkdownEditor(
     event.target.value = "";
   };
 
-  const handleSubmit = () => {
-    onSubmitRef.current?.();
-  };
-
-  const extensions = useEditorExtensions({
-    maxLength,
-    onImageUpload: handleImageUpload,
-    onSubmit: onSubmit ? handleSubmit : undefined,
-    onVideoUpload: handleVideoUpload,
-    placeholder,
-  });
-
-  const editorProps = createEditorProps({
-    minimal,
-    uploadMedia,
-  });
-
-  const editor = useTiptapEditor({
-    autofocus: autoFocus,
-    content: value,
-    editable: editable && !disabled,
-    editorProps,
-    extensions,
-    immediatelyRender: false,
-    onUpdate: ({ editor: ed }) => {
-      const markdown = getMarkdown(ed.storage);
-      effectiveOnChange(markdown);
+  return {
+    fields: {
+      handleImageChange: handleMediaChange,
+      handleImageUpload: () => imageInputRef.current?.click(),
+      handleVideoChange: handleMediaChange,
+      handleVideoUpload: () => videoInputRef.current?.click(),
+      imageInputRef,
+      isUploading,
+      uploadProgress,
+      videoInputRef,
     },
+    uploadMedia,
+  };
+}
+
+interface SyncedEditorOptions
+  extends Pick<UseEditorOptions, "editorProps" | "extensions" | "onUpdate"> {
+  canEdit: boolean;
+  value: string;
+}
+
+/** An editor that stays in step with the value and the rights it gets. */
+function useSyncedEditor({ canEdit, value, ...options }: SyncedEditorOptions) {
+  const editor = useTiptapEditor({
+    ...options,
+    content: value,
+    editable: canEdit,
+    immediatelyRender: false,
   });
 
   useEffect(() => {
-    editorRef.current = editor;
-  }, [editor]);
-
-  useEffect(() => {
-    if (!editor) {
-      return;
-    }
-
-    if (!hasInitializedRef.current) {
-      hasInitializedRef.current = true;
-      const currentMarkdown = getMarkdown(editor.storage);
-      if (initialValueRef.current !== currentMarkdown) {
-        editor.commands.setContent(initialValueRef.current, {
-          emitUpdate: false,
-        });
-      }
-    }
-  }, [editor]);
-
-  useEffect(() => {
-    if (!editor) {
-      return;
-    }
-    const currentMarkdown = getMarkdown(editor.storage);
-    if (value !== currentMarkdown) {
+    if (editor && value !== markdownOf(editor.storage)) {
       editor.commands.setContent(value, { emitUpdate: false });
     }
   }, [editor, value]);
 
   useEffect(() => {
-    if (!editor) {
-      return;
-    }
-    editor.setEditable(editable && !disabled);
-  }, [editor, editable, disabled]);
+    // Without the flag it counts as a change to the text, and gets saved.
+    editor?.setEditable(canEdit, false);
+  }, [editor, canEdit]);
 
-  const characterCount = editor?.storage.characterCount?.characters() ?? 0;
-  const isNearLimit = maxLength ? characterCount > maxLength * 0.9 : false;
-  const isAtLimit = maxLength ? characterCount >= maxLength : false;
+  return editor;
+}
 
+const countCharacters = (editor: Editor | null): number =>
+  editor?.storage.characterCount?.characters() ?? 0;
+
+/** How long the text is while it is written, and how close to the limit. */
+function useTextLength(editor: Editor | null, maxLength: number | undefined) {
+  const characterCount = useSyncExternalStore(
+    (onChange) => {
+      editor?.on("transaction", onChange);
+      return () => {
+        editor?.off("transaction", onChange);
+      };
+    },
+    () => countCharacters(editor),
+    () => 0
+  );
   return {
     characterCount,
-    editor,
-    handleImageChange: handleMediaChange,
-    handleImageUpload,
-    handleVideoChange: handleMediaChange,
-    handleVideoUpload,
-    imageInputRef,
-    isAtLimit,
-    isNearLimit,
-    isUploading,
-    uploadProgress,
-    videoInputRef,
+    isAtLimit: maxLength ? characterCount >= maxLength : false,
+    isNearLimit: maxLength ? characterCount > maxLength * 0.9 : false,
   };
+}
+
+export function useTiptapMarkdownEditor({
+  "aria-label": label,
+  debounceMs = 0,
+  disabled = false,
+  editable = true,
+  holdsOutsideMedia,
+  maxLength,
+  minimal = false,
+  onChange,
+  onSubmit,
+  placeholder = "Write something… Type / for commands",
+  value,
+}: UseTiptapMarkdownEditorOptions): UseTiptapMarkdownEditorReturn {
+  const editorRef = useRef<Editor>(null);
+  const debouncedOnChange = useDebouncedCallback(onChange, {
+    wait: debounceMs,
+  });
+  const { fields, uploadMedia } = useEditorMedia(editorRef);
+
+  const editor = useSyncedEditor({
+    canEdit: editable && !disabled,
+    editorProps: createEditorProps({ label, minimal, onSubmit, uploadMedia }),
+    extensions: createExtensions({
+      holdsOutsideMedia,
+      maxLength,
+      onImageUpload: fields.handleImageUpload,
+      onVideoUpload: fields.handleVideoUpload,
+      placeholder,
+    }),
+    onUpdate: ({ editor: ed }) => {
+      const save = debounceMs > 0 ? debouncedOnChange : onChange;
+      save(markdownOf(ed.storage));
+    },
+    value,
+  });
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+  const textLength = useTextLength(editor, maxLength);
+
+  return { ...fields, ...textLength, editor };
 }

@@ -1,12 +1,10 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import {
-  type ActionCtx,
-  internalAction,
-  type MutationCtx,
-} from "../../_generated/server";
+import type { ActionCtx, MutationCtx } from "../../_generated/server";
+import { internalAction } from "../../_generated/server";
 import { TRANSCRIPTION_MODEL } from "../../ai/models";
 import { rateLimiter } from "../../shared/rate_limits";
 import { SESSION_TEXT_LIMITS } from "../constants";
@@ -34,7 +32,7 @@ const SERVICE_UNREACHABLE = "The transcription service could not be reached.";
 const SERVICE_UNREADABLE =
   "The transcription service sent an unreadable answer.";
 const ORGANIZATION_QUOTA_REACHED =
-  "Your organization reached its hourly transcription limit. Retry later or type this passage.";
+  "Your workspace reached its hourly transcription limit. Retry later or type this passage.";
 
 const transcriptionResponseSchema = z.object({
   language: z.string().optional(),

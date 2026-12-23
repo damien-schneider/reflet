@@ -9,7 +9,7 @@ Use Reflet to collect feedback, inspect reported bugs, and track delivery.
 
 ## Connect
 
-Public documentation and public boards need no login. Organization management uses a secret API key. Ask the owner to create or select a key in the dashboard's **Agents & CLI** page. A widget's `fb_pub_` key cannot administer the organization.
+Public documentation and public boards need no login. Organization management uses a secret API key. Ask the owner to create or select a key under **Developers → Keys**. A widget's `fb_pub_` key cannot administer the organization.
 
 Run `npx reflet-cli@latest login` interactively, or provide `REFLET_API_KEY` through the runtime's secret environment. Do not print the key or put it in a repository. `REFLET_API_URL` selects a self-hosted API; hosted Reflet uses the CLI's default API URL.
 

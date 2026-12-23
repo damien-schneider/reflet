@@ -4,8 +4,8 @@ import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed";
-import { insertResponse } from "./survey_seed";
+import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed.fixture";
+import { insertResponse } from "./survey_seed.fixture";
 
 const ADMIN = { _id: "user_admin", email: "admin@example.com" };
 
@@ -108,7 +108,7 @@ describe("creating surveys from drafts", () => {
         title: "Dangling",
         triggerType: "manual",
       })
-    ).rejects.toThrow("ending that doesn't exist");
+    ).rejects.toThrow("ending that doesn’t exist");
   });
 });
 
@@ -121,7 +121,7 @@ describe("editing the flow", () => {
         next: { kind: "question", questionId: score },
         questionId: fix,
       })
-    ).rejects.toThrow("Jumps can only go to a later question.");
+    ).rejects.toThrow("A path can only lead to a later question.");
     await admin.mutation(api.surveys.mutations.updateQuestion, {
       next: { kind: "question", questionId: fix },
       questionId: love,
@@ -132,7 +132,7 @@ describe("editing the flow", () => {
     });
   });
 
-  it("drops rules the new question type can't evaluate", async () => {
+  it("drops rules the new question type can’t evaluate", async () => {
     const { admin, questionsOf, score, surveyId } = await setup();
 
     await admin.mutation(api.surveys.mutations.updateQuestion, {
@@ -264,7 +264,7 @@ describe("editing the flow", () => {
     const ids = (await questionsOf(surveyId)).map((q) => q._id);
     expect(ids[0]).toBe(first);
     expect(ids[ids.indexOf(love) + 1]).toBe(afterLove);
-    expect(ids.indexOf(last)).toBe(ids.length - 1);
+    expect(ids.at(-1)).toBe(last);
     expect((await questionsOf(surveyId)).map((q) => q.order)).toEqual([
       0, 1, 2, 3, 4, 5,
     ]);

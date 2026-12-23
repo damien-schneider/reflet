@@ -7,7 +7,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Reflet } from "../../client";
 import { RefletProvider } from "../../react-context";
@@ -143,7 +144,7 @@ test("shows the page-visit survey whose URL matches the current page", async () 
   expect(
     within(card).getByRole("heading", { name: "Is our pricing clear?" })
   ).toBeDefined();
-  const [[eligibleUrl]] = requestsTo("/api/v1/surveys/eligible");
+  const eligibleUrl = requestsTo("/api/v1/surveys/eligible")[0]?.[0];
   expect(
     new URL(String(eligibleUrl)).searchParams.get("respondentId")
   ).toBeTruthy();
@@ -219,7 +220,7 @@ test("closing a survey mid-way dismisses its response", async () => {
   await waitFor(() =>
     expect(requestsTo("/api/v1/surveys/respond/dismiss")).toHaveLength(1)
   );
-  const [[, init]] = requestsTo("/api/v1/surveys/respond/dismiss");
+  const init = requestsTo("/api/v1/surveys/respond/dismiss")[0]?.[1];
   expect(JSON.parse(String(init?.body))).toEqual({ responseId: "response-1" });
   await waitFor(() =>
     expect(document.querySelector(`[${SURVEY_HOST_ATTRIBUTE}]`)).toBeNull()

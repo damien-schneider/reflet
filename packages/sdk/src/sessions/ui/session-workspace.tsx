@@ -1,6 +1,6 @@
+import type { ReactNode } from "react";
 import {
   createContext,
-  type ReactNode,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -8,19 +8,13 @@ import {
   useState,
 } from "react";
 import { reportFailure } from "../../devtools/client/notices";
-import {
-  createSessionApi,
-  type SessionApi,
-  SessionApiError,
-  type SessionTransport,
-} from "../api/session-api";
+import type { SessionApi, SessionTransport } from "../api/session-api";
+import { createSessionApi, SessionApiError } from "../api/session-api";
 import { purgeAccount, useSyncStatus } from "../local/local-sessions";
 import type { SessionAccount } from "../local/session-store";
 import type { SessionIdentity, SessionSurface } from "../protocol";
-import {
-  createSessionRecorder,
-  type SessionRecorder,
-} from "../recorder/session-recorder";
+import type { SessionRecorder } from "../recorder/session-recorder";
+import { createSessionRecorder } from "../recorder/session-recorder";
 import { useRecorderSnapshot } from "../recorder/use-recorder-snapshot";
 
 export interface SessionWorkspace {
@@ -40,7 +34,7 @@ export type WorkspaceState =
   | { kind: "ready"; workspace: SessionWorkspace };
 
 export const UNAUTHORIZED_MESSAGE =
-  "Reflet no longer accepts this connection, so recording stopped and this device's unsent session data was removed.";
+  "Reflet no longer accepts this connection, so recording stopped and this device’s unsent session data was removed.";
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof SessionApiError && error.status === 401;
@@ -105,7 +99,7 @@ function loadWorkspace(options: {
     opened?.recorder.dispose();
     if (account) {
       purgeAccount(account.key).catch((error: unknown) =>
-        reportFailure("This device's session data was not removed", error)
+        reportFailure("This device’s session data was not removed", error)
       );
     }
     showFailure(UNAUTHORIZED_MESSAGE);

@@ -1,4 +1,4 @@
-import { Toaster } from "@ctrl-ui/react/ui/toast";
+import { PageToaster } from "@/components/state/page-toaster";
 import { AuthDialog } from "@/features/auth/components/auth-dialog";
 import { Providers } from "@/lib/providers";
 
@@ -6,7 +6,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <Providers>
       {children}
-      <Toaster />
+      <PageToaster />
       <AuthDialog />
     </Providers>
   );

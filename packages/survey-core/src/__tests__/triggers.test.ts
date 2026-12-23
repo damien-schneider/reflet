@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSurveyTriggers, type SurveyTriggers } from "../triggers";
+import type { SurveyTriggers } from "../triggers";
+import { createSurveyTriggers } from "../triggers";
 import type { PublicSurvey, TriggerConfig, TriggerType } from "../types";
 
 const survey = (

@@ -99,15 +99,10 @@ export async function verifyUser(
     return null;
   }
 
-  const parts = token.split(".");
-  if (parts.length !== 3) {
+  const [headerB64, payloadB64, signature, ...extraParts] = token.split(".");
+  if (!(headerB64 && payloadB64 && signature) || extraParts.length > 0) {
     return null;
   }
-
-  // TypeScript doesn't narrow array destructuring, so we use direct indexing
-  const headerB64 = parts[0] as string;
-  const payloadB64 = parts[1] as string;
-  const signature = parts[2] as string;
 
   // Verify signature using constant-time comparison
   const expectedSignature = await createHmacSha256Signature(
@@ -120,31 +115,26 @@ export async function verifyUser(
   }
 
   try {
-    const payload = JSON.parse(base64UrlDecode(payloadB64)) as {
-      id?: string;
-      sub?: string;
-      email?: string;
-      name?: string;
-      avatar?: string;
-      metadata?: Record<string, unknown>;
-      exp?: number;
-    };
-
-    if (typeof payload.exp !== "number" || Date.now() > payload.exp * 1000) {
+    const payload: unknown = JSON.parse(base64UrlDecode(payloadB64));
+    if (
+      !isRecord(payload) ||
+      typeof payload.exp !== "number" ||
+      Date.now() > payload.exp * 1000
+    ) {
       return null;
     }
 
-    const userId = payload.id ?? payload.sub;
+    const userId = optionalText(payload.id) ?? optionalText(payload.sub);
     if (!userId) {
       return null;
     }
 
     return {
-      avatar: payload.avatar,
-      email: payload.email,
+      avatar: optionalText(payload.avatar),
+      email: optionalText(payload.email),
       id: userId,
-      metadata: payload.metadata,
-      name: payload.name,
+      metadata: isRecord(payload.metadata) ? payload.metadata : undefined,
+      name: optionalText(payload.name),
     };
   } catch {
     return null;
@@ -154,6 +144,12 @@ export async function verifyUser(
 // ============================================
 // Utility Functions (Web Crypto API - Universal)
 // ============================================
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const optionalText = (value: unknown): string | undefined =>
+  typeof value === "string" && value ? value : undefined;
 
 function base64UrlEncode(str: string): string {
   // Use TextEncoder for universal compatibility

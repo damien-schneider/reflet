@@ -1,13 +1,24 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
 import { changeFeedbackStatus } from "../../feedback/status_change";
 import { isFinishedStatus } from "../../feedback/status_utils";
 import { SYSTEM_ACTOR_ID } from "../../shared/actors";
 import type { FeedbackStatusValue } from "../../shared/validators";
+import { referencedFeedback } from "./pull_request_links";
 
-interface IncomingIssue {
+/** One issue belongs to one request; old imports could leave a copy. */
+const MAX_LINKED_REQUESTS = 20;
+
+interface IssueChange {
+  action: string;
+  issue: LinkedIssue;
+}
+
+interface LinkedIssue {
   body?: string;
   number: number;
   state: "open" | "closed";
@@ -17,8 +28,7 @@ interface IncomingIssue {
 
 function statusFromIssue(
   current: FeedbackStatusValue,
-  action: string,
-  issue: IncomingIssue
+  { action, issue }: IssueChange
 ): FeedbackStatusValue | undefined {
   if (issue.state === "closed") {
     return issue.stateReason === "completed" ? "completed" : "closed";
@@ -32,9 +42,9 @@ function statusFromIssue(
 export async function syncLinkedFeedback(
   ctx: MutationCtx,
   feedbackId: Id<"feedback">,
-  action: string,
-  issue: IncomingIssue
+  change: IssueChange
 ): Promise<void> {
+  const { issue } = change;
   const feedback = await ctx.db.get(feedbackId);
   if (!feedback) {
     return;
@@ -46,13 +56,34 @@ export async function syncLinkedFeedback(
       updatedAt: Date.now(),
     });
   }
-  const status = statusFromIssue(feedback.status, action, issue);
+  const status = statusFromIssue(feedback.status, change);
   if (status) {
     await changeFeedbackStatus(ctx, feedback, {
       actorId: SYSTEM_ACTOR_ID,
       details: { issueNumber: issue.number },
       source: "github",
       status,
+    });
+  }
+}
+
+/** The issue left the repository, so its link leads nowhere. */
+async function unlinkFeedback(
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  githubIssueId: string
+): Promise<void> {
+  const linked = await ctx.db
+    .query("feedback")
+    .withIndex("by_github_issue", (q) =>
+      q.eq("organizationId", organizationId).eq("githubIssueId", githubIssueId)
+    )
+    .take(MAX_LINKED_REQUESTS);
+  for (const feedback of linked) {
+    await ctx.db.patch(feedback._id, {
+      githubHtmlUrl: undefined,
+      githubIssueId: undefined,
+      githubIssueNumber: undefined,
     });
   }
 }
@@ -68,108 +99,90 @@ async function scheduleAutoImport(
   );
 }
 
+const incomingIssue = v.object({
+  assignees: v.optional(v.array(v.string())),
+  author: v.optional(v.string()),
+  authorAvatarUrl: v.optional(v.string()),
+  body: v.optional(v.string()),
+  closedAt: v.optional(v.number()),
+  createdAt: v.number(),
+  htmlUrl: v.string(),
+  id: v.string(),
+  labels: v.array(v.string()),
+  milestone: v.optional(v.string()),
+  number: v.number(),
+  state: v.union(v.literal("open"), v.literal("closed")),
+  stateReason: v.optional(v.string()),
+  title: v.string(),
+  updatedAt: v.number(),
+});
+
+/** What GitHub can change on an issue after it was opened. */
+const editableFields = (issue: Infer<typeof incomingIssue>) => ({
+  body: issue.body,
+  githubAssignees: issue.assignees,
+  githubAuthor: issue.author,
+  githubAuthorAvatarUrl: issue.authorAvatarUrl,
+  githubClosedAt: issue.closedAt,
+  githubLabels: issue.labels,
+  githubMilestone: issue.milestone,
+  githubUpdatedAt: issue.updatedAt,
+  htmlUrl: issue.htmlUrl,
+  lastSyncedAt: Date.now(),
+  state: issue.state,
+  title: issue.title,
+});
+
 export const processIssueWebhook = internalMutation({
   args: {
     action: v.string(),
     connectionId: v.id("githubConnections"),
-    issue: v.object({
-      assignees: v.optional(v.array(v.string())),
-      author: v.optional(v.string()),
-      authorAvatarUrl: v.optional(v.string()),
-      body: v.optional(v.string()),
-      closedAt: v.optional(v.number()),
-      createdAt: v.number(),
-      htmlUrl: v.string(),
-      id: v.string(),
-      labels: v.array(v.string()),
-      milestone: v.optional(v.string()),
-      number: v.number(),
-      state: v.union(v.literal("open"), v.literal("closed")),
-      stateReason: v.optional(v.string()),
-      title: v.string(),
-      updatedAt: v.number(),
-    }),
+    issue: incomingIssue,
     organizationId: v.id("organizations"),
   },
-  handler: async (ctx, args) => {
-    const now = Date.now();
-    const isDeleteAction =
-      args.action === "deleted" || args.action === "transferred";
-
+  handler: async (ctx, { action, connectionId, issue, organizationId }) => {
     const existing = await ctx.db
       .query("githubIssues")
       .withIndex("by_github_issue_id", (q) =>
-        q
-          .eq("githubConnectionId", args.connectionId)
-          .eq("githubIssueId", args.issue.id)
+        q.eq("githubConnectionId", connectionId).eq("githubIssueId", issue.id)
       )
       .first();
 
-    if (isDeleteAction) {
+    if (action === "deleted" || action === "transferred") {
       if (existing) {
         await ctx.db.delete(existing._id);
       }
+      await unlinkFeedback(ctx, organizationId, issue.id);
       return;
     }
 
     if (existing) {
-      await ctx.db.patch(existing._id, {
-        body: args.issue.body,
-        githubAssignees: args.issue.assignees,
-        githubAuthor: args.issue.author,
-        githubAuthorAvatarUrl: args.issue.authorAvatarUrl,
-        githubClosedAt: args.issue.closedAt,
-        githubLabels: args.issue.labels,
-        githubMilestone: args.issue.milestone,
-        githubUpdatedAt: args.issue.updatedAt,
-        htmlUrl: args.issue.htmlUrl,
-        lastSyncedAt: now,
-        state: args.issue.state,
-        title: args.issue.title,
-      });
-
-      if (existing.refletFeedbackId) {
-        await syncLinkedFeedback(
-          ctx,
-          existing.refletFeedbackId,
-          args.action,
-          args.issue
-        );
-      } else {
-        await scheduleAutoImport(ctx, existing._id);
-      }
-    } else {
-      const issueId = await ctx.db.insert("githubIssues", {
-        body: args.issue.body,
-        githubAssignees: args.issue.assignees,
-        githubAuthor: args.issue.author,
-        githubAuthorAvatarUrl: args.issue.authorAvatarUrl,
-        githubClosedAt: args.issue.closedAt,
-        githubConnectionId: args.connectionId,
-        githubCreatedAt: args.issue.createdAt,
-        githubIssueId: args.issue.id,
-        githubIssueNumber: args.issue.number,
-        githubLabels: args.issue.labels,
-        githubMilestone: args.issue.milestone,
-        githubUpdatedAt: args.issue.updatedAt,
-        htmlUrl: args.issue.htmlUrl,
-        lastSyncedAt: now,
-        organizationId: args.organizationId,
-        state: args.issue.state,
-        title: args.issue.title,
-      });
-      await scheduleAutoImport(ctx, issueId);
+      await ctx.db.patch(existing._id, editableFields(issue));
     }
+    const issueId =
+      existing?._id ??
+      (await ctx.db.insert("githubIssues", {
+        ...editableFields(issue),
+        githubConnectionId: connectionId,
+        githubCreatedAt: issue.createdAt,
+        githubIssueId: issue.id,
+        githubIssueNumber: issue.number,
+        organizationId,
+      }));
 
-    await ctx.db.patch(args.connectionId, {
+    await (existing?.refletFeedbackId
+      ? syncLinkedFeedback(ctx, existing.refletFeedbackId, { action, issue })
+      : scheduleAutoImport(ctx, issueId));
+
+    const now = Date.now();
+    await ctx.db.patch(connectionId, {
       lastIssuesSyncAt: now,
       lastIssuesSyncStatus: "success",
       updatedAt: now,
     });
   },
+  returns: v.null(),
 });
-
-const FEEDBACK_REF_REGEX = /(?:fixes|closes|resolves)\s+reflet:([a-z0-9]+)/gi;
 
 export const processPullRequestWebhook = internalMutation({
   args: {
@@ -189,32 +202,22 @@ export const processPullRequestWebhook = internalMutation({
   },
   handler: async (ctx, args) => {
     const { pullRequest } = args;
-
-    const searchText = [pullRequest.title, pullRequest.body ?? ""].join("\n");
-
-    const feedbackIds: string[] = [];
-    let match: RegExpExecArray | null = null;
-
-    FEEDBACK_REF_REGEX.lastIndex = 0;
-    match = FEEDBACK_REF_REGEX.exec(searchText);
-    while (match !== null) {
-      feedbackIds.push(match[1]);
-      match = FEEDBACK_REF_REGEX.exec(searchText);
-    }
-
-    if (feedbackIds.length === 0) {
-      return { processed: 0 };
-    }
+    const referenced = await referencedFeedback(
+      ctx,
+      args.organizationId,
+      [pullRequest.title, pullRequest.body ?? ""].join("\n")
+    );
 
     let processed = 0;
-
-    for (const feedbackRef of feedbackIds) {
-      const feedbackId = ctx.db.normalizeId("feedback", feedbackRef);
-      const feedback = feedbackId ? await ctx.db.get(feedbackId) : null;
-      if (!feedback || feedback.organizationId !== args.organizationId) {
-        continue;
-      }
-
+    for (const feedback of referenced) {
+      await ctx.db.patch(feedback._id, {
+        linkedPullRequest: {
+          number: pullRequest.number,
+          state: "merged",
+          updatedAt: Date.now(),
+          url: pullRequest.htmlUrl,
+        },
+      });
       const changed = await changeFeedbackStatus(ctx, feedback, {
         actorId: SYSTEM_ACTOR_ID,
         details: { prNumber: pullRequest.number, prUrl: pullRequest.htmlUrl },
@@ -228,4 +231,5 @@ export const processPullRequestWebhook = internalMutation({
 
     return { processed };
   },
+  returns: v.object({ processed: v.number() }),
 });

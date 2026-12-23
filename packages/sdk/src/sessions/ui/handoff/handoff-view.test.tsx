@@ -127,7 +127,7 @@ it("leaves out what I uncheck", async () => {
   );
 });
 
-it("can't copy a brief without an intention", () => {
+it("can’t copy a brief without an intention", () => {
   renderHandoff();
 
   fireEvent.click(

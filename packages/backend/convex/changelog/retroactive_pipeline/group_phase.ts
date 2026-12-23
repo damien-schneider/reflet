@@ -2,20 +2,26 @@
 
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
-import type { Id } from "../../_generated/dataModel";
+import type { Doc, Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
 import { internalAction } from "../../_generated/server";
-import type { GitTag } from "../source";
 import type { ReleaseCommit } from "../tableFields";
 import { clusterCommitsWithAI } from "./ai_clustering";
-import { getErrorMessage, MAX_GROUPS } from "./github";
+import { MAX_GROUPS } from "./github";
+import type { GroupMap, GroupMapValue } from "./grouping";
 import {
   buildGroupMap,
-  type GroupMap,
-  type GroupMapValue,
   groupCommitsByTagBoundaries,
+  newestGroups,
 } from "./grouping";
-import { loadActiveJob, saveGroupCommits } from "./job_state";
+import {
+  failJob,
+  loadActiveJob,
+  reportProgress,
+  saveGroupCommits,
+} from "./job_state";
+
+type Job = Doc<"retroactiveJobs">;
 
 interface CommitDoc {
   _id: Id<"retroactiveCommits">;
@@ -23,65 +29,57 @@ interface CommitDoc {
   groupId: string;
 }
 
-async function buildGroupsForStrategy(
-  strategy: string,
-  hasTags: boolean,
-  tags: GitTag[],
-  allCommitDocs: CommitDoc[],
-  ctx: ActionCtx,
-  jobId: Id<"retroactiveJobs">
-): Promise<{ groupMap: GroupMap; needsResave: boolean }> {
-  if (strategy === "auto" && hasTags) {
-    const allCommits = allCommitDocs.flatMap((doc) => doc.commits);
-    const groupMap = groupCommitsByTagBoundaries(allCommits, tags);
-    console.log(
-      `[retroactive] Grouped ${allCommits.length} commits by ${tags.length} tag boundaries → ${groupMap.size} groups`
-    );
-    return { groupMap, needsResave: true };
-  }
-
-  if (strategy === "auto" && !hasTags) {
-    await ctx.runMutation(
-      internal.changelog.retroactive_mutations.updateJobProgress,
-      { currentStep: "Clustering commits by semantic similarity...", jobId }
-    );
-    return {
-      groupMap: await clusterCommitsWithAI(allCommitDocs),
-      needsResave: true,
-    };
-  }
-
-  return { groupMap: buildGroupMap(allCommitDocs), needsResave: false };
-}
-
-async function resaveCommitsWithNewGroups(
+async function saveRegroupedCommits(
   ctx: ActionCtx,
   jobId: Id<"retroactiveJobs">,
-  oldDocs: CommitDoc[],
-  groupMap: GroupMap
+  regrouped: { groupMap: GroupMap; oldDocs: CommitDoc[] }
 ): Promise<void> {
-  for (const doc of oldDocs) {
+  for (const doc of regrouped.oldDocs) {
     await ctx.runMutation(
       internal.changelog.retroactive_mutations.deleteCommitDoc,
       { commitDocId: doc._id }
     );
   }
-  for (const [groupId, data] of groupMap) {
-    await saveGroupCommits(ctx, jobId, groupId, data.commits);
+  for (const [groupId, { commits }] of regrouped.groupMap) {
+    await saveGroupCommits(ctx, jobId, { commits, groupId });
   }
 }
 
-async function filterExistingVersions(
+/** "auto" regroups what was fetched: by tag when there are tags, else with AI. */
+async function groupCommits(
   ctx: ActionCtx,
-  organizationId: Id<"organizations">,
-  entries: [string, GroupMapValue][],
-  tagNames: Set<string>
+  job: Job,
+  commitDocs: CommitDoc[]
+): Promise<GroupMap> {
+  if (job.groupingStrategy !== "auto") {
+    return buildGroupMap(commitDocs);
+  }
+  const tags = job.tags ?? [];
+  let groupMap: GroupMap;
+  if (tags.length > 1) {
+    const commits = commitDocs.flatMap((doc) => doc.commits);
+    groupMap = groupCommitsByTagBoundaries(commits, tags);
+  } else {
+    await reportProgress(ctx, job._id, {
+      currentStep: "Clustering commits by semantic similarity...",
+    });
+    groupMap = await clusterCommitsWithAI(commitDocs);
+  }
+  await saveRegroupedCommits(ctx, job._id, { groupMap, oldDocs: commitDocs });
+  return groupMap;
+}
+
+async function withoutExistingVersions(
+  ctx: ActionCtx,
+  job: Job,
+  entries: [string, GroupMapValue][]
 ): Promise<[string, GroupMapValue][]> {
+  const tagNames = new Set((job.tags ?? []).map((tag) => tag.name));
   const usedVersions = new Set(
     await ctx.runQuery(
       internal.changelog.retroactive_mutations.listUsedVersions,
       {
-        organizationId,
+        organizationId: job.organizationId,
         versions: entries
           .map(([groupId]) => groupId)
           .filter((groupId) => tagNames.has(groupId)),
@@ -96,15 +94,63 @@ async function completeWithoutGroups(
   jobId: Id<"retroactiveJobs">,
   currentStep: string
 ): Promise<void> {
+  console.warn(`[retroactive] Completed with 0 groups: ${currentStep}`);
+  await reportProgress(ctx, jobId, {
+    completedAt: Date.now(),
+    currentStep,
+    status: "completed",
+    totalGroups: 0,
+  });
+}
+
+async function groupAndScheduleNotes(ctx: ActionCtx, job: Job): Promise<void> {
+  const commitDocs = await ctx.runQuery(
+    internal.changelog.retroactive_mutations.getAllCommitsForJob,
+    { jobId: job._id }
+  );
+  const totalCommits = commitDocs.reduce(
+    (sum, doc) => sum + doc.commits.length,
+    0
+  );
+  if (totalCommits === 0) {
+    await completeWithoutGroups(
+      ctx,
+      job._id,
+      "No commits were retrieved from GitHub. Check that the repository has commits on the configured branch."
+    );
+    return;
+  }
+
+  const found = Array.from(await groupCommits(ctx, job, commitDocs));
+  const kept = job.skipExistingVersions
+    ? await withoutExistingVersions(ctx, job, found)
+    : found;
+  const groups = newestGroups(kept, job.tags ?? [], MAX_GROUPS);
+
   await ctx.runMutation(
-    internal.changelog.retroactive_mutations.updateJobProgress,
-    {
-      completedAt: Date.now(),
-      currentStep,
-      jobId,
-      status: "completed",
-      totalGroups: 0,
-    }
+    internal.changelog.retroactive_mutations.updateJobGroups,
+    { groups, jobId: job._id }
+  );
+  await reportProgress(ctx, job._id, {
+    currentStep: `Organized ${groups.length} groups for release generation`,
+    processedGroups: 0,
+    totalGroups: groups.length,
+  });
+
+  if (groups.length > 0) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.changelog.retroactive_pipeline.notes_phase.generateNotesPhase,
+      { groupIndex: 0, jobId: job._id }
+    );
+    return;
+  }
+  await completeWithoutGroups(
+    ctx,
+    job._id,
+    found.length > 0
+      ? `${found.length} groups were found but all were filtered out (existing versions). Try unchecking "Skip existing versions".`
+      : `No groups could be formed from ${totalCommits} commits.`
   );
 }
 
@@ -118,122 +164,11 @@ export const groupCommitsPhase = internalAction({
     if (!job) {
       return;
     }
-
     try {
-      const allCommitDocs = await ctx.runQuery(
-        internal.changelog.retroactive_mutations.getAllCommitsForJob,
-        { jobId: args.jobId }
-      );
-
-      const totalCommits = allCommitDocs.reduce(
-        (sum, doc) => sum + doc.commits.length,
-        0
-      );
-      console.log(
-        `[retroactive] groupCommitsPhase: ${allCommitDocs.length} commit docs, ${totalCommits} total commits, strategy=${job.groupingStrategy}, tags=${(job.tags ?? []).length}`
-      );
-
-      if (totalCommits === 0) {
-        console.warn(
-          "[retroactive] No commits found in retroactiveCommits — nothing was saved during fetch phase"
-        );
-        await completeWithoutGroups(
-          ctx,
-          args.jobId,
-          "No commits were retrieved from GitHub. Check that the repository has commits on the configured branch."
-        );
-        return;
-      }
-
-      const tags = job.tags ?? [];
-      const tagNames = new Set(tags.map((tag) => tag.name));
-      const { groupMap, needsResave } = await buildGroupsForStrategy(
-        job.groupingStrategy,
-        tags.length > 1,
-        tags,
-        allCommitDocs,
-        ctx,
-        args.jobId
-      );
-
-      if (needsResave) {
-        await resaveCommitsWithNewGroups(
-          ctx,
-          args.jobId,
-          allCommitDocs,
-          groupMap
-        );
-      }
-
-      let groupEntries = Array.from(groupMap.entries());
-      const groupCountBeforeFilter = groupEntries.length;
-
-      if (job.skipExistingVersions) {
-        groupEntries = await filterExistingVersions(
-          ctx,
-          job.organizationId,
-          groupEntries,
-          tagNames
-        );
-      }
-
-      groupEntries.sort((a, b) => b[1].dateTo - a[1].dateTo);
-      groupEntries = groupEntries.slice(0, MAX_GROUPS);
-
-      console.log(
-        `[retroactive] Created ${groupEntries.length} groups (from ${groupCountBeforeFilter} before filtering)`
-      );
-
-      const groups = groupEntries.map(([groupId, data]) => ({
-        commitCount: data.commits.length,
-        dateFrom: data.dateFrom,
-        dateTo: data.dateTo,
-        id: groupId,
-        status: "pending" as const,
-        title: groupId,
-        version: tagNames.has(groupId) ? groupId : undefined,
-      }));
-
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobGroups,
-        { groups, jobId: args.jobId }
-      );
-
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          currentStep: `Organized ${groups.length} groups for release generation`,
-          jobId: args.jobId,
-          processedGroups: 0,
-          totalGroups: groups.length,
-        }
-      );
-
-      if (groups.length > 0) {
-        await ctx.scheduler.runAfter(
-          0,
-          internal.changelog.retroactive_pipeline.notes_phase
-            .generateNotesPhase,
-          { groupIndex: 0, jobId: args.jobId }
-        );
-        return;
-      }
-
-      const hint =
-        groupCountBeforeFilter > 0
-          ? `${groupCountBeforeFilter} groups were found but all were filtered out (existing versions). Try unchecking "Skip existing versions".`
-          : `No groups could be formed from ${totalCommits} commits.`;
-      console.warn(`[retroactive] Completed with 0 groups: ${hint}`);
-      await completeWithoutGroups(ctx, args.jobId, hint);
+      await groupAndScheduleNotes(ctx, job);
     } catch (error) {
-      await ctx.runMutation(
-        internal.changelog.retroactive_mutations.updateJobProgress,
-        {
-          error: `Failed to group commits: ${getErrorMessage(error)}`,
-          jobId: args.jobId,
-          status: "error",
-        }
-      );
+      await failJob(ctx, args.jobId, error);
     }
   },
+  returns: v.null(),
 });

@@ -1,17 +1,17 @@
+import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import type { SessionActor } from "../access";
 import { calloutPlacement } from "../ai/locate/candidates";
 import { pagePath } from "../formatters";
-import {
-  type ResolvedContext,
-  resolveStoredSegment,
-  type SessionEventValue,
-  toLinkableEvidence,
-} from "../linking";
-import { type SpeakerTurn, segmentSpeech } from "../speakers/attribution";
+import type { ResolvedContext, SessionEventValue } from "../linking";
+import { resolveStoredSegment, toLinkableEvidence } from "../linking";
+import type { SpeakerTurn } from "../speakers/attribution";
+import { segmentSpeech } from "../speakers/attribution";
 import { loadSpeakerTurns } from "../speakers/turns";
-import { loadProposalLinks, type ProposalLinks } from "./intentions";
+import type { ProposalLinks } from "./intentions";
+import { loadProposalLinks } from "./intentions";
+import type { markView } from "./session_views";
 
 export function shapeSegment(
   segment: Doc<"sessionSegments">,
@@ -235,16 +235,10 @@ export function shapeHandoff(handoff: Doc<"sessionHandoffs">) {
   };
 }
 
-interface SessionMarkView {
-  atMs: number;
-  kind: "mark" | "select" | "navigation";
-  label: string;
-  note: string | null;
-  url: string | null;
-}
+type SessionMark = Infer<typeof markView>;
 
-export function shapeMarks(events: SessionEventValue[]): SessionMarkView[] {
-  return events.flatMap((event): SessionMarkView[] => {
+export function shapeMarks(events: SessionEventValue[]): SessionMark[] {
+  return events.flatMap((event): SessionMark[] => {
     switch (event.kind) {
       case "mark":
         return [

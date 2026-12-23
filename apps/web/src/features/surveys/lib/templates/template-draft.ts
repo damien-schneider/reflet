@@ -8,7 +8,7 @@ import type {
   TriggerType,
 } from "@reflet/survey-core";
 
-export type SurveyTemplateId =
+type SurveyTemplateId =
   | "nps"
   | "csat"
   | "ces"

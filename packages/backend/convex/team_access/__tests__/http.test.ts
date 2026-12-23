@@ -5,7 +5,8 @@ import { api, internal } from "../../_generated/api";
 import { pkceChallengeFor } from "../../devtools/pkce";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60_000;
 const MEMBER = { _id: "user-1", email: "member@acme.test" };

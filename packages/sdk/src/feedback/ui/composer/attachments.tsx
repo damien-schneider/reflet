@@ -1,69 +1,71 @@
 import { ScrollArea } from "@base-ui/react/scroll-area";
 import { useEffect, useRef } from "react";
-import type { FeedbackWidgetLabels } from "../../types";
+import type { ScreenshotDraft } from "../../types";
 import { CameraIcon } from "../icons";
 import type { WidgetState } from "../use-widget-state";
-import { CaptureSlot } from "./capture-slot";
-import { ScreenshotCard } from "./screenshot-card";
+import { AttachmentRow } from "./attachment-row";
 
-export function Attachments({
-  labels,
-  state,
-}: {
-  labels: FeedbackWidgetLabels;
-  state: WidgetState;
-}) {
-  const stripRef = useRef<HTMLDivElement>(null);
-  const count = state.screenshots.length;
+/** The newest one is the one just added: it scrolls into view. */
+function useScrollToNewest(count: number) {
+  const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const strip = stripRef.current;
-    if (strip && count > 0) {
-      strip.scrollTo?.({ left: strip.scrollWidth });
+    const list = listRef.current;
+    if (list && count > 0) {
+      list.scrollTo?.({ top: list.scrollHeight });
     }
   }, [count]);
+  return listRef;
+}
+
+export function Attachments({
+  drafts,
+  state,
+}: {
+  drafts?: ScreenshotDraft[];
+  state: WidgetState;
+}) {
+  const { labels } = state.settings;
+  const shown = drafts ?? state.screenshots;
   const isAdding =
-    state.pendingCapture &&
+    state.isCapturing &&
     !state.screenshots.some(({ id }) => id === state.pendingCapture?.id);
+  const listRef = useScrollToNewest(shown.length + (isAdding ? 1 : 0));
+  if (shown.length === 0 && !isAdding) {
+    return null;
+  }
   return (
-    <div className="attachments">
-      <div className="attachment-row">
-        <CaptureSlot labels={labels} state={state} />
-        <ScrollArea.Root className="screenshot-scroll-area">
-          <ScrollArea.Viewport
-            aria-label={labels.screenshot}
-            className="screenshot-strip"
-            ref={stripRef}
-            role="region"
-          >
-            <ScrollArea.Content className="screenshot-strip-content">
-              {state.screenshots.map((draft, index) => (
-                <ScreenshotCard
-                  item={{ draft, number: index + 1 }}
-                  key={draft.id}
-                  labels={labels}
-                  state={state}
-                />
-              ))}
-              {isAdding && (
-                <div
-                  aria-label={labels.capturing}
-                  className="attachment-skeleton glass"
-                  role="status"
-                >
-                  <CameraIcon />
-                  <span>{labels.capturing}</span>
-                </div>
-              )}
-            </ScrollArea.Content>
-          </ScrollArea.Viewport>
-          <ScrollArea.Scrollbar
-            className="screenshot-scrollbar"
-            orientation="horizontal"
-          >
-            <ScrollArea.Thumb className="screenshot-scroll-thumb" />
-          </ScrollArea.Scrollbar>
-        </ScrollArea.Root>
-      </div>
-    </div>
+    <ScrollArea.Root className="attachments">
+      <ScrollArea.Viewport
+        aria-label={labels.screenshot}
+        className="attachment-list"
+        ref={listRef}
+        role="region"
+      >
+        <ScrollArea.Content className="attachment-list-content">
+          {shown.map((draft) => (
+            <AttachmentRow
+              draft={draft}
+              key={draft.id}
+              number={state.screenshots.indexOf(draft) + 1}
+              state={state}
+            />
+          ))}
+          {isAdding && (
+            <div className="screenshot-attachment" role="status">
+              <span className="attachment-skeleton">
+                <CameraIcon />
+              </span>
+              <span className="attachment-text">{labels.capturing}</span>
+            </div>
+          )}
+        </ScrollArea.Content>
+      </ScrollArea.Viewport>
+      <ScrollArea.Scrollbar
+        className="attachment-scrollbar"
+        orientation="vertical"
+      >
+        <ScrollArea.Thumb className="attachment-scroll-thumb" />
+      </ScrollArea.Scrollbar>
+    </ScrollArea.Root>
   );
 }

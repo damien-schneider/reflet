@@ -1,16 +1,15 @@
 import { mkdtemp, rm } from "node:fs/promises";
-import { createServer, type IncomingMessage, request } from "node:http";
+import type { IncomingMessage } from "node:http";
+import { createServer, request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { afterEach, beforeEach } from "vitest";
 import { saveConnection } from "../../../devtools/server/connect/connection-store";
-import {
-  encodeLiveAppHeader,
-  type LiveWindowMessage,
-  type LiveWindowState,
-} from "../../protocol";
-import { type LiveHub, startLiveHub } from "../hub-server";
+import type { LiveWindowMessage, LiveWindowState } from "../../protocol";
+import { encodeLiveAppHeader } from "../../protocol";
+import type { LiveHub } from "../hub-server";
+import { startLiveHub } from "../hub-server";
 import type { LiveHubEvent } from "../hub-state";
 
 export interface CallOptions {
@@ -106,7 +105,7 @@ export function liveHubHarness(storageHome: string) {
     return {
       close: () => response.destroy(),
       async next(kind: LiveWindowMessage["kind"]): Promise<LiveWindowMessage> {
-        for (;;) {
+        while (true) {
           const line = await lines.next();
           if (line.done) {
             throw new Error(`The stream ended before a ${kind} message.`);

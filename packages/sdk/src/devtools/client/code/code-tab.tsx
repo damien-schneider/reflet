@@ -3,11 +3,8 @@ import type { CodeFrame } from "../element-source";
 import { MissingRouteHint } from "../route/route-hint";
 import type { DevRouteState } from "../route/use-dev-route";
 import { CodePanel } from "./code-panel";
-import {
-  type CodeLookup,
-  type LocatedCode,
-  locationKey,
-} from "./use-code-lookup";
+import type { CodeLookup, LocatedCode } from "./use-code-lookup";
+import { locationKey } from "./use-code-lookup";
 
 const PATH_SEPARATOR = /[\\/]/;
 
@@ -80,6 +77,7 @@ export function CodeTab({
       </div>
     );
   }
+  const selectedFrame = lookup.trail[lookup.selected];
   return (
     <>
       <div className="dt-code-head">
@@ -88,10 +86,12 @@ export function CodeTab({
           <ComponentPath code={lookup} onSelectFrame={onSelectFrame} />
         )}
       </div>
-      <CodePanel
-        editor={route.status.editor}
-        request={lookup.trail[lookup.selected].request}
-      />
+      {selectedFrame && (
+        <CodePanel
+          editor={route.status.editor}
+          request={selectedFrame.request}
+        />
+      )}
     </>
   );
 }

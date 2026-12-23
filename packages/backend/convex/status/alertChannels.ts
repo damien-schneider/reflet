@@ -1,4 +1,5 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -11,21 +12,22 @@ import {
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { MAX_TITLE_LENGTH, MAX_URL_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import {
   assertPublicHttpUrl,
   describeFetchFailure,
   fetchPublicUrl,
 } from "../shared/outbound/public_fetch";
 import { validateInputLength } from "../shared/validators";
+import type { StatusAlert } from "./lib/alertChannels";
 import {
   ALERT_REQUEST_BODIES,
   alertChannelsOf,
   MAX_ALERT_CHANNELS_PER_ORG,
-  type StatusAlert,
   scheduleAlertDelivery,
   statusAlert,
 } from "./lib/alertChannels";
-import { alertChannelKind } from "./tableFields";
+import { alertChannelKind, statusTables } from "./tableFields";
 
 const DELIVERY_TIMEOUT_MS = 10_000;
 const MANAGE_ALERTS = "manage status alerts";
@@ -79,6 +81,25 @@ const maskedUrlOf = (rawUrl: string): string => {
   return `${host}/…${pathname.slice(-MASKED_URL_VISIBLE_CHARS)}`;
 };
 
+const { url: _secretUrl, ...channelFieldsWithoutUrl } =
+  statusTables.statusAlertChannels.validator.fields;
+
+const parseLabel = (label: string | null | undefined): string | undefined => {
+  const trimmed = label?.trim() || undefined;
+  validateInputLength(trimmed, MAX_TITLE_LENGTH, "Label");
+  return trimmed;
+};
+
+const parseChannelUrl = (
+  kind: Infer<typeof alertChannelKind>,
+  rawUrl: string
+): string => {
+  const url = rawUrl.trim();
+  validateInputLength(url, MAX_URL_LENGTH, "URL");
+  assertChannelUrl(kind, url);
+  return url;
+};
+
 export const listAlertChannels = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
@@ -89,6 +110,14 @@ export const listAlertChannels = query({
       maskedUrl: maskedUrlOf(url),
     }));
   },
+  returns: v.array(
+    v.object({
+      ...channelFieldsWithoutUrl,
+      _creationTime: v.number(),
+      _id: v.id("statusAlertChannels"),
+      maskedUrl: v.string(),
+    })
+  ),
 });
 
 export const addAlertChannel = mutation({
@@ -100,11 +129,8 @@ export const addAlertChannel = mutation({
   },
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, MANAGE_ALERTS);
-    const url = args.url.trim();
-    const label = args.label?.trim() || undefined;
-    validateInputLength(label, MAX_TITLE_LENGTH, "Label");
-    validateInputLength(url, MAX_URL_LENGTH, "URL");
-    assertChannelUrl(args.kind, url);
+    const label = parseLabel(args.label);
+    const url = parseChannelUrl(args.kind, args.url);
 
     const existing = await alertChannelsOf(ctx, args.organizationId);
     if (existing.length >= MAX_ALERT_CHANNELS_PER_ORG) {
@@ -121,6 +147,34 @@ export const addAlertChannel = mutation({
       url,
     });
   },
+  returns: v.id("statusAlertChannels"),
+});
+
+/** The kind stays; a new URL clears the last delivery, which was about the old one. */
+export const updateAlertChannel = mutation({
+  args: {
+    channelId: v.id("statusAlertChannels"),
+    label: v.optional(v.union(v.string(), v.null())),
+    url: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const channel = await ctx.db.get(args.channelId);
+    if (!channel) {
+      throw goneError("alert");
+    }
+    await requireOrgAdmin(ctx, channel.organizationId, MANAGE_ALERTS);
+    await ctx.db.patch(channel._id, {
+      ...(args.label === undefined ? {} : { label: parseLabel(args.label) }),
+      ...(args.url === undefined
+        ? {}
+        : {
+            lastDelivery: undefined,
+            url: parseChannelUrl(channel.kind, args.url),
+          }),
+    });
+    return null;
+  },
+  returns: v.null(),
 });
 
 export const removeAlertChannel = mutation({
@@ -128,11 +182,13 @@ export const removeAlertChannel = mutation({
   handler: async (ctx, args) => {
     const channel = await ctx.db.get(args.channelId);
     if (!channel) {
-      return;
+      return null;
     }
     await requireOrgAdmin(ctx, channel.organizationId, MANAGE_ALERTS);
     await ctx.db.delete(args.channelId);
+    return null;
   },
+  returns: v.null(),
 });
 
 export const sendTestAlert = mutation({
@@ -140,24 +196,34 @@ export const sendTestAlert = mutation({
   handler: async (ctx, args) => {
     const channel = await ctx.db.get(args.channelId);
     if (!channel) {
-      throw new Error("Alert channel not found");
+      throw goneError("alert");
     }
     await requireOrgAdmin(ctx, channel.organizationId, MANAGE_ALERTS);
     const organization = await ctx.db.get(channel.organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw goneError("workspace");
     }
     await scheduleAlertDelivery(ctx, channel._id, {
       event: "test",
       organization: { name: organization.name, slug: organization.slug },
       statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const getAlertChannel = internalQuery({
   args: { channelId: v.id("statusAlertChannels") },
   handler: async (ctx, args) => await ctx.db.get(args.channelId),
+  returns: v.union(
+    v.null(),
+    v.object({
+      ...statusTables.statusAlertChannels.validator.fields,
+      _creationTime: v.number(),
+      _id: v.id("statusAlertChannels"),
+    })
+  ),
 });
 
 export const recordDelivery = internalMutation({

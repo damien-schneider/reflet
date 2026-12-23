@@ -1,9 +1,10 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, mutation } from "../_generated/server";
 import { consumeAiGenerationFor } from "../ai/usage_gate";
 import { requireOrgAdmin } from "../shared/access";
+import { requireRequestAdmin } from "./access/request";
 import { partitionForTriage } from "./auto_tagging";
 import { triageScopeValidator } from "./triage_scope";
 
@@ -36,7 +37,7 @@ export const updateJobProgress = internalMutation({
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.jobId);
     if (!job) {
-      return;
+      return null;
     }
 
     const updates: {
@@ -68,7 +69,9 @@ export const updateJobProgress = internalMutation({
     }
 
     await ctx.db.patch(args.jobId, updates);
+    return null;
   },
+  returns: v.null(),
 });
 
 export const dismissJob = mutation({
@@ -76,13 +79,13 @@ export const dismissJob = mutation({
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.jobId);
     if (!job) {
-      throw new Error("Job not found");
+      return null;
     }
-
-    await requireOrgAdmin(ctx, job.organizationId, "dismiss jobs");
-
+    await requireOrgAdmin(ctx, job.organizationId, "close this");
     await ctx.db.delete(args.jobId);
+    return null;
   },
+  returns: v.null(),
 });
 
 export const startBulkAutoTagging = mutation({
@@ -113,7 +116,7 @@ export const startBulkAutoTagging = mutation({
     );
 
     if (activeJob) {
-      throw new Error("Triage is already in progress");
+      throw new ConvexError("Triage is already running.");
     }
 
     const { live, untriaged } = await partitionForTriage(
@@ -122,7 +125,7 @@ export const startBulkAutoTagging = mutation({
     );
     const totalItems = (args.scope === "all" ? live : untriaged).length;
     if (totalItems === 0) {
-      throw new Error("Nothing left to triage");
+      throw new ConvexError("Every request is triaged already.");
     }
 
     // The job row is the lock: inserting it here, in the same transaction as
@@ -146,17 +149,13 @@ export const startBulkAutoTagging = mutation({
 
     return { started: true };
   },
+  returns: v.object({ started: v.boolean() }),
 });
 
 export const recomputeFeedbackTriage = mutation({
   args: { feedbackId: v.id("feedback") },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    await requireOrgAdmin(ctx, feedback.organizationId, "recompute triage");
+    await requireRequestAdmin(ctx, args.feedbackId, "triage a request again");
 
     await ctx.scheduler.runAfter(
       0,
@@ -166,4 +165,5 @@ export const recomputeFeedbackTriage = mutation({
 
     return { started: true };
   },
+  returns: v.object({ started: v.boolean() }),
 });

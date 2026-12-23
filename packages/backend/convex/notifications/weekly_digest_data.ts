@@ -1,25 +1,26 @@
-import { z } from "zod";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { readStageLog } from "../feedback/stage_log";
 import { STATUS_DEFINITIONS } from "../organizations/status_definitions";
-import { isFeedbackStatusValue } from "../shared/validators";
 import { optedInEmailAddress } from "./team_alerts";
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const DIGEST_LIST_SIZE = 5;
-
-const statusChangeDetails = z.object({
-  newStatus: z.string(),
-  oldStatus: z.string(),
-});
-
-/** Activity logs store the raw status value; readers see its display name. */
-const statusName = (status: string): string =>
-  isFeedbackStatusValue(status) ? STATUS_DEFINITIONS[status].name : status;
+/** Moves read to fill the list: some are of requests deleted since. */
+const MAX_MOVES_READ = 50;
+/** Keeps the digest of a very large workspace inside one transaction. */
+const MAX_REQUESTS_READ = 3000;
+const MAX_VOTES_PER_REQUEST = 1000;
+const MAX_MEMBERS = 500;
 
 export interface WeeklyDigest {
   newFeedbackCount: number;
-  statusChanges: { from: string; title: string; to: string }[];
+  statusChanges: {
+    feedbackId: Id<"feedback">;
+    from: string;
+    title: string;
+    to: string;
+  }[];
   topFeedback: Pick<
     Doc<"feedback">,
     "_id" | "status" | "title" | "voteCount"
@@ -39,12 +40,13 @@ const countVotesSince = async (
         .withIndex("by_feedback_created_at", (q) =>
           q.eq("feedbackId", item._id).gte("createdAt", since)
         )
-        .collect()
+        .take(MAX_VOTES_PER_REQUEST)
     )
   );
   return votes.reduce((total, itemVotes) => total + itemVotes.length, 0);
 };
 
+/** The latest moves of the week, of requests that can still be opened. */
 const statusChangesSince = async (
   ctx: MutationCtx,
   organizationId: Id<"organizations">,
@@ -58,21 +60,44 @@ const statusChangesSince = async (
         .eq("action", "status_changed")
         .gte("createdAt", since)
     )
-    .take(DIGEST_LIST_SIZE);
+    .order("desc")
+    .take(MAX_MOVES_READ);
   const changes: WeeklyDigest["statusChanges"] = [];
   for (const log of logs) {
     const feedback = log.feedbackId && (await ctx.db.get(log.feedbackId));
-    if (feedback && log.details) {
-      const details = statusChangeDetails.parse(JSON.parse(log.details));
+    const { newStatus, oldStatus } = readStageLog(log);
+    if (feedback && !feedback.deletedAt && newStatus && oldStatus) {
       changes.push({
-        from: statusName(details.oldStatus),
+        feedbackId: feedback._id,
+        from: STATUS_DEFINITIONS[oldStatus].name,
         title: feedback.title,
-        to: statusName(details.newStatus),
+        to: STATUS_DEFINITIONS[newStatus].name,
       });
+    }
+    if (changes.length === DIGEST_LIST_SIZE) {
+      break;
     }
   }
   return changes;
 };
+
+const mostVoted = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">
+): Promise<Doc<"feedback">[]> =>
+  await ctx.db
+    .query("feedback")
+    .withIndex("by_org_approved_votes", (q) =>
+      q.eq("organizationId", organizationId).eq("isApproved", true)
+    )
+    .order("desc")
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("deletedAt"), undefined),
+        q.neq(q.field("isMerged"), true)
+      )
+    )
+    .take(DIGEST_LIST_SIZE);
 
 export const weeklyDigestOf = async (
   ctx: MutationCtx,
@@ -82,15 +107,14 @@ export const weeklyDigestOf = async (
   const feedback = await ctx.db
     .query("feedback")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
-  const live = feedback.filter((item) => !item.deletedAt);
+    .order("desc")
+    .take(MAX_REQUESTS_READ);
   return {
-    newFeedbackCount: live.filter((item) => item.createdAt >= since).length,
+    newFeedbackCount: feedback.filter(
+      (item) => !item.deletedAt && item.createdAt >= since
+    ).length,
     statusChanges: await statusChangesSince(ctx, organizationId, since),
-    topFeedback: live
-      .filter((item) => item.isApproved)
-      .sort((a, b) => b.voteCount - a.voteCount)
-      .slice(0, DIGEST_LIST_SIZE),
+    topFeedback: await mostVoted(ctx, organizationId),
     totalVotes: await countVotesSince(ctx, feedback, since),
   };
 };
@@ -102,7 +126,7 @@ export const digestRecipientEmails = async (
   const members = await ctx.db
     .query("organizationMembers")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
+    .take(MAX_MEMBERS);
   const emails: string[] = [];
   for (const member of members) {
     const email = await optedInEmailAddress(ctx, {

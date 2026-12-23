@@ -8,12 +8,12 @@ import {
   spokenLine,
   wrapUntrusted,
 } from "../formatters";
-import {
-  type ContextPin,
-  type LinkableEvidence,
-  resolveSegmentContext,
-  type SessionEventValue,
+import type {
+  ContextPin,
+  LinkableEvidence,
+  SessionEventValue,
 } from "../linking";
+import { resolveSegmentContext } from "../linking";
 import type { SpokenRun } from "../speakers/attribution";
 
 const MAX_PROMPT_SEGMENTS = 300;
@@ -184,7 +184,7 @@ const evidenceLine = (item: PromptEvidence<string>, alias: string): string => {
     parts.push(`element: ${elementSummary(item.element)}`);
   }
   if (item.note) {
-    parts.push(`author's note: "${singleLine(item.note)}"`);
+    parts.push(`author’s note: "${singleLine(item.note)}"`);
   }
   if (item.status === "missing") {
     parts.push("image not captured");
@@ -312,8 +312,8 @@ export const prepareRefinementPrompt = <
     prompt: [
       material.prompt,
       `The proposal to update:\n${proposal}`,
-      `The author's precision about this proposal:\n${clarification}`,
-      "Rewrite this one proposal so it reflects the author's precision.",
+      `The author’s precision about this proposal:\n${clarification}`,
+      "Rewrite this one proposal so it reflects the author’s precision.",
     ].join("\n\n"),
   };
 };

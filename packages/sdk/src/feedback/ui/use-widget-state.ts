@@ -1,303 +1,108 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ElementSelection } from "../../types";
-import { captureViewport, releaseCapture } from "../core/capture";
-import {
-  type ConsoleRecorder,
-  startConsoleRecorder,
-} from "../core/console-recorder";
-import { highlightFor } from "../core/element-capture";
-import {
-  buildElementSelection,
-  MAX_SELECTION_COMMENT_LENGTH,
-} from "../core/element-selector";
-import { collectPageContext } from "../core/page-context";
-import {
-  DEFAULT_WIDGET_LABELS,
-  type RefletFeedbackProps,
-  SDK_VERSION,
-  type WidgetStep,
-} from "../types";
-import { useFeedbackSubmission } from "./state/use-feedback-submission";
-import { useScreenshotDrafts } from "./state/use-screenshot-drafts";
+import { useCallback } from "react";
+import { isSelectionAnnotation } from "../core/element-capture";
+import type { SubmitResult } from "../core/submit";
+import type { RefletFeedbackProps } from "../types";
+import type { ReportDraft } from "./state/use-report-draft";
+import { useReportDraft } from "./state/use-report-draft";
+import { useReportSubmission } from "./state/use-report-submission";
+import type { WidgetConfig } from "./state/use-widget-config";
 import { useWidgetConfig } from "./state/use-widget-config";
+import { useWidgetSteps } from "./state/use-widget-steps";
+import { useWidgetVisibility } from "./state/use-widget-visibility";
 import { useCaptureSync } from "./use-capture-sync";
 
-const SUCCESS_CLOSE_DELAY = 2400;
-const MILLISECONDS_PER_DAY = 86_400_000;
-
-function readDismissedUntil(key: string): number {
-  if (typeof window === "undefined") {
-    return 0;
-  }
-
-  try {
-    const value = Number.parseInt(window.localStorage.getItem(key) ?? "", 10);
-    if (Number.isFinite(value) && value > Date.now()) {
-      return value;
-    }
-    window.localStorage.removeItem(key);
-  } catch {
-    return 0;
-  }
-
-  return 0;
+/** Something the reporter did and would miss. The screenshot taken on opening is not. */
+function holdsWork({ gallery, message }: ReportDraft): boolean {
+  return (
+    message.trim().length > 0 ||
+    gallery.screenshots.some(
+      ({ annotations, selection, source }) =>
+        source === "manual" ||
+        selection !== undefined ||
+        annotations.some((annotation) => !isSelectionAnnotation(annotation))
+    )
+  );
 }
 
-function writeDismissedUntil(key: string, until: number): void {
-  try {
-    window.localStorage.setItem(key, String(until));
-  } catch {
-    // storage blocked (private mode, quota) — dismissal just does not persist
-  }
-}
-
-export interface AnnotationTrigger {
-  button: HTMLButtonElement;
-  thumbnail: HTMLElement;
+/** What the panel reads besides the draft: the settings, who gets the answer, which files still wait. */
+function reportFacts(
+  { email }: ReportDraft,
+  config: WidgetConfig,
+  pendingReport: SubmitResult | null
+) {
+  return {
+    canDismiss: config.dismissForDays !== null,
+    contactEmail: config.userEmail ?? (email.trim() || null),
+    dismissForDays: config.dismissForDays,
+    isAnonymous: config.isAnonymous,
+    isPendingUpload: (draftId: string) =>
+      pendingReport?.pendingScreenshots.some(
+        (pending) => pending.draftId === draftId
+      ) ?? false,
+    publicKey: config.publicKey,
+    settings: config.settings,
+  };
 }
 
 export function useWidgetState(props: RefletFeedbackProps) {
-  const { client, dismissalKey, dismissForDays, isAnonymous, publicKey } =
-    useWidgetConfig(props);
-
-  const [isOpen, setIsOpen] = useState(false);
-  const [annotationTrigger, setAnnotationTrigger] =
-    useState<AnnotationTrigger | null>(null);
-  const [step, setStep] = useState<WidgetStep>("compose");
-  const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
-  const [honeypot, setHoneypot] = useState("");
-  const [isElementCapturing, setIsElementCapturing] = useState(false);
-  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [dismissedUntil, setDismissedUntil] = useState(() =>
-    readDismissedUntil(dismissalKey)
-  );
-
-  const pickRef = useRef(0);
-  useEffect(
-    () => () => {
-      pickRef.current++;
-      if (successTimer.current) {
-        clearTimeout(successTimer.current);
-      }
-    },
-    []
-  );
-  const consoleRef = useRef<ConsoleRecorder | null>(null);
-
-  useEffect(() => {
-    setDismissedUntil(readDismissedUntil(dismissalKey));
-  }, [dismissalKey]);
-
-  useEffect(() => {
-    if (props.captureConsole === false) {
-      return;
-    }
-    const recorder = startConsoleRecorder();
-    consoleRef.current = recorder;
-    return () => {
-      consoleRef.current = null;
-      recorder.stop();
-    };
-  }, [props.captureConsole]);
-
-  const captureFailed =
-    props.labels?.captureFailed ?? DEFAULT_WIDGET_LABELS.captureFailed;
-  const gallery = useScreenshotDrafts(captureFailed, setError);
-  const {
-    activeScreenshot,
-    cancelPendingCapture,
-    refreshAutomatic,
-    resetScreenshots,
-    storeScreenshot,
-  } = gallery;
-  const capture = activeScreenshot?.image ?? null;
-  const annotations = activeScreenshot?.annotations ?? [];
-  const isCapturing = gallery.pendingCapture !== null || isElementCapturing;
-  const submission = useFeedbackSubmission({
-    client,
-    onError: setError,
-    onSubmitted: (feedbackId) => {
-      setStep("success");
-      props.onSubmit?.({ feedbackId });
-      successTimer.current = setTimeout(close, SUCCESS_CLOSE_DELAY);
-    },
-    partialUploadMessage:
-      props.labels?.attachmentUploadFailed ??
-      DEFAULT_WIDGET_LABELS.attachmentUploadFailed,
-  });
-  const { resetSubmission } = submission;
-  useCaptureSync(
-    isOpen &&
-      !submission.isEditingDisabled &&
-      step === "compose" &&
-      gallery.canRefreshAutomatically &&
-      props.captureOnOpen !== false,
-    refreshAutomatic
-  );
-
-  const reset = useCallback(() => {
-    if (successTimer.current) {
-      clearTimeout(successTimer.current);
-    }
-    setAnnotationTrigger(null);
-    resetSubmission();
-    pickRef.current++;
-    setIsElementCapturing(false);
-    resetScreenshots();
-    setMessage("");
-    setEmail("");
-    setHoneypot("");
-    setError(null);
-    setStep("compose");
-  }, [resetSubmission, resetScreenshots]);
-
-  const close = useCallback(() => {
-    setIsOpen(false);
-    reset();
-    props.onClose?.();
-  }, [reset, props.onClose]);
-  const dismiss = useCallback(() => {
-    if (dismissForDays === null) {
-      return;
-    }
-
-    const until = Date.now() + dismissForDays * MILLISECONDS_PER_DAY;
-    writeDismissedUntil(dismissalKey, until);
-    setIsOpen(false);
-    reset();
-    setDismissedUntil(until);
-    props.onDismiss?.({ until });
-  }, [dismissForDays, dismissalKey, props.onDismiss, reset]);
-
-  const open = useCallback(() => {
-    setIsOpen(true);
-    setStep("compose");
-    props.onOpen?.();
-    if (props.captureOnOpen !== false) {
-      refreshAutomatic();
-    }
-  }, [props.captureOnOpen, props.onOpen, refreshAutomatic]);
-
-  const selectElement = useCallback(
-    async (element: Element, note = "") => {
-      cancelPendingCapture();
-      setIsElementCapturing(true);
-      const picked: ElementSelection = note
-        ? {
-            ...buildElementSelection(element),
-            comment: note.slice(0, MAX_SELECTION_COMMENT_LENGTH),
-          }
-        : buildElementSelection(element);
-      setStep("compose");
-
-      const pick = ++pickRef.current;
-      const context = collectPageContext({ sdkVersion: SDK_VERSION });
-      const fresh = await captureViewport().catch(() => null);
-
-      if (pickRef.current !== pick) {
-        releaseCapture(fresh);
-        return;
-      }
-
-      setIsElementCapturing(false);
-      if (!fresh) {
-        setError(captureFailed);
-        return;
-      }
-      storeScreenshot({
-        annotations: [highlightFor(picked, fresh)],
-        context,
-        id: crypto.randomUUID(),
-        image: fresh,
-        selectedNode: element,
-        selection: picked,
-        source: "manual",
-      });
-    },
-    [cancelPendingCapture, captureFailed, storeScreenshot]
-  );
-
-  const selections = gallery.screenshots.flatMap(({ selection }) =>
-    selection ? [selection] : []
-  );
-  const firstElementNote = selections.find(({ comment }) => comment)?.comment;
-  const reportedMessage = message.trim() || firstElementNote || "";
-  const submit = () => {
-    if (honeypot) {
-      setStep("success");
-      return;
-    }
-    setStep("compose");
-    return submission.submit({
-      context: {
-        ...(activeScreenshot?.context ??
-          collectPageContext({ sdkVersion: SDK_VERSION })),
-        consoleEvents: consoleRef.current?.events(),
-        metadata: props.metadata,
-        selections,
+  const config = useWidgetConfig(props);
+  const { settings } = config;
+  const draft = useReportDraft(settings.labels.captureFailed);
+  const { gallery, resetDraft, ...report } = draft;
+  const { restartSteps, ...steps } = useWidgetSteps(draft);
+  const { pendingReport, resetSubmission, ...submission } = useReportSubmission(
+    {
+      config,
+      draft,
+      onSubmitted: (feedbackId) => {
+        steps.setStep("success");
+        props.onSubmit?.({ feedbackId });
       },
-      email,
-      isAnonymous,
-      message: reportedMessage,
-      screenshots: gallery.screenshots,
-    });
-  };
-  const requestSubmit = () => {
-    const needsEmail =
-      isAnonymous && email.length === 0 && !submission.hasPendingAttachments;
-    if (needsEmail && !honeypot) {
-      setStep("email");
-      return;
+      props,
+      setStep: steps.setStep,
     }
-    return submit();
-  };
-
+  );
+  const dropReport = useCallback(() => {
+    resetSubmission();
+    resetDraft();
+    restartSteps();
+  }, [resetDraft, resetSubmission, restartSteps]);
+  const capturesOnOpen =
+    props.captureOnOpen !== false &&
+    settings.allowScreenshots &&
+    !settings.needsSignIn;
+  const visibility = useWidgetVisibility({
+    capturesOnOpen,
+    dismissal: config,
+    onHide: dropReport,
+    onShow: restartSteps,
+    props,
+    refreshAutomatic: gallery.refreshAutomatic,
+  });
+  useCaptureSync(
+    visibility.isOpen &&
+      !submission.isEditingDisabled &&
+      steps.step === "compose" &&
+      gallery.canRefreshAutomatically &&
+      capturesOnOpen,
+    gallery.refreshAutomatic
+  );
   return {
-    activeScreenshot,
-    annotateScreenshot: (id: string, trigger: AnnotationTrigger) => {
-      setAnnotationTrigger(trigger);
-      gallery.selectScreenshot(id);
-      setStep("annotate");
+    ...report,
+    ...gallery,
+    ...steps,
+    ...submission,
+    ...visibility,
+    ...reportFacts(draft, config, pendingReport),
+    /** The report is saved: whoever waits for it hears so, even without its last screenshots. */
+    acceptPartialReport: () => {
+      if (pendingReport) {
+        props.onSubmit?.({ feedbackId: pendingReport.feedbackId });
+      }
     },
-    annotations,
-    annotationTrigger,
-    canDismiss: dismissForDays !== null,
-    canSubmit: reportedMessage.length > 0,
-    capture,
-    close,
-    dismiss,
-    dismissForDays,
-    email,
-    error,
-    hasPendingAttachments: submission.hasPendingAttachments,
-    honeypot,
-    isAnonymous,
-    isCapturing,
-    isDismissed: dismissedUntil > Date.now(),
-    isEditingDisabled: submission.isEditingDisabled,
-    isOpen,
-    isSubmitting: submission.isSubmitting,
-    message,
-    open,
-    pendingCapture: gallery.pendingCapture,
-    publicKey,
-    removeCapture: gallery.removeCapture,
-    requestSubmit,
-    retakeCapture: gallery.retakeCapture,
-    screenshots: gallery.screenshots,
-    selectElement,
-    selections,
-    setAnnotations: gallery.setAnnotations,
-    setEmail,
-    setHoneypot,
-    setMessage,
-    setSelectionComment: gallery.setSelectionComment,
-    setStep,
-    step,
-    submit,
-    takeCapture: gallery.takeCapture,
+    annotations: gallery.activeScreenshot?.annotations ?? [],
+    canSubmit: report.reportedMessage.length > 0,
+    hasDraft: steps.step !== "success" && holdsWork(draft),
   };
 }
 

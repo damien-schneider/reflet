@@ -1,8 +1,11 @@
-"use client";
+import type { Metadata } from "next";
+import { roadmapMetadata } from "@/features/portal/roadmap/roadmap-metadata";
+import { RoadmapRoute } from "@/features/portal/roadmap/roadmap-route";
+import { readDomainSource } from "@/features/portal/server/read-portal";
 
-import { PublicFeedbackBoardPage } from "@/features/public-org/components/public-feedback-board-page";
-import { useCustomDomainOrg } from "@/features/public-org/hooks/use-custom-domain-org";
+export const generateMetadata = async (): Promise<Metadata> =>
+  await roadmapMetadata(await readDomainSource());
 
-export default function CustomDomainRoadmapPage() {
-  return <PublicFeedbackBoardPage org={useCustomDomainOrg()} view="roadmap" />;
+export default async function DomainRoadmapPage() {
+  return <RoadmapRoute source={await readDomainSource()} />;
 }

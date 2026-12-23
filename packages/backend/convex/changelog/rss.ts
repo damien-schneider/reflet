@@ -3,7 +3,11 @@ import type { Doc } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
 import { orgPublicBaseUrl } from "../domains/publicUrl";
 import { findOrganizationBySlug } from "../organizations/slug_history";
+import { organizationTables } from "../organizations/tableFields";
+import { storedRow } from "../shared/stored_row";
 import { releaseExcerpt } from "./release_text";
+import { publicReleaseUrl } from "./releases/public_url";
+import { changelogTables } from "./tableFields";
 
 const RSS_EXCERPT_LENGTH = 500;
 
@@ -15,6 +19,10 @@ export const getOrganizationBySlug = internalQuery({
     slug: v.string(),
   },
   handler: async (ctx, args) => await findOrganizationBySlug(ctx, args.slug),
+  returns: v.union(
+    v.null(),
+    storedRow("organizations", organizationTables.organizations)
+  ),
 });
 
 export const getPublishedReleases = internalQuery({
@@ -30,6 +38,7 @@ export const getPublishedReleases = internalQuery({
       )
       .order("desc")
       .take(args.limit),
+  returns: v.array(storedRow("releases", changelogTables.releases)),
 });
 
 /**
@@ -70,7 +79,7 @@ export function generateRssFeed(
 
       return `    <item>
       <title>${title}</title>
-      <link>${channelUrl}#release-${release._id}</link>
+      <link>${publicReleaseUrl(org, release._id)}</link>
       <guid isPermaLink="false">${release._id}</guid>
       <pubDate>${pubDate}</pubDate>
       <description>${description}</description>

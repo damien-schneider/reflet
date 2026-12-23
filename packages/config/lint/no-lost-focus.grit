@@ -1,0 +1,12 @@
+language js(typescript, jsx)
+
+// A browser takes the focus from a button that gets the disabled attribute, so
+// whoever pressed it with a key starts over at the top of the page.
+or {
+  JsxOpeningElement(name=`Button`) as $button,
+  JsxSelfClosingElement(name=`Button`) as $button
+} where {
+  $button <: contains JsxAttribute(name=`disabled`),
+  $button <: not contains `focusableWhenDisabled`,
+  register_diagnostic(span=$button, message="A button that is disabled for a while needs focusableWhenDisabled, or it drops the keyboard focus of the person who pressed it.", severity="error")
+}

@@ -1,31 +1,35 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { MAX_SUPPORT_MESSAGE_LENGTH } from "../shared/constants";
 import { validateInputLength } from "../shared/validators";
+import { statusFields } from "./inbox/conversation_status";
 import { notifyTeamOfCustomerMessage } from "./team_notifications";
+import type { MessageFile } from "./uploads/files";
+import { attachMessageFiles } from "./uploads/files";
 import { buildMessagePreview } from "./validators";
 
-export const requireMessageBody = (raw: string): string => {
+export const GUEST_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A message needs words or a file; `files` are the ones sent along with it. */
+export const requireMessageBody = (
+  raw: string,
+  files: MessageFile[] = []
+): string => {
   const body = raw.trim();
-  if (!body) {
-    throw new Error("Message cannot be empty");
+  if (!body && files.length === 0) {
+    throw new ConvexError("Write something or attach a file.");
   }
   validateInputLength(body, MAX_SUPPORT_MESSAGE_LENGTH, "Message");
   return body;
 };
 
-type ConversationStatus = Doc<"supportConversations">["status"];
-
-const REOPENED_STATUSES: ConversationStatus[] = [
-  "awaiting_reply",
-  "resolved",
-  "closed",
-];
-
-export const statusAfterCustomerMessage = (
-  current: ConversationStatus
-): ConversationStatus =>
-  REOPENED_STATUSES.includes(current) ? "open" : current;
+export const messagePreview = (
+  body: string,
+  files: MessageFile[] = []
+): string =>
+  buildMessagePreview(body || files.map((file) => file.filename).join(", "));
 
 export type ConversationCustomer =
   | { kind: "user"; userId: string }
@@ -42,13 +46,42 @@ export const newGuestCustomer = (
 export const customerSenderId = (customer: ConversationCustomer): string =>
   customer.kind === "user" ? customer.userId : `guest:${customer.guestId}`;
 
+interface CustomerMessage {
+  body: string;
+  files?: MessageFile[];
+  inboundEmailId?: Id<"supportInboundEmails">;
+  now: number;
+  /** The page the customer was on, known only for the chat widget. */
+  pageUrl?: string;
+}
+
+const insertCustomerMessage = async (
+  ctx: MutationCtx,
+  conversation: Pick<Doc<"supportConversations">, "_id" | "userId">,
+  message: CustomerMessage & { isRead: boolean }
+): Promise<Id<"supportMessages">> => {
+  const messageId = await ctx.db.insert("supportMessages", {
+    body: message.body,
+    conversationId: conversation._id,
+    createdAt: message.now,
+    inboundEmailId: message.inboundEmailId,
+    isRead: message.isRead,
+    pageUrl: message.pageUrl,
+    senderId: conversation.userId,
+    senderType: "user",
+  });
+  await attachMessageFiles(
+    ctx,
+    { conversationId: conversation._id, messageId },
+    message.files ?? []
+  );
+  return messageId;
+};
+
 export const createCustomerConversation = async (
   ctx: MutationCtx,
-  args: {
-    body: string;
+  args: CustomerMessage & {
     customer: ConversationCustomer;
-    inboundEmailId?: Id<"supportInboundEmails">;
-    now: number;
     organizationId: Id<"organizations">;
     subject?: string;
   }
@@ -56,10 +89,10 @@ export const createCustomerConversation = async (
   conversationId: Id<"supportConversations">;
   messageId: Id<"supportMessages">;
 }> => {
-  const { body, customer, now } = args;
+  const { customer, now } = args;
   const senderId = customerSenderId(customer);
   const guest = customer.kind === "guest" ? customer : undefined;
-  const preview = buildMessagePreview(body);
+  const preview = messagePreview(args.body, args.files);
 
   const conversationId = await ctx.db.insert("supportConversations", {
     adminUnreadCount: 1,
@@ -77,15 +110,11 @@ export const createCustomerConversation = async (
     userUnreadCount: 0,
   });
 
-  const messageId = await ctx.db.insert("supportMessages", {
-    body,
-    conversationId,
-    createdAt: now,
-    inboundEmailId: args.inboundEmailId,
-    isRead: false,
-    senderId,
-    senderType: "user",
-  });
+  const messageId = await insertCustomerMessage(
+    ctx,
+    { _id: conversationId, userId: senderId },
+    { ...args, isRead: false }
+  );
 
   const conversation = await ctx.db.get(conversationId);
   if (conversation) {
@@ -101,35 +130,24 @@ export const createCustomerConversation = async (
 export const appendCustomerMessage = async (
   ctx: MutationCtx,
   conversation: Doc<"supportConversations">,
-  args: {
-    body: string;
-    countsAsActivity: boolean;
-    inboundEmailId?: Id<"supportInboundEmails">;
-    now: number;
-  }
+  args: CustomerMessage & { countsAsActivity: boolean }
 ): Promise<Id<"supportMessages">> => {
-  const { body, now } = args;
-
-  const messageId = await ctx.db.insert("supportMessages", {
-    body,
-    conversationId: conversation._id,
-    createdAt: now,
-    inboundEmailId: args.inboundEmailId,
+  const { now } = args;
+  const messageId = await insertCustomerMessage(ctx, conversation, {
+    ...args,
     isRead: !args.countsAsActivity,
-    senderId: conversation.userId,
-    senderType: "user",
   });
 
   if (!args.countsAsActivity) {
     return messageId;
   }
 
-  const preview = buildMessagePreview(body);
+  const preview = messagePreview(args.body, args.files);
   await ctx.db.patch(conversation._id, {
+    ...statusFields(conversation, "open", now),
     adminUnreadCount: conversation.adminUnreadCount + 1,
     lastMessageAt: now,
     lastMessagePreview: preview,
-    status: statusAfterCustomerMessage(conversation.status),
     updatedAt: now,
   });
   await notifyTeamOfCustomerMessage(ctx, conversation, {

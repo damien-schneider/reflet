@@ -6,7 +6,9 @@ import type {
 } from "../../../types";
 import { reportFailure } from "../notices";
 import type { BoardCall } from "../route/dev-route";
-import { type DevNote, noteStore, type StoredImage } from "./note-store";
+import type { DevNote } from "./store/dev-note";
+import type { StoredImage } from "./store/note-database";
+import { noteStore } from "./store/note-store";
 
 const DEVTOOLS_SOURCE = "reflet-devtools";
 
@@ -18,10 +20,16 @@ function reportContext(note: DevNote): FeedbackContext {
   };
 }
 
+/** A note the board already has. */
+interface FiledNote {
+  boardCall: BoardCall;
+  feedbackId: string;
+  note: DevNote;
+  title: string;
+}
+
 async function attachCloseUp(
-  boardCall: BoardCall,
-  note: DevNote,
-  feedbackId: string,
+  { boardCall, feedbackId, note }: FiledNote,
   closeUp: StoredImage
 ) {
   const { uploadUrl } = await boardCall<{ uploadUrl: string }>(
@@ -44,23 +52,15 @@ async function attachCloseUp(
   });
 }
 
-function uploadCloseUp(
-  boardCall: BoardCall,
-  note: DevNote,
-  feedbackId: string,
-  title: string
-) {
+function uploadCloseUp(filed: FiledNote) {
   noteStore
-    .readCloseUp(note.id)
-    .then(
-      (closeUp) =>
-        closeUp && attachCloseUp(boardCall, note, feedbackId, closeUp)
-    )
+    .readCloseUp(filed.note.id)
+    .then((closeUp) => closeUp && attachCloseUp(filed, closeUp))
     .catch((error: unknown) =>
       reportFailure(
-        `"${title}" is on the board, but its close-up did not upload`,
+        `"${filed.title}" is on the board, but its close-up did not upload`,
         error,
-        () => uploadCloseUp(boardCall, note, feedbackId, title)
+        () => uploadCloseUp(filed)
       )
     );
 }
@@ -84,7 +84,7 @@ function markSent(noteId: string, feedbackId: string, title: string) {
  * Files the latest version of the note exactly once: a failure after the
  * board has it only ever retries the local step, never the filing.
  */
-async function sendNote(boardCall: BoardCall, noteId: string): Promise<void> {
+async function fileNote(boardCall: BoardCall, noteId: string): Promise<void> {
   const note = noteStore
     .getSnapshot()
     .notes.find((stored) => stored.id === noteId);
@@ -93,7 +93,6 @@ async function sendNote(boardCall: BoardCall, noteId: string): Promise<void> {
     return;
   }
   const title = deriveTitle(note.note) || `Note on ${note.selection.label}`;
-  noteStore.setActivity(noteId, "sending");
   let feedbackId: string;
   try {
     const created = await boardCall<Partial<CreateFeedbackResponse>>(
@@ -119,19 +118,27 @@ async function sendNote(boardCall: BoardCall, noteId: string): Promise<void> {
   }
   markSent(noteId, feedbackId, title);
   noteStore.setActivity(noteId, null);
-  uploadCloseUp(boardCall, note, feedbackId, title);
+  uploadCloseUp({ boardCall, feedbackId, note, title });
 }
 
-/** One by one, oldest first, so the board keeps the order the notes were taken in. */
+let line = Promise.resolve();
+
+/**
+ * Notes wait in one line, so the board keeps their order. A note that is asked
+ * for again while it waits is on the board by its next turn, and stays there once.
+ */
+function sendNote(boardCall: BoardCall, noteId: string): Promise<void> {
+  noteStore.setActivity(noteId, "sending");
+  const turn = () => fileNote(boardCall, noteId);
+  line = line.then(turn, turn);
+  return line;
+}
+
+/** Oldest first: the order the notes were taken in. */
 export async function sendNotesToBoard(
   notes: DevNote[],
   boardCall: BoardCall
 ): Promise<void> {
   const oldestFirst = [...notes].sort((a, b) => a.createdAt - b.createdAt);
-  for (const note of oldestFirst) {
-    noteStore.setActivity(note.id, "sending");
-  }
-  for (const note of oldestFirst) {
-    await sendNote(boardCall, note.id);
-  }
+  await Promise.all(oldestFirst.map((note) => sendNote(boardCall, note.id)));
 }

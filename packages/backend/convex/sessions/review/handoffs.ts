@@ -1,11 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type MutationCtx,
-  type QueryCtx,
-} from "../../_generated/server";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { internalMutation, internalQuery } from "../../_generated/server";
 import {
   loadSession,
   loadSessionChild,
@@ -17,6 +13,7 @@ import { buildSessionBrief } from "../brief/build";
 import { loadBriefInput, requireBriefEvidence } from "../brief/input";
 import { MAX_HANDOFF_DELIVERIES } from "../constants";
 import { shapeHandoff } from "../views/detail";
+import { handoffView } from "../views/session_views";
 
 const ONLY_KEPT = "Only confirmed intentions can be handed off.";
 
@@ -37,6 +34,17 @@ async function resolveFiles(ctx: QueryCtx, handoff: Doc<"sessionHandoffs">) {
   }
   return files;
 }
+
+const handoffResponseView = v.object({
+  files: v.array(
+    v.object({
+      evidenceId: v.id("sessionEvidence"),
+      name: v.string(),
+      url: v.string(),
+    })
+  ),
+  handoff: handoffView,
+});
 
 async function handoffResponse(ctx: QueryCtx, handoff: Doc<"sessionHandoffs">) {
   return {
@@ -114,14 +122,18 @@ async function buildChosenBrief(
     proposals,
     session,
   });
-  const brief = buildSessionBrief(
-    await loadBriefInput(ctx, {
-      chosenEvidenceIds: evidenceIds,
-      proposals,
-      session,
-    })
-  );
-  return { brief, evidenceIds, proposals };
+  const input = await loadBriefInput(ctx, {
+    chosenEvidenceIds: evidenceIds,
+    proposals,
+    reader: "author",
+    session,
+  });
+  return {
+    brief: buildSessionBrief(input),
+    evidenceIds,
+    otherSessionIds: input.continuedIn.map((other) => other.session._id),
+    proposals,
+  };
 }
 
 export const preview = internalQuery({
@@ -135,6 +147,7 @@ export const preview = internalQuery({
     const { brief } = await buildChosenBrief(ctx, { ...args, session });
     return { brief: brief.markdown };
   },
+  returns: v.object({ brief: v.string() }),
 });
 
 export const create = internalMutation({
@@ -152,10 +165,8 @@ export const create = internalMutation({
     if (replayed) {
       return await handoffResponse(ctx, replayed);
     }
-    const { brief, evidenceIds, proposals } = await buildChosenBrief(ctx, {
-      ...args,
-      session,
-    });
+    const { brief, evidenceIds, otherSessionIds, proposals } =
+      await buildChosenBrief(ctx, { ...args, session });
     const now = Date.now();
     const handoffId = await ctx.db.insert("sessionHandoffs", {
       authorId: args.actor.userId,
@@ -166,6 +177,7 @@ export const create = internalMutation({
       evidenceIds,
       files: brief.files,
       organizationId: session.organizationId,
+      otherSessionIds,
       proposals: proposals.map((proposal) => ({
         need: proposal.need,
         proposalId: proposal._id,
@@ -182,6 +194,7 @@ export const create = internalMutation({
     }
     return await handoffResponse(ctx, handoff);
   },
+  returns: handoffResponseView,
 });
 
 export const delivered = internalMutation({
@@ -204,4 +217,5 @@ export const delivered = internalMutation({
     await ctx.db.patch(handoff._id, { deliveries });
     return { handoff: shapeHandoff({ ...handoff, deliveries }) };
   },
+  returns: v.object({ handoff: handoffView }),
 });

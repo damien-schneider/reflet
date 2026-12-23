@@ -17,14 +17,16 @@ import {
   rejectUntrustedCaller,
   rejectUntrustedHost,
 } from "../../devtools/server/request-guard";
+import type {
+  LiveAppApiPath,
+  LiveConnections,
+  LiveHubHealth,
+} from "../protocol";
 import {
   decodeLiveAppHeader,
   LIVE_APP_API_PATHS,
   LIVE_APP_HEADER,
   LIVE_HUB_ENDPOINTS,
-  type LiveAppApiPath,
-  type LiveConnections,
-  type LiveHubHealth,
   liveAppApiRoute,
   liveCommandRequestSchema,
   liveConnectionChoiceSchema,
@@ -52,8 +54,7 @@ const EVENTS_API_PATH: LiveAppApiPath = "/api/v1/sessions/events";
 const WINDOW_PROXY_PREFIX = `${DEVTOOLS_ROUTE_BASE}${DEVTOOLS_ENDPOINTS.proxy}`;
 const NO_ALLOWED_HOSTS: string[] = [];
 const NOT_RECORDING = "Reflet Live is not recording.";
-const PICK_ORGANIZATION =
-  "Pick the Reflet organization in the Live window first.";
+const PICK_ORGANIZATION = "Pick the workspace in the Live window first.";
 const sessionTargetSchema = z.object({ sessionId: z.string() });
 
 const WINDOW_PAGE = `<!doctype html>
@@ -237,12 +238,9 @@ async function proxyForWindow(
   );
 }
 
-export function createHubRoutes(
-  state: LiveHubState,
-  secret: string,
-  windowDirectory: string
-): (request: Request) => Promise<HubResponse> {
-  const open: Routes = {
+/** Answered without the hub secret or the caller check: the window page and the health probe. */
+function openRoutes(state: LiveHubState, windowDirectory: string): Routes {
+  return {
     "GET /": async () =>
       new Response(WINDOW_PAGE, {
         headers: {
@@ -269,6 +267,14 @@ export function createHubRoutes(
         windowConnected: state.hasWindow,
       } satisfies LiveHubHealth),
   };
+}
+
+export function createHubRoutes(
+  state: LiveHubState,
+  secret: string,
+  windowDirectory: string
+): (request: Request) => Promise<HubResponse> {
+  const open = openRoutes(state, windowDirectory);
   const forWindow = windowRoutes(state);
   const forApps = appRoutes(state);
 

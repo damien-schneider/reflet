@@ -6,8 +6,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { FakeRecorder } from "../../sessions/ui/testing/session-fixtures";
 import {
-  type FakeRecorder,
   fakeApi,
   fakeRecorder,
   RECORDING_SNAPSHOT,

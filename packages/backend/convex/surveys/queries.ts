@@ -10,22 +10,33 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { type QueryCtx, query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { requireOrgMember } from "../shared/access";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import type { QueryCtx } from "../_generated/server";
+import { query } from "../_generated/server";
+import { requireOrgMember, viewerMembership } from "../shared/access";
+import { cappedCountValidator } from "../shared/capped_count";
+import { goneError } from "../shared/gone";
+import { isOrgAdmin } from "../shared/membership";
 import { completedSoFar } from "./lib/completed_count";
+import { startOfPeriod, surveyPeriodValidator } from "./lib/insights/periods";
 import {
   EXPORT_READ_LIMITS,
   loadRecentResponses,
 } from "./lib/insights/recent_responses";
 import {
+  listAnswerRows,
+  loadResponseDetail,
+  questionAnswerValidator,
+  responseDetailValidator,
+} from "./lib/insights/response_detail";
+import {
   exportRowValidator,
   listResponseRows,
   loadExternalUsers,
+  loadSurveyQuestions,
   responseRowValidator,
   toExportRow,
 } from "./lib/insights/response_rows";
+import { countLast7Days } from "./lib/insights/response_volume";
 import {
   flowTargetValidator,
   logicRuleValidator,
@@ -39,20 +50,17 @@ import {
   triggerTypeValidator,
 } from "./tableFields";
 
+const MAX_SURVEYS_LISTED = 200;
+const MAX_WEEK_COUNT_LISTED = 99;
+
 const loadSurveyForMember = async (ctx: QueryCtx, surveyId: Id<"surveys">) => {
   const survey = await ctx.db.get(surveyId);
   if (!survey) {
-    throw new Error("Survey not found");
+    throw goneError("survey");
   }
   await requireOrgMember(ctx, survey.organizationId);
   return survey;
 };
-
-const loadQuestions = (ctx: QueryCtx, surveyId: Id<"surveys">) =>
-  ctx.db
-    .query("surveyQuestions")
-    .withIndex("by_survey", (q) => q.eq("surveyId", surveyId))
-    .collect();
 
 export const list = query({
   args: {
@@ -75,7 +83,7 @@ export const list = query({
             q.eq("organizationId", args.organizationId)
           );
 
-    const surveys = await surveysQuery.order("desc").collect();
+    const surveys = await surveysQuery.order("desc").take(MAX_SURVEYS_LISTED);
 
     return await Promise.all(
       surveys.map(async (survey) => ({
@@ -86,8 +94,13 @@ export const list = query({
         description: survey.description,
         endsAt: survey.endsAt,
         linkEnabled: survey.linkEnabled ?? false,
-        questionCount: (await loadQuestions(ctx, survey._id)).length,
+        questionCount: (await loadSurveyQuestions(ctx, survey._id)).length,
         responseCount: survey.responseCount,
+        responsesLast7Days: await countLast7Days(
+          ctx,
+          survey._id,
+          MAX_WEEK_COUNT_LISTED
+        ),
         startsAt: survey.startsAt,
         status: survey.status,
         title: survey.title,
@@ -107,6 +120,7 @@ export const list = query({
       linkEnabled: v.boolean(),
       questionCount: v.number(),
       responseCount: v.number(),
+      responsesLast7Days: cappedCountValidator,
       startsAt: v.optional(v.number()),
       status: surveyStatusValidator,
       title: v.string(),
@@ -128,16 +142,13 @@ export const get = query({
   handler: async (ctx, args) => {
     const surveyId = ctx.db.normalizeId("surveys", args.surveyId);
     const survey = surveyId ? await ctx.db.get(surveyId) : null;
-    const user = survey ? await authComponent.safeGetAuthUser(ctx) : null;
     const membership =
-      survey && user
-        ? await getOrgMembership(ctx, survey.organizationId, user._id)
-        : null;
+      survey && (await viewerMembership(ctx, survey.organizationId));
     if (!(survey && membership)) {
       return null;
     }
 
-    const questions = sortByOrder(await loadQuestions(ctx, survey._id));
+    const questions = sortByOrder(await loadSurveyQuestions(ctx, survey._id));
 
     return {
       _id: survey._id,
@@ -226,16 +237,64 @@ export const listResponses = query({
   returns: paginationResultValidator(responseRowValidator),
 });
 
+/**
+ * One response with every step the respondent saw, or null when the id is
+ * malformed, unknown, or from an organization the viewer isn't in.
+ */
+export const getResponse = query({
+  args: { responseId: v.string() },
+  handler: async (ctx, args) => {
+    const responseId = ctx.db.normalizeId("surveyResponses", args.responseId);
+    const response = responseId ? await ctx.db.get(responseId) : null;
+    const survey = response && (await ctx.db.get(response.surveyId));
+    const membership =
+      survey && (await viewerMembership(ctx, survey.organizationId));
+    return response && survey && membership
+      ? await loadResponseDetail(ctx, survey, response)
+      : null;
+  },
+  returns: v.union(responseDetailValidator, v.null()),
+});
+
+/** Every answer to one question, newest first; an empty list once the question is deleted. */
+export const listQuestionAnswers = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    period: v.optional(surveyPeriodValidator),
+    questionId: v.id("surveyQuestions"),
+  },
+  handler: async (ctx, args) => {
+    const question = await ctx.db.get(args.questionId);
+    if (!question) {
+      return { continueCursor: "", isDone: true, page: [] };
+    }
+    return await listAnswerRows(ctx, {
+      paginationOpts: args.paginationOpts,
+      questionId: question._id,
+      since: startOfPeriod(args.period),
+      survey: await loadSurveyForMember(ctx, question.surveyId),
+    });
+  },
+  returns: paginationResultValidator(questionAnswerValidator),
+});
+
 export const exportResponses = query({
   args: {
+    period: v.optional(surveyPeriodValidator),
     surveyId: v.id("surveys"),
   },
   handler: async (ctx, args) => {
     await loadSurveyForMember(ctx, args.surveyId);
 
-    const questions = sortByOrder(await loadQuestions(ctx, args.surveyId));
+    const questions = sortByOrder(
+      await loadSurveyQuestions(ctx, args.surveyId)
+    );
     const { answersByResponse, responses, truncated } =
-      await loadRecentResponses(ctx, args.surveyId, EXPORT_READ_LIMITS);
+      await loadRecentResponses(ctx, {
+        limits: EXPORT_READ_LIMITS,
+        since: startOfPeriod(args.period),
+        surveyId: args.surveyId,
+      });
     const users = await loadExternalUsers(ctx, responses);
     const questionsById = new Map(questions.map((q) => [q._id, q]));
 
@@ -248,12 +307,10 @@ export const exportResponses = query({
           type: question.type,
         })),
       rows: responses.map((response) =>
-        toExportRow(
-          response,
-          answersByResponse.get(response._id) ?? [],
+        toExportRow(response, answersByResponse.get(response._id) ?? [], {
           questionsById,
-          users
-        )
+          users,
+        })
       ),
       truncated,
     };

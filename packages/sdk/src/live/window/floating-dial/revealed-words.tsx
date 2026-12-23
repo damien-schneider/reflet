@@ -8,6 +8,16 @@ function wordsOf(text: string): string[] {
   return text.trim().split(WORD_GAP);
 }
 
+/** Each word with where it starts: at a new place it is a new word to reveal. */
+function placedWords(words: readonly string[]) {
+  let next = 0;
+  return words.map((word) => {
+    const startsAt = next;
+    next += word.length + 1;
+    return { startsAt, word };
+  });
+}
+
 function sharedLeadingWords(
   before: readonly string[],
   after: readonly string[]
@@ -39,11 +49,10 @@ export function RevealedWords({
     WORD_STAGGER_MS,
     MAX_REVEAL_SPREAD_MS / Math.max(words.length - from, 1)
   );
-  return words.map((word, index) => {
+  return placedWords(words).map(({ startsAt, word }, index) => {
     const isRevealed = index >= from;
     return (
-      // biome-ignore lint/suspicious/noArrayIndexKey: words never reorder; a word at a new place is a new word to reveal
-      <Fragment key={`${index}:${word}`}>
+      <Fragment key={`${startsAt}:${word}`}>
         {index > 0 && " "}
         <span
           data-reveal={isRevealed || undefined}

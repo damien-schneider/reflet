@@ -4,10 +4,8 @@ import { expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import {
-  type CancellationSource,
-  cancellationFromStripeSubscription,
-} from "../cancellations";
+import type { CancellationSource } from "../cancellations";
+import { cancellationFromStripeSubscription } from "../cancellations";
 
 const PERIOD_END_SECONDS = 1_800_000_000;
 const REQUESTED_SECONDS = 1_700_000_000;
@@ -31,7 +29,7 @@ const TOO_EXPENSIVE = {
   reason: "cancellation_requested",
 } as const;
 
-test("a portal cancellation keeps the customer's reason and the date it takes effect", () => {
+test("a portal cancellation keeps the customer’s reason and the date it takes effect", () => {
   expect(
     cancellationFromStripeSubscription({
       ...PAYING,

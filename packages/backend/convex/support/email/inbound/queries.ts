@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query } from "../../../_generated/server";
-import { isOrgAdminViewer } from "../../access";
+import { isOrgAdminViewer } from "../../../shared/access";
 
 export const getOriginal = query({
   args: { messageId: v.id("supportMessages") },

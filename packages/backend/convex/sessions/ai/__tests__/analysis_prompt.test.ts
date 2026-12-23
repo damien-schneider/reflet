@@ -2,12 +2,12 @@ import { describe, expect, test } from "vitest";
 import type { SessionEventValue } from "../../linking";
 import type { SpokenRun } from "../../speakers/attribution";
 import { resolveProposals } from "../analysis_model";
+import type { AnalysisSource } from "../analysis_prompt";
 import {
-  type AnalysisSource,
   prepareAnalysisPrompt,
   prepareRefinementPrompt,
 } from "../analysis_prompt";
-import { saveButton, settingsFrame } from "./session_fixtures";
+import { saveButton, settingsFrame } from "./session.fixture";
 
 const CLOSING_TRANSCRIPT_TAG = /<\/session_transcript>/g;
 const CLOSING_DATA_TAG = /<\/session_data>/g;
@@ -84,7 +84,7 @@ describe("prepareAnalysisPrompt", () => {
     expect(prepared.prompt).not.toContain("localhost");
   });
 
-  test("uses the author's context correction instead of guessing", () => {
+  test("uses the author’s context correction instead of guessing", () => {
     const source = ostalSource();
     source.segments = [
       {
@@ -220,7 +220,7 @@ describe("prepareAnalysisPrompt", () => {
 });
 
 describe("prepareRefinementPrompt", () => {
-  test("shows the current proposal with its aliases and the author's precision", () => {
+  test("shows the current proposal with its aliases and the author’s precision", () => {
     const prepared = prepareRefinementPrompt(ostalSource(), {
       certainty: "uncertain",
       clarification: "Un simple message « Enregistré » suffit.",

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { labelForPeople } from "../../../feedback/core/element-selector";
 import { PencilIcon, TrashIcon } from "../../../feedback/ui/icons";
 import { isSubmitEnter } from "../../../feedback/ui/keyboard";
 import type { CodeTarget } from "../code/use-code-lookup";
 import { reportFailure } from "../notices";
 import { SourcePath } from "../source-path";
-import { type DevNote, noteStore } from "./note-store";
+import type { DevNote } from "./store/dev-note";
+import { noteStore } from "./store/note-store";
 
 interface CloseUpPreview {
   height: number;
@@ -125,7 +127,8 @@ function NoteTitle({
 }) {
   const { selection } = note;
   const owner = selection.componentStack[0];
-  const title = owner ? `<${owner}> ${selection.label}` : selection.label;
+  const label = labelForPeople(selection.label);
+  const title = owner ? `<${owner}> ${label}` : label;
 
   if (onShowOnPage) {
     return (
@@ -231,7 +234,7 @@ function NoteHoverActions({
       {!(note.sent || isSending) && (
         <button
           aria-label="Edit note"
-          className="icon-btn glass"
+          className="icon-btn raised"
           onClick={onEdit}
           title="Edit note"
           type="button"
@@ -241,7 +244,7 @@ function NoteHoverActions({
       )}
       <button
         aria-label="Delete note"
-        className="icon-btn glass"
+        className="icon-btn raised"
         disabled={isSending}
         onClick={() => deleteNote(note)}
         title="Delete note"

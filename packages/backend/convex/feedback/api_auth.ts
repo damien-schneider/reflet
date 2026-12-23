@@ -1,5 +1,6 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { randomSecretHex } from "../shared/hmac";
@@ -18,17 +19,18 @@ export const findActivePublicApiKey = async (
   return key?.isActive ? key : null;
 };
 
-export interface ApiKeyValidation {
+const apiKeyValidation = v.object({
   /** Publishable keys only: browser origins this key may be used from. Empty means any. */
-  allowedDomains?: string[];
-  error?: string;
-  isSecretKey?: boolean;
-  organizationApiKeyId?: Id<"organizationApiKeys">;
-  organizationId?: Id<"organizations">;
+  allowedDomains: v.optional(v.array(v.string())),
+  error: v.optional(v.string()),
+  isSecretKey: v.optional(v.boolean()),
+  organizationApiKeyId: v.optional(v.id("organizationApiKeys")),
+  organizationId: v.optional(v.id("organizations")),
   /** HMAC key for widget user tokens. Server-side only, never returned to a client. */
-  secretKeyHash?: string;
-  success: boolean;
-}
+  secretKeyHash: v.optional(v.string()),
+  success: v.boolean(),
+});
+export type ApiKeyValidation = Infer<typeof apiKeyValidation>;
 
 export function generateApiKey(prefix: "fb_pub" | "fb_sec"): string {
   return `${prefix}_${randomSecretHex(API_KEY_RANDOM_BYTES)}`;
@@ -108,6 +110,7 @@ export const validateApiKey = internalQuery({
       success: true,
     };
   },
+  returns: apiKeyValidation,
 });
 
 type ExternalUserProfile = Pick<

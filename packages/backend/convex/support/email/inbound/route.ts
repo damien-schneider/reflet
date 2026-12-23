@@ -1,6 +1,5 @@
 export type InboundRouteCandidate =
-  | { kind: "alias"; alias: string }
-  | { kind: "thread"; token: string };
+  { kind: "alias"; alias: string } | { kind: "thread"; token: string };
 
 const ADDRESS_PATTERN = /<?([^<>\s@]+@[^<>\s@]+)>?\s*$/;
 const THREAD_LOCAL_PART_PATTERN = /^r\+([a-z0-9]+)$/;

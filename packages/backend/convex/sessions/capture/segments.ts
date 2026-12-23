@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
 import {
   loadSession,
   loadSessionChild,
@@ -19,11 +20,12 @@ import {
 } from "../constants";
 import { exceedsDuration, isCollectedAt } from "../lifecycle/timeline";
 import { loadSegmentView } from "../views/detail";
+import { segmentView } from "../views/session_views";
 import { claimFreshUpload, discardOrphanUpload } from "./uploads";
 
 const BAD_REQUEST_STATUS = 400;
 const SEGMENT_DURATION_TOLERANCE_MS = 2000;
-const NOT_RETRYABLE = "This passage can't be transcribed again.";
+const NOT_RETRYABLE = "This passage can’t be transcribed again.";
 
 function requireRecordable(
   session: Doc<"sessions">,
@@ -164,6 +166,7 @@ export const register = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, segment) };
   },
+  returns: v.object({ segment: segmentView }),
 });
 
 export async function flagProposalsCiting(
@@ -231,6 +234,7 @@ export const correct = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, corrected) };
   },
+  returns: v.object({ segment: segmentView }),
 });
 
 export const retry = internalMutation({
@@ -252,4 +256,5 @@ export const retry = internalMutation({
     }
     return { segment: await loadSegmentView(ctx, retried) };
   },
+  returns: v.object({ segment: segmentView }),
 });

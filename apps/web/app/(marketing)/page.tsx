@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/json-ld";
-import { MarketingPage } from "@/features/homepage/components/experience/marketing-page";
+import { HomePage } from "@/features/homepage/components/home-page";
 import { BASE_URL } from "@/lib/seo-config";
 import { getHomePageJsonLd } from "@/lib/seo-json-ld";
 
@@ -19,7 +19,7 @@ export default function Index() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <MarketingPage />
+      <HomePage />
     </>
   );
 }

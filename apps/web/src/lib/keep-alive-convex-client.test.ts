@@ -57,6 +57,24 @@ class FakeConvexServerSocket {
     }
   }
 
+  /** The server could not answer any of the queries. */
+  failQueries() {
+    const [querySet, ts] = [this.subscribedQueries.size, "AAAAAAAAAAA="];
+    this.onmessage?.({
+      data: JSON.stringify({
+        endVersion: { identity: 0, querySet, ts },
+        modifications: [...this.subscribedQueries.keys()].map((queryId) => ({
+          errorMessage: "Function execution timed out",
+          logLines: [],
+          queryId,
+          type: "QueryFailed",
+        })),
+        startVersion: { identity: 0, querySet: 0, ts },
+        type: "Transition",
+      }),
+    });
+  }
+
   close() {
     this.readyState = 3;
   }
@@ -91,7 +109,7 @@ describe("KeepAliveConvexClient", () => {
     FakeConvexServerSocket.latest = undefined;
   });
 
-  it("keeps a page's query live on the server after the page unmounts, until the keep-alive window passes", () => {
+  it("keeps a page’s query live on the server after the page unmounts, until the keep-alive window passes", () => {
     const client = connectedClient();
     const unmount = mountQuery(client, "acme");
     expect(serverQueries()).toEqual(["organizations/queries:getBySlug"]);
@@ -116,5 +134,28 @@ describe("KeepAliveConvexClient", () => {
       vi.advanceTimersByTime(UNWATCHED_QUERY_KEEP_ALIVE_MS)
     ).not.toThrow();
     expect(serverQueries()).toEqual([]);
+  });
+
+  it("asks again after a failure instead of keeping it", () => {
+    const client = connectedClient();
+    const unmount = mountQuery(client, "acme");
+    FakeConvexServerSocket.latest?.failQueries();
+    unmount();
+    expect(serverQueries()).toEqual([]);
+
+    mountQuery(client, "acme");
+    expect(serverQueries()).toEqual(["organizations/queries:getBySlug"]);
+  });
+
+  it("lets go of a kept query that fails later", () => {
+    const client = connectedClient();
+    mountQuery(client, "acme")();
+    expect(serverQueries()).toEqual(["organizations/queries:getBySlug"]);
+
+    FakeConvexServerSocket.latest?.failQueries();
+    expect(serverQueries()).toEqual([]);
+    expect(() =>
+      vi.advanceTimersByTime(UNWATCHED_QUERY_KEEP_ALIVE_MS)
+    ).not.toThrow();
   });
 });

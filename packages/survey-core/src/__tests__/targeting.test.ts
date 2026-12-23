@@ -51,7 +51,7 @@ describe("matchesPageUrl", () => {
 });
 
 describe("isSampledIn", () => {
-  it("keeps each respondent's decision stable and roughly hits the rate", () => {
+  it("keeps each respondent’s decision stable and roughly hits the rate", () => {
     const keys = Array.from({ length: 2000 }, (_, index) => `visitor-${index}`);
     const sampled = keys.filter((key) => isSampledIn(25, "survey-1", key));
     expect(sampled.length).toBeGreaterThan(400);
@@ -86,7 +86,7 @@ describe("frequencyAllows", () => {
     ).toBe(false);
   });
 
-  it("re-asks people who didn't finish, but only after the recontact wait", () => {
+  it("re-asks people who didn’t finish, but only after the recontact wait", () => {
     const untilCompleted = {
       frequency: "until_completed" as const,
       recontactDays: 3,

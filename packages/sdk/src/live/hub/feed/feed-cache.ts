@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { refletApiHeaders } from "../../../devtools/server/reflet-proxy";
 import type { LiveHubEntry, LiveHubFeed } from "../../protocol";
-import { type FocusTransition, placeOf } from "./attribution";
+import type { FocusTransition } from "./attribution";
+import { placeOf } from "./attribution";
 
 const POLL_INTERVAL_MS = 2000;
 const SETTLED_AFTER_MS = 60_000;
@@ -149,16 +150,20 @@ export function pollLiveFeed(options: {
   const { session } = options;
   let snapshot = initialFeed(session);
   let stopped = false;
-  let closed = false;
+  const closing = new AbortController();
+  const { signal } = closing;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const tick = async () => {
     const stoppedBeforeFetch = stopped;
     const connection = await options.connection();
+    if (signal.aborted) {
+      return;
+    }
     const response = connection
       ? await fetchBackendFeed(connection, session.id, snapshot.cursorMs)
       : null;
-    if (closed) {
+    if (signal.aborted) {
       return;
     }
     if (response) {
@@ -181,7 +186,7 @@ export function pollLiveFeed(options: {
 
   return {
     close: () => {
-      closed = true;
+      closing.abort();
       clearTimeout(timer);
     },
     feed: () => snapshot.feed,

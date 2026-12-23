@@ -9,7 +9,7 @@ import type {
 export const DEFAULT_ENDING: SurveyEnding = {
   description: "Your answers have been recorded.",
   id: "default",
-  title: "Thank you!",
+  title: "Thank you",
 };
 
 export const DEFAULT_DISPLAY: SurveyDisplay = {
@@ -42,6 +42,18 @@ export const ratingRange = (
   max: config?.maxValue ?? DEFAULT_RATING_MAX,
   min: config?.minValue ?? DEFAULT_RATING_MIN,
 });
+
+const RATING_FACES = ["😞", "🙁", "😐", "🙂", "😄"] as const;
+
+/** The face an emoji rating shows for a value, spread evenly over its range. */
+export const ratingFace = (
+  value: number,
+  config: QuestionConfig | undefined
+): string => {
+  const { max, min } = ratingRange(config);
+  const step = max > min ? (value - min) / (max - min) : 1;
+  return RATING_FACES[Math.round(step * (RATING_FACES.length - 1))] ?? "😐";
+};
 
 export const textMaxChars = (config: QuestionConfig | undefined): number =>
   config?.maxLength ?? DEFAULT_TEXT_MAX_CHARS;

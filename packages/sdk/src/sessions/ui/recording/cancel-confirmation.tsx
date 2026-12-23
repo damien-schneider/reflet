@@ -8,7 +8,7 @@ export function CancelConfirmation({
   onCancelRecording: () => void;
   onKeepRecording: () => void;
 }) {
-  const confirmationRef = useRef<HTMLDivElement>(null);
+  const confirmationRef = useRef<HTMLDialogElement>(null);
   const keepRef = useFocusWhen<HTMLButtonElement>(true);
 
   useEffect(() => {
@@ -27,9 +27,10 @@ export function CancelConfirmation({
   }, [onKeepRecording]);
 
   return (
-    <div
+    <dialog
       aria-labelledby="rf-rec-cancel-copy"
       className="dt-rec-note"
+      open={true}
       ref={confirmationRef}
       role="alertdialog"
     >
@@ -52,6 +53,6 @@ export function CancelConfirmation({
       >
         Keep recording
       </button>
-    </div>
+    </dialog>
   );
 }

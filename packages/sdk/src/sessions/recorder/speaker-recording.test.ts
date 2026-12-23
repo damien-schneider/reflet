@@ -2,16 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SessionApiError } from "../api/session-api";
 import { createIndexedSessionStore } from "../local/indexed-session-store";
-import { type SessionLimits, speakerTurnSchema } from "../protocol";
-import { type FakeAudio, installFakeAudio } from "../testing/fake-audio";
-import {
-  createFakeSessionServer,
-  type FakeSessionServer,
-} from "../testing/fake-session-server";
-import {
-  type FakeWebSocket,
-  installFakeWebSocket,
-} from "../testing/fake-websocket";
+import type { SessionLimits } from "../protocol";
+import { speakerTurnSchema } from "../protocol";
+import type { FakeAudio } from "../testing/fake-audio";
+import { installFakeAudio } from "../testing/fake-audio";
+import type { FakeSessionServer } from "../testing/fake-session-server";
+import { createFakeSessionServer } from "../testing/fake-session-server";
+import type { FakeWebSocket } from "../testing/fake-websocket";
+import { installFakeWebSocket } from "../testing/fake-websocket";
 import { createSessionRecorder } from "./session-recorder";
 
 vi.mock("../local/indexed-session-store", async () => {
@@ -212,7 +210,7 @@ describe("a session where several people talk", () => {
     reloaded.recorder.dispose();
   });
 
-  it("keeps a voice's label after the page reloads once it was heard long enough", async () => {
+  it("keeps a voice’s label after the page reloads once it was heard long enough", async () => {
     const first = setup();
     await first.recorder.start({ detectSpeakers: true });
     await vi.advanceTimersByTimeAsync(0);

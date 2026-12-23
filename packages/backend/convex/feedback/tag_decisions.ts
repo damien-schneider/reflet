@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { goneError } from "../shared/gone";
 
 export async function confirmTag(
   ctx: MutationCtx,
@@ -8,7 +9,7 @@ export async function confirmTag(
 ) {
   const tag = await ctx.db.get(tagId);
   if (tag?.organizationId !== feedback.organizationId) {
-    throw new Error("Tag does not belong to this organization");
+    throw goneError("tag");
   }
   const link = await ctx.db
     .query("feedbackTags")
@@ -38,7 +39,7 @@ export async function refuseTag(
 ) {
   const tag = await ctx.db.get(tagId);
   if (tag?.organizationId !== feedback.organizationId) {
-    throw new Error("Tag does not belong to this organization");
+    throw goneError("tag");
   }
   const link = await ctx.db
     .query("feedbackTags")

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SheetPlace } from "../../devtools/client/devtools-sheet";
+import type { SheetPlace } from "../../devtools/client/sheet/sheet-navigation";
 import { useLocalDrafts } from "../local/local-sessions";
 import { SessionReview } from "./review/session-review";
 import { useSessionWorkspace } from "./session-workspace";
@@ -7,8 +7,7 @@ import type { SessionTarget } from "./start/session-list";
 import { SessionsHome } from "./start/sessions-home";
 
 export type SessionPlace =
-  | { view: "home" }
-  | { target: SessionTarget; view: "brief" | "review" };
+  { view: "home" } | { target: SessionTarget; view: "brief" | "review" };
 
 export interface SessionNavigation {
   go: (place: SessionPlace) => void;

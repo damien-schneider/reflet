@@ -1,13 +1,5 @@
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "../../feedback/ui/icons";
 import { focusedElementAround } from "./focused-element";
 
@@ -198,6 +190,19 @@ function MenuItems({
   );
 }
 
+function moveFocusWithKeys(event: KeyboardEvent<HTMLElement>) {
+  const list = event.currentTarget;
+  const options = [...list.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)];
+  const focused = focusedElementAround(list);
+  const current =
+    focused instanceof HTMLElement ? options.indexOf(focused) : -1;
+  const index = nextIndex(event.key, current, options.length);
+  if (index !== null) {
+    event.preventDefault();
+    options[index]?.focus();
+  }
+}
+
 export function Menu({
   groupLabel,
   header,
@@ -227,20 +232,11 @@ export function Menu({
   useFocusOnOpen(listRef, isOpen);
   useEscapeToClose(listRef, { isOpen, onEscape: closeAndRefocus });
 
-  const moveWithKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+  const leaveOrMove = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Tab") {
       close();
-      return;
-    }
-    const list = event.currentTarget;
-    const options = [...list.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)];
-    const focused = focusedElementAround(list);
-    const current =
-      focused instanceof HTMLElement ? options.indexOf(focused) : -1;
-    const index = nextIndex(event.key, current, options.length);
-    if (index !== null) {
-      event.preventDefault();
-      options[index]?.focus();
+    } else {
+      moveFocusWithKeys(event);
     }
   };
 
@@ -265,7 +261,7 @@ export function Menu({
           className="dt-menu-list"
           data-placement={placement}
           id={menuId}
-          onKeyDown={moveWithKeys}
+          onKeyDown={leaveOrMove}
           ref={listRef}
           role="menu"
         >

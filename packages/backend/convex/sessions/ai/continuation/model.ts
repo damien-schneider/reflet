@@ -3,17 +3,19 @@ import { sessionAnalysisModel } from "../../../ai/openrouter";
 import { generateStructured } from "../../../ai/structured_output";
 import { SESSION_TEXT_LIMITS } from "../../constants";
 import { isOperationAllowed } from "../../intentions/changes";
+import type {
+  GenerationMaterial,
+  ResolvedProposal,
+  ShownIds,
+} from "../analysis_model";
 import {
   cleanText,
-  type GenerationMaterial,
   MAX_OUTPUT_TOKENS,
   mergeSuggestionsSchema,
   proposalOutputSchema,
-  type ResolvedProposal,
   readingRules,
   resolveAliases,
   resolveProposals,
-  type ShownIds,
   systemPromptsFor,
   WRITING_RULES,
 } from "../analysis_model";

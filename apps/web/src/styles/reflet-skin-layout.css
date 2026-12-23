@@ -1,0 +1,131 @@
+/* What holds a page together: the shell, the page frame, tables and tabs. */
+@layer components {
+  /* The page takes focus after a navigation or the skip link: nothing to press.
+     data-focus-ring="none" would also silence every control inside it. */
+  :root[data-theme="reflet"] :where([data-app-shell-content]):focus-visible {
+    outline: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="tabs"][data-slot="root"]:not(
+        :has([data-variant="browser"])
+      )
+    ) {
+    --cui-tabs-trigger-radius: var(--radius-md);
+    --cui-tabs-list-background: var(--well);
+    --cui-tabs-list-shadow: none;
+    --cui-tabs-indicator-background: var(--card);
+    --cui-tabs-indicator-shadow: var(--reflet-raised-shadow);
+  }
+
+  /* On dark, a card is hardly lighter than the well it sits in. */
+  :root.dark[data-theme="reflet"]
+    :where(
+      [data-control-family="tabs"][data-slot="root"]:not(
+        :has([data-variant="browser"])
+      )
+    ) {
+    --cui-tabs-indicator-background: var(--selected);
+    --cui-tabs-indicator-shadow: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="sidebar"][data-slot="wrapper"]) {
+    --cui-sidebar-wrapper-background: var(--background);
+    --cui-sidebar-inset-background: var(--background);
+    --cui-sidebar-inset-shadow: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="sidebar"][data-slot="root"]) {
+    --cui-sidebar-container-border-width: 0px;
+    --cui-sidebar-inner-background: var(--background);
+    --cui-sidebar-menu-button-radius: var(--radius-control);
+    --cui-sidebar-menu-button-foreground: var(--muted-foreground);
+    --cui-sidebar-menu-button-hover-background: var(--hover);
+    --cui-sidebar-menu-button-active-background: var(--selected);
+    --cui-sidebar-menu-button-active-foreground: var(--foreground);
+    --cui-sidebar-menu-button-active-shadow: none;
+    --cui-sidebar-group-label-foreground: var(--muted-foreground);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="app-shell-header"][data-slot="root"]) {
+    --cui-app-shell-header-background: transparent;
+    --cui-app-shell-header-border-width: 0px;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="page-layout"][data-slot="root"]) {
+    --cui-page-layout-background: var(--background);
+    --cui-page-layout-sticky-header-background: color-mix(
+      in oklab,
+      var(--background) 85%,
+      transparent
+    );
+    --cui-page-layout-article-size: 60rem;
+    --cui-page-layout-header-start-gap: calc(var(--spacing) * 16);
+    --cui-page-layout-header-gap: calc(var(--spacing) * 8);
+    --cui-page-layout-header-row-gap: calc(var(--spacing) * 1.5);
+  }
+
+  /* A phone already has its header above the page. */
+  @media (width < 48rem) {
+    :root[data-theme="reflet"]
+      :where([data-control-family="page-layout"][data-slot="root"]) {
+      --cui-page-layout-header-start-gap: calc(var(--spacing) * 6);
+      --cui-page-layout-header-gap: calc(var(--spacing) * 6);
+    }
+  }
+
+  /* Under the title, a text button starts where the text starts. */
+  @media (width < 40rem) {
+    :root[data-theme="reflet"]
+      :where([data-control-family="page-layout"][data-slot="actions"]):has(
+        > [data-variant="ghost"]:first-child
+      ) {
+      margin-inline-start: -0.6875rem;
+    }
+  }
+
+  /* These recipes read a global token where they have no knob of their own. */
+  :root[data-theme="reflet"]
+    :where([data-control-family="page-layout"][data-slot="title"]) {
+    --foreground: var(--title);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="breadcrumb"][data-slot="list"]) {
+    --text-body: var(--text-label);
+    --text-body--line-height: var(--text-label--line-height);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="breadcrumb"][data-slot="page"]) {
+    --font-weight-normal: 500;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="table"][data-slot="root"]) {
+    --cui-table-border-color: var(--line);
+    --cui-table-row-hover-background: var(--hover);
+    --cui-table-row-selected-background: var(--selected);
+    --cui-table-header-foreground: var(--muted-foreground);
+    --cui-table-footer-background: transparent;
+    --cui-table-cell-padding: 0.875rem;
+    --cui-table-head-height: 2.5rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="separator"][data-slot="root"]) {
+    --cui-separator-root-background: var(--line);
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="scroll-area"][data-slot="root"]) {
+    --cui-scroll-area-thumb-radius: 9999px;
+    --cui-scroll-area-thumb-background: var(--input);
+    --cui-scroll-area-corner-background: transparent;
+  }
+}

@@ -1,29 +1,13 @@
+import { isValidSlug } from "@reflet/backend/convex/organizations/slug";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PortalShell } from "@/features/portal/server/portal-shell";
+import { readPortal } from "@/features/portal/server/read-portal";
 
-import { JsonLd } from "@/components/json-ld";
-import { fetchPublicOrgName } from "@/features/public-org/lib/public-org-name";
-import { generatePageMetadata } from "@/lib/seo-config";
-import { getBreadcrumbJsonLd, getOrgPageJsonLd } from "@/lib/seo-json-ld";
+/** Every page here names itself. What is left is an address without a page. */
+export const metadata: Metadata = { title: { absolute: "Page not found" } };
 
-import PublicOrgLayoutClient from "./layout-client";
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ orgSlug: string }>;
-}): Promise<Metadata> {
-  const { orgSlug } = await params;
-  const orgName = await fetchPublicOrgName(orgSlug);
-
-  return generatePageMetadata({
-    description: `Submit feature requests and feedback for ${orgName}. Vote on ideas and help shape the product.`,
-    keywords: ["feedback", "feature requests", "product feedback", orgName],
-    path: `/${orgSlug}`,
-    title: `Feedback – ${orgName}`,
-  });
-}
-
-export default async function PublicOrgLayout({
+export default async function PortalSlugLayout({
   children,
   params,
 }: {
@@ -31,20 +15,10 @@ export default async function PublicOrgLayout({
   params: Promise<{ orgSlug: string }>;
 }) {
   const { orgSlug } = await params;
-  const orgName = await fetchPublicOrgName(orgSlug);
-
-  const jsonLd = getOrgPageJsonLd({ orgName, orgSlug });
-
-  const breadcrumbJsonLd = getBreadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: orgName, path: `/${orgSlug}` },
-  ]);
-
-  return (
-    <>
-      <JsonLd data={jsonLd} />
-      <JsonLd data={breadcrumbJsonLd} />
-      <PublicOrgLayoutClient params={params}>{children}</PublicOrgLayoutClient>
-    </>
-  );
+  const source = { slug: orgSlug };
+  // "/docs/nope" is a page of ours that is missing, not a portal named "docs".
+  if (!(isValidSlug(orgSlug) || (await readPortal(source)).org)) {
+    notFound();
+  }
+  return <PortalShell source={source}>{children}</PortalShell>;
 }

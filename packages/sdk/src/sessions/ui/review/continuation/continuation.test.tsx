@@ -6,7 +6,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { type SessionApi, SessionApiError } from "../../../api/session-api";
+import type { SessionApi } from "../../../api/session-api";
+import { SessionApiError } from "../../../api/session-api";
 import type { SessionContribution } from "../../../intention-protocol";
 import type { SessionDetail } from "../../../protocol";
 import {
@@ -15,10 +16,10 @@ import {
   aContribution,
   anIntentionChange,
 } from "../../testing/intention-fixtures";
+import type { FakeRecorder } from "../../testing/session-fixtures";
 import {
   aDetail,
   aProposal,
-  type FakeRecorder,
   fakeApi,
   fakeRecorder,
   fakeWorkspace,
@@ -280,7 +281,7 @@ it("asks to reload when the intention changed before accepting", async () => {
   ).toBeTruthy();
 });
 
-it("records the author's check on the intention and shows it after reload", async () => {
+it("records the author’s check on the intention and shows it after reload", async () => {
   const verdict = {
     reason: "The author saw the button on a phone.",
     segmentIds: [],

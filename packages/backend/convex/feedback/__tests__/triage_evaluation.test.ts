@@ -176,12 +176,10 @@ describe("evaluateFeedbackTriage", () => {
     );
 
     for (const [id, question] of Object.entries(asked)) {
-      expect(question.criteria, `${id} criteria`).toEqual(
-        expect.objectContaining({
-          false: expect.any(String),
-          true: expect.any(String),
-        })
-      );
+      expect(question, `${id} criteria`).toMatchObject({
+        criteria: { false: expect.any(String), true: expect.any(String) },
+        type: "boolean",
+      });
     }
   });
 });

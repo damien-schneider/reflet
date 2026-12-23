@@ -1,43 +1,39 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
+import { api } from "@reflet/backend/convex/_generated/api";
 import { act, renderHook } from "@testing-library/react";
 import { ConvexError } from "convex/values";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toId } from "@/lib/convex-helpers";
+import { answerPart, refuse, resetConvex } from "@/testing/fake-convex";
 
-const mocks = vi.hoisted(() => ({
-  createIssue: vi.fn(),
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("@ctrl-ui/react/ui/toast", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock("convex/react", () => ({
-  useAction: () => mocks.createIssue,
-  useQuery: () => ({ hasRepository: true }),
-}));
-
-vi.mock("@reflet/backend/convex/_generated/api", () => ({
-  api: {
-    integrations: {
-      github: {
-        client_actions: { createIssueFromFeedback: "createIssueFromFeedback" },
-        queries: { getConnectionStatus: "getConnectionStatus" },
-      },
-    },
-  },
-}));
-
-vi.mock("@ctrl-ui/react/ui/toast", () => ({ toast: mocks.toast }));
-
 import { useCreateGithubIssue } from "./use-create-github-issue";
 
+const { client_actions, queries } = api.integrations.github;
+
+beforeEach(resetConvex);
+
+const NOT_CONNECTED =
+  "No GitHub repository connected. Connect one in the project’s GitHub settings.";
+
 describe("useCreateGithubIssue", () => {
-  it("tells the admin why GitHub refused, in plain words", async () => {
-    const message =
-      "No GitHub repository connected. Connect one in the project's GitHub settings.";
-    mocks.createIssue.mockRejectedValue(
-      new ConvexError({ code: "conflict", message })
-    );
+  it.each([
+    [{ code: "conflict", message: NOT_CONNECTED }, NOT_CONNECTED],
+    [
+      { failure: "access_lost", kind: "GithubRefusal" },
+      "GitHub no longer lets Reflet into this repository. Connect it again.",
+    ],
+  ])("tells the admin what is wrong, in plain words", async (data, message) => {
+    answerPart(queries.getConnectionStatus, { hasRepository: true });
+    refuse(client_actions.createIssueFromFeedback, new ConvexError(data));
     const { result } = renderHook(() =>
       useCreateGithubIssue({
-        feedbackId: "feedback-1" as never,
-        organizationId: "org-1" as never,
+        feedbackId: toId("feedback", "feedback-1"),
+        organizationId: toId("organizations", "org-1"),
       })
     );
 
@@ -45,6 +41,6 @@ describe("useCreateGithubIssue", () => {
       await result.current.onCreateGithubIssue?.();
     });
 
-    expect(mocks.toast.error).toHaveBeenCalledWith(message);
+    expect(toast.error).toHaveBeenCalledWith(message);
   });
 });

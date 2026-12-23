@@ -5,18 +5,17 @@ import { HandoffView } from "../handoff/handoff-view";
 import { ContinuationHeader } from "./continuation/update-card";
 import { MomentView } from "./moment/moment-view";
 import type { ProposalContext, ShowMoment } from "./proposals/proposal-details";
-import { type IntentionView, ProposalsTab } from "./proposals/proposals-tab";
+import type { IntentionView } from "./proposals/proposals-tab";
+import { ProposalsTab } from "./proposals/proposals-tab";
 import { useProposalActions } from "./proposals/use-proposal-actions";
 import { ReviewFooter } from "./review-footer";
 import { ReviewHeader } from "./review-header";
-import {
-  type ReviewTab,
-  ReviewTabs,
-  type ReviewTabsPlace,
-} from "./review-tabs";
+import type { ReviewTab, ReviewTabsPlace } from "./review-tabs";
+import { ReviewTabs } from "./review-tabs";
 import { EvidenceTab } from "./transcript/evidence-tab";
 import { TranscriptTab } from "./transcript/transcript-tab";
-import { type ReviewHandle, useSessionDetail } from "./use-session-detail";
+import type { ReviewHandle } from "./use-session-detail";
+import { useSessionDetail } from "./use-session-detail";
 
 interface OpenMoment {
   opener: HTMLElement | null;

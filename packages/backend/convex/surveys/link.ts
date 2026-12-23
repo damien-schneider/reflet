@@ -1,7 +1,12 @@
 import { displayOf } from "@reflet/survey-core";
 import { ConvexError, v } from "convex/values";
-import { type MutationCtx, mutation, query } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
+import {
+  getPortalAppearance,
+  portalAppearanceValidator,
+} from "../organizations/portal_appearance";
 import { rateLimiter } from "../shared/rate_limits";
 import {
   respondentHistory,
@@ -15,6 +20,7 @@ import {
 import {
   completeSurveyResponse,
   loadChannelResponse,
+  loadUnfinishedResponse,
   saveAnswer,
   startSurveyResponse,
 } from "./respondent/respond";
@@ -27,8 +33,12 @@ import {
 const MAX_RESPONDENT_ID_LENGTH = 200;
 
 const linkOrganizationValidator = v.object({
+  /** Whether there is a portal to link to. */
+  isPublic: v.boolean(),
   logo: v.optional(v.string()),
   name: v.string(),
+  /** How the workspace dresses its public pages. This is one of them. */
+  portal: portalAppearanceValidator,
   primaryColor: v.optional(v.string()),
   slug: v.string(),
 });
@@ -50,8 +60,10 @@ export const get = query({
       return null;
     }
     const branding = {
+      isPublic: organization.isPublic,
       logo: organization.logo,
       name: organization.name,
+      portal: await getPortalAppearance(ctx, organization),
       primaryColor: (await getEffectiveBranding(ctx, organization))
         .primaryColor,
       slug: organization.slug,
@@ -110,6 +122,7 @@ const enforceLinkLimit = async (
   }
 };
 
+/** Opening the link again carries on with the answers given before, and counts nobody twice. */
 export const start = mutation({
   args: { respondentId: v.string(), surveyId: v.id("surveys") },
   handler: async (ctx, args) => {
@@ -133,19 +146,36 @@ export const start = mutation({
     if (history.hasCompleted && !mayAnswerAgain) {
       throw new ConvexError("You already answered this survey.");
     }
+    const unfinished = await loadUnfinishedResponse(ctx, {
+      channel: "link",
+      respondentId: args.respondentId,
+      surveyId: survey._id,
+    });
+    if (unfinished) {
+      return unfinished;
+    }
     await enforceLinkLimit(ctx, "surveyLinkStartPerSurvey", survey._id);
     await enforceLinkLimit(
       ctx,
       "surveyLinkStartPerRespondent",
       `${survey._id}:${args.respondentId}`
     );
-    return await startSurveyResponse(ctx, {
+    const responseId = await startSurveyResponse(ctx, {
       channel: "link",
       respondent,
       survey,
     });
+    return { answers: [], responseId };
   },
-  returns: v.id("surveyResponses"),
+  returns: v.object({
+    answers: v.array(
+      v.object({
+        questionId: v.id("surveyQuestions"),
+        value: answerValueValidator,
+      })
+    ),
+    responseId: v.id("surveyResponses"),
+  }),
 });
 
 export const answer = mutation({
@@ -160,7 +190,7 @@ export const answer = mutation({
       channel: "link",
       responseId: args.responseId,
     });
-    return await saveAnswer(ctx, response, args.questionId, args.value);
+    return await saveAnswer(ctx, response, args);
   },
   returns: v.union(v.id("surveyAnswers"), v.null()),
 });

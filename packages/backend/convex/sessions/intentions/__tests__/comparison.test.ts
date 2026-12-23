@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
-import { proposalOutput } from "../../ai/__tests__/ostal_session";
+import { proposalOutput } from "../../ai/__tests__/ostal_session.fixture";
+import type { IntentionWorld } from "./intention.fixtures";
 import {
   findContribution,
-  type IntentionWorld,
   loadDetail,
   SAVED_NEED,
   seedSpokenPassage,
@@ -185,7 +185,7 @@ describe("comparing a continuation with its intention", () => {
       revision: 2,
     });
     expect(failed.session.analysis.error).toBe(
-      "The AI couldn't read this session right now. Try again."
+      "The AI couldn’t read this session right now. Try again."
     );
 
     vi.mocked(generateStructured).mockResolvedValueOnce(

@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isOrgMemberViewer } from "../shared/access";
+import { getOrgMembership } from "../shared/membership";
 import { isFeedbackPublishable } from "./property_values";
 
 export const isFeedbackPubliclyVisible = (
@@ -18,6 +19,29 @@ export const canViewFeedback = async (
   const org = await ctx.db.get(feedback.organizationId);
   return isFeedbackPubliclyVisible(org, feedback);
 };
+
+/**
+ * Who may be told about a request. The team hears about all of them. Anybody
+ * else, its author included, only about one they can open: the portal shows an
+ * author the title of a request that waits for approval, without a page for it.
+ */
+export const mayHearAbout = async (
+  ctx: QueryCtx,
+  feedback: Doc<"feedback">,
+  userId: string
+): Promise<boolean> => {
+  const { organizationId } = feedback;
+  if (await getOrgMembership(ctx, organizationId, userId)) {
+    return true;
+  }
+  return isFeedbackPubliclyVisible(await ctx.db.get(organizationId), feedback);
+};
+
+/** Null for everybody else: not even their number leaves the team. */
+export const noteCountFor = (
+  feedback: Doc<"feedback">,
+  isMember: boolean
+): number | null => (isMember ? (feedback.noteCount ?? 0) : null);
 
 export const toPublicFeedback = (
   feedback: Doc<"feedback">

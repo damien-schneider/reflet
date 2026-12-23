@@ -1,5 +1,5 @@
+import type { BoardCall } from "../../devtools/client/route/dev-route";
 import {
-  type BoardCall,
   callReflet,
   callRefletAs,
   DevRouteError,
@@ -7,11 +7,8 @@ import {
 import { uploadBlob } from "../../feedback/core/submit";
 import { sessionApiErrorSchema } from "../protocol";
 import type { TeamToolsBridge } from "../team/team-tools-bridge";
-import {
-  SessionApiError,
-  type SessionRequest,
-  type SessionTransport,
-} from "./session-api";
+import type { SessionRequest, SessionTransport } from "./session-api";
+import { SessionApiError } from "./session-api";
 
 const TRAILING_SLASHES = /\/+$/;
 

@@ -1,6 +1,9 @@
 import { v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
+import { roomForRequests } from "../../billing/requests/room";
 import { requireOrgAdmin } from "../../shared/access";
+import { goneError } from "../../shared/gone";
+import { requireGithubConnection } from "./find_connection";
 import {
   findMatchingMapping,
   importIssueAsFeedback,
@@ -29,21 +32,12 @@ export const upsertLabelMapping = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure label mappings");
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     if (args.targetTagId) {
       const targetTag = await ctx.db.get(args.targetTagId);
       if (targetTag?.organizationId !== args.organizationId) {
-        throw new Error("Tag not found");
+        throw goneError("tag");
       }
     }
 
@@ -85,6 +79,7 @@ export const upsertLabelMapping = mutation({
 
     return mappingId;
   },
+  returns: v.id("githubLabelMappings"),
 });
 
 export const deleteLabelMapping = mutation({
@@ -94,7 +89,7 @@ export const deleteLabelMapping = mutation({
   handler: async (ctx, args) => {
     const mapping = await ctx.db.get(args.mappingId);
     if (!mapping) {
-      throw new Error("Mapping not found");
+      throw goneError("label");
     }
 
     await requireOrgAdmin(ctx, mapping.organizationId, "delete label mappings");
@@ -102,24 +97,19 @@ export const deleteLabelMapping = mutation({
     await ctx.db.delete(args.mappingId);
     return true;
   },
+  returns: v.boolean(),
 });
 
-/** Manual "Sync issues now": every mapping imports; a mapping's autoSync only governs webhook-driven imports. */
+/**
+ * Manual "Sync issues now": every mapping imports, as far as the plan has room.
+ * A mapping's autoSync only governs webhook-driven imports.
+ */
 export const autoImportIssuesByLabel = internalMutation({
   args: {
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
     if (!connection.issuesSyncEnabled) {
       return { imported: 0 };
     }
@@ -136,12 +126,13 @@ export const autoImportIssuesByLabel = internalMutation({
       )
       .collect();
 
+    const room = await roomForRequests(ctx, args.organizationId);
     let imported = 0;
     for (const issue of issues) {
       const mapping = issue.refletFeedbackId
         ? undefined
         : findMatchingMapping(issue, mappings);
-      if (mapping) {
+      if (mapping && imported < room) {
         await importIssueAsFeedback(ctx, issue, mapping);
         imported++;
       }
@@ -149,4 +140,5 @@ export const autoImportIssuesByLabel = internalMutation({
 
     return { imported };
   },
+  returns: v.object({ imported: v.number() }),
 });

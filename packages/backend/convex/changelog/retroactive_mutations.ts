@@ -1,11 +1,13 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../_generated/server";
+import { githubFailure } from "../integrations/github/github_failure";
+import { storedRow } from "../shared/stored_row";
 import { findReleaseByVersion } from "./release_lifecycle";
-import { releaseCommitValidator } from "./tableFields";
-
-const TERMINAL_JOB_STATUSES = new Set(["completed", "error", "cancelled"]);
+import { isFinalStatus } from "./retroactive_pipeline/job_status";
+import { changelogTables, releaseCommitValidator } from "./tableFields";
 
 async function deleteJobCommits(
   ctx: MutationCtx,
@@ -23,6 +25,10 @@ async function deleteJobCommits(
 export const getJobInternal = internalQuery({
   args: { jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => await ctx.db.get(args.jobId),
+  returns: v.union(
+    v.null(),
+    storedRow("retroactiveJobs", changelogTables.retroactiveJobs)
+  ),
 });
 
 export const getCommitsForGroup = internalQuery({
@@ -37,6 +43,9 @@ export const getCommitsForGroup = internalQuery({
         q.eq("jobId", args.jobId).eq("groupId", args.groupId)
       )
       .collect(),
+  returns: v.array(
+    storedRow("retroactiveCommits", changelogTables.retroactiveCommits)
+  ),
 });
 
 export const listUsedVersions = internalQuery({
@@ -53,6 +62,7 @@ export const listUsedVersions = internalQuery({
     }
     return used;
   },
+  returns: v.array(v.string()),
 });
 
 export const getAllCommitsForJob = internalQuery({
@@ -62,6 +72,9 @@ export const getAllCommitsForJob = internalQuery({
       .query("retroactiveCommits")
       .withIndex("by_job", (q) => q.eq("jobId", args.jobId))
       .collect(),
+  returns: v.array(
+    storedRow("retroactiveCommits", changelogTables.retroactiveCommits)
+  ),
 });
 
 export const discardJobCommits = internalMutation({
@@ -69,6 +82,7 @@ export const discardJobCommits = internalMutation({
   handler: async (ctx, args) => {
     await deleteJobCommits(ctx, args.jobId);
   },
+  returns: v.null(),
 });
 
 export const deleteCommitDoc = internalMutation({
@@ -76,36 +90,45 @@ export const deleteCommitDoc = internalMutation({
   handler: async (ctx, args) => {
     await ctx.db.delete(args.commitDocId);
   },
+  returns: v.null(),
 });
 
+const jobProgress = v.object({
+  completedAt: v.optional(v.number()),
+  createdReleaseIds: v.optional(v.array(v.id("releases"))),
+  currentStep: v.optional(v.string()),
+  error: v.optional(githubFailure),
+  fetchedCommits: v.optional(v.number()),
+  processedGroups: v.optional(v.number()),
+  status: v.optional(
+    v.union(
+      v.literal("pending"),
+      v.literal("fetching_tags"),
+      v.literal("fetching_commits"),
+      v.literal("generating"),
+      v.literal("creating_releases"),
+      v.literal("completed"),
+      v.literal("error"),
+      v.literal("cancelled")
+    )
+  ),
+  tags: v.optional(v.array(v.object({ name: v.string(), sha: v.string() }))),
+  totalCommits: v.optional(v.number()),
+  totalGroups: v.optional(v.number()),
+  totalTags: v.optional(v.number()),
+});
+export type JobProgress = Infer<typeof jobProgress>;
+
+/** A phase can report after somebody cancelled the job. That changes nothing. */
 export const updateJobProgress = internalMutation({
-  args: {
-    completedAt: v.optional(v.number()),
-    createdReleaseIds: v.optional(v.array(v.id("releases"))),
-    currentStep: v.optional(v.string()),
-    error: v.optional(v.string()),
-    fetchedCommits: v.optional(v.number()),
-    jobId: v.id("retroactiveJobs"),
-    processedGroups: v.optional(v.number()),
-    status: v.optional(
-      v.union(
-        v.literal("pending"),
-        v.literal("fetching_tags"),
-        v.literal("fetching_commits"),
-        v.literal("generating"),
-        v.literal("creating_releases"),
-        v.literal("completed"),
-        v.literal("error"),
-        v.literal("cancelled")
-      )
-    ),
-    tags: v.optional(v.array(v.object({ name: v.string(), sha: v.string() }))),
-    totalCommits: v.optional(v.number()),
-    totalGroups: v.optional(v.number()),
-    totalTags: v.optional(v.number()),
-  },
+  args: { ...jobProgress.fields, jobId: v.id("retroactiveJobs") },
   handler: async (ctx, args) => {
     const { jobId, ...updates } = args;
+    const job = await ctx.db.get(jobId);
+    if (!job || isFinalStatus(job.status)) {
+      await deleteJobCommits(ctx, jobId);
+      return;
+    }
     const cleanUpdates: Record<string, unknown> = { updatedAt: Date.now() };
 
     for (const [key, value] of Object.entries(updates)) {
@@ -115,10 +138,11 @@ export const updateJobProgress = internalMutation({
     }
 
     await ctx.db.patch(jobId, cleanUpdates);
-    if (updates.status && TERMINAL_JOB_STATUSES.has(updates.status)) {
+    if (updates.status && isFinalStatus(updates.status)) {
       await deleteJobCommits(ctx, jobId);
     }
   },
+  returns: v.null(),
 });
 
 export const updateJobGroups = internalMutation({
@@ -153,6 +177,7 @@ export const updateJobGroups = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
 export const updateGroupStatus = internalMutation({
@@ -202,6 +227,7 @@ export const updateGroupStatus = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
 export const saveCommitBatch = internalMutation({
@@ -218,6 +244,7 @@ export const saveCommitBatch = internalMutation({
       jobId: args.jobId,
     });
   },
+  returns: v.null(),
 });
 
 export const createDraftRelease = internalMutation({

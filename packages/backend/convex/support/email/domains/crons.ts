@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../../../_generated/api";
 import { internalAction } from "../../../_generated/server";
 import { getOrgTier } from "../../../billing/org_subscription";
-import { PLAN_LIMITS } from "../../../billing/queries";
+import { PLAN_LIMITS } from "../../../billing/plan_limits";
 
 const MAX_DOMAINS_PER_CHECK = 10;
 const UNVERIFIED_RECHECK_MS = 3 * 60 * 1000;

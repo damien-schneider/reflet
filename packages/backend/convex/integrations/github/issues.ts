@@ -1,6 +1,12 @@
 import { v } from "convex/values";
 import { query } from "../../_generated/server";
+import { tagColorValidator } from "../../feedback/tag_colors";
 import { isOrgMemberViewer } from "../../shared/access";
+import { storedRow } from "../../shared/stored_row";
+import { feedbackStatus, githubSyncStatus } from "../../shared/validators";
+import { findGithubConnection } from "./find_connection";
+import { githubFailure, readGithubFailure } from "./github_failure";
+import { githubTables, promoteTrigger } from "./tableFields";
 
 export const getLabelMappings = query({
   args: { organizationId: v.id("organizations") },
@@ -9,12 +15,7 @@ export const getLabelMappings = query({
       return [];
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return [];
@@ -44,6 +45,12 @@ export const getLabelMappings = query({
 
     return enrichedMappings;
   },
+  returns: v.array(
+    storedRow("githubLabelMappings", githubTables.githubLabelMappings).extend({
+      tagColor: v.optional(tagColorValidator),
+      tagName: v.optional(v.string()),
+    })
+  ),
 });
 
 export const getIssueSyncStatus = query({
@@ -53,12 +60,7 @@ export const getIssueSyncStatus = query({
       return null;
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
 
     if (!connection) {
       return {
@@ -94,7 +96,7 @@ export const getIssueSyncStatus = query({
       importedCount: issues.filter((i) => i.refletFeedbackId).length,
       isEnabled: connection.issuesSyncEnabled ?? false,
       lastSyncAt: connection.lastIssuesSyncAt,
-      lastSyncError: connection.lastIssuesSyncError,
+      lastSyncError: readGithubFailure(connection.lastIssuesSyncError),
       lastSyncStatus: connection.lastIssuesSyncStatus,
       mappingsCount: mappings.length,
       promoteStatus: connection.promoteStatus,
@@ -102,4 +104,19 @@ export const getIssueSyncStatus = query({
       syncedIssuesCount: issues.length,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      autoSync: v.boolean(),
+      importedCount: v.optional(v.number()),
+      isEnabled: v.boolean(),
+      lastSyncAt: v.optional(v.number()),
+      lastSyncError: v.optional(githubFailure),
+      lastSyncStatus: v.optional(githubSyncStatus),
+      mappingsCount: v.number(),
+      promoteStatus: v.optional(feedbackStatus),
+      promoteTrigger,
+      syncedIssuesCount: v.number(),
+    })
+  ),
 });

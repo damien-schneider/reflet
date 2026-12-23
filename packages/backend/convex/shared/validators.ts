@@ -1,4 +1,5 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 export const subscriptionTier = v.union(v.literal("free"), v.literal("pro"));
 export const subscriptionStatus = v.union(

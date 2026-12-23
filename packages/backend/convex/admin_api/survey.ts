@@ -1,11 +1,8 @@
 import { displayOf, endingsOf } from "@reflet/survey-core";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type QueryCtx,
-} from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { internalMutation, internalQuery } from "../_generated/server";
 import {
   changeSurveyStatus,
   insertSurveyWithQuestions,
@@ -25,6 +22,16 @@ import {
   triggerConfigValidator,
   triggerTypeValidator,
 } from "../surveys/tableFields";
+import { requireOwned } from "./owned_record";
+
+export const loadOwnedSurvey = (
+  ctx: QueryCtx,
+  args: { organizationId: Id<"organizations">; surveyId: Id<"surveys"> }
+): Promise<Doc<"surveys">> =>
+  requireOwned(ctx, "surveys", {
+    id: args.surveyId,
+    organizationId: args.organizationId,
+  });
 
 export const listSurveys = internalQuery({
   args: {
@@ -87,10 +94,7 @@ export const getSurvey = internalQuery({
     surveyId: v.id("surveys"),
   },
   handler: async (ctx, args) => {
-    const survey = await ctx.db.get(args.surveyId);
-    if (!survey || survey.organizationId !== args.organizationId) {
-      return null;
-    }
+    const survey = await loadOwnedSurvey(ctx, args);
     const questions = await loadSortedQuestions(ctx, survey._id);
     return {
       _id: survey._id,
@@ -113,29 +117,26 @@ export const getSurvey = internalQuery({
       triggerType: survey.triggerType,
     };
   },
-  returns: v.union(
-    v.object({
-      _id: v.id("surveys"),
-      completedCount: v.number(),
-      completionRate: v.number(),
-      createdAt: v.number(),
-      description: v.optional(v.string()),
-      display: surveyDisplayValidator,
-      endings: v.array(surveyEndingValidator),
-      endsAt: v.optional(v.number()),
-      linkEnabled: v.boolean(),
-      maxResponses: v.optional(v.number()),
-      organizationId: v.id("organizations"),
-      questions: v.array(publicQuestionValidator),
-      responseCount: v.number(),
-      startsAt: v.optional(v.number()),
-      status: surveyStatusValidator,
-      title: v.string(),
-      triggerConfig: triggerConfigValidator,
-      triggerType: triggerTypeValidator,
-    }),
-    v.null()
-  ),
+  returns: v.object({
+    _id: v.id("surveys"),
+    completedCount: v.number(),
+    completionRate: v.number(),
+    createdAt: v.number(),
+    description: v.optional(v.string()),
+    display: surveyDisplayValidator,
+    endings: v.array(surveyEndingValidator),
+    endsAt: v.optional(v.number()),
+    linkEnabled: v.boolean(),
+    maxResponses: v.optional(v.number()),
+    organizationId: v.id("organizations"),
+    questions: v.array(publicQuestionValidator),
+    responseCount: v.number(),
+    startsAt: v.optional(v.number()),
+    status: surveyStatusValidator,
+    title: v.string(),
+    triggerConfig: triggerConfigValidator,
+    triggerType: triggerTypeValidator,
+  }),
 });
 
 export const createSurvey = internalMutation({
@@ -153,17 +154,6 @@ export const createSurvey = internalMutation({
     await insertSurveyWithQuestions(ctx, { ...args, createdBy: "api-admin" }),
   returns: v.id("surveys"),
 });
-
-export const loadOwnedSurvey = async (
-  ctx: QueryCtx,
-  args: { organizationId: Id<"organizations">; surveyId: Id<"surveys"> }
-): Promise<Doc<"surveys">> => {
-  const survey = await ctx.db.get(args.surveyId);
-  if (!survey || survey.organizationId !== args.organizationId) {
-    throw new ConvexError("Survey not found");
-  }
-  return survey;
-};
 
 export const updateSurvey = internalMutation({
   args: {

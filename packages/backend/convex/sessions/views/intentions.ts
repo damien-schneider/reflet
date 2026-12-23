@@ -1,16 +1,15 @@
+import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import { canReadSession, type SessionActor } from "../access";
+import type { SessionActor } from "../access";
+import { canReadSession } from "../access";
 import { lastHandoffOf } from "../brief/intention_section";
+import { PRIVATE_SESSION_TITLE } from "../constants";
 import { needsShareConsent } from "../intentions/contributions";
+import type { contributionState, proposalLinks } from "./intention_views";
 import { authorNameOf } from "./summary";
 
-type ContributionState =
-  | "recording"
-  | "analyzing"
-  | "ready"
-  | "no_change"
-  | "failed";
+type ContributionState = Infer<typeof contributionState>;
 
 const hasNews = (contribution: Doc<"sessionContributions">): boolean =>
   contribution.changes.length > 0 ||
@@ -18,7 +17,7 @@ const hasNews = (contribution: Doc<"sessionContributions">): boolean =>
   contribution.question !== undefined ||
   contribution.verdict !== undefined;
 
-const contributionState = (
+const stateOf = (
   contribution: Doc<"sessionContributions">,
   session: Doc<"sessions">
 ): ContributionState => {
@@ -99,10 +98,13 @@ export async function loadIntentionUpdate(
     canReadSession(intentionSession, options.actor);
   return {
     contribution: {
-      answers: contribution.answers,
-      applied: await shapeAppliedChanges(ctx, contribution.applied),
+      // All of these repeat words of the intention, so they are hidden with it.
+      answers: readable ? contribution.answers : [],
+      applied: readable
+        ? await shapeAppliedChanges(ctx, contribution.applied)
+        : [],
       baseRevision: contribution.baseRevision,
-      changes: contribution.changes,
+      changes: readable ? contribution.changes : [],
       detachedAt: contribution.detachedAt ?? null,
       id: contribution._id,
       intentionId: contribution.intentionId,
@@ -114,12 +116,12 @@ export async function loadIntentionUpdate(
           sharedAt: contribution.sharedAt,
         }),
       origin: contribution.origin,
-      question: contribution.question ?? null,
+      question: readable ? (contribution.question ?? null) : null,
       sharedAt: contribution.sharedAt ?? null,
       stale:
         intention !== null && intention.revision !== contribution.baseRevision,
-      state: contributionState(contribution, session),
-      verdict: contribution.verdict ?? null,
+      state: stateOf(contribution, session),
+      verdict: readable ? (contribution.verdict ?? null) : null,
     },
     intention: readable
       ? shapeContinuedIntention(intention, intentionSession)
@@ -145,7 +147,10 @@ const shapeLastHandoff = (
 
 async function loadAttachment(
   ctx: QueryCtx,
-  proposal: Doc<"sessionProposals">
+  {
+    proposal,
+    viewer,
+  }: { proposal: Doc<"sessionProposals">; viewer: SessionActor }
 ) {
   if (!proposal.attachedToId) {
     return null;
@@ -160,13 +165,18 @@ async function loadAttachment(
       .first(),
     ctx.db.get(proposal.attachedToId),
   ]);
-  return contribution && intention
-    ? {
-        contributionId: contribution._id,
-        intentionId: intention._id,
-        need: intention.need,
-      }
-    : null;
+  if (!(contribution && intention)) {
+    return null;
+  }
+  const intentionSession = await ctx.db.get(intention.sessionId);
+  const canOpen =
+    intentionSession !== null && canReadSession(intentionSession, viewer);
+  return {
+    contributionId: contribution._id,
+    intentionId: intention._id,
+    // Never without a need, because installed SDKs show it.
+    need: canOpen ? intention.need : PRIVATE_SESSION_TITLE,
+  };
 }
 
 async function loadSuggestion(
@@ -174,12 +184,12 @@ async function loadSuggestion(
   options: {
     proposal: Doc<"sessionProposals">;
     session: Doc<"sessions">;
-    viewer: SessionActor | null;
+    viewer: SessionActor;
   }
 ) {
   const { proposal, session, viewer } = options;
   const suggestion = proposal.intentionSuggestion;
-  if (!(suggestion && viewer) || session.authorId !== viewer.userId) {
+  if (!suggestion || session.authorId !== viewer.userId) {
     return null;
   }
   const intention = await ctx.db.get(suggestion.intentionId);
@@ -205,28 +215,7 @@ async function loadSuggestion(
   };
 }
 
-export interface ProposalLinks {
-  attachment: {
-    contributionId: Id<"sessionContributions">;
-    intentionId: Id<"sessionProposals">;
-    need: string;
-  } | null;
-  intentionSuggestion: {
-    intentionId: Id<"sessionProposals">;
-    need: string;
-    needsShareConsent: boolean;
-    reason: string;
-    sessionId: Id<"sessions">;
-    sessionTitle: string;
-  } | null;
-  lastHandoff: {
-    at: number;
-    need: string;
-    response: string | null;
-    revision: number;
-    unknowns: string[] | null;
-  } | null;
-}
+export type ProposalLinks = Infer<typeof proposalLinks>;
 
 export async function loadProposalLinks(
   ctx: QueryCtx,
@@ -234,11 +223,11 @@ export async function loadProposalLinks(
     handoffs: Doc<"sessionHandoffs">[];
     proposal: Doc<"sessionProposals">;
     session: Doc<"sessions">;
-    viewer: SessionActor | null;
+    viewer: SessionActor;
   }
 ): Promise<ProposalLinks> {
   const [attachment, intentionSuggestion] = await Promise.all([
-    loadAttachment(ctx, options.proposal),
+    loadAttachment(ctx, options),
     loadSuggestion(ctx, options),
   ]);
   return {

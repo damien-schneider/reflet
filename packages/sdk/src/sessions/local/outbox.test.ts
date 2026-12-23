@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionApiError } from "../api/session-api";
 import { createFakeSessionServer } from "../testing/fake-session-server";
 import { createMemorySessionStore } from "../testing/memory-session-store";
-import { createOutbox, type OutboxIssue } from "./outbox";
+import type { OutboxIssue } from "./outbox";
+import { createOutbox } from "./outbox";
 import type { SessionLocalStore, StoredDraft } from "./session-store";
 
 const ACCOUNT = "org:user";
@@ -74,7 +75,7 @@ afterEach(() => {
 });
 
 describe("createOutbox", () => {
-  it("sends a session's operations in order once its start resolved the server id", async () => {
+  it("sends a session’s operations in order once its start resolved the server id", async () => {
     const { outbox, server, store } = await setup();
     await outbox.enqueue("a", startPayload("a"));
     await outbox.enqueue("a", eventsPayload("e1"));
@@ -185,7 +186,7 @@ describe("createOutbox", () => {
     const { outbox } = await setup({
       store: {
         ...store,
-        addOperation: () => Promise.reject(new Error("QuotaExceededError")),
+        addOperations: () => Promise.reject(new Error("QuotaExceededError")),
       },
     });
     await expect(outbox.enqueue("a", startPayload("a"))).rejects.toThrow();

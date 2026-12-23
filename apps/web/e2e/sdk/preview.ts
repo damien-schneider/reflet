@@ -1,9 +1,11 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { declineCookies } from "../helpers/cookies";
+import { hideDevBadge } from "../helpers/dev-badge";
 
 export async function openWidget(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem("cookie-consent", "rejected")
-  );
+  await declineCookies(page);
+  await hideDevBadge(page);
   await page.goto("/sdk-demo");
   await expect(
     page.getByRole("heading", { name: "Plans & billing" })
@@ -15,13 +17,17 @@ export async function openWidget(page: Page) {
   await page.mouse.move(0, 0);
 }
 
-export async function drawSpotlight(page: Page, screenshotIndex = 0) {
-  await page.locator(".annotate-action").nth(screenshotIndex).click();
+/** Opens a screenshot from its thumbnail, and waits until it stands still. */
+export async function openEditor(page: Page, screenshotIndex = 0) {
+  await page.locator(".screenshot-preview").nth(screenshotIndex).click();
   await expect(page.locator(".overlay")).toHaveAttribute(
     "data-opening",
     "false"
   );
-  await page.getByLabel("More drawing tools", { exact: true }).click();
+}
+
+export async function drawSpotlight(page: Page, screenshotIndex = 0) {
+  await openEditor(page, screenshotIndex);
   await page.getByRole("button", { exact: true, name: "Spotlight" }).click();
   const bounds = await page.locator(".editor canvas").boundingBox();
   if (!bounds) {

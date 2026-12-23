@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import { MAX_URL_LENGTH, MAX_USER_AGENT_LENGTH } from "../../shared/constants";
+import { ensureThreadToken } from "../../support/thread_tokens";
 import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
@@ -34,6 +35,33 @@ const setup = async () => {
   const admin = t.withIdentity({ sessionId: ADMIN._id, subject: ADMIN._id });
   return { admin, organizationId, t };
 };
+
+describe("what the chat shows about the workspace", () => {
+  test("carries its name and its logo", async () => {
+    const { organizationId, t } = await setup();
+    const logo = "https://files.example.com/acme.png";
+    await t.run(async (ctx) => {
+      await ctx.db.patch(organizationId, { logo });
+      const widget = await ctx.db.query("widgets").first();
+      if (!widget) {
+        throw new Error("The chat is missing");
+      }
+      await ctx.db.insert("widgetSettings", {
+        autoOpen: false,
+        position: "bottom-right",
+        primaryColor: "#59724b",
+        showLauncher: true,
+        welcomeMessage: "Hi there",
+        widgetId: widget._id,
+        zIndex: 9999,
+      });
+    });
+
+    expect(
+      await t.query(api.widget.public.getConfig, { widgetId: VISITOR.widgetId })
+    ).toMatchObject({ organizationLogo: logo, organizationName: "Acme" });
+  });
+});
 
 describe("widget conversations", () => {
   test("opening the widget creates nothing until the first message", async () => {
@@ -132,6 +160,48 @@ describe("widget conversations", () => {
     );
   });
 
+  test("a new address is told about the next reply, whatever the old one got", async () => {
+    const { t } = await setup();
+    const { conversationId } = await t.mutation(api.widget.public.sendMessage, {
+      ...VISITOR,
+      body: "Hello",
+    });
+    const setEmail = (email: string) =>
+      t.mutation(api.widget.public.setEmail, { ...VISITOR, email });
+    const noticeSentAt = () =>
+      t.run(
+        async (ctx) =>
+          (await ctx.db.get(conversationId))?.customerNoticeSentAt ?? null
+      );
+    await setEmail("jnae@example.com");
+    await t.run((ctx) =>
+      ctx.db.patch(conversationId, { customerNoticeSentAt: Date.now() })
+    );
+
+    await setEmail("jnae@example.com");
+    expect(await noticeSentAt()).not.toBeNull();
+    await setEmail("jane@example.com");
+    expect(await noticeSentAt()).toBeNull();
+  });
+
+  test("a link sent to a mistyped address stops working once it is corrected", async () => {
+    const { t } = await setup();
+    const { conversationId } = await t.mutation(api.widget.public.sendMessage, {
+      ...VISITOR,
+      body: "Hello",
+    });
+    const setEmail = (email: string) =>
+      t.mutation(api.widget.public.setEmail, { ...VISITOR, email });
+    await setEmail("jnae@example.com");
+    const token = await t.run((ctx) => ensureThreadToken(ctx, conversationId));
+    const link = () => t.query(api.support.thread_links.resolve, { token });
+
+    await setEmail("jnae@example.com");
+    expect(await link()).not.toBeNull();
+    await setEmail("jane@example.com");
+    expect(await link()).toBeNull();
+  });
+
   test("an already confirmed visitor email needs no confirmation", async () => {
     const { organizationId, t } = await setup();
     await t.mutation(api.widget.public.sendMessage, { ...VISITOR, body: "Hi" });
@@ -188,7 +258,7 @@ describe("widget conversations", () => {
 
     await expect(
       t.mutation(api.widget.public.sendMessage, { ...VISITOR, body: "Hi" })
-    ).rejects.toThrow("Live chat is turned off");
+    ).rejects.toThrow("This chat is closed");
     expect(
       await t.run((ctx) => ctx.db.query("supportConversations").collect())
     ).toEqual([]);

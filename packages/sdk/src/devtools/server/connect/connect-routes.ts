@@ -1,10 +1,6 @@
 import { z } from "zod";
-import {
-  type ConnectStartResponse,
-  DEVTOOLS_ENDPOINTS,
-  DEVTOOLS_ROUTE_BASE,
-  type DisconnectResponse,
-} from "../../protocol";
+import type { ConnectStartResponse, DisconnectResponse } from "../../protocol";
+import { DEVTOOLS_ENDPOINTS, DEVTOOLS_ROUTE_BASE } from "../../protocol";
 import { errorResponse, jsonResponse } from "../json-response";
 import type { ResolvedDevtoolsOptions } from "../options";
 import { isConnectableHost } from "./connectable-host";
@@ -78,7 +74,7 @@ export async function startConnect(
   const publicKey = await readPublicKey(request);
   if (!publicKey) {
     return errorResponse(
-      "Pass the widget's fb_pub_ public key to connect.",
+      "Pass the widget’s fb_pub_ public key to connect.",
       400
     );
   }
@@ -100,6 +96,26 @@ export async function startConnect(
     redirectUri: redirectUriFor(request),
   });
   return jsonResponse({ authorizeUrl } satisfies ConnectStartResponse);
+}
+
+/** Null when Reflet could not be reached at all. */
+async function requestToken(
+  apiUrl: string,
+  grant: { code: string; codeVerifier: string; redirectUri: string }
+): Promise<Response | null> {
+  try {
+    return await fetch(`${apiUrl}/api/v1/devtools/token`, {
+      body: JSON.stringify(grant),
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return null;
+  }
 }
 
 /** Trades the code Reflet sent back for a token, kept outside the repository. */
@@ -125,22 +141,12 @@ export async function redeemConnectCode(
       title: "Link expired",
     };
   }
-  let upstream: Response;
-  try {
-    upstream = await fetch(`${settings.apiUrl}/api/v1/devtools/token`, {
-      body: JSON.stringify({
-        code,
-        codeVerifier: pending.codeVerifier,
-        redirectUri,
-      }),
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      method: "POST",
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
+  const upstream = await requestToken(settings.apiUrl, {
+    code,
+    codeVerifier: pending.codeVerifier,
+    redirectUri,
+  });
+  if (!upstream) {
     return {
       message: `Could not reach Reflet at ${settings.apiUrl}.`,
       ok: false,

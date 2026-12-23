@@ -1,6 +1,7 @@
 import type { AnswerValue } from "@reflet/survey-core";
 import type { PaginationOptions, PaginationResult } from "convex/server";
-import { type Infer, v } from "convex/values";
+import type { Infer, ObjectType } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../../_generated/dataModel";
 import type { QueryCtx } from "../../../_generated/server";
 import {
@@ -16,7 +17,14 @@ type Response = Doc<"surveyResponses">;
 type Question = Doc<"surveyQuestions">;
 type ExternalUsers = Map<Id<"externalUsers">, Doc<"externalUsers">>;
 
-const responseFields = {
+export const respondentValidator = v.object({
+  email: v.optional(v.string()),
+  id: v.optional(v.string()),
+  identified: v.boolean(),
+  name: v.optional(v.string()),
+});
+
+export const responseFieldsValidator = {
   channel: responseChannelValidator,
   completedAt: v.optional(v.number()),
   endingId: v.optional(v.string()),
@@ -26,7 +34,7 @@ const responseFields = {
 };
 
 export const responseRowValidator = v.object({
-  ...responseFields,
+  ...responseFieldsValidator,
   _id: v.id("surveyResponses"),
   answers: v.array(
     v.object({
@@ -36,22 +44,35 @@ export const responseRowValidator = v.object({
       value: answerValueValidator,
     })
   ),
-  respondent: v.object({
-    email: v.optional(v.string()),
-    id: v.optional(v.string()),
-    identified: v.boolean(),
-    name: v.optional(v.string()),
-  }),
+  respondent: respondentValidator,
 });
 
 export const exportRowValidator = v.object({
-  ...responseFields,
+  ...responseFieldsValidator,
   answers: v.record(v.string(), answerValueValidator),
   respondentEmail: v.optional(v.string()),
   respondentId: v.optional(v.string()),
   respondentName: v.optional(v.string()),
   responseId: v.id("surveyResponses"),
 });
+
+export const loadSurveyQuestions = (
+  ctx: QueryCtx,
+  surveyId: Id<"surveys">
+): Promise<Question[]> =>
+  ctx.db
+    .query("surveyQuestions")
+    .withIndex("by_survey", (q) => q.eq("surveyId", surveyId))
+    .collect();
+
+export const loadResponseAnswers = (
+  ctx: QueryCtx,
+  responseId: Id<"surveyResponses">
+): Promise<Doc<"surveyAnswers">[]> =>
+  ctx.db
+    .query("surveyAnswers")
+    .withIndex("by_response", (q) => q.eq("responseId", responseId))
+    .collect();
 
 export const loadExternalUsers = async (
   ctx: QueryCtx,
@@ -75,7 +96,7 @@ export const loadExternalUsers = async (
 };
 
 /** Identified respondents are shown by the customer's own user id. */
-const respondentOf = (response: Response, users: ExternalUsers) => {
+export const respondentOf = (response: Response, users: ExternalUsers) => {
   const user = response.externalUserId
     ? users.get(response.externalUserId)
     : undefined;
@@ -87,12 +108,28 @@ const respondentOf = (response: Response, users: ExternalUsers) => {
   };
 };
 
+export const responseFieldsOf = (
+  response: Response
+): ObjectType<typeof responseFieldsValidator> => ({
+  channel: response.channel ?? "in_app",
+  completedAt: response.completedAt,
+  endingId: response.endingId,
+  pageUrl: response.metadata?.pageUrl,
+  startedAt: response.startedAt,
+  status: response.status,
+});
+
+interface RowContext {
+  questionsById: ReadonlyMap<Id<"surveyQuestions">, Question>;
+  users: ExternalUsers;
+}
+
 const toResponseRow = (
   response: Response,
   answers: readonly Doc<"surveyAnswers">[],
-  questionsById: ReadonlyMap<Id<"surveyQuestions">, Question>,
-  users: ExternalUsers
+  { questionsById, users }: RowContext
 ): Infer<typeof responseRowValidator> => ({
+  ...responseFieldsOf(response),
   _id: response._id,
   answers: answers
     .flatMap((answer) => {
@@ -106,27 +143,19 @@ const toResponseRow = (
       questionType: question.type,
       value: answer.value,
     })),
-  channel: response.channel ?? "in_app",
-  completedAt: response.completedAt,
-  endingId: response.endingId,
-  pageUrl: response.metadata?.pageUrl,
   respondent: respondentOf(response, users),
-  startedAt: response.startedAt,
-  status: response.status,
 });
 
-export const listResponseRows = async (
+interface ResponseList {
+  paginationOpts: PaginationOptions;
+  status?: Response["status"];
+  surveyId: Id<"surveys">;
+}
+
+export const paginateResponses = async (
   ctx: QueryCtx,
-  {
-    paginationOpts,
-    status,
-    surveyId,
-  }: {
-    paginationOpts: PaginationOptions;
-    status?: Response["status"];
-    surveyId: Id<"surveys">;
-  }
-): Promise<PaginationResult<Infer<typeof responseRowValidator>>> => {
+  { paginationOpts, status, surveyId }: ResponseList
+): Promise<PaginationResult<Response>> => {
   const responsesQuery = status
     ? ctx.db
         .query("surveyResponses")
@@ -135,25 +164,23 @@ export const listResponseRows = async (
         )
     : ctx.db
         .query("surveyResponses")
-        .withIndex("by_survey", (q) => q.eq("surveyId", surveyId));
-  const result = await responsesQuery.order("desc").paginate({
+        .withIndex("by_survey_started", (q) => q.eq("surveyId", surveyId));
+  return await responsesQuery.order("desc").paginate({
     ...paginationOpts,
     numItems: Math.min(paginationOpts.numItems, MAX_RESPONSE_PAGE_SIZE),
   });
+};
 
+export const toResponseRows = async (
+  ctx: QueryCtx,
+  surveyId: Id<"surveys">,
+  result: PaginationResult<Response>
+): Promise<PaginationResult<Infer<typeof responseRowValidator>>> => {
   const [questions, users, answersPerResponse] = await Promise.all([
-    ctx.db
-      .query("surveyQuestions")
-      .withIndex("by_survey", (q) => q.eq("surveyId", surveyId))
-      .collect(),
+    loadSurveyQuestions(ctx, surveyId),
     loadExternalUsers(ctx, result.page),
     Promise.all(
-      result.page.map((response) =>
-        ctx.db
-          .query("surveyAnswers")
-          .withIndex("by_response", (q) => q.eq("responseId", response._id))
-          .collect()
-      )
+      result.page.map((response) => loadResponseAnswers(ctx, response._id))
     ),
   ]);
   const questionsById = new Map(questions.map((q) => [q._id, q]));
@@ -161,21 +188,24 @@ export const listResponseRows = async (
   return {
     ...result,
     page: result.page.map((response, index) =>
-      toResponseRow(
-        response,
-        answersPerResponse[index] ?? [],
+      toResponseRow(response, answersPerResponse[index] ?? [], {
         questionsById,
-        users
-      )
+        users,
+      })
     ),
   };
 };
 
+export const listResponseRows = async (
+  ctx: QueryCtx,
+  list: ResponseList
+): Promise<PaginationResult<Infer<typeof responseRowValidator>>> =>
+  await toResponseRows(ctx, list.surveyId, await paginateResponses(ctx, list));
+
 export const toExportRow = (
   response: Response,
   answers: readonly Doc<"surveyAnswers">[],
-  questionsById: ReadonlyMap<Id<"surveyQuestions">, Question>,
-  users: ExternalUsers
+  { questionsById, users }: RowContext
 ) => {
   const answersByQuestion: Record<string, AnswerValue> = {};
   for (const answer of answers) {
@@ -185,16 +215,11 @@ export const toExportRow = (
   }
   const respondent = respondentOf(response, users);
   return {
+    ...responseFieldsOf(response),
     answers: answersByQuestion,
-    channel: response.channel ?? "in_app",
-    completedAt: response.completedAt,
-    endingId: response.endingId,
-    pageUrl: response.metadata?.pageUrl,
     respondentEmail: respondent.email,
     respondentId: respondent.id,
     respondentName: respondent.name,
     responseId: response._id,
-    startedAt: response.startedAt,
-    status: response.status,
   };
 };

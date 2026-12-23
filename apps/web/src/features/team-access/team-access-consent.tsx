@@ -1,111 +1,109 @@
 "use client";
 
-import { Button } from "@ctrl-ui/react/ui/button";
-import { Spinner } from "@ctrl-ui/react/ui/spinner";
-import { Heading, Text } from "@ctrl-ui/react/ui/typography";
-import {
-  CheckCircle,
-  type Icon,
-  UsersThree,
-  WarningCircle,
-  XCircle,
-} from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import { BASE64URL_SHA256 } from "@reflet/backend/convex/devtools/constants";
+import type { TeamOriginProblem } from "@reflet/backend/convex/team_access/origin";
+import { TEAM_ORIGIN_PROBLEM_MESSAGES } from "@reflet/backend/convex/team_access/origin";
+import { useConvexAuth, useQuery } from "convex/react";
 import {
-  TEAM_ORIGIN_PROBLEM_MESSAGES,
-  type TeamOriginProblem,
-} from "@reflet/backend/convex/team_access/origin";
-import { useAction, useConvexAuth, useQuery } from "convex/react";
-import { useState, useSyncExternalStore } from "react";
-import { z } from "zod";
+  ConsentActions,
+  ConsentProgress,
+  ConsentSignIn,
+} from "@/features/devtools-connect/consent-parts";
+import { OutsidePage } from "@/features/organizations/components/invitation/outside-page";
+import { useBrowserValue } from "@/hooks/use-browser-value";
+import { readOpener } from "./team-access-delivery";
+import type { TeamAccessRequest } from "./team-access-request";
 import {
-  AuthPageShell,
-  AuthStatus,
-} from "@/features/auth/components/auth-page-shell";
-import UnifiedAuthForm from "@/features/auth/components/unified-auth/unified-auth-form";
-import {
-  deliverTeamAccess,
-  isSameOriginUrl,
-  readOpener,
-  type TeamAccessOutcome,
-} from "./team-access-delivery";
+  teamAccessRequestSchema,
+  teamAccessReturnPath,
+} from "./team-access-request";
+import { useConsentDecision } from "./use-consent-decision";
 
-const RETURN_URL_MAX_LENGTH = 2000;
-const NO_OPENER_MESSAGE =
-  "Open this page with Sign in with Reflet in your app’s team tools. It can’t reach your app from here.";
 const ORIGIN_PROBLEM_TITLES = {
-  invalid: "Invalid sign-in link",
-  no_allowed_domains: "Team tools aren’t enabled for this app",
-  not_allowed: "Team tools aren’t enabled for this app",
+  invalid: "This link doesn’t work",
+  no_allowed_domains: "Team tools are off for this app",
+  not_allowed: "Team tools are off for this app",
 } as const satisfies Record<TeamOriginProblem, string>;
 
-const teamAccessRequestSchema = z
-  .object({
-    code_challenge: z.string().regex(BASE64URL_SHA256),
-    origin: z.string().min(1).max(500),
-    public_key: z.string().startsWith("fb_pub_").max(200),
-    return_to: z.string().max(RETURN_URL_MAX_LENGTH).optional(),
-    state: z.string().regex(BASE64URL_SHA256),
-  })
-  .refine(
-    (params) =>
-      params.return_to === undefined ||
-      isSameOriginUrl(params.return_to, params.origin)
-  )
-  .transform((params) => ({
-    codeChallenge: params.code_challenge,
-    origin: params.origin,
-    publicKey: params.public_key,
-    returnTo: params.return_to ?? null,
-    state: params.state,
-  }));
+function OriginProblem({ problem }: { problem: TeamOriginProblem }) {
+  return (
+    <OutsidePage
+      description={TEAM_ORIGIN_PROBLEM_MESSAGES[problem]}
+      title={ORIGIN_PROBLEM_TITLES[problem]}
+    />
+  );
+}
 
-type TeamAccessRequest = z.infer<typeof teamAccessRequestSchema>;
+interface ConsentTarget {
+  organizationName: string;
+  origin: string;
+  request: TeamAccessRequest;
+}
 
-const subscribeToNothing = () => () => undefined;
-
-export function TeamAccessConsent({
-  searchParams,
+function AfterDecision({
+  isSignedIn,
+  target: { origin, request },
 }: {
-  searchParams: Record<string, string | string[] | undefined>;
+  isSignedIn: boolean;
+  target: ConsentTarget;
 }) {
-  const parsed = teamAccessRequestSchema.safeParse(searchParams);
-  if (!parsed.success) {
+  const { host } = new URL(origin);
+  const next = request.returnTo
+    ? `Taking you back to ${host}…`
+    : "You can close this window.";
+  return isSignedIn ? (
+    <OutsidePage
+      description={`You’re signed in on ${host}. ${next}`}
+      title="Signed in"
+    />
+  ) : (
+    <OutsidePage
+      description={`Team tools stay signed out. ${next}`}
+      title="Nothing was shared"
+    />
+  );
+}
+
+function ConsentView(target: ConsentTarget) {
+  const { allow, cancel, error, phase } = useConsentDecision(target);
+  const user = useQuery(api.auth.queries.getCurrentUser);
+  const hasOpener = useBrowserValue<boolean>(() => readOpener() !== null, true);
+  const canReachApp = target.request.returnTo !== null || hasOpener;
+  const userLabel = user?.name || user?.email;
+
+  if (phase === "noOpener" || !canReachApp) {
     return (
-      <TeamAccessNotice
-        icon={WarningCircle}
-        message={TEAM_ORIGIN_PROBLEM_MESSAGES.invalid}
-        title={ORIGIN_PROBLEM_TITLES.invalid}
+      <OutsidePage
+        description="Use Sign in with Reflet in your app’s team tools. This page can’t reach your app on its own."
+        title="Open this from your app"
       />
     );
   }
-  return <TeamAccessGate request={parsed.data} />;
-}
-
-function TeamAccessGate({ request }: { request: TeamAccessRequest }) {
-  const { isAuthenticated, isLoading } = useConvexAuth();
-  if (isLoading) {
-    return <TeamAccessProgress />;
+  if (phase === "signedIn" || phase === "cancelled") {
+    return <AfterDecision isSignedIn={phase === "signedIn"} target={target} />;
   }
-  if (!isAuthenticated) {
-    const returnParams = new URLSearchParams({
-      code_challenge: request.codeChallenge,
-      origin: request.origin,
-      public_key: request.publicKey,
-      state: request.state,
-      ...(request.returnTo && { return_to: request.returnTo }),
-    });
-    return (
-      <AuthPageShell>
-        <Text as="p" className="mb-4 text-center" tone="muted">
-          Sign in to Reflet to use team tools in your app.
-        </Text>
-        <UnifiedAuthForm redirectTo={`/auth/team?${returnParams}`} />
-      </AuthPageShell>
-    );
-  }
-  return <TeamAccessTarget request={request} />;
+  return (
+    <OutsidePage
+      description={
+        <>
+          On <strong>{target.origin}</strong>, for{" "}
+          <strong>{target.organizationName}</strong>. You can record sessions
+          there {userLabel ? `as ${userLabel}` : "under your name"}. The people
+          who use the app don’t see any of it.
+        </>
+      }
+      title="Use Reflet team tools?"
+    >
+      <ConsentActions
+        allowLabel="Allow"
+        busyLabel="Allowing…"
+        error={error}
+        isBusy={phase === "approving"}
+        onAllow={allow}
+        onCancel={cancel}
+      />
+    </OutsidePage>
+  );
 }
 
 function TeamAccessTarget({ request }: { request: TeamAccessRequest }) {
@@ -115,34 +113,26 @@ function TeamAccessTarget({ request }: { request: TeamAccessRequest }) {
   });
 
   if (target === undefined) {
-    return <TeamAccessProgress />;
+    return <ConsentProgress label="Checking the app…" />;
   }
   if (target === null) {
     return (
-      <TeamAccessNotice
-        icon={WarningCircle}
-        message="This app’s Reflet key isn’t active. Ask the app’s developers to check its Reflet setup."
-        title="Team tools unavailable"
+      <OutsidePage
+        description="The key in this app isn’t active on Reflet. Ask the people who build the app to check it."
+        title="Team tools can’t start"
       />
     );
   }
   if (!target.isMember) {
     return (
-      <TeamAccessNotice
-        icon={UsersThree}
-        message={`You’re not a member of ${target.organizationName} on Reflet. Ask an admin to invite you, or sign in with another account.`}
-        title="Members only"
+      <OutsidePage
+        description={`You’re not a member of ${target.organizationName} on Reflet. Ask an admin to invite you, or sign in with another account.`}
+        title="For members only"
       />
     );
   }
   if (target.originProblem) {
-    return (
-      <TeamAccessNotice
-        icon={WarningCircle}
-        message={TEAM_ORIGIN_PROBLEM_MESSAGES[target.originProblem]}
-        title={ORIGIN_PROBLEM_TITLES[target.originProblem]}
-      />
-    );
+    return <OriginProblem problem={target.originProblem} />;
   }
   return (
     <ConsentView
@@ -153,198 +143,32 @@ function TeamAccessTarget({ request }: { request: TeamAccessRequest }) {
   );
 }
 
-type ConsentPhase =
-  | "idle"
-  | "approving"
-  | "signedIn"
-  | "cancelled"
-  | "noOpener";
-
-interface ConsentTarget {
-  organizationName: string;
-  origin: string;
-  request: TeamAccessRequest;
-}
-
-interface ConsentDecision {
-  allow: () => Promise<void>;
-  cancel: () => void;
-  error: string | null;
-  phase: ConsentPhase;
-}
-
-function useConsentDecision({
-  origin,
-  request,
-}: ConsentTarget): ConsentDecision {
-  const approve = useAction(api.team_access.connect.approve);
-  const [phase, setPhase] = useState<ConsentPhase>("idle");
-  const [error, setError] = useState<string | null>(null);
-  const deliver = (outcome: TeamAccessOutcome) =>
-    deliverTeamAccess(
-      { origin, returnTo: request.returnTo, state: request.state },
-      outcome
-    );
-
-  const allow = async () => {
-    setPhase("approving");
-    setError(null);
-    try {
-      const { code } = await approve({
-        codeChallenge: request.codeChallenge,
-        origin,
-        publicKey: request.publicKey,
-      });
-      setPhase(deliver({ code }) === "unreachable" ? "noOpener" : "signedIn");
-    } catch (approveError) {
-      setError(
-        approveError instanceof Error
-          ? approveError.message
-          : "Couldn’t sign you in. Try again."
-      );
-      setPhase("idle");
-    }
-  };
-
-  const cancel = () => {
-    deliver({ error: "cancelled" });
-    setPhase("cancelled");
-  };
-
-  return { allow, cancel, error, phase };
-}
-
-function AfterDecision({
-  phase,
-  target,
-}: {
-  phase: "signedIn" | "cancelled";
-  target: ConsentTarget;
-}) {
-  const host = new URL(target.origin).host;
-  const next = target.request.returnTo
-    ? `Taking you back to ${host}…`
-    : "You can close this window.";
-  if (phase === "signedIn") {
-    return (
-      <AuthStatus icon={CheckCircle} title="Signed in" tone="success">
-        You’re signed in on {host}. {next}
-      </AuthStatus>
-    );
+function TeamAccessGate({ request }: { request: TeamAccessRequest }) {
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  if (isLoading) {
+    return <ConsentProgress label="Checking who is signed in…" />;
   }
-  return (
-    <AuthStatus icon={XCircle} title="Nothing was shared" tone="brand">
-      Team tools stay signed out. {next}
-    </AuthStatus>
-  );
-}
-
-function ConsentView(target: ConsentTarget) {
-  const decision = useConsentDecision(target);
-  const hasOpener = useSyncExternalStore(
-    subscribeToNothing,
-    () => readOpener() !== null,
-    () => true
-  );
-  const canReachApp = target.request.returnTo !== null || hasOpener;
-
-  if (decision.phase === "noOpener" || !canReachApp) {
+  if (!isAuthenticated) {
     return (
-      <TeamAccessNotice
-        icon={WarningCircle}
-        message={NO_OPENER_MESSAGE}
-        title="Open this from your app"
+      <ConsentSignIn
+        description="Sign in to Reflet to use them in your app."
+        returnPath={teamAccessReturnPath(request)}
+        title="Reflet team tools"
       />
     );
   }
-  if (decision.phase === "signedIn" || decision.phase === "cancelled") {
-    return <AfterDecision phase={decision.phase} target={target} />;
-  }
-  return <ConsentPrompt decision={decision} target={target} />;
+  return <TeamAccessTarget request={request} />;
 }
 
-function ConsentPrompt({
-  decision,
-  target,
+export function TeamAccessConsent({
+  searchParams,
 }: {
-  decision: ConsentDecision;
-  target: ConsentTarget;
+  searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const user = useQuery(api.auth.queries.getCurrentUser);
-  const userLabel = user?.name || user?.email;
-
-  return (
-    <AuthPageShell className="text-center">
-      <Heading
-        className="mb-2 text-balance break-words"
-        level={1}
-        size="display"
-      >
-        Use Reflet team tools on {target.origin}?
-      </Heading>
-      <Text as="p" className="mb-2 text-pretty" tone="muted">
-        <strong>{target.organizationName}</strong>
-        {userLabel ? ` · Signed in as ${userLabel}` : null}
-      </Text>
-      <Text as="p" className="mb-6 text-pretty" tone="muted">
-        Record sessions on this app under your name. Nothing is shared with the
-        app’s users.
-      </Text>
-      <p
-        className="mb-4 min-h-[1lh] text-destructive-text text-sm"
-        role="alert"
-      >
-        {decision.error}
-      </p>
-      <ConsentActions decision={decision} />
-    </AuthPageShell>
-  );
-}
-
-function ConsentActions({ decision }: { decision: ConsentDecision }) {
-  const isApproving = decision.phase === "approving";
-  return (
-    <div className="flex flex-col gap-3">
-      <Button
-        disabled={isApproving}
-        onClick={decision.allow}
-        tone="primary"
-        variant="solid"
-      >
-        {isApproving && <Spinner data-icon="inline-start" size="xs" />}
-        {isApproving ? "Allowing…" : "Allow"}
-      </Button>
-      <Button
-        disabled={isApproving}
-        onClick={decision.cancel}
-        variant="surface"
-      >
-        Cancel
-      </Button>
-    </div>
-  );
-}
-
-function TeamAccessNotice({
-  icon,
-  message,
-  title,
-}: {
-  icon: Icon;
-  message: string;
-  title: string;
-}) {
-  return (
-    <AuthStatus icon={icon} title={title} tone="destructive">
-      {message}
-    </AuthStatus>
-  );
-}
-
-function TeamAccessProgress() {
-  return (
-    <AuthPageShell className="flex justify-center">
-      <Spinner aria-label="Loading" size="lg" />
-    </AuthPageShell>
+  const { data: request } = teamAccessRequestSchema.safeParse(searchParams);
+  return request ? (
+    <TeamAccessGate request={request} />
+  ) : (
+    <OriginProblem problem="invalid" />
   );
 }

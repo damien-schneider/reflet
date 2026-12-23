@@ -1,12 +1,20 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
 import { internalAction } from "../_generated/server";
 import {
   evaluateFeedbackTriage,
   isTriageConfigured,
 } from "./triage_evaluation";
 import { triageScopeValidator } from "./triage_scope";
+
+const TRIAGE_BATCH_SIZE = 8;
+
+interface TriageFailure {
+  error: string;
+  feedbackId: Id<"feedback">;
+}
 
 export const processAutoTagging = internalAction({
   args: { feedbackId: v.id("feedback") },
@@ -95,7 +103,26 @@ const chunk = <T>(items: T[], size: number): T[][] =>
     items.slice(index * size, index * size + size)
   );
 
-const TRIAGE_BATCH_SIZE = 8;
+/** Null when the request was triaged. */
+async function triageRequest(
+  ctx: ActionCtx,
+  feedbackId: Id<"feedback">
+): Promise<TriageFailure | null> {
+  try {
+    const result = await ctx.runAction(
+      internal.feedback.auto_tagging_actions.processAutoTagging,
+      { feedbackId }
+    );
+    return result.success
+      ? null
+      : { error: result.reason ?? "Unknown error", feedbackId };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : String(err),
+      feedbackId,
+    };
+  }
+}
 
 export const processBulkAutoTagging = internalAction({
   args: {
@@ -108,94 +135,47 @@ export const processBulkAutoTagging = internalAction({
     args
   ): Promise<{ processed: number; failed: number }> => {
     const { jobId } = args;
+    const { updateJobProgress } = internal.feedback.auto_tagging_jobs;
     const targetIds: Id<"feedback">[] = await ctx.runQuery(
       internal.feedback.auto_tagging.getFeedbackIdsForTriage,
       { organizationId: args.organizationId, scope: args.scope }
     );
-
-    await ctx.runMutation(
-      internal.feedback.auto_tagging_jobs.updateJobProgress,
-      {
-        failedItems: 0,
-        jobId,
-        processedItems: 0,
-        status: "processing",
-        successfulItems: 0,
-        totalItems: targetIds.length,
-      }
-    );
-
-    let successfulItems = 0;
-    let failedItems = 0;
+    const progress = { failedItems: 0, processedItems: 0, successfulItems: 0 };
+    await ctx.runMutation(updateJobProgress, {
+      ...progress,
+      jobId,
+      status: "processing",
+      totalItems: targetIds.length,
+    });
 
     try {
       for (const batch of chunk(targetIds, TRIAGE_BATCH_SIZE)) {
         const outcomes = await Promise.all(
-          batch.map(async (feedbackId) => {
-            try {
-              const result = await ctx.runAction(
-                internal.feedback.auto_tagging_actions.processAutoTagging,
-                { feedbackId }
-              );
-              return result.success
-                ? { feedbackId, ok: true as const }
-                : {
-                    error: result.reason ?? "Unknown error",
-                    feedbackId,
-                    ok: false as const,
-                  };
-            } catch (err) {
-              return {
-                error: err instanceof Error ? err.message : String(err),
-                feedbackId,
-                ok: false as const,
-              };
-            }
-          })
+          batch.map((feedbackId) => triageRequest(ctx, feedbackId))
         );
-
-        const errors: { error: string; feedbackId: Id<"feedback"> }[] = [];
-
-        for (const outcome of outcomes) {
-          if (outcome.ok) {
-            successfulItems++;
-            continue;
-          }
-
-          failedItems++;
-          errors.push({ error: outcome.error, feedbackId: outcome.feedbackId });
-        }
-
-        await ctx.runMutation(
-          internal.feedback.auto_tagging_jobs.updateJobProgress,
-          {
-            errors,
-            failedItems,
-            jobId,
-            processedItems: successfulItems + failedItems,
-            successfulItems,
-          }
-        );
+        const errors = outcomes.filter((outcome) => outcome !== null);
+        progress.failedItems += errors.length;
+        progress.processedItems += batch.length;
+        progress.successfulItems += batch.length - errors.length;
+        await ctx.runMutation(updateJobProgress, {
+          ...progress,
+          errors,
+          jobId,
+        });
       }
     } finally {
-      await ctx.runMutation(
-        internal.feedback.auto_tagging_jobs.updateJobProgress,
-        {
-          failedItems,
-          jobId,
-          processedItems: successfulItems + failedItems,
-          status:
-            failedItems > 0 && failedItems === targetIds.length
-              ? "failed"
-              : "completed",
-          successfulItems,
-        }
-      );
+      const hasOnlyFailures =
+        progress.failedItems > 0 && progress.failedItems === targetIds.length;
+      await ctx.runMutation(updateJobProgress, {
+        ...progress,
+        jobId,
+        status: hasOnlyFailures ? "failed" : "completed",
+      });
     }
 
     return {
-      failed: failedItems,
-      processed: successfulItems + failedItems,
+      failed: progress.failedItems,
+      processed: progress.processedItems,
     };
   },
   returns: v.object({ failed: v.number(), processed: v.number() }),

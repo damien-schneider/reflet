@@ -6,20 +6,17 @@ import {
   waitForElementToBeRemoved,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FakeRecorder } from "../../../sessions/ui/testing/session-fixtures";
 import {
-  type FakeRecorder,
   fakeApi,
   fakeRecorder,
   RECORDING_SNAPSHOT,
 } from "../../../sessions/ui/testing/session-fixtures";
-import {
-  LIVE_HUB_ENDPOINTS,
-  type LiveApp,
-  type LiveHubEntry,
-} from "../../protocol";
+import type { LiveApp, LiveHubEntry } from "../../protocol";
+import { LIVE_HUB_ENDPOINTS } from "../../protocol";
+import type { FakeHub } from "../testing/live-window-harness";
 import {
   ACME,
-  type FakeHub,
   openWindow,
   setUserActivation,
   stubMatchMedia,

@@ -1,35 +1,17 @@
 import type { Metadata } from "next";
-import { fetchPublicOrgName } from "@/features/public-org/lib/public-org-name";
-import { generatePageMetadata } from "@/lib/seo-config";
-import PublicChangelogPageClient from "./page-client";
+import { changelogMetadata } from "@/features/portal/changelog/changelog-metadata";
+import { ChangelogRoute } from "@/features/portal/changelog/changelog-route";
 
-export async function generateMetadata({
-  params,
-}: {
+interface PageProps {
   params: Promise<{ orgSlug: string }>;
-}): Promise<Metadata> {
-  const { orgSlug } = await params;
-  const orgName = await fetchPublicOrgName(orgSlug);
-
-  return generatePageMetadata({
-    description: `Stay up to date with the latest updates and improvements from ${orgName}. See what's new and what's been shipped.`,
-    keywords: [
-      "changelog",
-      "updates",
-      "release notes",
-      "product updates",
-      "new features",
-      orgName,
-    ],
-    path: `/${orgSlug}/changelog`,
-    title: `Changelog – ${orgName}`,
-  });
 }
 
-export default function PublicChangelogPage({
+export const generateMetadata = async ({
   params,
-}: {
-  params: Promise<{ orgSlug: string }>;
-}) {
-  return <PublicChangelogPageClient params={params} />;
+}: PageProps): Promise<Metadata> =>
+  await changelogMetadata({ slug: (await params).orgSlug });
+
+export default async function PortalChangelogPage({ params }: PageProps) {
+  const { orgSlug } = await params;
+  return <ChangelogRoute source={{ slug: orgSlug }} />;
 }

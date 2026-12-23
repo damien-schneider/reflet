@@ -3,12 +3,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import type { LiveHub, LiveHubEvent, LiveHubFile } from "reflet-sdk/live-hub";
 import {
   fetchHubHealth,
   LIVE_HUB_DEFAULT_PORT,
-  type LiveHub,
-  type LiveHubEvent,
-  type LiveHubFile,
   liveWindowUrl,
   openLiveWindow,
   readLiveHubFile,
@@ -90,7 +88,7 @@ function eventLine(event: LiveHubEvent): string {
     case "stopped":
       return "■ Stopped";
     case "window-closed":
-      return `Live window closed ${style.dim("— run reflet live again to reopen it")}`;
+      return `Live window closed. ${style.dim("Run reflet live again to reopen it.")}`;
     default:
       return event satisfies never;
   }

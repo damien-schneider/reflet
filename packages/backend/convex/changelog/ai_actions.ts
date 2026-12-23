@@ -1,7 +1,7 @@
 "use node";
 
 import { experimental_evaluate as evaluate, generateText } from "ai";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -10,6 +10,7 @@ import { jev } from "../ai/evaluation";
 import { textModel } from "../ai/openrouter";
 import { requireAuthUser } from "../shared/access";
 import { MAX_DESCRIPTION_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
 import { validateInputLength } from "../shared/validators";
 import { buildReleaseTitlePrompt, formatCommitLine } from "./ai/prompts";
 
@@ -28,7 +29,16 @@ const confidenceValidator = v.union(
 interface FeedbackMatch {
   confidence: "high" | "medium" | "low";
   feedbackId: Id<"feedback">;
+  title: string;
+  voteCount: number;
 }
+
+const confidenceOf = (probability: number): FeedbackMatch["confidence"] => {
+  if (probability >= HIGH_CONFIDENCE_PROBABILITY) {
+    return "high";
+  }
+  return probability >= MEDIUM_CONFIDENCE_PROBABILITY ? "medium" : "low";
+};
 
 async function consumeReleaseAiGeneration(
   ctx: ActionCtx,
@@ -40,14 +50,14 @@ async function consumeReleaseAiGeneration(
     { releaseId }
   );
   if (!organizationId) {
-    throw new Error("Release not found");
+    throw goneError("release");
   }
   await ctx.runMutation(internal.ai.usage_gate.consumeAiGenerationForUser, {
     organizationId,
     userId: user._id,
   });
   if (!process.env.OPENROUTER_API_KEY) {
-    throw new Error("AI service not configured");
+    throw new ConvexError("AI is not set up on this server.");
   }
 }
 
@@ -129,22 +139,21 @@ export const matchReleaseFeedback = action({
           `Release matching returned no verdict for feedback ${feedback._id}`
         );
       }
-      return { feedbackId: feedback._id, probability: answer.probability };
+      return { feedback, probability: answer.probability };
     });
 
     return {
       matches: scoredFeedback
         .filter(({ probability }) => probability >= LOW_CONFIDENCE_PROBABILITY)
         .sort((a, b) => b.probability - a.probability)
-        .map(({ feedbackId, probability }): FeedbackMatch => {
-          if (probability >= HIGH_CONFIDENCE_PROBABILITY) {
-            return { confidence: "high", feedbackId };
-          }
-          if (probability >= MEDIUM_CONFIDENCE_PROBABILITY) {
-            return { confidence: "medium", feedbackId };
-          }
-          return { confidence: "low", feedbackId };
-        }),
+        .map(
+          ({ feedback, probability }): FeedbackMatch => ({
+            confidence: confidenceOf(probability),
+            feedbackId: feedback._id,
+            title: feedback.title,
+            voteCount: feedback.voteCount,
+          })
+        ),
     };
   },
   returns: v.object({
@@ -152,6 +161,8 @@ export const matchReleaseFeedback = action({
       v.object({
         confidence: confidenceValidator,
         feedbackId: v.id("feedback"),
+        title: v.string(),
+        voteCount: v.number(),
       })
     ),
   }),

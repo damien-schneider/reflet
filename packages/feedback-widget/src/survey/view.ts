@@ -3,25 +3,24 @@ import type {
   SurveySession,
   SurveySessionSnapshot,
 } from "@reflet/survey-core/client";
-import type { OtherChoice } from "./inputs";
-import { renderStep, stepKeyOf } from "./markup";
-import { otherFromAnswer, selectOption, typeOther } from "./selection";
+import { SurveyKeyboard } from "./keyboard";
+import type { Current } from "./selection";
+import {
+  NO_OTHER,
+  otherFromAnswer,
+  selectOption,
+  typeOther,
+} from "./selection";
+import { renderStep, stepKeyOf } from "./steps";
 import { syncQuestionView } from "./sync";
 
 const AUTO_CLOSE_DELAY_MS = 5000;
-const DIGIT_KEY = /^[0-9]$/;
-const ROVING_STEP_BY_KEY: Record<string, number> = {
-  ArrowDown: 1,
-  ArrowLeft: -1,
-  ArrowRight: 1,
-  ArrowUp: -1,
-};
 const FOCUS_ORDER = [
   "[data-autofocus]",
   '[role="radio"][aria-checked="true"]',
   '[role="radio"], [role="checkbox"]',
   "[data-primary]",
-  ".reflet-survey-close",
+  ".rfs-close",
 ];
 
 const activeElementOf = (node: Node): Element | null =>
@@ -33,41 +32,47 @@ const activeElementOf = (node: Node): Element | null =>
 export class SurveyView {
   private readonly container: HTMLElement;
   private readonly session: SurveySession;
+  private readonly isBrandingHidden: boolean;
+  private readonly keyboard: SurveyKeyboard;
   private readonly onClose: () => void;
   private readonly stage: HTMLElement;
   private readonly announcer: HTMLElement;
   private readonly unsubscribe: () => void;
   private readonly previousFocus: Element | null;
-  private other: OtherChoice = { selected: false, text: "" };
+  private other = NO_OTHER;
   private stepKey = "";
   private autoCloseTimer: number | undefined;
   private isClosed = false;
 
   constructor(options: {
     container: HTMLElement;
+    isBrandingHidden: boolean;
     onClose: () => void;
     session: SurveySession;
   }) {
     this.container = options.container;
     this.session = options.session;
+    this.isBrandingHidden = options.isBrandingHidden;
     this.onClose = options.onClose;
     this.previousFocus = document.activeElement;
-    const position = this.session.survey.display.position ?? "bottom_right";
-    this.container.className = `reflet-survey-overlay reflet-survey-${position}`;
-    this.stage = document.createElement("div");
-    this.stage.className = "reflet-survey-stage";
+    this.container.className = "rfs-layer";
+    this.container.dataset.position =
+      this.session.survey.display.position ?? "bottom_right";
     this.announcer = document.createElement("p");
-    this.announcer.className = "reflet-sr-only";
+    this.announcer.className = "sr";
     this.announcer.setAttribute("aria-live", "polite");
-    if (this.isModal) {
-      const backdrop = document.createElement("div");
-      backdrop.className = "reflet-survey-backdrop";
-      this.container.append(backdrop);
-    }
+    this.stage = document.createElement("div");
     this.container.append(this.stage, this.announcer);
+    this.keyboard = new SurveyKeyboard({
+      close: () => this.close(),
+      dismiss: () => this.dismiss(),
+      selectScale: (value) => this.select("scale", value),
+      session: this.session,
+      stage: this.stage,
+    });
     this.container.addEventListener("click", this.handleClick);
     this.container.addEventListener("input", this.handleInput);
-    this.container.addEventListener("keydown", this.handleKeyDown);
+    this.container.addEventListener("keydown", this.keyboard.handle);
     this.unsubscribe = this.session.subscribe(this.render);
     this.render();
   }
@@ -85,7 +90,7 @@ export class SurveyView {
     window.clearTimeout(this.autoCloseTimer);
     this.container.removeEventListener("click", this.handleClick);
     this.container.removeEventListener("input", this.handleInput);
-    this.container.removeEventListener("keydown", this.handleKeyDown);
+    this.container.removeEventListener("keydown", this.keyboard.handle);
     const hadFocus = this.container.contains(
       activeElementOf(this.container.getRootNode())
     );
@@ -117,7 +122,11 @@ export class SurveyView {
       this.showStep(snapshot, stepKey);
     }
     if (snapshot.question) {
-      syncQuestionView(this.stage, snapshot, snapshot.question, this.other);
+      syncQuestionView(this.stage, snapshot, {
+        answer: snapshot.answers.get(snapshot.question._id),
+        other: this.other,
+        question: snapshot.question,
+      });
     }
     if (shouldFocus) {
       this.focusStep();
@@ -132,7 +141,13 @@ export class SurveyView {
         snapshot.answers.get(snapshot.question._id)
       );
     }
-    this.stage.innerHTML = renderStep(this.session, snapshot, this.other);
+    this.stage.innerHTML = renderStep({
+      isBrandingHidden: this.isBrandingHidden,
+      isModal: this.isModal,
+      other: this.other,
+      snapshot,
+      title: this.session.survey.title,
+    }).value;
     this.announcer.textContent =
       snapshot.question?.title ?? snapshot.ending?.title ?? "";
     window.clearTimeout(this.autoCloseTimer);
@@ -155,17 +170,9 @@ export class SurveyView {
   }
 
   private select(kind: string, value: string): void {
-    const { isSubmitting, question, answers } = this.session.getSnapshot();
-    if (!question || isSubmitting) {
-      return;
-    }
-    const selection = selectOption(
-      question,
-      answers.get(question._id),
-      this.other,
-      { kind, value }
-    );
-    if (!selection) {
+    const current = this.current();
+    const selection = current && selectOption(current, { kind, value });
+    if (!selection || this.session.getSnapshot().isSubmitting) {
       return;
     }
     this.other = selection.other;
@@ -178,6 +185,17 @@ export class SurveyView {
     if (selection.autoAdvance) {
       this.session.next();
     }
+  }
+
+  private current(): Current | null {
+    const { answers, question } = this.session.getSnapshot();
+    return (
+      question && {
+        answer: answers.get(question._id),
+        other: this.other,
+        question,
+      }
+    );
   }
 
   private runAction(action: string | undefined): void {
@@ -246,62 +264,4 @@ export class SurveyView {
       this.session.setAnswer(selection.answer);
     }
   };
-
-  private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      this.dismiss();
-      return;
-    }
-    if (event.key === "Enter") {
-      this.handleEnter(event, target);
-      return;
-    }
-    const rovingStep = ROVING_STEP_BY_KEY[event.key];
-    const group = target?.closest("[data-roving]");
-    if (rovingStep && target && group) {
-      event.preventDefault();
-      const radios = [...group.querySelectorAll<HTMLElement>('[role="radio"]')];
-      const index = radios.indexOf(target);
-      radios.at((index + rovingStep) % radios.length)?.focus();
-      return;
-    }
-    const { question } = this.session.getSnapshot();
-    const takesDigits = question?.type === "rating" || question?.type === "nps";
-    const isTyping =
-      target instanceof HTMLInputElement ||
-      target instanceof HTMLTextAreaElement;
-    if (takesDigits && !isTyping && DIGIT_KEY.test(event.key)) {
-      const option = this.stage.querySelector(
-        `[data-select="scale"][data-value="${event.key}"]`
-      );
-      if (option) {
-        event.preventDefault();
-        this.select("scale", event.key);
-      }
-    }
-  };
-
-  private handleEnter(event: KeyboardEvent, target: HTMLElement | null): void {
-    const isNewline =
-      target instanceof HTMLTextAreaElement &&
-      !(event.metaKey || event.ctrlKey);
-    const activatesItself =
-      target instanceof HTMLButtonElement ||
-      target instanceof HTMLAnchorElement;
-    if (isNewline || activatesItself || event.isComposing) {
-      return;
-    }
-    event.preventDefault();
-    const { phase } = this.session.getSnapshot();
-    if (phase === "question") {
-      this.session.next();
-    } else if (phase === "ending") {
-      this.close();
-    } else if (phase === "start_failed") {
-      this.session.start();
-    }
-  }
 }

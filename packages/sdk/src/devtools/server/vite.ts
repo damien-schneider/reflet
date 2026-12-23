@@ -1,7 +1,9 @@
 import type { ServerResponse } from "node:http";
-import { type Connect, loadEnv, type Plugin } from "vite";
+import type { Connect, Plugin } from "vite";
+import { loadEnv } from "vite";
 import { DEVTOOLS_ROUTE_BASE } from "../protocol";
-import { createDevtoolsHandler, type DevtoolsHandler } from "./handler";
+import type { DevtoolsHandler } from "./handler";
+import { createDevtoolsHandler } from "./handler";
 import { errorResponse } from "./json-response";
 import { readNodeBody, sendWebResponse, toWebRequest } from "./node-http";
 import type { DevtoolsServerOptions } from "./options";

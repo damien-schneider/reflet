@@ -44,6 +44,19 @@ describe("organization settings update", () => {
     expect((await readOrg())?.hideBranding).toBeUndefined();
   });
 
+  test("the main color has to be one a page can use", async () => {
+    const { id, owner, readOrg } = await setup("active");
+    const paint = (primaryColor: string) =>
+      owner.mutation(api.organizations.mutations.update, { id, primaryColor });
+
+    await expect(paint("red; background: url(x)")).rejects.toThrow(
+      "Enter the primary color as a hex value, like #5c6d4f."
+    );
+    await paint(" #5c6d4f ");
+
+    expect((await readOrg())?.primaryColor).toBe("#5c6d4f");
+  });
+
   test("a Pro organization hides the branding on its public pages", async () => {
     const { id, owner } = await setup("active");
 
@@ -64,7 +77,7 @@ describe("organization settings update", () => {
 
     await expect(
       owner.mutation(api.organizations.mutations.update, { id, name: "   " })
-    ).rejects.toThrow("Name can't be empty");
+    ).rejects.toThrow("Name can’t be empty");
 
     await owner.mutation(api.organizations.mutations.update, {
       id,
@@ -95,7 +108,7 @@ describe("branding after the plan changes", () => {
     return context;
   };
 
-  test("a lapsed organization's public pages fall back to the default color", async () => {
+  test("a lapsed organization’s public pages fall back to the default color", async () => {
     const { owner, t } = await publishWithColor(null);
 
     const visitorView = await t.query(api.organizations.queries.getBySlug, {
@@ -112,7 +125,7 @@ describe("branding after the plan changes", () => {
     ).toBe("#ff0000");
   });
 
-  test("a Pro organization's public pages use its color", async () => {
+  test("a Pro organization’s public pages use its color", async () => {
     const { t } = await publishWithColor("active");
 
     const visitorView = await t.query(api.organizations.queries.getBySlug, {

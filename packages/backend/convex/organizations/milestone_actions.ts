@@ -1,41 +1,51 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
+import { requireLinkable } from "../roadmap/linkable";
+import type { OrgAccess } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
+import {
+  linksOfMilestone,
+  MAX_REQUESTS_PER_MILESTONE,
+} from "./milestone_requests";
+
+const requireMilestoneAdmin = async (
+  ctx: MutationCtx,
+  milestoneId: Id<"milestones">,
+  action: string
+): Promise<OrgAccess & { milestone: Doc<"milestones"> }> => {
+  const milestone = await ctx.db.get(milestoneId);
+  if (!milestone) {
+    throw goneError("milestone");
+  }
+  const access = await requireOrgAdmin(ctx, milestone.organizationId, action);
+  return { ...access, milestone };
+};
+
+const findLink = (
+  ctx: MutationCtx,
+  link: { feedbackId: Id<"feedback">; milestoneId: Id<"milestones"> }
+): Promise<Doc<"milestoneFeedback"> | null> =>
+  ctx.db
+    .query("milestoneFeedback")
+    .withIndex("by_milestone_feedback", (q) =>
+      q.eq("milestoneId", link.milestoneId).eq("feedbackId", link.feedbackId)
+    )
+    .unique();
 
 export const remove = mutation({
   args: { id: v.id("milestones") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const milestone = await ctx.db.get(args.id);
-    if (!milestone) {
-      throw new Error("Milestone not found");
+    await requireMilestoneAdmin(ctx, args.id, "delete milestones");
+    for (const link of await linksOfMilestone(ctx, args.id)) {
+      await ctx.db.delete(link._id);
     }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", milestone.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can delete milestones");
-    }
-
-    // Delete all junction rows
-    const junctions = await ctx.db
-      .query("milestoneFeedback")
-      .withIndex("by_milestone", (q) => q.eq("milestoneId", args.id))
-      .collect();
-
-    for (const junction of junctions) {
-      await ctx.db.delete(junction._id);
-    }
-
     await ctx.db.delete(args.id);
     return true;
   },
+  returns: v.boolean(),
 });
 
 export const addFeedback = mutation({
@@ -44,48 +54,33 @@ export const addFeedback = mutation({
     milestoneId: v.id("milestones"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone) {
-      throw new Error("Milestone not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", milestone.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can link feedback to milestones");
-    }
-
+    const { milestone, user } = await requireMilestoneAdmin(
+      ctx,
+      args.milestoneId,
+      "add requests to a milestone"
+    );
     const feedback = await ctx.db.get(args.feedbackId);
     if (feedback?.organizationId !== milestone.organizationId) {
-      throw new Error("Feedback not found");
+      throw goneError("request");
     }
-
-    // Check for duplicates
-    const existing = await ctx.db
-      .query("milestoneFeedback")
-      .withIndex("by_milestone_feedback", (q) =>
-        q.eq("milestoneId", args.milestoneId).eq("feedbackId", args.feedbackId)
-      )
-      .unique();
-
+    requireLinkable(feedback);
+    const existing = await findLink(ctx, args);
     if (existing) {
       return existing._id;
     }
-
-    return ctx.db.insert("milestoneFeedback", {
+    const links = await linksOfMilestone(ctx, args.milestoneId);
+    if (links.length >= MAX_REQUESTS_PER_MILESTONE) {
+      throw new ConvexError(
+        `A milestone holds up to ${MAX_REQUESTS_PER_MILESTONE} requests. Take one out first.`
+      );
+    }
+    return await ctx.db.insert("milestoneFeedback", {
+      ...args,
       addedAt: Date.now(),
       addedBy: user._id,
-      feedbackId: args.feedbackId,
-      milestoneId: args.milestoneId,
     });
   },
+  returns: v.id("milestoneFeedback"),
 });
 
 export const removeFeedback = mutation({
@@ -94,35 +89,16 @@ export const removeFeedback = mutation({
     milestoneId: v.id("milestones"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const milestone = await ctx.db.get(args.milestoneId);
-    if (!milestone) {
-      throw new Error("Milestone not found");
+    await requireMilestoneAdmin(
+      ctx,
+      args.milestoneId,
+      "unlink feedback from milestones"
+    );
+    const link = await findLink(ctx, args);
+    if (link) {
+      await ctx.db.delete(link._id);
     }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", milestone.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can unlink feedback from milestones");
-    }
-
-    const junction = await ctx.db
-      .query("milestoneFeedback")
-      .withIndex("by_milestone_feedback", (q) =>
-        q.eq("milestoneId", args.milestoneId).eq("feedbackId", args.feedbackId)
-      )
-      .unique();
-
-    if (junction) {
-      await ctx.db.delete(junction._id);
-    }
-
     return true;
   },
+  returns: v.boolean(),
 });

@@ -2,11 +2,16 @@ import createMDX from "@next/mdx";
 import { withPostHogConfig } from "@posthog/nextjs-config";
 import { env as serverEnv } from "@reflet/env/server";
 import { env } from "@reflet/env/web";
+import { checkWebEnv } from "@reflet/env/web-check";
 import type { NextConfig } from "next";
+
+checkWebEnv(env);
 
 const convexUrl = new URL(env.NEXT_PUBLIC_CONVEX_URL);
 
 const nextConfig: NextConfig = {
+  // The rail of the dashboard and its account menu fill the left side.
+  devIndicators: { position: "bottom-right" },
   // Rust MDX stays serializable under Turbopack
   experimental: {
     mdxRs: {
@@ -14,13 +19,10 @@ const nextConfig: NextConfig = {
     },
     optimizePackageImports: [
       "@phosphor-icons/react",
-      "@tabler/icons-react",
       "motion",
       "motion/react",
       "@dnd-kit/core",
       "@dnd-kit/sortable",
-      "embla-carousel-react",
-      "@daypicker/react",
       "cmdk",
     ],
     staleTimes: {

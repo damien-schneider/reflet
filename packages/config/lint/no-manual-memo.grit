@@ -1,0 +1,12 @@
+language js(typescript, jsx)
+
+// React Compiler memoises; React 19 passes ref as a prop.
+or {
+  `useMemo`,
+  `useCallback`,
+  `forwardRef`,
+  `memo`
+} as $name where {
+  $name <: within JsImport() as $import where { $import <: contains `"react"` },
+  register_diagnostic(span=$name, message="React Compiler already memoises and React 19 passes `ref` as a prop: remove this.", severity="error")
+}

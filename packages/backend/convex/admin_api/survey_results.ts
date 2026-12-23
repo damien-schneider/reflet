@@ -1,13 +1,14 @@
 import { paginationResultValidator } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalQuery } from "../_generated/server";
 import {
   computeSurveyAnalytics,
   surveyAnalyticsValidator,
 } from "../surveys/lib/insights/analytics_stats";
 import {
-  listResponseRows,
+  paginateResponses,
   responseRowValidator,
+  toResponseRows,
 } from "../surveys/lib/insights/response_rows";
 import { responseStatusValidator } from "../surveys/tableFields";
 import { loadOwnedSurvey } from "./survey";
@@ -34,14 +35,18 @@ export const listResponses = internalQuery({
   },
   handler: async (ctx, args) => {
     const survey = await loadOwnedSurvey(ctx, args);
-    return await listResponseRows(ctx, {
+    const page = await paginateResponses(ctx, {
       paginationOpts: {
         cursor: args.cursor ?? null,
         numItems: args.limit ?? DEFAULT_RESPONSE_PAGE_SIZE,
       },
       status: args.status,
       surveyId: survey._id,
+    }).catch((error: unknown) => {
+      // Only Convex can read a cursor, so only using it tells whether it is one.
+      throw args.cursor ? new ConvexError("Invalid cursor") : error;
     });
+    return await toResponseRows(ctx, survey._id, page);
   },
   returns: paginationResultValidator(responseRowValidator),
 });

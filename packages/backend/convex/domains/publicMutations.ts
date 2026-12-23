@@ -1,93 +1,97 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
-import { requireAuthUser } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
+import { findDomainOwner } from "./claims";
+import { DOMAIN_STEP_ACTIONS, nextDomainStep } from "./next_step";
 import { validateDomainFormat } from "./vercel";
 
 const ROOT_DOMAIN = "reflet.app";
+
+/** The address as it is stored, or an error a person can act on. */
+function requireOwnDomainName(input: string): string {
+  const domain = input.toLowerCase().trim();
+  if (!validateDomainFormat(domain)) {
+    throw new ConvexError(
+      "Invalid domain format. Please enter a valid domain like feedback.example.com."
+    );
+  }
+  if (domain.endsWith(`.${ROOT_DOMAIN}`) || domain === ROOT_DOMAIN) {
+    throw new ConvexError(
+      "Cannot use reflet.app subdomains as a custom domain."
+    );
+  }
+  return domain;
+}
+
+async function requireFreeDomain(
+  ctx: QueryCtx,
+  domain: string,
+  organizationId: Id<"organizations">
+): Promise<void> {
+  if ((await getOrgTier(ctx, organizationId)) !== "pro") {
+    throw new ConvexError(
+      "Custom domains are a Pro feature. Upgrade your plan to add a custom domain."
+    );
+  }
+  const owner = await findDomainOwner(ctx, domain);
+  if (owner && owner._id !== organizationId) {
+    throw new ConvexError(
+      "This domain is already in use by another workspace."
+    );
+  }
+}
+
+/** Saves the address as unproven. Returns the one it replaces, if any. */
+async function claimDomain(
+  ctx: MutationCtx,
+  org: Doc<"organizations">,
+  domain: string
+): Promise<string | undefined> {
+  const isSameDomain = org.customDomain === domain;
+  await ctx.db.patch(org._id, {
+    customDomain: domain,
+    customDomainChallengeToken:
+      isSameDomain && org.customDomainChallengeToken
+        ? org.customDomainChallengeToken
+        : randomSecretHex(),
+    customDomainError: undefined,
+    customDomainPendingSince: Date.now(),
+    customDomainStatus: "pending_verification",
+    customDomainVerification: undefined,
+  });
+  return isSameDomain ? undefined : org.customDomain;
+}
 
 export const addDomain = mutation({
   args: {
     domain: v.string(),
     organizationId: v.id("organizations"),
   },
-  handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-    const domain = args.domain.toLowerCase().trim();
-
-    if (!validateDomainFormat(domain)) {
-      throw new Error(
-        "Invalid domain format. Please enter a valid domain like feedback.example.com."
-      );
-    }
-
-    if (domain.endsWith(`.${ROOT_DOMAIN}`) || domain === ROOT_DOMAIN) {
-      throw new Error("Cannot use reflet.app subdomains as a custom domain.");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
-      throw new Error("You are not a member of this organization.");
-    }
-
-    if (membership.role !== "admin" && membership.role !== "owner") {
-      throw new Error("Only admins and owners can manage custom domains.");
-    }
-
-    const org = await ctx.db.get(args.organizationId);
+  handler: async (ctx, { domain: input, organizationId }) => {
+    const domain = requireOwnDomainName(input);
+    await requireOrgAdmin(ctx, organizationId, "manage the custom domain");
+    const org = await ctx.db.get(organizationId);
     if (!org) {
-      throw new Error("Organization not found.");
+      throw new ConvexError("Workspace not found.");
     }
+    await requireFreeDomain(ctx, domain, organizationId);
 
-    const tier = await getOrgTier(ctx, args.organizationId);
-    if (tier !== "pro") {
-      throw new Error(
-        "Custom domains are a Pro feature. Upgrade your plan to add a custom domain."
-      );
-    }
-
-    const existingOrg = await ctx.db
-      .query("organizations")
-      .withIndex("by_custom_domain", (q) => q.eq("customDomain", domain))
-      .unique();
-
-    if (existingOrg && existingOrg._id !== args.organizationId) {
-      throw new Error("This domain is already in use by another organization.");
-    }
-
-    const previousDomain = org.customDomain;
-    const isSameDomain = previousDomain === domain;
-
-    await ctx.db.patch(args.organizationId, {
-      customDomain: domain,
-      customDomainChallengeToken:
-        isSameDomain && org.customDomainChallengeToken
-          ? org.customDomainChallengeToken
-          : randomSecretHex(),
-      customDomainError: undefined,
-      customDomainStatus: "pending_verification",
-      customDomainVerification: undefined,
-    });
-
-    if (previousDomain && !isSameDomain) {
+    const replacedDomain = await claimDomain(ctx, org, domain);
+    if (replacedDomain) {
       await ctx.scheduler.runAfter(
         0,
         internal.domains.actions.removeDomainAction,
-        { domain: previousDomain, organizationId: args.organizationId }
+        { domain: replacedDomain, organizationId }
       );
     }
-
     await ctx.scheduler.runAfter(0, internal.domains.actions.addDomainAction, {
       domain,
-      organizationId: args.organizationId,
+      organizationId,
     });
   },
   returns: v.null(),
@@ -96,30 +100,15 @@ export const addDomain = mutation({
 export const removeDomain = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
-      throw new Error("You are not a member of this organization.");
-    }
-
-    if (membership.role !== "admin" && membership.role !== "owner") {
-      throw new Error("Only admins and owners can manage custom domains.");
-    }
+    await requireOrgAdmin(ctx, args.organizationId, "manage the custom domain");
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found.");
+      throw new ConvexError("Workspace not found.");
     }
 
     if (!org.customDomain) {
-      throw new Error("No custom domain configured for this organization.");
+      throw new ConvexError("No custom domain configured for this workspace.");
     }
 
     const domain = org.customDomain;
@@ -144,36 +133,17 @@ export const removeDomain = mutation({
 export const checkVerification = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
-      throw new Error("You are not a member of this organization.");
-    }
-
-    if (membership.role !== "admin" && membership.role !== "owner") {
-      throw new Error("Only admins and owners can manage custom domains.");
-    }
+    await requireOrgAdmin(ctx, args.organizationId, "manage the custom domain");
 
     const org = await ctx.db.get(args.organizationId);
     if (!org?.customDomain) {
-      throw new Error("No custom domain configured for this organization.");
+      throw new ConvexError("No custom domain configured for this workspace.");
     }
 
-    await ctx.scheduler.runAfter(
-      0,
-      internal.domains.actions.verifyDomainAction,
-      {
-        domain: org.customDomain,
-        organizationId: args.organizationId,
-      }
-    );
+    await ctx.scheduler.runAfter(0, DOMAIN_STEP_ACTIONS[nextDomainStep(org)], {
+      domain: org.customDomain,
+      organizationId: args.organizationId,
+    });
   },
   returns: v.null(),
 });

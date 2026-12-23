@@ -1,24 +1,23 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { z } from "zod";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { action, internalQuery } from "../_generated/server";
-import { requireOrgAdmin } from "../shared/access";
+import { findGithubConnection } from "../integrations/github/find_connection";
+import { GITHUB_API_URL } from "../integrations/github/github_constants";
 import { findMaintainerNotes } from "./release_commits";
+import { requireReleaseAdmin } from "./releases/access";
+import type { CommitWindow } from "./retroactive_pipeline/github";
 import {
-  type CommitWindow,
   fetchAllTags,
   fetchComparedCommits,
   fetchGitHub,
   formatNonMergeCommitsNewestFirst,
-  GITHUB_API_URL,
-  type GitHubCommit,
+  githubCommitSchema,
 } from "./retroactive_pipeline/github";
-import {
-  MAX_SOURCE_COMMITS,
-  type ReleaseSource,
-  selectReleaseRange,
-} from "./source";
+import type { ReleaseSource } from "./source";
+import { MAX_SOURCE_COMMITS, selectReleaseRange } from "./source";
 import { fetchPullRequestsBestEffort } from "./source_pull_requests";
 import { releaseSourceValidator } from "./tableFields";
 
@@ -54,23 +53,14 @@ async function findPreviousHeadSha(
 export const getSourceContext = internalQuery({
   args: { releaseId: v.id("releases") },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release) {
-      throw new Error("Release not found");
-    }
-    await requireOrgAdmin(
+    const { release } = await requireReleaseAdmin(
       ctx,
-      release.organizationId,
-      "read release source material"
+      args.releaseId,
+      "write a release with AI"
     );
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", release.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, release.organizationId);
     if (!connection?.repositoryFullName) {
-      throw new Error("No repository connected");
+      throw new ConvexError("Connect a GitHub repository first.");
     }
     const organization = await ctx.db.get(release.organizationId);
     return {
@@ -85,12 +75,21 @@ export const getSourceContext = internalQuery({
       version: release.version,
     };
   },
+  returns: v.object({
+    installationId: v.string(),
+    organizationId: v.id("organizations"),
+    previousHeadSha: v.optional(v.string()),
+    repositoryFullName: v.string(),
+    targetBranch: v.string(),
+    version: v.optional(v.string()),
+  }),
 });
 
 export const getMaintainerNotes = internalQuery({
   args: { organizationId: v.id("organizations"), tagName: v.string() },
   handler: async (ctx, args) =>
     (await findMaintainerNotes(ctx, args.organizationId, args.tagName)) ?? null,
+  returns: v.union(v.string(), v.null()),
 });
 
 async function resolveCommitSha(
@@ -99,9 +98,10 @@ async function resolveCommitSha(
   ref: string
 ): Promise<string> {
   const encodedRef = ref.split("/").map(encodeURIComponent).join("/");
-  const { data } = await fetchGitHub<{ sha: string }>(
+  const { data } = await fetchGitHub(
     `${GITHUB_API_URL}/repos/${repoFullName}/commits/${encodedRef}`,
-    token
+    token,
+    z.object({ sha: z.string() })
   );
   return data.sha;
 }
@@ -111,9 +111,10 @@ async function fetchRecentCommits(
   repoFullName: string,
   headSha: string
 ): Promise<CommitWindow> {
-  const { data: newestFirst } = await fetchGitHub<GitHubCommit[]>(
+  const { data: newestFirst } = await fetchGitHub(
     `${GITHUB_API_URL}/repos/${repoFullName}/commits?sha=${headSha}&per_page=${MAX_SOURCE_COMMITS}`,
-    token
+    token,
+    z.array(githubCommitSchema)
   );
   return {
     commits: formatNonMergeCommitsNewestFirst([...newestFirst].reverse()),
@@ -145,7 +146,12 @@ export const resolveReleaseSource = action({
       range.headTagSha ??
       (await resolveCommitSha(token, repoFullName, range.headRef));
     const window = range.baseRef
-      ? await fetchComparedCommits(token, repoFullName, range.baseRef, headSha)
+      ? await fetchComparedCommits({
+          baseRef: range.baseRef,
+          headSha,
+          repoFullName,
+          token,
+        })
       : await fetchRecentCommits(token, repoFullName, headSha);
     const maintainerNotes = await ctx.runQuery(
       internal.changelog.source_actions.getMaintainerNotes,

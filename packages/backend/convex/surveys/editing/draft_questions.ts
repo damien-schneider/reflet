@@ -1,11 +1,13 @@
-import { ConvexError, type Infer } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import type {
   draftTargetValidator,
   questionDraftValidator,
 } from "../tableFields";
-import { rulesUsableBy, type StoredRule, type StoredTarget } from "./flow_edit";
+import type { StoredRule, StoredTarget } from "./flow_edit";
+import { rulesUsableBy } from "./flow_edit";
 
 export type QuestionDraft = Infer<typeof questionDraftValidator>;
 type DraftTarget = Infer<typeof draftTargetValidator>;
@@ -30,7 +32,7 @@ const resolveDraftTarget = (
       return target;
     }
     if (scope.fallbackEndingId === undefined) {
-      throw new ConvexError(`${label} jumps to an ending that doesn't exist.`);
+      throw new ConvexError(`${label} jumps to an ending that doesn’t exist.`);
     }
     return { endingId: scope.fallbackEndingId, kind: "ending" };
   }
@@ -38,7 +40,7 @@ const resolveDraftTarget = (
     ? scope.questionIds[target.questionIndex]
     : undefined;
   if (!questionId) {
-    throw new ConvexError(`${label} jumps to a question that doesn't exist.`);
+    throw new ConvexError(`${label} jumps to a question that doesn’t exist.`);
   }
   if (target.questionIndex <= fromIndex) {
     throw new ConvexError(`${label} can only jump to a later question.`);

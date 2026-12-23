@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { ActionCtx } from "../../_generated/server";
 import { SPEAKER_DETECTION_MODEL } from "../../ai/models";
 import { rateLimiter } from "../../shared/rate_limits";
-import { type SessionActor, sessionFailure } from "../access";
+import type { SessionActor } from "../access";
+import { sessionFailure } from "../access";
 import {
   readMistralKey,
   SPEAKER_DETECTION_NOT_CONFIGURED,

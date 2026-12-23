@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { DevtoolsSheet } from "./devtools-sheet";
 import { Menu } from "./menu";
+import { DevtoolsSheet } from "./sheet/devtools-sheet";
 
 afterEach(cleanup);
 
@@ -57,7 +57,7 @@ it("arrow keys move between the choices only, past the header and the note", () 
         label: name,
         onSelect: () => choose(name),
       }))}
-      note="Adding to a board needs this app's own connection."
+      note="Adding to a board needs this app’s own connection."
       trigger={{ className: "dt-account", content: "Ada", label: "Account" }}
     />
   );

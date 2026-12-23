@@ -1,14 +1,13 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import {
-  internalMutation,
-  type MutationCtx,
-  mutation,
-  query,
-} from "../_generated/server";
-import { requireAuthUser, requireOrgMember } from "../shared/access";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation, mutation, query } from "../_generated/server";
+import { isOrgMemberViewer, requireOrgMember } from "../shared/access";
+import { apiError } from "../shared/api_errors";
 import { inspectFreshUpload, isStorageAttached } from "../shared/fresh_upload";
-import { canViewFeedback } from "./public_projection";
+import { goneError } from "../shared/gone";
+import { rateLimiter } from "../shared/rate_limits";
+import { requireRequest } from "./access/request";
 import {
   captureSourceValidator,
   screenshotAnnotationValidator,
@@ -43,7 +42,7 @@ async function requireFreshImageUpload(
     SCREENSHOT_UPLOAD_POLICY
   );
   if (!upload.ok) {
-    throw new Error(SCREENSHOT_UPLOAD_ERRORS[upload.reason]);
+    throw new ConvexError(SCREENSHOT_UPLOAD_ERRORS[upload.reason]);
   }
   return { contentType: upload.contentType, size: upload.size };
 }
@@ -57,7 +56,9 @@ async function requirePublicScreenshotSlot(
     .withIndex("by_feedback", (q) => q.eq("feedbackId", feedbackId))
     .take(MAX_PUBLIC_SCREENSHOTS_PER_FEEDBACK);
   if (attached.length >= MAX_PUBLIC_SCREENSHOTS_PER_FEEDBACK) {
-    throw new Error("This feedback already has the maximum screenshots");
+    throw new ConvexError(
+      `A request holds up to ${MAX_PUBLIC_SCREENSHOTS_PER_FEEDBACK} screenshots.`
+    );
   }
 }
 
@@ -77,10 +78,16 @@ export async function deleteScreenshotRecord(
   }
 }
 
+/** Where to upload a screenshot of this request to. The team only. */
 export const generateUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
-    await requireAuthUser(ctx);
+  args: { feedbackId: v.id("feedback") },
+  handler: async (ctx, args) => {
+    const feedback = await requireRequest(ctx, args.feedbackId);
+    const { user } = await requireOrgMember(ctx, feedback.organizationId);
+    await rateLimiter.limit(ctx, "storageUploadPerUser", {
+      key: user._id,
+      throws: true,
+    });
     return await ctx.storage.generateUploadUrl();
   },
   returns: v.string(),
@@ -106,11 +113,7 @@ export const saveScreenshot = mutation({
     width: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
+    const feedback = await requireRequest(ctx, args.feedbackId);
     const { user } = await requireOrgMember(ctx, feedback.organizationId);
     const upload = await requireFreshImageUpload(ctx, args.storageId);
 
@@ -151,14 +154,14 @@ export const saveScreenshotPublic = internalMutation({
   handler: async (ctx, args) => {
     const feedback = await ctx.db.get(args.feedbackId);
     if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
+      throw apiError("not_found", "Feedback not found");
     }
 
     const isFreshReport =
       feedback.externalUserId === args.externalUserId &&
       Date.now() - feedback._creationTime <= ATTACH_WINDOW_MS;
     if (args.requireReporter && !isFreshReport) {
-      throw new Error(
+      throw new ConvexError(
         "Screenshots can only be attached by the reporter right after submitting"
       );
     }
@@ -175,7 +178,7 @@ export const saveScreenshotPublic = internalMutation({
       await requirePublicScreenshotSlot(ctx, args.feedbackId);
     }
     if (args.annotatedStorageId === args.storageId) {
-      throw new Error("The annotated image must be a separate upload");
+      throw new ConvexError("The annotated image must be a separate upload");
     }
     const upload = await requireFreshImageUpload(ctx, args.storageId);
     if (args.annotatedStorageId) {
@@ -202,6 +205,10 @@ export const saveScreenshotPublic = internalMutation({
   returns: v.id("feedbackScreenshots"),
 });
 
+/**
+ * For the team only: a captured screen can show a customer's own data, and its
+ * page address is hidden from the public request as well.
+ */
 export const getByFeedback = query({
   args: {
     feedbackId: v.id("feedback"),
@@ -212,7 +219,7 @@ export const getByFeedback = query({
       return [];
     }
 
-    if (!(await canViewFeedback(ctx, feedback))) {
+    if (!(await isOrgMemberViewer(ctx, feedback.organizationId))) {
       return [];
     }
 
@@ -265,7 +272,7 @@ export const deleteScreenshot = mutation({
   handler: async (ctx, args) => {
     const screenshot = await ctx.db.get(args.screenshotId);
     if (!screenshot) {
-      throw new Error("Screenshot not found");
+      throw goneError("screenshot");
     }
 
     await requireOrgMember(ctx, screenshot.organizationId);

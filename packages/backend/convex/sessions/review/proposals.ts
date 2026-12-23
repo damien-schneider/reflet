@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
+import type { SessionActor } from "../access";
 import {
   loadSessionChild,
-  type SessionActor,
   sessionActorValidator,
   sessionConflict,
   sessionNotFound,
@@ -15,6 +16,7 @@ import { contributionsToIntention } from "../intentions/contributions";
 import { detachContribution, forgetIntention } from "../intentions/lifecycle";
 import { proposalDecisionValidator } from "../validators";
 import { loadProposalView } from "../views/detail";
+import { proposalView } from "../views/session_views";
 
 export function loadOwnProposal(
   ctx: MutationCtx,
@@ -58,6 +60,7 @@ export const decide = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 export const edit = internalMutation({
@@ -97,6 +100,7 @@ export const edit = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 export const clarify = internalMutation({
@@ -115,6 +119,7 @@ export const clarify = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 async function requireVerifiedIn(
@@ -168,6 +173,7 @@ export const verify = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 async function deleteHandoffsCiting(
@@ -220,4 +226,5 @@ export const remove = internalMutation({
     });
     return { deleted: true };
   },
+  returns: v.object({ deleted: v.boolean() }),
 });

@@ -2,10 +2,10 @@
 import { describe, expect, test } from "vitest";
 import { errorBody } from "../../__tests__/session.fixtures";
 import { INTENTION_DELETED } from "../../constants";
+import type { IntentionWorld } from "./intention.fixtures";
 import {
   FIRST_RESPONSE,
   findContribution,
-  type IntentionWorld,
   loadDetail,
   precision,
   SAVED_NEED,
@@ -168,7 +168,7 @@ describe("continuing an intention in a later session", () => {
     ]);
   });
 
-  test("says who spoke in the later session's quotes when it detected speakers", async () => {
+  test("says who spoke in the later session’s quotes when it detected speakers", async () => {
     const world = await continueWithProposedChanges();
     await world.t.run(async (ctx) => {
       const session = await ctx.db.get(world.contributionSessionId);
@@ -269,7 +269,7 @@ describe("continuing an intention in a later session", () => {
     expect(detail.continuation?.contribution.stale).toBe(true);
   });
 
-  test("asks before a private session's words flow into a team intention", async () => {
+  test("asks before a private session’s words flow into a team intention", async () => {
     const world = await continueWithProposedChanges({ visibility: "team" });
     const body = {
       changes: [{ changeId: precision.id }],
@@ -292,7 +292,42 @@ describe("continuing an intention in a later session", () => {
     });
   });
 
-  test("another member can't decide the changes of someone else's session", async () => {
+  test("a teammate who can open only the later session reads nothing of the intention", async () => {
+    const world = await continueWithProposedChanges();
+    await world.a.post(ACCEPT, {
+      changes: [{ changeId: precision.id }],
+      contributionId: world.contributionId,
+      expectedRevision: 2,
+    });
+    await world.t.run(async (ctx) => {
+      const sessionId = ctx.db.normalizeId("sessions", world.sessionB);
+      if (sessionId) {
+        await ctx.db.patch(sessionId, { visibility: "team" });
+      }
+      // The model writes these with the words of the intention before it.
+      await ctx.db.patch(world.contributionId, {
+        answers: [{ at: 1, text: FIRST_RESPONSE }],
+        question: `Is this still true: ${FIRST_RESPONSE}?`,
+        verdict: { reason: FIRST_RESPONSE, segmentIds: [], status: "resolved" },
+      });
+    });
+
+    const { continuation } = await loadDetail(world.b, world.sessionB);
+
+    expect(continuation).toMatchObject({
+      contribution: {
+        answers: [],
+        applied: [],
+        changes: [],
+        question: null,
+        verdict: null,
+      },
+      intention: null,
+    });
+    expect(JSON.stringify(continuation)).not.toContain(FIRST_RESPONSE);
+  });
+
+  test("another member can’t decide the changes of someone else’s session", async () => {
     const world = await continueWithProposedChanges({ visibility: "team" });
 
     const response = await world.b.post(ACCEPT, {
@@ -339,7 +374,7 @@ describe("starting a continuation", () => {
     expect(detail.continuation).toBeNull();
   });
 
-  test("refuses to continue another organization's intention", async () => {
+  test("refuses to continue another organization’s intention", async () => {
     const world = await setupIntentionWorld();
 
     const sessionB = await startContinuation(world.outsider, {

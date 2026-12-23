@@ -1,8 +1,13 @@
+import { v } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation } from "../_generated/server";
 import { deleteScreenshotRecord } from "./screenshots";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+/** Each brings its votes, replies and logs along, all in one transaction. */
+const PURGED_AT_ONCE = 10;
 
 const FEEDBACK_INDEXED_TABLES = [
   "feedbackVotes",
@@ -13,6 +18,8 @@ const FEEDBACK_INDEXED_TABLES = [
   "milestoneFeedback",
   "activityLogs",
   "feedbackTriageRuns",
+  "notifications",
+  "pendingStageMoves",
 ] as const;
 
 async function deleteFeedbackIndexedRows(
@@ -65,14 +72,6 @@ export async function purgeFeedback(
     await deleteScreenshotRecord(ctx, screenshot);
   }
 
-  const notifications = await ctx.db
-    .query("notifications")
-    .filter((q) => q.eq(q.field("feedbackId"), feedbackId))
-    .collect();
-  for (const notification of notifications) {
-    await ctx.db.delete(notification._id);
-  }
-
   await ctx.db.delete(feedbackId);
 }
 
@@ -84,19 +83,23 @@ export const permanentlyDeleteOldFeedback = internalMutation({
   args: {},
   handler: async (ctx) => {
     const cutoff = Date.now() - THIRTY_DAYS_MS;
-
-    const deletedFeedback = await ctx.db
+    const expired = await ctx.db
       .query("feedback")
-      .filter((q) =>
-        q.and(
-          q.neq(q.field("deletedAt"), undefined),
-          q.lt(q.field("deletedAt"), cutoff)
-        )
+      .withIndex("by_deleted_at", (q) =>
+        q.gt("deletedAt", 0).lt("deletedAt", cutoff)
       )
-      .collect();
-
-    for (const feedback of deletedFeedback) {
+      .take(PURGED_AT_ONCE);
+    for (const feedback of expired) {
       await purgeFeedback(ctx, feedback._id);
     }
+    if (expired.length === PURGED_AT_ONCE) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.feedback.cleanup.permanentlyDeleteOldFeedback,
+        {}
+      );
+    }
+    return null;
   },
+  returns: v.null(),
 });

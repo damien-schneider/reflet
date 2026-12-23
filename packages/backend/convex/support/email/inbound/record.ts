@@ -1,6 +1,8 @@
-import { type ObjectType, v } from "convex/values";
+import type { ObjectType } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../../_generated/server";
+import type { MutationCtx } from "../../../_generated/server";
+import { internalMutation } from "../../../_generated/server";
 import { normalizeEmail } from "../../../email/suppression";
 import { MAX_SUPPORT_SUBJECT_LENGTH } from "../../../shared/constants";
 import { rateLimiter } from "../../../shared/rate_limits";
@@ -13,8 +15,10 @@ import { findConversationIdByThreadToken } from "../../thread_tokens";
 import { SUPPORT_INBOUND_DOMAIN } from "../client";
 import { markContactVerified } from "../contacts";
 import { customerRecipient } from "../delivery_policy";
-import { type InboundAttachment, inboundAttachment } from "./attachments";
-import { type InboundRouteCandidate, routeInbound } from "./route";
+import type { InboundAttachment } from "./attachments";
+import { inboundAttachment } from "./attachments";
+import type { InboundRouteCandidate } from "./route";
+import { routeInbound } from "./route";
 
 const GMAIL_FORWARDING_SENDER = "forwarding-noreply@google.com";
 const GMAIL_CONFIRMATION_URL_PATTERN =
@@ -310,6 +314,7 @@ export const recordInbound = internalMutation({
       await discardStoredFiles(ctx, args.attachments);
     }
   },
+  returns: v.null(),
 });
 
 export const rejectInbound = internalMutation({
@@ -326,4 +331,5 @@ export const rejectInbound = internalMutation({
       });
     }
   },
+  returns: v.null(),
 });

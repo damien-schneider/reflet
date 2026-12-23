@@ -2,16 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { captureViewport } from "../../feedback/core/capture";
 import { createIndexedSessionStore } from "../local/indexed-session-store";
-import {
-  type SessionLimits,
-  type SessionSurface,
-  sessionEventSchema,
-} from "../protocol";
-import { type FakeAudio, installFakeAudio } from "../testing/fake-audio";
-import {
-  createFakeSessionServer,
-  type FakeSessionServer,
-} from "../testing/fake-session-server";
+import type { SessionLimits, SessionSurface } from "../protocol";
+import { sessionEventSchema } from "../protocol";
+import type { FakeAudio } from "../testing/fake-audio";
+import { installFakeAudio } from "../testing/fake-audio";
+import type { FakeSessionServer } from "../testing/fake-session-server";
+import { createFakeSessionServer } from "../testing/fake-session-server";
 import { createSessionRecorder } from "./session-recorder";
 
 vi.mock("../local/indexed-session-store", async () => {
@@ -273,6 +269,22 @@ describe("createSessionRecorder", () => {
       sessionKey: null,
     });
     expect(await store.readDrafts(accountKey)).toEqual([]);
+  });
+
+  it("analyzes the last words too when somebody finishes right after them", async () => {
+    const { recorder, server } = setup();
+    await recorder.start({});
+    audio.emitFrame(speech(1500));
+    await recorder.finish();
+    await vi.waitFor(() =>
+      expect(server.callsTo("/api/v1/sessions/analyze")).toHaveLength(1)
+    );
+    const paths = server.calls.map(({ path }) => path);
+    expect(paths.indexOf("/api/v1/sessions/segments")).toBeGreaterThan(-1);
+    expect(paths.indexOf("/api/v1/sessions/segments")).toBeLessThan(
+      paths.indexOf("/api/v1/sessions/analyze")
+    );
+    recorder.dispose();
   });
 
   it("deletes a cancelled session on Reflet without ending or analyzing it", async () => {

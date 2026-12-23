@@ -1,8 +1,13 @@
-import { v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { internal } from "../_generated/api";
+import type { Doc } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
 import { organizationTables } from "../organizations/tableFields";
 import { requireOrgAdmin, requireOrgMember } from "../shared/access";
 import { SYSTEM_ACTOR_ID } from "../shared/actors";
+import type { FeedbackStatusValue } from "../shared/validators";
 import { feedbackStatus } from "../shared/validators";
 import { archiveFeedback } from "./archive_feedback";
 import { changeFeedbackStatus } from "./status_change";
@@ -10,6 +15,8 @@ import { isFinishedStatus } from "./status_utils";
 
 const MS_PER_DAY = 86_400_000;
 const MAX_DAYS_INACTIVE = 3650;
+const ORGANIZATIONS_PER_RUN = 100;
+const REQUESTS_PER_RUN = 50;
 
 const staleSettingsValidator = v.object({
   action: v.union(v.literal("archive"), v.literal("close")),
@@ -49,7 +56,7 @@ export const updateSettings = mutation({
       daysInactive < 1 ||
       daysInactive > MAX_DAYS_INACTIVE
     ) {
-      throw new Error(
+      throw new ConvexError(
         `Days inactive must be a whole number from 1 to ${MAX_DAYS_INACTIVE}`
       );
     }
@@ -61,64 +68,119 @@ export const updateSettings = mutation({
   returns: v.null(),
 });
 
+type StaleSettings = Infer<typeof staleSettingsValidator>;
+
+const NEVER_STALE_UNLESS_CHOSEN = ["planned", "in_progress"] as const;
+
+/** The statuses a workspace tidies up. None while the setting is off. */
+const tidiedStatuses = (
+  settings: StaleSettings | undefined
+): FeedbackStatusValue[] => {
+  if (!settings?.enabled) {
+    return [];
+  }
+  const kept = new Set<FeedbackStatusValue>(
+    settings.excludeStatuses ?? NEVER_STALE_UNLESS_CHOSEN
+  );
+  return feedbackStatus.members
+    .map(({ value }) => value)
+    .filter((status) => !(isFinishedStatus(status) || kept.has(status)));
+};
+
+const tidyUp = async (
+  ctx: MutationCtx,
+  feedback: Doc<"feedback">,
+  action: StaleSettings["action"]
+): Promise<void> => {
+  if (action === "archive") {
+    await archiveFeedback(ctx, feedback._id);
+    return;
+  }
+  await changeFeedbackStatus(ctx, feedback, {
+    actorId: SYSTEM_ACTOR_ID,
+    source: "stale",
+    status: "closed",
+  });
+};
+
 /**
- * Archive/close stale feedback items across all orgs with the setting enabled.
- * Called by a daily cron job.
+ * Daily. Goes through the workspaces a page at a time, and gives each status
+ * that is tidied up its own run.
  */
 export const archiveStaleFeedback = internalMutation({
-  handler: async (ctx) => {
-    const now = Date.now();
-
-    // Get all organizations (iterate through all)
-    const orgs = await ctx.db.query("organizations").collect();
-
-    let totalProcessed = 0;
-
-    for (const org of orgs) {
-      const settings = org.staleFeedbackSettings;
-      if (!settings?.enabled) {
-        continue;
-      }
-
-      const threshold = now - settings.daysInactive * MS_PER_DAY;
-      const excludeStatuses = settings.excludeStatuses ?? [
-        "planned",
-        "in_progress",
-      ];
-
-      const feedbackItems = await ctx.db
-        .query("feedback")
-        .withIndex("by_organization", (q) => q.eq("organizationId", org._id))
-        .collect();
-
-      for (const item of feedbackItems) {
-        if (item.deletedAt || item.isMerged || isFinishedStatus(item.status)) {
-          continue;
-        }
-
-        if (excludeStatuses.includes(item.status)) {
-          continue;
-        }
-
-        // Check last activity: use updatedAt as proxy for last activity
-        if (item.updatedAt > threshold) {
-          continue;
-        }
-
-        if (settings.action === "archive") {
-          await archiveFeedback(ctx, item._id);
-        } else {
-          await changeFeedbackStatus(ctx, item, {
-            actorId: SYSTEM_ACTOR_ID,
-            source: "stale",
-            status: "closed",
-          });
-        }
-
-        totalProcessed++;
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const { continueCursor, isDone, page } = await ctx.db
+      .query("organizations")
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems: ORGANIZATIONS_PER_RUN,
+      });
+    for (const { _id, staleFeedbackSettings } of page) {
+      for (const status of tidiedStatuses(staleFeedbackSettings)) {
+        await ctx.scheduler.runAfter(
+          0,
+          internal.feedback.stale.archiveStaleWithStatus,
+          {
+            cursor: null,
+            organizationId: _id,
+            status,
+            untouchedSince:
+              Date.now() -
+              (staleFeedbackSettings?.daysInactive ?? 0) * MS_PER_DAY,
+          }
+        );
       }
     }
-
-    return { processed: totalProcessed };
+    if (!isDone) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.feedback.stale.archiveStaleFeedback,
+        { cursor: continueCursor }
+      );
+    }
+    return null;
   },
+  returns: v.null(),
+});
+
+/** One batch of old requests. `updatedAt` stands for the last activity. */
+export const archiveStaleWithStatus = internalMutation({
+  args: {
+    cursor: v.union(v.string(), v.null()),
+    organizationId: v.id("organizations"),
+    status: feedbackStatus,
+    untouchedSince: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const { organizationId, status, untouchedSince } = args;
+    const organization = await ctx.db.get(organizationId);
+    const settings = organization?.staleFeedbackSettings;
+    if (!(settings && tidiedStatuses(settings).includes(status))) {
+      return null;
+    }
+    const { continueCursor, isDone, page } = await ctx.db
+      .query("feedback")
+      .withIndex("by_org_status_updated", (q) =>
+        q
+          .eq("organizationId", organizationId)
+          .eq("status", status)
+          .lte("updatedAt", untouchedSince)
+      )
+      .paginate({ cursor: args.cursor, numItems: REQUESTS_PER_RUN });
+    for (const feedback of page) {
+      if (!(feedback.deletedAt || feedback.isMerged)) {
+        await tidyUp(ctx, feedback, settings.action);
+      }
+    }
+    if (!isDone) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.feedback.stale.archiveStaleWithStatus,
+        { ...args, cursor: continueCursor }
+      );
+    }
+    return null;
+  },
+  returns: v.null(),
 });

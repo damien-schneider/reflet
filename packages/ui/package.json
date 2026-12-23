@@ -21,15 +21,15 @@
     "check-types": "tsc --noEmit --checkers 2"
   },
   "dependencies": {
-    "@phosphor-icons/react": "^2.1.10",
-    "clsx": "^2.1.1",
-    "motion": "^13.4.0",
-    "tailwind-merge": "^3.7.0"
+    "@phosphor-icons/react": "catalog:",
+    "clsx": "catalog:",
+    "motion": "catalog:",
+    "tailwind-merge": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^26.1.2",
-    "@types/react": "^19.3.0",
-    "react": "^19.3.0",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

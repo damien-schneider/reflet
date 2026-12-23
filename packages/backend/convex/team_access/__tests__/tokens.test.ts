@@ -5,7 +5,8 @@ import { api, internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 import { TEAM_TOKEN_TTL_MS } from "../constants";
 
 const MEMBER = { _id: "user-1", email: "member@acme.test" };
@@ -131,7 +132,7 @@ describe("team token validation", () => {
     expect(await validate(t)).toBeNull();
   });
 
-  test("stops working once the app's domain is removed from its API key", async () => {
+  test("stops working once the app’s domain is removed from its API key", async () => {
     const { binding, t } = await setup();
     await insertToken(t, { binding, token: TOKEN, userId: MEMBER._id });
 
@@ -176,7 +177,7 @@ describe("team tokens in the account", () => {
 
     await expect(
       member.mutation(api.team_access.tokens.revoke, { tokenId: otherTokenId })
-    ).rejects.toThrow("Team access not found");
+    ).rejects.toThrow("This connection no longer exists");
     await member.mutation(api.team_access.tokens.revoke, {
       tokenId: ownTokenId,
     });

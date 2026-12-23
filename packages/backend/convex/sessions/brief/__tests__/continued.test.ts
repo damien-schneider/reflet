@@ -9,7 +9,7 @@ import {
   seedSegment,
   seedSession,
   settingsFrame,
-} from "../../ai/__tests__/session_fixtures";
+} from "../../ai/__tests__/session.fixture";
 import { buildSessionBrief } from "../build";
 
 const PREVIOUS_HANDOFF_AT = Date.UTC(2026, 9, 12, 15, 0);

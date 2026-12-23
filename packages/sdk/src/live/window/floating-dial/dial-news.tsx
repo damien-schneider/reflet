@@ -48,7 +48,7 @@ function NewsText({
       role="status"
       size="caption"
       title={text}
-      tone={isFailure ? "destructive" : "muted"}
+      tone={isFailure ? "danger" : "muted"}
     >
       {text}
     </Text>
@@ -63,7 +63,7 @@ function HintLine({
   isCapturing: boolean;
 }) {
   return (
-    <span className="flex min-w-0 max-w-full items-center gap-1.5">
+    <span className="flex max-w-full min-w-0 items-center gap-1.5">
       {activity.transcribing > 0 && <Spinner label="Transcribing" size="xs" />}
       <Text className="line-clamp-2" size="caption" tone="muted">
         {hintFor(activity, isCapturing)}

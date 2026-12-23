@@ -57,7 +57,7 @@ describe("collectPageContext", () => {
     vi.restoreAllMocks();
   });
 
-  it("captures the reporter's viewport and locale", () => {
+  it("captures the reporter’s viewport and locale", () => {
     vi.spyOn(window, "innerWidth", "get").mockReturnValue(1280);
     vi.spyOn(window, "innerHeight", "get").mockReturnValue(720);
     vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(2);

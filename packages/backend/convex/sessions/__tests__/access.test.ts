@@ -9,11 +9,11 @@ import {
   sessionSummarySchema,
 } from "../../../../sdk/src/sessions/protocol";
 import type { TestContext } from "../../test.helpers";
+import type { SessionClient } from "./session.fixtures";
 import {
   addProposal,
   errorBody,
   MEMBER_A,
-  type SessionClient,
   seedSession,
   sessionClient,
   setupSessionWorld,
@@ -178,7 +178,7 @@ describe("session access over HTTP", () => {
     expect(list.sessions.map((session) => session.id)).toEqual([visibleId]);
   });
 
-  test("another organization's member gets not found", async () => {
+  test("another organization’s member gets not found", async () => {
     const { a, outsider, t } = await setupSessionWorld();
     const ids = await seedPrivateSession(a, t);
     await a.post("/api/v1/sessions/update", {

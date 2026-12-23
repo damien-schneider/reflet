@@ -1,7 +1,11 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalQuery, type QueryCtx, query } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
+import { internalQuery, query } from "../_generated/server";
+import { organizationTables } from "../organizations/tableFields";
 import { requireOrgMember } from "../shared/access";
+import { storedRow } from "../shared/stored_row";
+import { feedbackTables } from "./tableFields";
 import { triageScopeValidator } from "./triage_scope";
 
 export const partitionForTriage = async (
@@ -45,58 +49,7 @@ export const getTriageCounts = query({
 
     return { all: live.length, untriaged: untriaged.length };
   },
-});
-
-export const getRecentTriageResults = query({
-  args: {
-    organizationId: v.id("organizations"),
-    since: v.number(),
-  },
-  handler: async (ctx, args) => {
-    await requireOrgMember(ctx, args.organizationId);
-
-    const feedbackItems = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    const recentlyTriaged = feedbackItems.filter(
-      (f) =>
-        !(f.deletedAt || f.isMerged) &&
-        f.aiUsefulnessGeneratedAt &&
-        f.aiUsefulnessGeneratedAt >= args.since
-    );
-
-    const triageResults = await Promise.all(
-      recentlyTriaged.map(async (f) => {
-        const feedbackTags = await ctx.db
-          .query("feedbackTags")
-          .withIndex("by_feedback", (q) => q.eq("feedbackId", f._id))
-          .collect();
-
-        const tags = await Promise.all(
-          feedbackTags
-            .filter((ft) => ft.appliedByAi)
-            .map(async (ft) => {
-              const tag = await ctx.db.get(ft.tagId);
-              return tag
-                ? { _id: tag._id, color: tag.color, name: tag.name }
-                : null;
-            })
-        );
-
-        return {
-          _id: f._id,
-          tags: tags.filter(Boolean),
-          title: f.title,
-        };
-      })
-    );
-
-    return triageResults;
-  },
+  returns: v.object({ all: v.number(), untriaged: v.number() }),
 });
 
 export const getActiveJob = query({
@@ -139,6 +92,10 @@ export const getActiveJob = query({
 
     return null;
   },
+  returns: v.union(
+    storedRow("autoTaggingJobs", feedbackTables.autoTaggingJobs),
+    v.null()
+  ),
 });
 
 export const getFeedbackForAutoTagging = internalQuery({
@@ -161,6 +118,13 @@ export const getFeedbackForAutoTagging = internalQuery({
       tags,
     };
   },
+  returns: v.union(
+    v.object({
+      feedback: storedRow("feedback", feedbackTables.feedback),
+      tags: v.array(storedRow("tags", organizationTables.tags)),
+    }),
+    v.null()
+  ),
 });
 
 export const getFeedbackIdsForTriage = internalQuery({
@@ -178,4 +142,5 @@ export const getFeedbackIdsForTriage = internalQuery({
 
     return targets.map((feedback) => feedback._id);
   },
+  returns: v.array(v.id("feedback")),
 });

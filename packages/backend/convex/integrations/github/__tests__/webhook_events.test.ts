@@ -44,7 +44,8 @@ async function seedLinked(
       organizationId,
       feedbackOverrides
     );
-    await seedGithubIssue(ctx, organizationId, connectionId, {
+    await seedGithubIssue(ctx, organizationId, {
+      githubConnectionId: connectionId,
       refletFeedbackId: feedbackId,
     });
     return { connectionId, feedbackId, organizationId };
@@ -102,7 +103,7 @@ describe("processIssueWebhook", () => {
     expect(feedback?.status).toBe("open");
   });
 
-  test("edited keeps a promoted feedback's title and description", async () => {
+  test("edited keeps a promoted feedback’s title and description", async () => {
     const t = convexTest(schema, modules);
     const ids = await seedLinked(t, { status: "planned" });
     const feedback = await feedbackAfterIssueEvent(

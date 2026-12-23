@@ -21,6 +21,12 @@ export const appliedChangeValidator = v.object({
   revision: v.number(),
 });
 
+export const verdictValidator = v.object({
+  reason: v.string(),
+  segmentIds: v.array(v.id("sessionSegments")),
+  status: verdictStatusValidator,
+});
+
 export const intentionTables = {
   sessionContributions: defineTable({
     answers: v.array(v.object({ at: v.number(), text: v.string() })),
@@ -39,13 +45,7 @@ export const intentionTables = {
     sessionId: v.id("sessions"),
     sharedAt: v.optional(v.number()),
     updatedAt: v.number(),
-    verdict: v.optional(
-      v.object({
-        reason: v.string(),
-        segmentIds: v.array(v.id("sessionSegments")),
-        status: verdictStatusValidator,
-      })
-    ),
+    verdict: v.optional(verdictValidator),
   })
     .index("by_intention", ["intentionId"])
     .index("by_session", ["sessionId"])

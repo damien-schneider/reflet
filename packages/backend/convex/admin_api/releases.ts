@@ -1,5 +1,4 @@
 import { v } from "convex/values";
-import { internal } from "../_generated/api";
 import { internalMutation, internalQuery } from "../_generated/server";
 import {
   assertVersionAvailable,
@@ -7,9 +6,12 @@ import {
   publishRelease as publishReleaseNow,
   unpublishRelease as unpublishReleaseNow,
 } from "../changelog/release_lifecycle";
+import { requireLinkable } from "../roadmap/linkable";
 import { API_ACTOR_ID } from "../shared/actors";
 import { MAX_CHANGELOG_VERSION_LENGTH } from "../shared/constants";
-import { feedbackStatus, validateInputLength } from "../shared/validators";
+import { validateInputLength } from "../shared/validators";
+import { linkedRequest } from "./linked_request";
+import { requireOwned } from "./owned_record";
 
 const releaseListStatus = v.union(
   v.literal("draft"),
@@ -97,10 +99,10 @@ export const getRelease = internalQuery({
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      return null;
-    }
+    const release = await requireOwned(ctx, "releases", {
+      id: args.releaseId,
+      organizationId: args.organizationId,
+    });
 
     const feedbackLinks = await ctx.db
       .query("releaseFeedback")
@@ -126,13 +128,23 @@ export const getRelease = internalQuery({
       createdAt: release.createdAt,
       description: release.description,
       id: release._id,
-      linkedFeedback: linkedFeedback.filter(Boolean),
+      linkedFeedback: linkedFeedback.filter((item) => item !== null),
       publishedAt: release.publishedAt,
       title: release.title,
       updatedAt: release.updatedAt,
       version: release.version,
     };
   },
+  returns: v.object({
+    createdAt: v.number(),
+    description: v.optional(v.string()),
+    id: v.id("releases"),
+    linkedFeedback: v.array(linkedRequest),
+    publishedAt: v.optional(v.number()),
+    title: v.string(),
+    updatedAt: v.number(),
+    version: v.optional(v.string()),
+  }),
 });
 
 export const createRelease = internalMutation({
@@ -144,7 +156,9 @@ export const createRelease = internalMutation({
   },
   handler: async (ctx, args) => {
     validateInputLength(args.version, MAX_CHANGELOG_VERSION_LENGTH, "Version");
-    await assertVersionAvailable(ctx, args.organizationId, args.version);
+    await assertVersionAvailable(ctx, args.organizationId, {
+      version: args.version,
+    });
 
     const now = Date.now();
     const id = await ctx.db.insert("releases", {
@@ -170,18 +184,16 @@ export const updateRelease = internalMutation({
     version: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
+    const release = await requireOwned(ctx, "releases", {
+      id: args.releaseId,
+      organizationId: args.organizationId,
+    });
 
     validateInputLength(args.version, MAX_CHANGELOG_VERSION_LENGTH, "Version");
-    await assertVersionAvailable(
-      ctx,
-      args.organizationId,
-      args.version,
-      release.version
-    );
+    await assertVersionAvailable(ctx, args.organizationId, {
+      current: release.version,
+      version: args.version,
+    });
 
     const { organizationId: _organizationId, releaseId, ...updates } = args;
     await ctx.db.patch(releaseId, { ...updates, updatedAt: Date.now() });
@@ -196,10 +208,10 @@ export const publishRelease = internalMutation({
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
+    const release = await requireOwned(ctx, "releases", {
+      id: args.releaseId,
+      organizationId: args.organizationId,
+    });
 
     await publishReleaseNow(ctx, release, {
       actorId: API_ACTOR_ID,
@@ -217,10 +229,10 @@ export const unpublishRelease = internalMutation({
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
+    const release = await requireOwned(ctx, "releases", {
+      id: args.releaseId,
+      organizationId: args.organizationId,
+    });
 
     await unpublishReleaseNow(ctx, release);
     return { success: true };
@@ -234,10 +246,10 @@ export const deleteRelease = internalMutation({
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
+    const release = await requireOwned(ctx, "releases", {
+      id: args.releaseId,
+      organizationId: args.organizationId,
+    });
 
     await deleteReleaseCascade(ctx, release);
     return { success: true };
@@ -253,15 +265,15 @@ export const linkReleaseFeedback = internalMutation({
     releaseId: v.id("releases"),
   },
   handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
+    await requireOwned(ctx, "releases", {
+      id: args.releaseId,
+      organizationId: args.organizationId,
+    });
 
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
     const existing = await ctx.db
       .query("releaseFeedback")
@@ -271,6 +283,7 @@ export const linkReleaseFeedback = internalMutation({
       .unique();
 
     if (args.action === "link") {
+      requireLinkable(feedback);
       if (!existing) {
         await ctx.db.insert("releaseFeedback", {
           createdAt: Date.now(),
@@ -281,87 +294,6 @@ export const linkReleaseFeedback = internalMutation({
     } else if (existing) {
       await ctx.db.delete(existing._id);
     }
-
-    return { success: true };
-  },
-  returns: v.object({ success: v.boolean() }),
-});
-
-export const scheduleRelease = internalMutation({
-  args: {
-    feedbackStatus: v.optional(feedbackStatus),
-    organizationId: v.id("organizations"),
-    releaseId: v.id("releases"),
-    scheduledPublishAt: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
-    if (release.publishedAt) {
-      throw new Error("Release is already published");
-    }
-    if (args.scheduledPublishAt <= Date.now()) {
-      throw new Error("Scheduled time must be in the future");
-    }
-
-    // Cancel existing schedule if any
-    if (release.scheduledJobId) {
-      try {
-        await ctx.scheduler.cancel(release.scheduledJobId);
-      } catch {
-        // Job may have already completed
-      }
-    }
-
-    const jobId = await ctx.scheduler.runAt(
-      args.scheduledPublishAt,
-      internal.changelog.scheduling.executeScheduledPublish,
-      { releaseId: args.releaseId }
-    );
-
-    await ctx.db.patch(args.releaseId, {
-      scheduledFeedbackStatus: args.feedbackStatus,
-      scheduledJobId: jobId,
-      scheduledPublishAt: args.scheduledPublishAt,
-      updatedAt: Date.now(),
-    });
-
-    return { success: true };
-  },
-  returns: v.object({ success: v.boolean() }),
-});
-
-export const cancelScheduledRelease = internalMutation({
-  args: {
-    organizationId: v.id("organizations"),
-    releaseId: v.id("releases"),
-  },
-  handler: async (ctx, args) => {
-    const release = await ctx.db.get(args.releaseId);
-    if (!release || release.organizationId !== args.organizationId) {
-      throw new Error("Release not found");
-    }
-    if (!release.scheduledPublishAt) {
-      throw new Error("Release is not scheduled");
-    }
-
-    if (release.scheduledJobId) {
-      try {
-        await ctx.scheduler.cancel(release.scheduledJobId);
-      } catch {
-        // Job may have already completed
-      }
-    }
-
-    await ctx.db.patch(args.releaseId, {
-      scheduledBy: undefined,
-      scheduledFeedbackStatus: undefined,
-      scheduledJobId: undefined,
-      scheduledPublishAt: undefined,
-      updatedAt: Date.now(),
-    });
 
     return { success: true };
   },

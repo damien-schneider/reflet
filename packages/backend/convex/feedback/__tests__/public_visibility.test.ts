@@ -60,7 +60,7 @@ const seed = async (
 
 const PRIVATE_KEYS = ["aiDraftReply", "assigneeId", "authorId", "context"];
 
-test("an anonymous caller gets nothing from a private org's roadmap", async () => {
+test("an anonymous caller gets nothing from a private org’s roadmap", async () => {
   const t = setupTest({ authUsers: [MEMBER] });
   const { organizationId } = await seed(t, false);
 
@@ -72,7 +72,7 @@ test("an anonymous caller gets nothing from a private org's roadmap", async () =
     organizationId,
   });
   expect(own).toHaveLength(1);
-  expect(own[0].context?.url).toContain("billing");
+  expect(own[0]?.context?.url).toContain("billing");
 });
 
 test("public queries hide private fields and emails from non-members", async () => {
@@ -108,7 +108,7 @@ test("public queries hide private fields and emails from non-members", async () 
   const comments = await outsider.query(api.feedback.comments.list, {
     feedbackId,
   });
-  expect(comments[0].author?.email).toBeUndefined();
+  expect(comments[0]?.author?.email).toBeUndefined();
 
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
   const memberDetail = await member.query(api.feedback.queries.get, {
@@ -180,7 +180,7 @@ test("unapproved linked feedback stays out of public changelog and milestones", 
   const releases = await t.query(api.changelog.queries.listPublished, {
     organizationId,
   });
-  expect(releases[0].feedback).toEqual([]);
+  expect(releases[0]?.feedback).toEqual([]);
   const milestone = await t.query(api.organizations.milestones.get, {
     id: milestoneId,
   });
@@ -188,20 +188,51 @@ test("unapproved linked feedback stays out of public changelog and milestones", 
   const milestones = await t.query(api.organizations.milestones.list, {
     organizationId,
   });
-  expect(milestones[0].feedbackPreview).toEqual([]);
+  expect(milestones[0]?.feedbackPreview).toEqual([]);
 
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
   const memberReleases = await member.query(
     api.changelog.queries.listPublished,
     { organizationId }
   );
-  expect(memberReleases[0].feedback.map((item) => item.title)).toEqual([
+  expect(memberReleases[0]?.feedback.map((item) => item.title)).toEqual([
     "Dark mode",
   ]);
   const memberMilestone = await member.query(api.organizations.milestones.get, {
     id: milestoneId,
   });
   expect(memberMilestone?.feedback).toHaveLength(1);
+});
+
+test("the public pages show a member what visitors see", async () => {
+  const t = setupTest({ authUsers: [MEMBER] });
+  const { milestoneId, organizationId } = await linkUnapprovedEverywhere(t);
+  const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
+  const asked = { organizationId, publicOnly: true };
+
+  const [release] = await member.query(
+    api.changelog.queries.listPublished,
+    asked
+  );
+  expect(release?.feedback).toEqual([]);
+  const [milestone] = await member.query(
+    api.organizations.milestones.list,
+    asked
+  );
+  expect(milestone).toMatchObject({
+    feedbackPreview: [],
+    progress: { total: 0 },
+  });
+  const opened = await member.query(api.organizations.milestones.get, {
+    id: milestoneId,
+    publicOnly: true,
+  });
+  expect(opened?.feedback).toEqual([]);
+
+  await t.run((ctx) => ctx.db.patch(milestoneId, { isPublic: false }));
+  expect(await member.query(api.organizations.milestones.list, asked)).toEqual(
+    []
+  );
 });
 
 test("non-members cannot comment on or vote for unapproved feedback", async () => {
@@ -220,13 +251,13 @@ test("non-members cannot comment on or vote for unapproved feedback", async () =
       body: "hi",
       feedbackId,
     })
-  ).rejects.toThrow("You don't have access to comment on this feedback");
+  ).rejects.toThrow("This request no longer exists");
   await expect(
     outsider.mutation(api.feedback.votes.toggle, {
       feedbackId,
       voteType: "upvote",
     })
-  ).rejects.toThrow("You don't have access to vote on this feedback");
+  ).rejects.toThrow("This request no longer exists");
 
   const member = t.withIdentity({ sessionId: MEMBER._id, subject: MEMBER._id });
   await member.mutation(api.feedback.comments.create, {
@@ -246,9 +277,6 @@ test("internal approved feedback stays private across overview, detail and metad
   ).toEqual([]);
   expect(
     await t.query(api.feedback.queries.get, { id: feedbackId })
-  ).toBeNull();
-  expect(
-    await t.query(api.feedback.queries.getPublicMeta, { id: feedbackId })
   ).toBeNull();
   expect(
     await t.query(api.feedback.queries.getShippedMeta, { id: feedbackId })

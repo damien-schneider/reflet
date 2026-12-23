@@ -1,4 +1,5 @@
-import { createDevtoolsHandler, type DevtoolsHandler } from "./handler";
+import type { DevtoolsHandler } from "./handler";
+import { createDevtoolsHandler } from "./handler";
 import type { DevtoolsServerOptions } from "./options";
 
 export type { DevtoolsServerOptions } from "./options";

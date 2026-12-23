@@ -6,11 +6,8 @@ import type {
   SessionContinuation,
 } from "../../../intention-protocol";
 import { attributedText, formatClock } from "../../session-format";
-import {
-  type SaveProblem,
-  SaveProblemMessage,
-  useGuardedSave,
-} from "../guarded-save";
+import type { SaveProblem } from "../guarded-save";
+import { SaveProblemMessage, useGuardedSave } from "../guarded-save";
 import type { ProposalContext } from "../proposals/proposal-details";
 import { FormActions, TextField } from "../proposals/proposal-editor";
 import { EvidenceThumb } from "../transcript/evidence-thumb";

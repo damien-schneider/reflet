@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
-import {
-  type FrameValue,
-  type LinkableEvidence,
-  resolveSegmentContext,
-  type SessionEventValue,
+import type {
+  FrameValue,
+  LinkableEvidence,
+  SessionEventValue,
 } from "../linking";
+import { resolveSegmentContext } from "../linking";
 
 const frameAt = (scrollY: number, url = "https://app.test/settings") => ({
   devicePixelRatio: 2,
@@ -76,7 +76,7 @@ const hoverOn = (
 });
 
 describe("automatic context", () => {
-  test("a phrase after a scroll links to the element clicked after the scroll, with that click's own frame", () => {
+  test("a phrase after a scroll links to the element clicked after the scroll, with that click’s own frame", () => {
     const top = frameAt(0);
     const scrolled = frameAt(900);
     const linked = resolveSegmentContext({

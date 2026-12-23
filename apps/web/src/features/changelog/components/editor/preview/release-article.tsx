@@ -1,0 +1,63 @@
+import { Heading, Text } from "@ctrl-ui/react/ui/typography";
+import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
+import { LiftMark } from "@/components/request/vote/lift-mark";
+import { WrittenText } from "@/components/written/written-text";
+import { ReleaseMeta } from "@/features/changelog/components/editor/release-meta";
+import type { WrittenForRequest } from "@/features/changelog/lib/editor/announcement";
+import type { ReleaseText } from "@/features/changelog/lib/editor/release-text";
+
+interface ReleaseArticleProps {
+  release: Doc<"releases"> | undefined;
+  requests: readonly WrittenForRequest[];
+  text: ReleaseText;
+  version: string;
+}
+
+/** The release as customers read it. Team-only requests stay out of it. */
+export function ReleaseArticle({
+  release,
+  requests,
+  text,
+  version,
+}: ReleaseArticleProps) {
+  const shown = requests.filter(({ isInternal }) => !isInternal);
+  return (
+    <article className="flex flex-col gap-5">
+      <ReleaseMeta release={release} version={version} />
+      <Heading
+        className="text-pretty break-words"
+        level={1}
+        size="display"
+        tone={text.title ? undefined : "muted"}
+      >
+        {text.title || "Untitled"}
+      </Heading>
+      {text.description ? (
+        <WrittenText text={text.description} />
+      ) : (
+        <Text as="p" tone="muted">
+          No text yet.
+        </Text>
+      )}
+      {shown.length > 0 ? (
+        <ul
+          aria-label="Requests in this release"
+          className="mt-2 flex flex-col"
+        >
+          {shown.map(({ id, title, voteCount }) => (
+            <li className="flex min-h-11 items-center gap-3" key={id}>
+              <Text
+                className="min-w-0 flex-1 truncate"
+                size="heading-4"
+                title={title}
+              >
+                {title}
+              </Text>
+              <LiftMark count={voteCount} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </article>
+  );
+}

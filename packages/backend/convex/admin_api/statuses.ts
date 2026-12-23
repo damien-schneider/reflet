@@ -1,10 +1,13 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
-import { changeFeedbackStatus } from "../feedback/status_change";
 import { tagColorValidator } from "../feedback/tag_colors";
+import { removeStage } from "../organizations/stages/removal";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
+import { organizationTables } from "../organizations/tableFields";
 import { API_ACTOR_ID } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
 import { feedbackStatus } from "../shared/validators";
+import { requireOwned } from "./owned_record";
 
 export const listStatuses = internalQuery({
   args: {
@@ -27,6 +30,11 @@ export const listStatuses = internalQuery({
       semanticStatus: s.semanticStatus,
     }));
   },
+  returns: v.array(
+    organizationTables.organizationStatuses.validator
+      .pick("color", "icon", "name", "order", "semanticStatus")
+      .extend({ id: v.id("organizationStatuses") })
+  ),
 });
 
 export const createStatus = internalMutation({
@@ -72,10 +80,10 @@ export const updateStatus = internalMutation({
     statusId: v.id("organizationStatuses"),
   },
   handler: async (ctx, args) => {
-    const status = await ctx.db.get(args.statusId);
-    if (!status || status.organizationId !== args.organizationId) {
-      throw new Error("Status not found");
-    }
+    await requireOwned(ctx, "organizationStatuses", {
+      id: args.statusId,
+      organizationId: args.organizationId,
+    });
 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.name !== undefined) {
@@ -100,10 +108,10 @@ export const deleteStatus = internalMutation({
     statusId: v.id("organizationStatuses"),
   },
   handler: async (ctx, args) => {
-    const status = await ctx.db.get(args.statusId);
-    if (!status || status.organizationId !== args.organizationId) {
-      throw new Error("Status not found");
-    }
+    const status = await requireOwned(ctx, "organizationStatuses", {
+      id: args.statusId,
+      organizationId: args.organizationId,
+    });
 
     const columns = await ctx.db
       .query("organizationStatuses")
@@ -111,41 +119,23 @@ export const deleteStatus = internalMutation({
         q.eq("organizationId", args.organizationId)
       )
       .collect();
-    if (
-      !columns.some(
-        (column) =>
-          column._id !== args.statusId &&
-          column.semanticStatus === status.semanticStatus
-      )
-    ) {
-      throw new Error("Keep at least one column for this lifecycle state");
-    }
-    const orgFeedback = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    for (const f of orgFeedback) {
-      if (f.organizationStatusId === args.statusId) {
-        const replacement = columns.find(
-          (column) =>
-            column._id !== args.statusId &&
-            column.semanticStatus === status.semanticStatus
-        );
-        if (!replacement) {
-          throw new Error("No replacement column");
-        }
-        await changeFeedbackStatus(ctx, f, {
-          actorId: API_ACTOR_ID,
-          organizationStatusId: replacement._id,
-          source: "api",
-        });
-      }
+    const replacement = columns.find(
+      (column) =>
+        column._id !== args.statusId &&
+        column.semanticStatus === status.semanticStatus
+    );
+    if (!replacement) {
+      throw apiError(
+        "conflict",
+        "This is the last stage of its kind. Keep at least one."
+      );
     }
 
-    await ctx.db.delete(args.statusId);
+    await removeStage(ctx, status, {
+      actorId: API_ACTOR_ID,
+      source: "api",
+      toStatusId: replacement._id,
+    });
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),

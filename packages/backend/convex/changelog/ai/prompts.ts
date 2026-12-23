@@ -72,7 +72,7 @@ export const buildReleaseNotesPrompt = (
     `## Instructions
 - Group changes into categories like **Features**, **Bug Fixes**, **Improvements**, **Breaking Changes** (only include categories that have items)
 - When maintainer release notes are present, treat them as the source of truth and use commits and pull requests only to add user-facing detail
-- Write from the user's perspective — explain what changed and why it matters, not the implementation details
+- Write from the user’s perspective — explain what changed and why it matters, not the implementation details
 - Use clear, concise bullet points
 - Do NOT include commit SHAs, author names, or file paths unless they add context
 - Do NOT add a title/heading — just the categorized content

@@ -6,8 +6,8 @@ import { DEVTOOLS_TOKEN_PREFIX } from "../devtools/constants";
 import { PKCE_CODE_VERIFIER, pkceChallengeFor } from "../devtools/pkce";
 import { hashSecretKey } from "../feedback/api_auth";
 import { randomSecretHex } from "../shared/hmac";
-import { errorResponse, jsonResponse } from "./helpers";
 import { readJsonBody } from "./public_api/route";
+import { errorResponse, jsonResponse } from "./responses";
 
 const INVALID_CONNECT_CODE =
   "This connect code is invalid or has expired. Start again from the devtools panel.";

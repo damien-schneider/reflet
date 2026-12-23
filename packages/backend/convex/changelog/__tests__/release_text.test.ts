@@ -24,4 +24,19 @@ describe("release notes in emails and feeds", () => {
     expect(excerpt).toBe("Search is now much…");
     expect(excerpt.length).toBeLessThanOrEqual(20);
   });
+
+  test("an excerpt skips the headings, unless there is nothing else", () => {
+    const notes = [
+      "Reports keep the filters you saved.",
+      "",
+      "## What’s new",
+      "",
+      "Pick a report and press **Share**.",
+    ].join("\n");
+
+    expect(releaseExcerpt(notes, 100)).toBe(
+      "Reports keep the filters you saved. Pick a report and press Share."
+    );
+    expect(releaseExcerpt("## Coming soon", 100)).toBe("Coming soon");
+  });
 });

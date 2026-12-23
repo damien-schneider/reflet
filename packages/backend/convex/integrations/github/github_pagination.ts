@@ -1,4 +1,5 @@
 import { githubApiHeaders } from "./github_constants";
+import { githubRefusal } from "./github_failure";
 
 const NEXT_PAGE_LINK_REGEX = /<([^>]+)>;\s*rel="next"/;
 
@@ -15,7 +16,7 @@ export async function fetchAllPages<Item>(
       headers: githubApiHeaders(token),
     });
     if (!response.ok) {
-      throw new Error(`GitHub request failed with status ${response.status}`);
+      throw await githubRefusal(response, `reading ${pageUrl}`);
     }
     pageUrl = response.headers.get("Link")?.match(NEXT_PAGE_LINK_REGEX)?.[1];
     items.push(...readPageItems(await response.json()));

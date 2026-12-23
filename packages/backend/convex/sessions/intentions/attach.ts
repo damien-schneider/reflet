@@ -1,18 +1,17 @@
 import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
 import { sessionActorValidator, sessionConflict } from "../access";
 import { SESSION_TEXT_LIMITS } from "../constants";
 import { truncateText } from "../formatters";
 import { loadOwnProposal } from "../review/proposals";
 import { loadProposalView } from "../views/detail";
+import { intentionUpdate } from "../views/intention_views";
 import { loadIntentionUpdate } from "../views/intentions";
-import {
-  applyChanges,
-  type ChangeInput,
-  intentionPatchOf,
-  valuesOf,
-} from "./changes";
+import { proposalView } from "../views/session_views";
+import type { ChangeInput } from "./changes";
+import { applyChanges, intentionPatchOf, valuesOf } from "./changes";
 import { loadOwnContribution, requireShareConsent } from "./contributions";
 import { detachContribution, requireContinuable } from "./lifecycle";
 
@@ -155,6 +154,7 @@ export const attach = internalMutation({
     });
     return await view();
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 export const keepSeparate = internalMutation({
@@ -172,6 +172,7 @@ export const keepSeparate = internalMutation({
       viewer: args.actor,
     });
   },
+  returns: v.object({ proposal: proposalView }),
 });
 
 export const detach = internalMutation({
@@ -184,4 +185,5 @@ export const detach = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });

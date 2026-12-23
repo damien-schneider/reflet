@@ -62,11 +62,19 @@ export interface FeedbackWidgetLabels {
   captureFailed: string;
   capturing: string;
   clearAnnotations: string;
+  close: string;
+  closeAnyway: string;
+  contactLine: string;
+  contactTeam: string;
   descriptionPlaceholder: string;
+  discard: string;
   dismissForDays: string;
   done: string;
+  drawTitle: string;
+  elementCount: string;
   elementNote: string;
   elementNotePlaceholder: string;
+  elementsCount: string;
   emailInvalid: string;
   emailLabel: string;
   emailPlaceholder: string;
@@ -74,20 +82,32 @@ export interface FeedbackWidgetLabels {
   emailPromptTitle: string;
   errorGeneric: string;
   errorTitleRequired: string;
+  hideHint: string;
+  markDrawn: string;
+  marksDrawn: string;
   minimize: string;
   moreOptions: string;
   moveFeedback: string;
+  noContactLine: string;
+  notUploaded: string;
+  offline: string;
   openScreenshot: string;
   pickAnother: string;
   pickElement: string;
   pickElementHint: string;
+  pointedAt: string;
   recapture: string;
   removeScreenshot: string;
   resume: string;
   retakeHint: string;
   retryAttachments: string;
   screenshot: string;
+  screenshotCount: string;
+  screenshotsCount: string;
+  sending: string;
   sendWithoutEmail: string;
+  signInBody: string;
+  signInTitle: string;
   submit: string;
   successMessage: string;
   successTitle: string;
@@ -108,34 +128,56 @@ export const DEFAULT_WIDGET_LABELS: FeedbackWidgetLabels = {
   captureFailed: "Screenshot unavailable. Try again or send without it.",
   capturing: "Taking screenshot…",
   clearAnnotations: "Clear drawing",
+  close: "Close",
+  closeAnyway: "Close anyway",
+  contactLine: "{name} can write to {email}",
+  contactTeam: "The team",
   descriptionPlaceholder: "What would you like to share?",
+  discard: "Discard feedback",
   dismissForDays: "Hide for {days} days",
   done: "Done",
+  drawTitle: "Draw on it",
+  elementCount: "{count} element",
   elementNote: "Comment on the picked element",
   elementNotePlaceholder: "What is wrong with this?",
+  elementsCount: "{count} elements",
   emailInvalid: "Enter a valid email address.",
   emailLabel: "Email",
   emailPlaceholder: "you@company.com",
   emailPromptBody: "We only use it to follow up on this report.",
   emailPromptTitle: "Add your email?",
-  errorGeneric: "Something went wrong. Please try again.",
+  errorGeneric:
+    "Your feedback did not go through. What you wrote is still here, so you can try again.",
   errorTitleRequired: "Tell us a bit about it first.",
+  hideHint: "Drag over anything private to hide it.",
+  markDrawn: "{count} mark drawn",
+  marksDrawn: "{count} marks drawn",
   minimize: "Minimize feedback",
   moreOptions: "More options",
   moveFeedback: "Move feedback",
+  noContactLine: "Sent without an email, so nobody can reply",
+  notUploaded: "Not uploaded yet",
+  offline:
+    "You’re offline. Your report is still here: send it when you’re back online.",
   openScreenshot: "Open screenshot",
   pickAnother: "Pick another",
   pickElement: "Point at an element",
   pickElementHint: "Pick the element you are talking about",
+  pointedAt: "Pointed at {element}",
   recapture: "Retake",
   removeScreenshot: "Remove",
   resume: "Resume feedback",
   retakeHint: "Screenshot of this page",
   retryAttachments: "Retry attachments",
   screenshot: "Screenshot",
+  screenshotCount: "{count} screenshot",
+  screenshotsCount: "{count} screenshots",
+  sending: "Sending…",
   sendWithoutEmail: "Send without email",
+  signInBody: "The team only takes feedback from people who are signed in.",
+  signInTitle: "Sign in to send feedback",
   submit: "Send feedback",
-  successMessage: "We read every report. Thanks for taking the time.",
+  successMessage: "Thanks for taking the time.",
   successTitle: "Feedback sent",
   title: "Send feedback",
   titlePlaceholder: "Short summary",
@@ -180,8 +222,4 @@ export interface RefletFeedbackProps {
 }
 
 export type WidgetStep =
-  | "annotate"
-  | "compose"
-  | "email"
-  | "picking"
-  | "success";
+  "annotate" | "compose" | "email" | "picking" | "success";

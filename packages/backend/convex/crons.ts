@@ -12,13 +12,15 @@ crons.daily(
 crons.daily(
   "archive stale feedback",
   { hourUTC: 4, minuteUTC: 0 },
-  internal.feedback.stale.archiveStaleFeedback
+  internal.feedback.stale.archiveStaleFeedback,
+  {}
 );
 
 crons.weekly(
   "send weekly team digest",
   { dayOfWeek: "monday", hourUTC: 9, minuteUTC: 0 },
-  internal.notifications.weekly_digest.sendAllDigests
+  internal.notifications.weekly_digest.sendAllDigests,
+  {}
 );
 
 crons.interval(
@@ -33,10 +35,18 @@ crons.daily(
   internal.feedback.api_auth.pruneApiRequestLogs
 );
 
-crons.daily(
+crons.interval(
   "abandon stale survey responses",
-  { hourUTC: 5, minuteUTC: 0 },
-  internal.surveys.responses.abandonStaleResponses
+  { minutes: 5 },
+  internal.surveys.responses.abandonStaleResponses,
+  {}
+);
+
+crons.hourly(
+  "count the requests of large workspaces again",
+  { minuteUTC: 20 },
+  internal.billing.requests.room.refreshCounts,
+  {}
 );
 
 crons.interval(
@@ -61,6 +71,13 @@ crons.interval(
   "check pending domain verification",
   { minutes: 5 },
   internal.domains.crons.checkPendingDomains
+);
+
+crons.daily(
+  "drop unproven domains",
+  { hourUTC: 5, minuteUTC: 15 },
+  internal.domains.claims.dropUnproven,
+  {}
 );
 
 crons.daily(
@@ -103,6 +120,27 @@ crons.daily(
   "purge deleted sessions",
   { hourUTC: 4, minuteUTC: 15 },
   internal.sessions.lifecycle.removal.purgeTombstones
+);
+
+crons.daily(
+  "release lapsed agent claims",
+  { hourUTC: 4, minuteUTC: 30 },
+  internal.feedback.agent_claim_expiry.releaseLapsed,
+  {}
+);
+
+crons.daily(
+  "forget unsubscribed changelog addresses",
+  { hourUTC: 4, minuteUTC: 45 },
+  internal.changelog.subscribers.retention.purgeUnsubscribed,
+  {}
+);
+
+crons.daily(
+  "remove unused uploads",
+  { hourUTC: 5, minuteUTC: 30 },
+  internal.uploads.sweep.removeUnusedFiles,
+  {}
 );
 
 export default crons;

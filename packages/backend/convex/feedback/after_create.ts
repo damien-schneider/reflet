@@ -1,35 +1,32 @@
 import { internal } from "../_generated/api";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { findGithubConnection } from "../integrations/github/find_connection";
 import {
   awaitTriageBeforeAlert,
   notifyTeamOfNewFeedback,
 } from "../notifications/new_feedback";
-import { emitWebhookEvent } from "../webhooks/mutations";
-import { isFeedbackPublishable } from "./property_values";
+import { announceCreated } from "./creation/announce";
+import {
+  isFeedbackPublishable,
+  isPublicationUpToTeam,
+} from "./property_values";
 
+/** Call it once the approval is stored: it reads the request as it is now. */
 export async function afterApproval(
   ctx: MutationCtx,
-  feedback: Doc<"feedback">
+  feedbackId: Id<"feedback">
 ): Promise<void> {
-  if (!isFeedbackPublishable(feedback)) {
+  const feedback = await ctx.db.get(feedbackId);
+  if (!(feedback && isFeedbackPublishable(feedback))) {
     return;
   }
-  await emitWebhookEvent(ctx, {
-    event: "feedback.created",
-    feedbackId: feedback._id,
-    organizationId: feedback.organizationId,
-  });
+  await announceCreated(ctx, feedback);
 
   if (feedback.githubIssueId) {
     return;
   }
-  const connection = await ctx.db
-    .query("githubConnections")
-    .withIndex("by_organization", (q) =>
-      q.eq("organizationId", feedback.organizationId)
-    )
-    .first();
+  const connection = await findGithubConnection(ctx, feedback.organizationId);
   if (connection?.promoteTrigger === "on_create") {
     await ctx.scheduler.runAfter(
       0,
@@ -64,17 +61,17 @@ export async function scheduleAfterCreate(
     );
   }
 
-  if (options.autoTagging) {
-    await awaitTriageBeforeAlert(ctx, feedbackId);
-    return;
-  }
-
   const feedback = await ctx.db.get(feedbackId);
   if (!feedback) {
     return;
   }
+  // Triage decides about the requests of customers, so their alert waits for it.
+  if (options.autoTagging && !isPublicationUpToTeam(feedback)) {
+    await awaitTriageBeforeAlert(ctx, feedbackId);
+    return;
+  }
   await notifyTeamOfNewFeedback(ctx, feedback);
   if (feedback.isApproved) {
-    await afterApproval(ctx, feedback);
+    await afterApproval(ctx, feedbackId);
   }
 }

@@ -1,22 +1,32 @@
-interface SearchableConversation {
+import type { ConversationPersonSource } from "@/features/inbox/lib/person/conversation-person";
+import {
+  conversationEmail,
+  conversationName,
+} from "@/features/inbox/lib/person/conversation-person";
+
+interface SearchableConversation extends ConversationPersonSource {
   lastMessagePreview?: string;
   subject?: string;
-  user?: { email: string; name?: string };
 }
 
+/** Every word has to be somewhere in the row. */
 export function matchesConversationSearch(
   conversation: SearchableConversation,
   query: string
 ): boolean {
-  const trimmed = query.trim().toLowerCase();
-  if (!trimmed) {
-    return true;
-  }
-
-  return [
+  const haystack = [
     conversation.subject,
-    conversation.user?.name,
-    conversation.user?.email,
+    conversationName(conversation),
+    conversationEmail(conversation),
+    conversation.visitor?.pageUrl,
     conversation.lastMessagePreview,
-  ].some((field) => field?.toLowerCase().includes(trimmed));
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  return query
+    .toLowerCase()
+    .split(" ")
+    .every((word) => haystack.includes(word));
 }

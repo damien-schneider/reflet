@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useFloatingPosition } from "../../feedback/ui/floating/use-floating-position";
+import { useFloatingPosition } from "../../feedback/ui/floating/position/use-floating-position";
 import { GripIcon, TargetIcon } from "../../feedback/ui/icons";
 import { MicIcon } from "../../sessions/ui/session-icons";
 import { PanelIcon } from "./devtools-icons";
@@ -56,7 +56,7 @@ export function DevtoolsBar({
   return (
     <div
       aria-label={label}
-      className="dt-bar glass"
+      className="dt-bar raised"
       data-edge={edge}
       data-moved={floating.position !== null}
       data-side={side}

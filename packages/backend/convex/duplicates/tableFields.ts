@@ -24,14 +24,23 @@ export const duplicateTables = {
     .index("by_feedback_b", ["feedbackIdB"]),
 
   mergeHistory: defineTable({
+    // Rows the merge added to the request that stays. Undo removes them.
+    insertedSubscriptionIds: v.optional(v.array(v.id("feedbackSubscriptions"))),
+    insertedVoteIds: v.optional(v.array(v.id("feedbackVotes"))),
     mergedAt: v.number(),
     mergedBy: v.string(),
     organizationId: v.id("organizations"),
+    pairId: v.optional(v.id("duplicatePairs")),
     sourceDescription: v.string(),
     sourceFeedbackId: v.id("feedback"),
     sourceStatus: feedbackStatus,
     sourceTitle: v.string(),
     sourceVoteCount: v.number(),
     targetFeedbackId: v.id("feedback"),
-  }).index("by_organization", ["organizationId"]),
+    undoneAt: v.optional(v.number()),
+    undoneBy: v.optional(v.string()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_source", ["sourceFeedbackId"])
+    .index("by_target", ["targetFeedbackId"]),
 };

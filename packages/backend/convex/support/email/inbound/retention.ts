@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import { internalMutation } from "../../../_generated/server";
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -20,4 +21,5 @@ export const cleanupInboundEmails = internalMutation({
       }
     }
   },
+  returns: v.null(),
 });

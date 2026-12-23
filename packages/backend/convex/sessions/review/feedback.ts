@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import { insertOrganizationFeedback } from "../../feedback/api_public_write";
+import { enforceFeedbackLimit } from "../../feedback/submission_limits";
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
@@ -22,9 +23,11 @@ export const materialize = internalMutation({
       await loadBriefInput(ctx, {
         chosenEvidenceIds: proposal.evidenceIds,
         proposals: [proposal],
+        reader: "team",
         session,
       })
     );
+    await enforceFeedbackLimit(ctx, session.organizationId, "team");
     const { feedbackId } = await insertOrganizationFeedback(ctx, {
       authorId: args.actor.userId,
       description: truncateText(brief.markdown, MAX_DESCRIPTION_LENGTH),
@@ -39,4 +42,5 @@ export const materialize = internalMutation({
     });
     return { created: true, feedbackId };
   },
+  returns: v.object({ created: v.boolean(), feedbackId: v.id("feedback") }),
 });

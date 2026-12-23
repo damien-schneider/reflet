@@ -1,11 +1,16 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { type MutationCtx, mutation } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation, mutation } from "../_generated/server";
 import { requireOrgAdmin } from "../shared/access";
 import { MAX_WIDGET_Z_INDEX } from "../shared/constants";
+import { goneError } from "../shared/gone";
+import { parsePrimaryColor } from "../shared/primary_color";
 import { widgetPosition } from "../shared/validators";
 
-const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const VISITORS_PER_RUN = 200;
 
 export const requireWidgetAdmin = async (
   ctx: MutationCtx,
@@ -13,20 +18,10 @@ export const requireWidgetAdmin = async (
 ): Promise<Doc<"widgets">> => {
   const widget = await ctx.db.get(widgetId);
   if (!widget) {
-    throw new Error("Widget not found");
+    throw goneError("widget");
   }
   await requireOrgAdmin(ctx, widget.organizationId, "manage widgets");
   return widget;
-};
-
-const parsePrimaryColor = (color: string): string => {
-  const trimmed = color.trim();
-  if (!HEX_COLOR.test(trimmed)) {
-    throw new ConvexError(
-      "Enter the primary color as a hex value, like #5c6d4f."
-    );
-  }
-  return trimmed;
 };
 
 const parseZIndex = (zIndex: number): number => {
@@ -98,7 +93,7 @@ export const updateSettings = mutation({
       .withIndex("by_widget", (q) => q.eq("widgetId", widgetId))
       .unique();
     if (!settings) {
-      throw new Error("Widget settings not found");
+      throw goneError("widget");
     }
 
     await ctx.db.patch(settings._id, settingsPatch(changes));
@@ -106,6 +101,27 @@ export const updateSettings = mutation({
   },
   returns: v.id("widgetSettings"),
 });
+
+/** The conversations themselves stay in the support inbox. */
+const forgetVisitors = async (
+  ctx: MutationCtx,
+  widgetId: Id<"widgets">
+): Promise<void> => {
+  const visits = await ctx.db
+    .query("widgetConversations")
+    .withIndex("by_widget_visitor", (q) => q.eq("widgetId", widgetId))
+    .take(VISITORS_PER_RUN);
+  for (const visit of visits) {
+    await ctx.db.delete(visit._id);
+  }
+  if (visits.length === VISITORS_PER_RUN) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.widget.admin_settings.continueRemoval,
+      { widgetId }
+    );
+  }
+};
 
 export const remove = mutation({
   args: {
@@ -123,18 +139,19 @@ export const remove = mutation({
       await ctx.db.delete(settings._id);
     }
 
-    const widgetConversations = await ctx.db
-      .query("widgetConversations")
-      .withIndex("by_widget_visitor", (q) => q.eq("widgetId", args.widgetId))
-      .collect();
-
-    for (const wc of widgetConversations) {
-      await ctx.db.delete(wc._id);
-    }
-
     await ctx.db.delete(args.widgetId);
+    await forgetVisitors(ctx, args.widgetId);
 
     return true;
   },
   returns: v.boolean(),
+});
+
+export const continueRemoval = internalMutation({
+  args: { widgetId: v.id("widgets") },
+  handler: async (ctx, args) => {
+    await forgetVisitors(ctx, args.widgetId);
+    return null;
+  },
+  returns: v.null(),
 });

@@ -4,7 +4,7 @@ import { RefletProvider, RefletSurveys } from "reflet-sdk/react";
 
 export function SurveyDelivery({ userToken }: { userToken?: string }) {
   return (
-    <RefletProvider publicKey="fb_pub_YOUR_PUBLIC_KEY" userToken={userToken}>
+    <RefletProvider publicKey="fb_pub_xxx" userToken={userToken}>
       <RefletSurveys theme="auto" />
     </RefletProvider>
   );
@@ -18,7 +18,7 @@ export function SurveyActions({ surveyId }: { surveyId: string }) {
   return (
     <>
       <button onClick={() => track("checkout_completed")} type="button">
-        Notify checkout completed
+        Finish checkout
       </button>
       <button onClick={() => showSurvey(surveyId)} type="button">
         Open survey
@@ -40,7 +40,7 @@ import {
   type PublicSurvey,
 } from "reflet-sdk/surveys";
 
-const client = new Reflet({ publicKey: "fb_pub_YOUR_PUBLIC_KEY" });
+const client = new Reflet({ publicKey: "fb_pub_xxx" });
 const transport = createRefletSurveyTransport(client);
 
 // Pass a stable survey object returned by client.getEligibleSurveys().
@@ -63,7 +63,7 @@ export function SurveyPreview({ survey }: { survey: PublicSurvey }) {
 
 export const CLIENT_CODE = `import { Reflet } from "reflet-sdk";
 
-const reflet = new Reflet({ publicKey: "fb_pub_YOUR_PUBLIC_KEY" });
+const reflet = new Reflet({ publicKey: "fb_pub_xxx" });
 const surveys = await reflet.getEligibleSurveys();
 const survey = surveys[0];
 
@@ -77,90 +77,55 @@ if (survey) {
   await reflet.dismissSurveyResponse(responseId);
 }`;
 
-export const REFERENCE_COLUMNS = [
-  { kind: "name", label: "Name" },
-  { kind: "text", label: "Behavior" },
+export const TRIGGER_ROWS = [
+  ["page_visit", "A page that matches opens, also without a full page load."],
+  [
+    "time_delay",
+    "Someone stayed on a matching page for `delayMs`. A new page starts the time again.",
+  ],
+  [
+    "exit_intent",
+    "The mouse leaves through the top of the window. This does not happen on phones.",
+  ],
+  ["feedback_submitted", "Someone sent a request through the SDK or a widget."],
+  ["event", "Your code calls `track` with the same event name."],
+  ["manual", "Your code calls `showSurvey` with the id of the survey."],
 ] as const;
 
-export const TRIGGER_ROWS = [
-  {
-    cells: [
-      "manual",
-      "Call showSurvey(surveyId). The survey must be in the current eligible set.",
-    ],
-    key: "manual",
-  },
-  {
-    cells: [
-      "page_visit",
-      "Runs on a matching page, including client-side and hash-route navigation.",
-    ],
-    key: "page_visit",
-  },
-  {
-    cells: [
-      "time_delay",
-      "Waits triggerConfig.delayMs on a matching page. Navigation resets the timer.",
-    ],
-    key: "time_delay",
-  },
-  {
-    cells: [
-      "exit_intent",
-      "Runs when the mouse leaves through the top of the document. Not a mobile back-navigation trigger.",
-    ],
-    key: "exit_intent",
-  },
-  {
-    cells: [
-      "feedback_submitted",
-      "Runs after successful Reflet client feedback creation for the same public key and API origin.",
-    ],
-    key: "feedback_submitted",
-  },
-  {
-    cells: [
-      "event",
-      "Call track(eventName) with the exact triggerConfig.eventName.",
-    ],
-    key: "event",
-  },
+export const CALLBACK_ROWS = [
+  ["onSurveyStart", "`{ surveyId, responseId }`"],
+  ["onSurveyAnswer", "`{ surveyId, questionId, value }`"],
+  ["onSurveyComplete", "`{ surveyId, responseId, endingId }`"],
+  [
+    "onSurveyDismiss",
+    "`{ surveyId, responseId, answeredCount }`. `responseId` is `null` when nothing was started.",
+  ],
+] as const;
+
+export const SESSION_ROWS = [
+  ["survey, snapshot", "What to draw. The snapshot holds the fields below."],
+  [
+    "setAnswer(value)",
+    "Keeps the answer of the current question. `undefined` clears it.",
+  ],
+  ["next(), back()", "Moves along the path the answers lead to."],
+  ["dismiss()", "Closes an unfinished response."],
+  ["start()", "Tries again after `start_failed`."],
 ] as const;
 
 export const CLIENT_ROWS = [
-  {
-    cells: [
-      "getEligibleSurveys()",
-      "PublicSurvey[] after API eligibility checks. Each has questions, branching rules, endings, display, and trigger configuration.",
-    ],
-    key: "eligible",
-  },
-  {
-    cells: [
-      "startSurveyResponse({ surveyId, pageUrl? })",
-      "{ responseId }. Opens a response and rechecks eligibility. Browser calls add respondent ID, current page URL, and user agent.",
-    ],
-    key: "start",
-  },
-  {
-    cells: [
-      "submitSurveyAnswer({ responseId, questionId, value })",
-      "{ answerId }. value is string, number, boolean, string[], or null to clear an answer.",
-    ],
-    key: "answer",
-  },
-  {
-    cells: [
-      "completeSurveyResponse(responseId)",
-      "{ endingId }. The API validates answers and walks the flow to the ending.",
-    ],
-    key: "complete",
-  },
-  {
-    cells: [
-      "dismissSurveyResponse(responseId)",
-      "Marks an unfinished response abandoned. Returns no value.",
-    ],
-    key: "dismiss",
-  },
+  [
+    "getEligibleSurveys()",
+    "The surveys this person may see now, with questions, rules, endings and trigger.",
+  ],
+  [
+    "startSurveyResponse({ surveyId, pageUrl? })",
+    "`{ responseId }`. Checks again that the person may see it.",
+  ],
+  [
+    "submitSurveyAnswer({ responseId, questionId, value })",
+    "`{ answerId }`. `null` clears the answer.",
+  ],
+  ["completeSurveyResponse(responseId)", "`{ endingId }`, the ending to show."],
+  ["dismissSurveyResponse(responseId)", "Closes an unfinished response."],
 ] as const;

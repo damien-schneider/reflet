@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
-import { internalQuery, type QueryCtx } from "../../_generated/server";
+import type { QueryCtx } from "../../_generated/server";
+import { internalQuery } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import { loadSession, sessionActorValidator } from "../access";
 import {
@@ -13,19 +14,29 @@ import {
   SESSION_LIMITS,
   SESSION_LIST_LIMIT,
 } from "../constants";
+import { evidenceViewValidator, sessionGapValidator } from "../validators";
 import {
   loadContinuation,
   loadContributedEvidence,
   loadHistory,
+  shapeHandoffFor,
   shapeProposalList,
 } from "./continuity";
 import {
   loadSessionCapture,
   shapeEvidence,
-  shapeHandoff,
   shapeMarks,
   shapeSegments,
 } from "./detail";
+import { intentionHistoryEntry, intentionUpdate } from "./intention_views";
+import {
+  handoffView,
+  markView,
+  proposalView,
+  segmentView,
+  sessionLimitsView,
+  sessionSummaryView,
+} from "./session_views";
 import { shapeSessionSummary } from "./summary";
 
 export const identity = internalQuery({
@@ -33,7 +44,7 @@ export const identity = internalQuery({
   handler: async (ctx, { actor }) => {
     const organization = await ctx.db.get(actor.organizationId);
     if (!organization) {
-      throw new Error("Organization not found");
+      throw new Error("Workspace not found");
     }
     const user = await authComponent.getAnyUserById(ctx, actor.userId);
     return {
@@ -52,6 +63,21 @@ export const identity = internalQuery({
       },
     };
   },
+  returns: v.object({
+    analysisConfigured: v.boolean(),
+    limits: sessionLimitsView,
+    liveLimits: sessionLimitsView,
+    organizationId: v.id("organizations"),
+    organizationName: v.string(),
+    speakersConfigured: v.boolean(),
+    transcriptionConfigured: v.boolean(),
+    user: v.object({
+      email: v.union(v.null(), v.string()),
+      id: v.string(),
+      image: v.union(v.null(), v.string()),
+      name: v.union(v.null(), v.string()),
+    }),
+  }),
 });
 
 export const list = internalQuery({
@@ -92,6 +118,7 @@ export const list = internalQuery({
       ),
     };
   },
+  returns: v.object({ sessions: v.array(sessionSummaryView) }),
 });
 
 const loadSessionRecords = (ctx: QueryCtx, sessionId: Id<"sessions">) =>
@@ -140,9 +167,11 @@ export const detail = internalQuery({
       evidence: await Promise.all(
         evidence.map((item) => shapeEvidence(ctx, item))
       ),
-      handoffs: handoffs
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .map(shapeHandoff),
+      handoffs: await Promise.all(
+        handoffs
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((handoff) => shapeHandoffFor(ctx, { actor, handoff }))
+      ),
       history,
       marks: shapeMarks(events),
       proposals: proposalViews,
@@ -155,4 +184,19 @@ export const detail = internalQuery({
       },
     };
   },
+  returns: v.object({
+    continuation: v.union(v.null(), intentionUpdate),
+    contributedEvidence: v.array(evidenceViewValidator),
+    evidence: v.array(evidenceViewValidator),
+    handoffs: v.array(handoffView),
+    history: v.array(intentionHistoryEntry),
+    marks: v.array(markView),
+    proposals: v.array(proposalView),
+    segments: v.array(segmentView),
+    session: sessionSummaryView.extend({
+      canEdit: v.boolean(),
+      gaps: v.array(sessionGapValidator),
+      startUrl: v.union(v.null(), v.string()),
+    }),
+  }),
 });

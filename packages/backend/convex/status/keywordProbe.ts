@@ -5,14 +5,14 @@ import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import { describeFetchFailure } from "../shared/outbound/public_fetch";
 import { fetchPublicUrlPinned } from "../shared/outbound/public_fetch_node";
+import type { DueMonitor, ProbeResult } from "./lib/monitors/probe";
 import {
   CHECK_TIMEOUT_MS,
-  type DueMonitor,
   dueMonitor,
   judgeStatusCode,
-  type ProbeResult,
   probeConfirmingFailure,
-} from "./lib/probe";
+  probeResult,
+} from "./lib/monitors/probe";
 
 const MAX_KEYWORD_SCAN_BYTES = 1_000_000;
 
@@ -58,6 +58,7 @@ export const checkKeywordMonitors = internalAction({
     const checkKeywordMonitor = async ({
       _id,
       bodyKeyword,
+      checkIntervalMinutes,
       expectedStatusCodes,
       url,
     }: DueMonitor) => {
@@ -70,6 +71,7 @@ export const checkKeywordMonitors = internalAction({
       if (probe) {
         await ctx.runMutation(internal.status.healthCheck.recordCheck, {
           ...probe,
+          checkIntervalMinutes,
           monitorId: _id,
         });
       }
@@ -77,4 +79,16 @@ export const checkKeywordMonitors = internalAction({
     await Promise.all(args.monitors.map(checkKeywordMonitor));
   },
   returns: v.null(),
+});
+
+/** One look at a page that isn't monitored yet. */
+export const probeKeyword = internalAction({
+  args: {
+    bodyKeyword: v.string(),
+    expectedStatusCodes: v.optional(v.array(v.number())),
+    url: v.string(),
+  },
+  handler: (_ctx, args) =>
+    probeKeywordOnce(args.url, args.bodyKeyword, args.expectedStatusCodes),
+  returns: probeResult,
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { api, internal } from "../../_generated/api";
 import { seedOrganization } from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
-import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed";
+import { PROMOTER_ENDING, seedBranchingSurvey } from "./branching_seed.fixture";
 
 async function setup(linkEnabled = true) {
   // Custom colors are a Pro feature; a free organization shows the default.
@@ -22,7 +22,7 @@ async function setup(linkEnabled = true) {
 }
 
 describe("hosted link surveys", () => {
-  it("serves only link-enabled, open surveys with the organization's branding", async () => {
+  it("serves only link-enabled, open surveys with the organization’s branding", async () => {
     const { surveyId, t } = await setup();
 
     const page = await t.query(api.surveys.link.get, {
@@ -55,7 +55,7 @@ describe("hosted link surveys", () => {
   it("runs a full response on the link channel and remembers completion", async () => {
     const { love, score, surveyId, t } = await setup();
 
-    const responseId = await t.mutation(api.surveys.link.start, {
+    const { responseId } = await t.mutation(api.surveys.link.start, {
       respondentId: "visitor",
       surveyId,
     });
@@ -127,7 +127,7 @@ describe("hosted link surveys", () => {
 
   it("keeps link and in-app responses apart", async () => {
     const { organizationId, score, surveyId, t } = await setup();
-    const linkResponse = await t.mutation(api.surveys.link.start, {
+    const linkRun = await t.mutation(api.surveys.link.start, {
       respondentId: "visitor",
       surveyId,
     });
@@ -147,17 +147,67 @@ describe("hosted link surveys", () => {
       t.mutation(internal.surveys.responses.submitAnswer, {
         organizationId,
         questionId: score,
-        responseId: linkResponse,
+        responseId: linkRun.responseId,
         value: 3,
       })
     ).rejects.toThrow("Response not found.");
   });
 });
 
+describe("opening the link again", () => {
+  const visitor = "visitor";
+
+  it("carries on with the answers given before, and counts the person once", async () => {
+    const { score, surveyId, t } = await setup();
+    const open = () =>
+      t.mutation(api.surveys.link.start, { respondentId: visitor, surveyId });
+    const first = await open();
+    expect(first.answers).toEqual([]);
+    await t.mutation(api.surveys.link.answer, {
+      questionId: score,
+      responseId: first.responseId,
+      value: 9,
+    });
+
+    expect(await open()).toEqual({
+      answers: [{ questionId: score, value: 9 }],
+      responseId: first.responseId,
+    });
+    expect(await t.run((ctx) => ctx.db.get(surveyId))).toMatchObject({
+      responseCount: 1,
+    });
+  });
+
+  it("also after they were marked as gone", async () => {
+    const { surveyId, t } = await setup();
+    const open = () =>
+      t.mutation(api.surveys.link.start, { respondentId: visitor, surveyId });
+    const { responseId } = await open();
+    await t.run((ctx) => ctx.db.patch(responseId, { status: "abandoned" }));
+    expect((await open()).responseId).toBe(responseId);
+  });
+
+  it("starts again for somebody else, and for another round of a recurring survey", async () => {
+    const { surveyId, t } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch(surveyId, {
+        display: { frequency: "recurring", recontactDays: 30 },
+      })
+    );
+    const open = (respondentId: string) =>
+      t.mutation(api.surveys.link.start, { respondentId, surveyId });
+    const { responseId } = await open(visitor);
+    expect((await open("somebody else")).responseId).not.toBe(responseId);
+
+    await t.run((ctx) => ctx.db.patch(responseId, { status: "completed" }));
+    expect((await open(visitor)).responseId).not.toBe(responseId);
+  });
+});
+
 describe("link survey throttling", () => {
   it("caps how often one response can be completed per minute", async () => {
     const { love, score, surveyId, t } = await setup();
-    const responseId = await t.mutation(api.surveys.link.start, {
+    const { responseId } = await t.mutation(api.surveys.link.start, {
       respondentId: "visitor",
       surveyId,
     });

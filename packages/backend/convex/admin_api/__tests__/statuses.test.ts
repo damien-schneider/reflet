@@ -5,7 +5,7 @@ import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.helpers";
 
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 describe("admin_api_statuses", () => {
   test("createStatus should create with auto-incremented order", async () => {
@@ -29,10 +29,10 @@ describe("admin_api_statuses", () => {
     });
 
     expect(statuses).toHaveLength(2);
-    expect(statuses[0].name).toBe("Open");
-    expect(statuses[0].order).toBe(0);
-    expect(statuses[1].name).toBe("Closed");
-    expect(statuses[1].order).toBe(1);
+    expect(statuses[0]?.name).toBe("Open");
+    expect(statuses[0]?.order).toBe(0);
+    expect(statuses[1]?.name).toBe("Closed");
+    expect(statuses[1]?.order).toBe(1);
   });
 
   test("listStatuses should return statuses for org only", async () => {
@@ -64,7 +64,7 @@ describe("admin_api_statuses", () => {
       organizationId: orgId,
     });
     expect(statuses).toHaveLength(1);
-    expect(statuses[0].name).toBe("Ours");
+    expect(statuses[0]?.name).toBe("Ours");
   });
 
   test("listStatuses follows the lifecycle even when Backlog was created last", async () => {
@@ -72,7 +72,7 @@ describe("admin_api_statuses", () => {
     const orgId = await createOrg(t);
 
     for (const [name, semanticStatus] of [
-      ["Done", "completed"],
+      ["Shipped", "completed"],
       ["Planned", "planned"],
       ["Building", "in_progress"],
       ["Backlog", "open"],
@@ -93,7 +93,7 @@ describe("admin_api_statuses", () => {
       "Backlog",
       "Planned",
       "Building",
-      "Done",
+      "Shipped",
     ]);
   });
 
@@ -116,8 +116,8 @@ describe("admin_api_statuses", () => {
     const statuses = await t.query(internal.admin_api.statuses.listStatuses, {
       organizationId: orgId,
     });
-    expect(statuses[0].name).toBe("New");
-    expect(statuses[0].color).toBe("pink");
+    expect(statuses[0]?.name).toBe("New");
+    expect(statuses[0]?.color).toBe("pink");
   });
 
   test("updateStatus should reject wrong org", async () => {
@@ -145,7 +145,7 @@ describe("admin_api_statuses", () => {
         organizationId: otherOrgId,
         statusId,
       })
-    ).rejects.toThrow("Status not found");
+    ).rejects.toThrow("Stage not found");
   });
 
   test("deleteStatus keeps the lifecycle by moving feedback to an equivalent column", async () => {

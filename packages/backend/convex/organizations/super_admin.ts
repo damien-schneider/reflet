@@ -1,3 +1,4 @@
+// For the platform admin console, which lives outside this repository (shared/platform_admin.ts).
 import {
   paginationOptsValidator,
   paginationResultValidator,

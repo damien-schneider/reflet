@@ -1,5 +1,5 @@
 import { internal } from "../../_generated/api";
-import type { Id, TableNames } from "../../_generated/dataModel";
+import type { Id } from "../../_generated/dataModel";
 import type { httpAction } from "../../_generated/server";
 import {
   DEVTOOLS_TOKEN_API_PATHS,
@@ -7,9 +7,9 @@ import {
 } from "../../devtools/constants";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { verifyUserToken } from "../../feedback/user_token";
-import { rateLimiter } from "../../shared/rate_limits";
-import { errorResponse } from "../helpers";
-import { isRequestFromAllowedDomain } from "./allowed_domains";
+import type { WidgetConfig } from "../../organizations/widget_config";
+import { errorResponse } from "../responses";
+import { isRequestFromAllowedDomain, requestHost } from "./allowed_domains";
 
 export type PublicApiCtx = Parameters<Parameters<typeof httpAction>[0]>[0];
 
@@ -30,22 +30,14 @@ export interface ApiAuthContext {
 }
 
 export type AccessCheck =
-  | { allowed: true; isPublic: boolean }
+  | { allowed: true; isPublic: boolean; widget: WidgetConfig }
   | { allowed: false; response: Response };
 
 export function parseEnumParam<T extends string>(
   value: string | null,
   validValues: readonly T[]
 ): T | undefined {
-  return (validValues as readonly string[]).includes(value ?? "")
-    ? (value as T)
-    : undefined;
-}
-
-export function parseOptionalId<T extends TableNames>(
-  value: string | null | undefined
-): Id<T> | undefined {
-  return value ? (value as Id<T>) : undefined;
+  return validValues.find((option) => option === value);
 }
 
 export function parseIntParam(value: string | null): number | undefined {
@@ -56,7 +48,7 @@ export function parseIntParam(value: string | null): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-async function checkOrganizationExists(
+export async function checkOrganizationExists(
   ctx: PublicApiCtx,
   organizationId: Id<"organizations">
 ): Promise<AccessCheck> {
@@ -68,11 +60,11 @@ async function checkOrganizationExists(
   if (!org) {
     return {
       allowed: false,
-      response: errorResponse("Organization not found", 404),
+      response: errorResponse("Workspace not found", 404),
     };
   }
 
-  return { allowed: true, isPublic: org.isPublic ?? false };
+  return { allowed: true, isPublic: org.isPublic, widget: org.widget };
 }
 
 export async function checkOrganizationAccess(
@@ -89,49 +81,8 @@ export async function checkOrganizationAccess(
     return {
       allowed: false,
       response: errorResponse(
-        "This organization is not public. Use a secret key for private access.",
+        "This workspace is private. Use a secret key to read it.",
         403
-      ),
-    };
-  }
-
-  return found;
-}
-
-type PublicKeyWriteLimit =
-  | "publicApiScreenshotUploadPerPublicKey"
-  | "publicApiSurveyAnswerPerPublicKey"
-  | "publicApiSurveyStartPerPublicKey"
-  | "publicApiWritePerPublicKey";
-
-// Widget ingest: a public key may write into a private org, never read from it.
-export async function checkWriteQuota(
-  ctx: PublicApiCtx,
-  auth: ApiAuthContext,
-  publicKeyLimit: PublicKeyWriteLimit = "publicApiWritePerPublicKey"
-): Promise<AccessCheck> {
-  const found = await checkOrganizationExists(ctx, auth.organizationId);
-  if (!found.allowed) {
-    return found;
-  }
-
-  const { ok } = await rateLimiter.limit(
-    ctx,
-    auth.hasPrivateAccess ? "publicApiWritePerSecretKey" : publicKeyLimit,
-    {
-      key:
-        "devtoolsTokenId" in auth.credential
-          ? auth.credential.devtoolsTokenId
-          : auth.credential.organizationApiKeyId,
-    }
-  );
-
-  if (!ok) {
-    return {
-      allowed: false,
-      response: errorResponse(
-        "Too many requests from this key. Try again in a minute.",
-        429
       ),
     };
   }
@@ -208,6 +159,64 @@ async function authenticateDevtoolsToken(
   };
 }
 
+const requestSdkVersion = (request: Request): string | undefined =>
+  new URL(request.url).searchParams.get("sdkVersion") ?? undefined;
+
+type EndUser = Pick<
+  ApiAuthContext,
+  "externalUserId" | "unverifiedExternalUserId"
+>;
+
+/** Who the customer's site says is signed in, and whether its server signed that. */
+async function identifyEndUser(
+  ctx: PublicApiCtx,
+  request: Request,
+  key: { organizationId: Id<"organizations">; signingKey: string }
+): Promise<EndUser> {
+  const userToken = request.headers.get("X-User-Token");
+  const decoded = userToken
+    ? await verifyUserToken(userToken, key.signingKey)
+    : null;
+  if (!decoded) {
+    return {};
+  }
+  const { user, verified } = decoded;
+  const externalUserId =
+    (await ctx.runMutation(internal.feedback.api_auth.getOrCreateExternalUser, {
+      avatar: user.avatar,
+      email: user.email,
+      externalId: user.id,
+      metadata: user.metadata,
+      name: user.name,
+      organizationId: key.organizationId,
+      verified,
+    })) ?? undefined;
+  return verified
+    ? { externalUserId }
+    : { unverifiedExternalUserId: externalUserId };
+}
+
+/** The team sees which site was refused, in the install status. */
+async function refuseOrigin(
+  ctx: PublicApiCtx,
+  organizationId: Id<"organizations">,
+  host: string | null
+): Promise<AuthenticationResult> {
+  if (host) {
+    await ctx.runMutation(internal.feedback.install_status.recordRefusal, {
+      host,
+      organizationId,
+    });
+  }
+  return {
+    response: errorResponse(
+      "This API key is not allowed from this origin.",
+      403
+    ),
+    success: false,
+  };
+}
+
 export async function authenticateApiRequest(
   ctx: PublicApiCtx,
   request: Request
@@ -246,64 +255,35 @@ export async function authenticateApiRequest(
   const organizationId = validation.organizationId;
   const organizationApiKeyId = validation.organizationApiKeyId;
   const hasPrivateAccess = validation.isSecretKey ?? false;
+  const host = hasPrivateAccess ? null : requestHost(request);
 
-  if (
-    !(
-      hasPrivateAccess ||
-      isRequestFromAllowedDomain(request, validation.allowedDomains)
-    )
-  ) {
-    return {
-      response: errorResponse(
-        "This API key is not allowed from this origin.",
-        403
-      ),
-      success: false,
-    };
+  const isAllowedOrigin =
+    hasPrivateAccess ||
+    isRequestFromAllowedDomain(request, validation.allowedDomains);
+  if (!isAllowedOrigin) {
+    return await refuseOrigin(ctx, organizationId, host);
   }
 
   await ctx.runMutation(
     internal.feedback.api_keys.updateOrganizationApiKeyLastUsed,
-    { apiKeyId: organizationApiKeyId }
+    {
+      apiKeyId: organizationApiKeyId,
+      host: host ?? undefined,
+      sdkVersion: requestSdkVersion(request),
+    }
   );
 
-  const userToken = request.headers.get("X-User-Token");
-  let externalUserId: Id<"externalUsers"> | undefined;
-  let unverifiedExternalUserId: Id<"externalUsers"> | undefined;
-
-  if (userToken) {
-    const decoded = await verifyUserToken(
-      userToken,
-      validation.secretKeyHash ?? ""
-    );
-    if (decoded) {
-      const resolvedId = await ctx.runMutation(
-        internal.feedback.api_auth.getOrCreateExternalUser,
-        {
-          avatar: decoded.user.avatar,
-          email: decoded.user.email,
-          externalId: decoded.user.id,
-          metadata: decoded.user.metadata,
-          name: decoded.user.name,
-          organizationId,
-          verified: decoded.verified,
-        }
-      );
-      if (decoded.verified) {
-        externalUserId = resolvedId ?? undefined;
-      } else {
-        unverifiedExternalUserId = resolvedId ?? undefined;
-      }
-    }
-  }
+  const endUser = await identifyEndUser(ctx, request, {
+    organizationId,
+    signingKey: validation.secretKeyHash ?? "",
+  });
 
   return {
     auth: {
+      ...endUser,
       credential: { organizationApiKeyId },
-      externalUserId,
       hasPrivateAccess,
       organizationId,
-      unverifiedExternalUserId,
     },
     success: true,
   };

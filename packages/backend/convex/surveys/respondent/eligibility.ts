@@ -1,23 +1,21 @@
+import type { RespondentHistory } from "@reflet/survey-core";
 import {
   displayOf,
   frequencyAllows,
   isSampledIn,
-  type RespondentHistory,
   schedulePhase,
 } from "@reflet/survey-core";
 import type { Infer } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
-import { completedSoFar, type SurveyCounts } from "../lib/completed_count";
+import type { SurveyCounts } from "../lib/completed_count";
+import { completedSoFar } from "../lib/completed_count";
 import type {
   surveyClosureValidator,
   triggerTypeValidator,
 } from "../tableFields";
-import {
-  loadSortedQuestions,
-  type PublicSurveyRecord,
-  toPublicSurvey,
-} from "./public_survey";
+import type { PublicSurveyRecord } from "./public_survey";
+import { loadSortedQuestions, toPublicSurvey } from "./public_survey";
 
 export interface Respondent {
   externalUserId?: Id<"externalUsers">;
@@ -112,8 +110,7 @@ export const respondentHistory = async (
 export const inAppEligibilityIssue = async (
   ctx: QueryCtx,
   survey: Doc<"surveys">,
-  respondent: Respondent,
-  now: number
+  { now, respondent }: { now: number; respondent: Respondent }
 ): Promise<string | null> => {
   const closedReason = surveyClosedReason(survey, now);
   if (closedReason) {
@@ -125,7 +122,7 @@ export const inAppEligibilityIssue = async (
   }
   const sampleKey = respondent.externalUserId ?? respondent.respondentId;
   if (!isSampledIn(survey.triggerConfig?.sampleRate, survey._id, sampleKey)) {
-    return "This respondent is outside the survey's sample.";
+    return "This respondent is outside the survey’s sample.";
   }
   return null;
 };
@@ -154,12 +151,7 @@ export const listEligibleSurveys = async (
   );
   const eligible: PublicSurveyRecord[] = [];
   for (const survey of candidates) {
-    const issue = await inAppEligibilityIssue(
-      ctx,
-      survey,
-      args.respondent,
-      args.now
-    );
+    const issue = await inAppEligibilityIssue(ctx, survey, args);
     if (issue === null) {
       eligible.push(
         toPublicSurvey(survey, await loadSortedQuestions(ctx, survey._id))

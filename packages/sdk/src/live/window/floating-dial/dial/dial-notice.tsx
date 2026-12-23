@@ -32,7 +32,7 @@ export function DialNotice({
           className="line-clamp-4"
           size="caption"
           title={description}
-          tone={isFailure ? "destructive" : "muted"}
+          tone={isFailure ? "danger" : "muted"}
         >
           {description}
         </Text>

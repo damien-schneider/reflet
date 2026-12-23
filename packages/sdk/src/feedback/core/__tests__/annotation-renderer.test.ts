@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Annotation } from "../../types";
-import {
-  type AnnotationCanvasContext,
-  drawAnnotations,
-} from "../annotation-renderer";
+import type { AnnotationCanvasContext } from "../annotation-renderer";
+import { drawAnnotations } from "../annotation-renderer";
 
 interface FakeContext extends AnnotationCanvasContext {
   alphaAtFill: number[];

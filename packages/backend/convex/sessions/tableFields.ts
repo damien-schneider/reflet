@@ -78,6 +78,8 @@ export const sessionsTables = {
       v.object({ evidenceId: v.id("sessionEvidence"), name: v.string() })
     ),
     organizationId: v.id("organizations"),
+    // The sessions its intentions were continued in. Older briefs have no list.
+    otherSessionIds: v.optional(v.array(v.id("sessions"))),
     proposals: v.array(
       v.object({
         need: v.string(),

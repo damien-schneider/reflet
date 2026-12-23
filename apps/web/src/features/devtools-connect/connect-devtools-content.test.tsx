@@ -1,22 +1,22 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { api } from "@reflet/backend/convex/_generated/api";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ConvexError } from "convex/values";
-import { afterEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { answer, refuse, resetConvex } from "@/testing/fake-convex";
 import { ConnectDevtoolsContent } from "./connect-devtools-content";
 
-const { useAction, useQuery } = vi.hoisted(() => ({
-  useAction: vi.fn(),
-  useQuery: vi.fn<() => unknown>(() => ({ kind: "notMember" })),
-}));
-vi.mock("convex/react", () => ({ useAction, useQuery }));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
   default: () => null,
 }));
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+
+const { approve, getConnectTarget } = api.devtools.connect;
+
+beforeEach(resetConvex);
 
 it("rejects a remote redirect before asking the member to sign in or approve", () => {
+  const target = vi.fn(() => ({ kind: "notMember" as const }));
+  answer(getConnectTarget, target);
   render(
     <ConnectDevtoolsContent
       client={null}
@@ -27,16 +27,15 @@ it("rejects a remote redirect before asking the member to sign in or approve", (
     />
   );
   expect(screen.getByText(/Start again from the devtools panel/)).toBeTruthy();
-  expect(useQuery).not.toHaveBeenCalled();
+  expect(target).not.toHaveBeenCalled();
 });
 
-it("shows the server's reason when approving the connection fails", async () => {
-  useQuery.mockReturnValue({ kind: "ready", organizationName: "Acme" });
-  useAction.mockReturnValue(() =>
-    Promise.reject(
-      new ConvexError(
-        "You're not a member of the organization that owns this widget."
-      )
+it("shows the server’s reason when approving the connection fails", async () => {
+  answer(getConnectTarget, { kind: "ready", organizationName: "Acme" });
+  refuse(
+    approve,
+    new ConvexError(
+      "You’re not a member of the workspace that owns this widget."
     )
   );
   render(
@@ -53,7 +52,7 @@ it("shows the server's reason when approving the connection fails", async () => 
 
   expect(
     await screen.findByText(
-      "You're not a member of the organization that owns this widget."
+      "You’re not a member of the workspace that owns this widget."
     )
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();

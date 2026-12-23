@@ -1,4 +1,4 @@
-import type { BeforeSendFn, Properties } from "posthog-js";
+import type { CaptureResult, Properties } from "posthog-js";
 
 const URL_PROPERTY = /(?:url|referrer)$/i;
 
@@ -32,14 +32,11 @@ function stripUrlProperties(
  * Invitation and unsubscribe tokens travel in query strings, so no analytics
  * event may carry a URL past its path.
  */
-export const stripUrlQueriesBeforeSend: BeforeSendFn = (event) => {
-  if (!event) {
-    return event;
-  }
-  return {
-    ...event,
-    $set: stripUrlProperties(event.$set),
-    $set_once: stripUrlProperties(event.$set_once),
-    properties: stripUrlProperties(event.properties) ?? {},
-  };
-};
+export const stripUrlQueriesBeforeSend = (
+  event: CaptureResult
+): CaptureResult => ({
+  ...event,
+  $set: stripUrlProperties(event.$set),
+  $set_once: stripUrlProperties(event.$set_once),
+  properties: stripUrlProperties(event.properties) ?? {},
+});

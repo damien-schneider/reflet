@@ -1,40 +1,25 @@
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@ctrl-ui/react/ui/empty";
-import { PageBody, PageLayout } from "@ctrl-ui/react/ui/page-layout";
-import { Buildings } from "@phosphor-icons/react";
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
+import { EmptyState } from "@/components/state/empty-state";
 
+/** Private and missing workspaces say the same, so nobody can guess names. */
 export function OrgNotFound() {
   return (
-    <PageLayout width="content">
-      <PageBody>
-        <Empty className="min-h-[50vh]">
-          <EmptyHeader>
-            <EmptyMedia>
-              <Buildings aria-hidden className="size-6" />
-            </EmptyMedia>
-            <EmptyTitle aria-level={1} role="heading">
-              Organization not found
-            </EmptyTitle>
-            <EmptyDescription>
-              It doesn’t exist, or you haven’t been invited yet. Check the link,
-              ask an admin for an invite, or pick another organization.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <ButtonLink render={<Link href="/dashboard" />} variant="surface">
-              Back to dashboard
-            </ButtonLink>
-          </EmptyContent>
-        </Empty>
-      </PageBody>
-    </PageLayout>
+    <EmptyState
+      action={
+        <ButtonLink
+          render={<Link href="/dashboard/workspaces" />}
+          variant="surface"
+        >
+          Your workspaces
+        </ButtonLink>
+      }
+      className="min-h-[70dvh] flex-1"
+      description="It doesn’t exist, or nobody invited you yet. Check the address, or ask an admin of the workspace for an invite."
+      headingLevel={1}
+      icon={<LockSimpleIcon aria-hidden="true" />}
+      title="You can’t open this workspace"
+    />
   );
 }

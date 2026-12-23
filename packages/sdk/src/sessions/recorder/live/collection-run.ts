@@ -1,23 +1,21 @@
+import type { MicrophoneFailureKind } from "../../capture/audio/microphone";
 import {
   MicrophoneError,
-  type MicrophoneFailureKind,
   openMicrophone,
 } from "../../capture/audio/microphone";
+import type {
+  SpeechChunk,
+  SpeechChunker,
+} from "../../capture/audio/speech-chunker";
 import {
   createSpeechChunker,
   meterLevel,
-  type SpeechChunk,
-  type SpeechChunker,
 } from "../../capture/audio/speech-chunker";
 import { createDownsampler } from "../../capture/audio/wav";
-import {
-  type InteractionRecorder,
-  startInteractionRecorder,
-} from "../../capture/page/interaction-recorder";
-import {
-  type NavigationWatch,
-  startNavigationWatch,
-} from "../../capture/page/navigation-watch";
+import type { InteractionRecorder } from "../../capture/page/interaction-recorder";
+import { startInteractionRecorder } from "../../capture/page/interaction-recorder";
+import type { NavigationWatch } from "../../capture/page/navigation-watch";
+import { startNavigationWatch } from "../../capture/page/navigation-watch";
 import type { Frame, SessionEvent } from "../../protocol";
 
 export interface VoiceCapture {

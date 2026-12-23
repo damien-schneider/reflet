@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
+import { organizationTables } from "../organizations/tableFields";
+import { storedRow } from "../shared/stored_row";
 import { subscriptionStatus } from "../shared/validators";
 import { getOrgSubscription, planTierFor } from "./org_subscription";
 
@@ -8,6 +10,10 @@ export const getOrg = internalQuery({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => await ctx.db.get(args.organizationId),
+  returns: v.union(
+    v.null(),
+    storedRow("organizations", organizationTables.organizations)
+  ),
 });
 
 export const setOrgStripeCustomer = internalMutation({
@@ -19,7 +25,9 @@ export const setOrgStripeCustomer = internalMutation({
     await ctx.db.patch(args.organizationId, {
       stripeCustomerId: args.stripeCustomerId,
     });
+    return null;
   },
+  returns: v.null(),
 });
 
 export const syncOrgSubscription = internalMutation({

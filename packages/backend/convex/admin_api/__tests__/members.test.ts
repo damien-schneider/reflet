@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import { setupTest } from "../../test.helpers";
 
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 describe("admin_api_members", () => {
   test("listMembers should return org members", async () => {
@@ -51,9 +51,9 @@ describe("admin_api_members", () => {
     );
 
     expect(invitations).toHaveLength(1);
-    expect(invitations[0].email).toBe("test@example.com");
-    expect(invitations[0].role).toBe("member");
-    expect(invitations[0].status).toBe("pending");
+    expect(invitations[0]?.email).toBe("test@example.com");
+    expect(invitations[0]?.role).toBe("member");
+    expect(invitations[0]?.status).toBe("pending");
   });
 
   test("createInvitation rejects invalid addresses and duplicates", async () => {
@@ -65,7 +65,7 @@ describe("admin_api_members", () => {
         email: "not-an-email",
         organizationId: orgId,
       })
-    ).rejects.toThrow("Invalid email address");
+    ).rejects.toThrow("This doesn’t look like an email address");
 
     await t.mutation(internal.admin_api.members.createInvitation, {
       email: "dup@example.com",
@@ -77,7 +77,7 @@ describe("admin_api_members", () => {
         email: "dup@example.com",
         organizationId: orgId,
       })
-    ).rejects.toThrow("An invitation has already been sent to this email");
+    ).rejects.toThrow("This person has an invitation already");
   });
 
   test("cancelInvitation should delete pending invitation", async () => {

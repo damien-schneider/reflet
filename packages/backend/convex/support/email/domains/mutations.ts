@@ -60,7 +60,7 @@ export const addSendingDomain = mutation({
     }
     if (domain === ROOT_DOMAIN || domain.endsWith(`.${ROOT_DOMAIN}`)) {
       throw new ConvexError(
-        "reflet.app subdomains can't be used as a sending domain."
+        "reflet.app subdomains can’t be used as a sending domain."
       );
     }
     const fromLocalPart = normalizeFromLocalPart(args.fromLocalPart);
@@ -76,7 +76,7 @@ export const addSendingDomain = mutation({
       .first();
     if (taken) {
       throw new ConvexError(
-        "This domain is already used by another organization."
+        "This domain is already used by another workspace."
       );
     }
 

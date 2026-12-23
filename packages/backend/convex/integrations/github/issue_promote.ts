@@ -1,68 +1,34 @@
 import { v } from "convex/values";
-import { z } from "zod";
 import { internal } from "../../_generated/api";
-import type { Doc } from "../../_generated/dataModel";
+import type { Doc, Id } from "../../_generated/dataModel";
+import type { ActionCtx } from "../../_generated/server";
 import {
   internalAction,
   internalMutation,
   internalQuery,
-  type MutationCtx,
 } from "../../_generated/server";
-import { SYSTEM_ACTOR_ID } from "../../shared/actors";
+import { feedbackTables } from "../../feedback/tableFields";
 import { apiError } from "../../shared/api_errors";
-import { emitWebhookEvent } from "../../webhooks/mutations";
+import { storedRow } from "../../shared/stored_row";
+import { findGithubConnection } from "./find_connection";
 import { GITHUB_API_URL, githubApiHeaders } from "./github_constants";
+import type { IssueScreenshot } from "./issue_body";
 import { buildIssueBody } from "./issue_body";
+import type { GithubIssueRef } from "./promotion/linked_issue";
+import {
+  attachIssueToFeedback,
+  githubIssueRef,
+} from "./promotion/linked_issue";
+import type { RemoteIssue } from "./promotion/remote_issue";
+import { createIssue, findIssueOf } from "./promotion/remote_issue";
+import { githubTables } from "./tableFields";
 
-const createdIssueSchema = z.object({
-  body: z.string().nullable(),
-  created_at: z.string(),
-  html_url: z.string(),
-  id: z.number(),
-  labels: z.array(z.object({ name: z.string() })),
-  number: z.number(),
-  state: z.enum(["open", "closed"]),
-  title: z.string(),
-  updated_at: z.string(),
-});
-
-export interface GithubIssueRef {
-  htmlUrl: string;
-  issueNumber: number;
-}
-
-export async function attachIssueToFeedback(
-  ctx: MutationCtx,
-  feedback: Doc<"feedback">,
-  issue: Doc<"githubIssues">
-): Promise<void> {
-  const now = Date.now();
-  await ctx.db.patch(issue._id, {
-    lastSyncedAt: now,
-    refletFeedbackId: feedback._id,
-  });
-  await ctx.db.patch(feedback._id, {
-    githubHtmlUrl: issue.htmlUrl,
-    githubIssueId: issue.githubIssueId,
-    githubIssueNumber: issue.githubIssueNumber,
-    updatedAt: now,
-  });
-  await ctx.db.insert("activityLogs", {
-    action: "github_issue_linked",
-    authorId: SYSTEM_ACTOR_ID,
-    createdAt: now,
-    details: JSON.stringify({
-      htmlUrl: issue.htmlUrl,
-      issueNumber: issue.githubIssueNumber,
-    }),
-    feedbackId: feedback._id,
-    organizationId: feedback.organizationId,
-  });
-  await emitWebhookEvent(ctx, {
-    event: "feedback.github_issue_created",
-    feedbackId: feedback._id,
-    organizationId: feedback.organizationId,
-  });
+interface PromoteContext {
+  connection: Doc<"githubConnections"> & { repositoryFullName: string };
+  feedback: Doc<"feedback">;
+  labels: string[];
+  organizationSlug: string | undefined;
+  screenshots: IssueScreenshot[];
 }
 
 export const getPromoteContext = internalQuery({
@@ -73,12 +39,7 @@ export const getPromoteContext = internalQuery({
       return null;
     }
     const organization = await ctx.db.get(feedback.organizationId);
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", feedback.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, feedback.organizationId);
 
     const feedbackTags = await ctx.db
       .query("feedbackTags")
@@ -120,6 +81,21 @@ export const getPromoteContext = internalQuery({
       screenshots,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      connection: v.union(
+        v.null(),
+        storedRow("githubConnections", githubTables.githubConnections)
+      ),
+      feedback: storedRow("feedback", feedbackTables.feedback),
+      labels: v.array(v.string()),
+      organizationSlug: v.optional(v.string()),
+      screenshots: v.array(
+        v.object({ filename: v.string(), url: v.union(v.null(), v.string()) })
+      ),
+    })
+  ),
 });
 
 export const linkGithubIssue = internalMutation({
@@ -182,83 +158,132 @@ export const linkGithubIssue = internalMutation({
       await attachIssueToFeedback(ctx, feedback, row);
     }
   },
+  returns: v.null(),
 });
 
+/** The issue of a request as GitHub holds it, created now unless it is there. */
+async function ensureRemoteIssue(
+  ctx: ActionCtx,
+  context: PromoteContext,
+  lookSince: number | undefined
+): Promise<RemoteIssue> {
+  const { connection, feedback } = context;
+  const { token } = await ctx.runAction(
+    internal.integrations.github.node_actions.getInstallationTokenInternal,
+    { installationId: connection.installationId }
+  );
+  const repository = { fullName: connection.repositoryFullName, token };
+  const existing =
+    lookSince === undefined
+      ? undefined
+      : await findIssueOf(repository, feedback._id, lookSince);
+  if (existing) {
+    return existing;
+  }
+  const siteUrl = process.env.SITE_URL ?? "";
+  return await createIssue(repository, {
+    body: buildIssueBody({
+      dashboardUrl: `${siteUrl}/dashboard/${context.organizationSlug}/feedback/${feedback._id}`,
+      feedback,
+      screenshots: context.screenshots,
+    }),
+    labels: context.labels,
+    title: feedback.title,
+  });
+}
+
+async function linkRemoteIssue(
+  ctx: ActionCtx,
+  { connection, feedback }: PromoteContext,
+  issue: RemoteIssue
+): Promise<GithubIssueRef> {
+  await ctx.runMutation(
+    internal.integrations.github.issue_promote.linkGithubIssue,
+    {
+      connectionId: connection._id,
+      feedbackId: feedback._id,
+      issue: {
+        body: issue.body ?? undefined,
+        createdAt: new Date(issue.created_at).getTime(),
+        htmlUrl: issue.html_url,
+        id: String(issue.id),
+        labels: issue.labels.map((label) => label.name),
+        number: issue.number,
+        state: issue.state,
+        title: issue.title,
+        updatedAt: new Date(issue.updated_at).getTime(),
+      },
+    }
+  );
+  return { htmlUrl: issue.html_url, issueNumber: issue.number };
+}
+
+/** What a run needs to know, or the issue the request has already. */
+async function preparePromotion(
+  ctx: ActionCtx,
+  args: { feedbackId: Id<"feedback">; organizationId: Id<"organizations"> }
+): Promise<{ linked: GithubIssueRef } | { context: PromoteContext }> {
+  const context = await ctx.runQuery(
+    internal.integrations.github.issue_promote.getPromoteContext,
+    { feedbackId: args.feedbackId }
+  );
+  if (!context || context.feedback.organizationId !== args.organizationId) {
+    throw apiError("not_found", "Feedback not found");
+  }
+  const { connection, feedback } = context;
+  const { githubHtmlUrl, githubIssueNumber } = feedback;
+  if (githubHtmlUrl && githubIssueNumber !== undefined) {
+    return {
+      linked: { htmlUrl: githubHtmlUrl, issueNumber: githubIssueNumber },
+    };
+  }
+  if (!connection?.repositoryFullName) {
+    throw apiError(
+      "conflict",
+      "No GitHub repository connected. Connect one in the project’s GitHub settings."
+    );
+  }
+  const { repositoryFullName } = connection;
+  return {
+    context: { ...context, connection: { ...connection, repositoryFullName } },
+  };
+}
+
+/**
+ * Creates the GitHub issue of a request and links the two. Safe to call again
+ * after a failure: an issue the failed run left on GitHub is linked, not copied.
+ */
 export const promoteFeedback = internalAction({
   args: {
     feedbackId: v.id("feedback"),
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args): Promise<GithubIssueRef> => {
-    const context = await ctx.runQuery(
-      internal.integrations.github.issue_promote.getPromoteContext,
-      { feedbackId: args.feedbackId }
+    const { feedbackId } = args;
+    const prepared = await preparePromotion(ctx, args);
+    if ("linked" in prepared) {
+      return prepared.linked;
+    }
+    const attempt = await ctx.runMutation(
+      internal.integrations.github.promotion.attempt.begin,
+      { feedbackId }
     );
-    if (!context || context.feedback.organizationId !== args.organizationId) {
-      throw apiError("not_found", "Feedback not found");
+    if (attempt.linked) {
+      return attempt.linked;
     }
-    const { connection, feedback } = context;
-    if (feedback.githubHtmlUrl && feedback.githubIssueNumber !== undefined) {
-      return {
-        htmlUrl: feedback.githubHtmlUrl,
-        issueNumber: feedback.githubIssueNumber,
-      };
-    }
-    if (!connection?.repositoryFullName) {
-      throw apiError(
-        "conflict",
-        "No GitHub repository connected. Connect one in the project's GitHub settings."
+    try {
+      const { context } = prepared;
+      const issue = await ensureRemoteIssue(ctx, context, attempt.lookSince);
+      return await linkRemoteIssue(ctx, context, issue);
+    } catch (error) {
+      await ctx.runMutation(
+        internal.integrations.github.promotion.attempt.giveUp,
+        { feedbackId }
       );
+      throw error;
     }
-
-    const { token } = await ctx.runAction(
-      internal.integrations.github.node_actions.getInstallationTokenInternal,
-      { installationId: connection.installationId }
-    );
-    const siteUrl = process.env.SITE_URL ?? "";
-    const response = await fetch(
-      `${GITHUB_API_URL}/repos/${connection.repositoryFullName}/issues`,
-      {
-        body: JSON.stringify({
-          body: buildIssueBody({
-            dashboardUrl: `${siteUrl}/dashboard/${context.organizationSlug}/feedback/${feedback._id}`,
-            feedback,
-            screenshots: context.screenshots,
-          }),
-          labels: context.labels,
-          title: feedback.title,
-        }),
-        headers: githubApiHeaders(token),
-        method: "POST",
-      }
-    );
-    if (!response.ok) {
-      throw new Error(
-        `Failed to create GitHub issue: ${response.status} ${await response.text()}`
-      );
-    }
-    const issue = createdIssueSchema.parse(await response.json());
-
-    await ctx.runMutation(
-      internal.integrations.github.issue_promote.linkGithubIssue,
-      {
-        connectionId: connection._id,
-        feedbackId: feedback._id,
-        issue: {
-          body: issue.body ?? undefined,
-          createdAt: new Date(issue.created_at).getTime(),
-          htmlUrl: issue.html_url,
-          id: String(issue.id),
-          labels: issue.labels.map((label) => label.name),
-          number: issue.number,
-          state: issue.state,
-          title: issue.title,
-          updatedAt: new Date(issue.updated_at).getTime(),
-        },
-      }
-    );
-    return { htmlUrl: issue.html_url, issueNumber: issue.number };
   },
+  returns: githubIssueRef,
 });
 
 export const getCloseContext = internalQuery({
@@ -278,6 +303,14 @@ export const getCloseContext = internalQuery({
       repositoryFullName: connection.repositoryFullName,
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      installationId: v.string(),
+      issue: storedRow("githubIssues", githubTables.githubIssues),
+      repositoryFullName: v.string(),
+    })
+  ),
 });
 
 export const markIssueClosed = internalMutation({
@@ -290,6 +323,7 @@ export const markIssueClosed = internalMutation({
       state: "closed",
     });
   },
+  returns: v.null(),
 });
 
 export const closeIssue = internalAction({
@@ -330,4 +364,5 @@ export const closeIssue = internalAction({
       { issueId: args.issueId }
     );
   },
+  returns: v.null(),
 });

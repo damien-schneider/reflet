@@ -1,6 +1,6 @@
 # reflet-cli
 
-Install Reflet's feedback widget, manage an organization and hand recording context to a coding agent.
+Install Reflet's feedback widget, manage a workspace and hand recording context to a coding agent.
 
 Requires Node.js 18 or later. Run without installing globally:
 
@@ -12,7 +12,7 @@ For the `reflet` executable, install with `npm install -g reflet-cli`.
 
 ## Set up a widget
 
-Run at the React app root with a public `fb_pub_` key from your organization settings:
+Run at the React app root with a public `fb_pub_` key from your workspace settings:
 
 ```sh
 npx reflet-cli init --public-key fb_pub_your_key --dry-run
@@ -24,7 +24,7 @@ npx reflet-cli doctor
 
 ## Manage feedback
 
-An organization owner or administrator creates a secret `fb_sec_` key in Settings → Agents & CLI. Keep it out of browser code and git.
+A workspace owner or admin creates a secret `fb_sec_` key in Developers → Keys. Keep it out of browser code and git.
 
 ```sh
 npx reflet-cli login
@@ -34,7 +34,7 @@ npx reflet-cli feedback claim-next --as my-agent --json
 
 Login validates the key and saves `~/.reflet/config.json` with mode `0600`. The interactive prompt is not masked. In automation, supply `REFLET_API_KEY` through a secret store instead; it takes precedence over the stored key. `REFLET_API_URL` (or `login --api-url`, which is stored) points at a self-hosted backend origin, without `/api/v1`.
 
-Commands can mutate feedback, create GitHub issues, invite members and publish releases. `claim-next` is a write and moves an item to `in_progress`. `feedback comment` posts an official comment on behalf of the organization. JSON is automatic when piped; use `--json` interactively to retain pagination fields.
+Commands can mutate feedback, create GitHub issues, invite members and publish releases. `release schedule` keeps who will hear about the release unless you pass `--email-subscribers`, `--notify-voters` or `--push-to-github` with `true` or `false`, and answers with who will be told. `claim-next` is a write and moves an item to `in_progress`. `feedback comment` posts an official comment on behalf of the organization. JSON is automatic when piped; use `--json` interactively to retain pagination fields.
 
 ## Install agent instructions
 

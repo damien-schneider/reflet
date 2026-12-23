@@ -4,7 +4,8 @@ import { TrashIcon } from "../../../../feedback/ui/icons";
 import type { SessionEvidence } from "../../../protocol";
 import { formatClock } from "../../session-format";
 import { useSessionAction, useSessionWorkspace } from "../../session-workspace";
-import { type ReviewHandle, withEvidence } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withEvidence } from "../use-session-detail";
 
 const REMOVE_COPY =
   "Remove this screenshot? The image is deleted for good. Briefs you already downloaded keep their copy.";
@@ -102,7 +103,7 @@ export function RemoveEvidence({
     <div className="dt-hover-actions">
       <button
         aria-label={label}
-        className="icon-btn glass"
+        className="icon-btn raised"
         onClick={() => {
           setIsConfirming(true);
           setHasCancelled(false);

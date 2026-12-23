@@ -6,15 +6,11 @@ import { reportFailure } from "../notices";
 import type { BoardCall } from "../route/dev-route";
 import { notesToPrompt } from "./agent-prompt";
 import { NoteCard } from "./note-card";
-import {
-  type DevNote,
-  isActiveNote,
-  isNoteOnPage,
-  type NotesSnapshot,
-  noteStore,
-  pinNumbers,
-} from "./note-store";
 import { sendNotesToBoard } from "./send-notes";
+import type { DevNote } from "./store/dev-note";
+import { isActiveNote, isNoteOnPage, pinNumbers } from "./store/dev-note";
+import type { NotesSnapshot } from "./store/note-store";
+import { noteStore } from "./store/note-store";
 
 function archiveNotes(noteIds: string[]) {
   const archivedAt = Date.now();

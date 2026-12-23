@@ -1,113 +1,101 @@
-import type { AnswerValue, SurveyEnding } from "@reflet/survey-core";
 import {
-  isEmptyAnswer,
   NPS_MAX,
   NPS_MIN,
   ratingRange,
   takesAnswer,
-  walkPath,
 } from "@reflet/survey-core";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../../_generated/dataModel";
+import { questionTypeValidator } from "../../tableFields";
+import type { PrecedingScore, ResponseStep } from "./response_path";
+import { precedingScoreOf, precedingScoreValidator } from "./response_path";
 
 const RECENT_TEXT_ANSWER_LIMIT = 20;
 const OTHER_ANSWER_LIMIT = 50;
 const AVERAGE_PRECISION = 10;
 
 type Question = Doc<"surveyQuestions">;
-type Answer = Doc<"surveyAnswers">;
 
-export interface DistributionEntry {
-  count: number;
-  label: string;
-}
+export const questionStatsValidator = v.object({
+  answered: v.number(),
+  averageValue: v.optional(v.number()),
+  distribution: v.optional(
+    v.array(v.object({ count: v.number(), label: v.string() }))
+  ),
+  /** The same people as `left`, under the name API clients already read. */
+  dropOffs: v.number(),
+  /** Whose response ends here: they closed it, or gave no answer for half an hour. */
+  left: v.number(),
+  order: v.number(),
+  otherAnswerCount: v.optional(v.number()),
+  /** The newest ones; `otherAnswerCount` has the full number. */
+  otherAnswers: v.optional(v.array(v.string())),
+  questionId: v.id("surveyQuestions"),
+  /** Answered or stopped here; `seen` also counts those who skipped. */
+  reached: v.number(),
+  recentTextAnswers: v.optional(
+    v.array(
+      v.object({
+        _id: v.id("surveyAnswers"),
+        answeredAt: v.number(),
+        precedingScore: v.union(precedingScoreValidator, v.null()),
+        responseId: v.id("surveyResponses"),
+        value: v.string(),
+      })
+    )
+  ),
+  seen: v.number(),
+  skipped: v.number(),
+  /** Stopped here for now, with an answer in the last half hour. */
+  stillAnswering: v.number(),
+  title: v.string(),
+  type: questionTypeValidator,
+});
 
-export interface QuestionStats {
-  answered: number;
-  averageValue?: number;
-  distribution?: DistributionEntry[];
-  dropOffs: number;
-  order: number;
-  otherAnswers?: string[];
-  questionId: Id<"surveyQuestions">;
-  reached: number;
-  recentTextAnswers?: { answeredAt: number; value: string }[];
-  title: string;
-  type: Question["type"];
+export type QuestionStats = Infer<typeof questionStatsValidator>;
+
+interface TalliedAnswer extends Doc<"surveyAnswers"> {
+  precedingScore: PrecedingScore | null;
 }
 
 interface QuestionTally {
-  answers: Answer[];
-  dropOffs: number;
-  passedStatements: number;
+  answering: number;
+  answers: TalliedAnswer[];
+  left: number;
+  passed: number;
+  skipped: number;
 }
 
-export type QuestionTallies = Map<Id<"surveyQuestions">, QuestionTally>;
+export type QuestionTallies = ReadonlyMap<Id<"surveyQuestions">, QuestionTally>;
 
-export const emptyTallies = (questions: readonly Question[]): QuestionTallies =>
-  new Map(
-    questions.map((question) => [
-      question._id,
-      { answers: [], dropOffs: 0, passedStatements: 0 },
-    ])
-  );
+const emptyTally = (): QuestionTally => ({
+  answering: 0,
+  answers: [],
+  left: 0,
+  passed: 0,
+  skipped: 0,
+});
 
-const latestAnswerPerQuestion = (
-  answers: readonly Answer[]
-): Map<Id<"surveyQuestions">, Answer> => {
-  const latest = new Map<Id<"surveyQuestions">, Answer>();
-  for (const answer of answers) {
-    const known = latest.get(answer.questionId);
-    if (!known || answer.answeredAt > known.answeredAt) {
-      latest.set(answer.questionId, answer);
+export const tallyResponses = (
+  stepsPerResponse: readonly ResponseStep[][]
+): QuestionTallies => {
+  const tallies = new Map<Id<"surveyQuestions">, QuestionTally>();
+  for (const steps of stepsPerResponse) {
+    for (const { answer, outcome, question } of steps) {
+      const tally = tallies.get(question._id) ?? emptyTally();
+      tallies.set(question._id, tally);
+      if (outcome !== "answered") {
+        tally[outcome] += 1;
+      } else if (answer) {
+        tally.answers.push({
+          ...answer,
+          precedingScore: precedingScoreOf(steps, question._id),
+        });
+      }
     }
   }
-  return latest;
-};
-
-/**
- * A respondent who stopped early dropped off at the first screen after their
- * last answer on the path they walked; skipped optional questions before that
- * point were seen, not abandoned.
- */
-export const tallyResponse = (
-  tallies: QuestionTallies,
-  sortedQuestions: readonly Question[],
-  endings: readonly SurveyEnding[] | undefined,
-  response: Doc<"surveyResponses">,
-  answers: readonly Answer[]
-): void => {
-  const answerByQuestion = latestAnswerPerQuestion(answers);
-  const values = new Map<string, AnswerValue>();
-  for (const [questionId, answer] of answerByQuestion) {
-    values.set(questionId, answer.value);
-  }
-  const path = walkPath(sortedQuestions, values, endings).questions;
-  const isAnswered = (question: Question) =>
-    takesAnswer(question.type) && !isEmptyAnswer(values.get(question._id));
-
-  let lastAnsweredIndex = -1;
-  path.forEach((question, index) => {
-    if (isAnswered(question)) {
-      lastAnsweredIndex = index;
-    }
-  });
-  const stopIndex =
-    response.status === "completed" ? path.length : lastAnsweredIndex + 1;
-
-  for (const question of path.slice(0, stopIndex)) {
-    const tally = tallies.get(question._id);
-    const answer = answerByQuestion.get(question._id);
-    if (tally && answer && isAnswered(question)) {
-      tally.answers.push(answer);
-    } else if (tally && !takesAnswer(question.type)) {
-      tally.passedStatements += 1;
-    }
-  }
-  const dropOffQuestion = path[stopIndex];
-  const dropOffTally = dropOffQuestion && tallies.get(dropOffQuestion._id);
-  if (dropOffTally) {
-    dropOffTally.dropOffs += 1;
-  }
+  return tallies;
 };
 
 const averageOf = (values: readonly number[]): number | undefined =>
@@ -120,7 +108,7 @@ const averageOf = (values: readonly number[]): number | undefined =>
 
 const scaleStats = (
   question: Question,
-  answers: readonly Answer[]
+  answers: readonly TalliedAnswer[]
 ): Pick<QuestionStats, "averageValue" | "distribution"> => {
   const { max, min } =
     question.type === "nps"
@@ -129,7 +117,7 @@ const scaleStats = (
   const values = answers.flatMap((answer) =>
     typeof answer.value === "number" ? [answer.value] : []
   );
-  const distribution: DistributionEntry[] = [];
+  const distribution: NonNullable<QuestionStats["distribution"]> = [];
   for (let point = min; point <= max; point += 1) {
     distribution.push({
       count: values.filter((value) => value === point).length,
@@ -141,8 +129,11 @@ const scaleStats = (
 
 const choiceStats = (
   question: Question,
-  answersNewestFirst: readonly Answer[]
-): Pick<QuestionStats, "distribution" | "otherAnswers"> => {
+  answersNewestFirst: readonly TalliedAnswer[]
+): Pick<
+  QuestionStats,
+  "distribution" | "otherAnswerCount" | "otherAnswers"
+> => {
   const choices = question.config?.choices ?? [];
   const counts = new Map(choices.map((choice) => [choice, 0]));
   const otherAnswers: string[] = [];
@@ -165,13 +156,14 @@ const choiceStats = (
       count: counts.get(choice) ?? 0,
       label: choice,
     })),
+    otherAnswerCount: otherAnswers.length,
     otherAnswers: otherAnswers.slice(0, OTHER_ANSWER_LIMIT),
   };
 };
 
 const answerBreakdown = (
   question: Question,
-  answersNewestFirst: readonly Answer[]
+  answersNewestFirst: readonly TalliedAnswer[]
 ): Partial<QuestionStats> => {
   switch (question.type) {
     case "rating":
@@ -198,7 +190,15 @@ const answerBreakdown = (
         recentTextAnswers: answersNewestFirst
           .flatMap((answer) =>
             typeof answer.value === "string"
-              ? [{ answeredAt: answer.answeredAt, value: answer.value }]
+              ? [
+                  {
+                    _id: answer._id,
+                    answeredAt: answer.answeredAt,
+                    precedingScore: answer.precedingScore,
+                    responseId: answer.responseId,
+                    value: answer.value,
+                  },
+                ]
               : []
           )
           .slice(0, RECENT_TEXT_ANSWER_LIMIT),
@@ -210,21 +210,27 @@ const answerBreakdown = (
 
 export const questionStatsOf = (
   question: Question,
-  tally: QuestionTally
+  tallies: QuestionTallies
 ): QuestionStats => {
+  const tally = tallies.get(question._id) ?? emptyTally();
   const answered = takesAnswer(question.type)
     ? tally.answers.length
-    : tally.passedStatements;
+    : tally.passed;
+  const stoppedHere = tally.left + tally.answering;
   const answersNewestFirst = [...tally.answers].sort(
     (a, b) => b.answeredAt - a.answeredAt
   );
   return {
     ...answerBreakdown(question, answersNewestFirst),
     answered,
-    dropOffs: tally.dropOffs,
+    dropOffs: tally.left,
+    left: tally.left,
     order: question.order,
     questionId: question._id,
-    reached: answered + tally.dropOffs,
+    reached: answered + stoppedHere,
+    seen: answered + stoppedHere + tally.skipped,
+    skipped: tally.skipped,
+    stillAnswering: tally.answering,
     title: question.title,
     type: question.type,
   };

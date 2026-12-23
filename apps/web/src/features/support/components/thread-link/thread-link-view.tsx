@@ -1,89 +1,153 @@
 "use client";
 
-import { Card } from "@ctrl-ui/react/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@ctrl-ui/react/ui/empty";
-import {
-  PageBody,
-  PageDescription,
-  PageHeader,
-  PageLayout,
-  PageTitle,
-} from "@ctrl-ui/react/ui/page-layout";
-import { Skeleton } from "@ctrl-ui/react/ui/skeleton";
-import { LinkBreak } from "@phosphor-icons/react";
+import { Heading, Text } from "@ctrl-ui/react/ui/typography";
+import { LinkBreakIcon } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { SupportCredential } from "@reflet/backend/convex/support/access";
 import { useQuery } from "convex/react";
-import { SupportThread } from "@/features/support/components/desk/support-thread";
+import type { FunctionReturnType } from "convex/server";
+import type { ReactNode } from "react";
+import { ListSkeleton } from "@/components/list/list-skeleton";
+import { missingTitle } from "@/components/state/missing-title";
+import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
+import { PortalMark } from "@/features/portal/shell/portal-mark";
+import { SoloStatus } from "@/features/portal/shell/solo-status";
+import { PageThread } from "@/features/support/components/thread/page-thread";
+import {
+  LinkShell,
+  useLinkShell,
+} from "@/features/support/components/thread-link/link-shell";
 import { ThreadEmailToggle } from "@/features/support/components/thread-link/thread-email-toggle";
+import { useLinkedOrg } from "@/features/support/hooks/use-linked-org";
+import type { ThreadAddress } from "@/features/support/hooks/use-thread";
+import { useThread } from "@/features/support/hooks/use-thread";
+import { conversationTitle } from "@/features/support/lib/customer-words";
 
+type ThreadLink = NonNullable<
+  FunctionReturnType<typeof api.support.thread_links.resolve>
+>;
+
+/** The address is right, and what it led to is gone. */
+function ThreadGone({ link: { organization } }: { link: ThreadLink }) {
+  return (
+    <SoloStatus
+      icon={LinkBreakIcon}
+      shell={useLinkShell(organization)}
+      title={missingTitle("conversation")}
+      tone="danger"
+    >
+      It was removed, or this link no longer opens it. You can always write to{" "}
+      {organization.name} again.
+    </SoloStatus>
+  );
+}
+
+function LoadingThread() {
+  return (
+    <ListSkeleton label="Loading the conversation" rows={3} shape="message" />
+  );
+}
+
+function ThreadFrame({
+  children,
+  link,
+}: {
+  children: ReactNode;
+  link?: ThreadLink;
+}) {
+  return (
+    <LinkShell team={link?.organization}>
+      <PortalPage width="column">{children}</PortalPage>
+    </LinkShell>
+  );
+}
+
+function OpenThread({
+  conversation,
+  link,
+  messages,
+  thread,
+}: {
+  conversation: NonNullable<ReturnType<typeof useThread>["conversation"]>;
+  link: ThreadLink;
+  messages: ReturnType<typeof useThread>["messages"];
+  thread: ThreadAddress & { credential: { token: string } };
+}) {
+  const org = useLinkedOrg(link.organization.slug);
+  return (
+    <>
+      <header className="flex flex-col gap-1.5">
+        <Heading className="break-words" level={1} size="heading-2">
+          {conversationTitle(conversation, messages?.at(0)?.body)}
+        </Heading>
+        <Text as="p" className="text-pretty" size="label" tone="muted">
+          Anyone with this link can read and reply, so don’t share it.
+        </Text>
+      </header>
+      <PageThread
+        conversation={{
+          ...conversation,
+          // The switch below says the rest, once the address is confirmed.
+          replyEmail:
+            conversation.replyEmail?.state === "confirm"
+              ? conversation.replyEmail
+              : undefined,
+        }}
+        footnote={<ThreadEmailToggle token={thread.credential.token} />}
+        messages={messages}
+        team={{
+          mark: <PortalMark org={org ?? link.organization} size="message" />,
+          name: `${link.organization.name} support`,
+        }}
+        thread={thread}
+      />
+    </>
+  );
+}
+
+function LinkedThread({ link, token }: { link: ThreadLink; token: string }) {
+  const thread = {
+    credential: { kind: "thread", token },
+    id: link.conversationId,
+  } as const;
+  const { conversation, messages } = useThread(thread);
+  if (conversation === null) {
+    return <ThreadGone link={link} />;
+  }
+  return (
+    <ThreadFrame link={link}>
+      {conversation ? (
+        <OpenThread
+          conversation={conversation}
+          link={link}
+          messages={messages}
+          thread={thread}
+        />
+      ) : (
+        <LoadingThread />
+      )}
+    </ThreadFrame>
+  );
+}
+
+/** A conversation opened from the link in an email, without an account. */
 export function ThreadLinkView({ token }: { token: string }) {
   const link = useQuery(api.support.thread_links.resolve, { token });
-  const credential: SupportCredential = { kind: "thread", token };
-
   if (link === undefined) {
     return (
-      <PageLayout scroll="page" width="prose">
-        <PageBody>
-          <div className="flex flex-col gap-4" role="status">
-            <span className="sr-only">Loading conversation…</span>
-            <Skeleton aria-hidden className="h-8 w-48" />
-            <Skeleton aria-hidden className="h-96 w-full" />
-          </div>
-        </PageBody>
-      </PageLayout>
+      <ThreadFrame>
+        <LoadingThread />
+      </ThreadFrame>
     );
   }
-
-  if (link === null) {
-    return (
-      <PageLayout scroll="page" width="prose">
-        <PageBody>
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia>
-                <LinkBreak aria-hidden />
-              </EmptyMedia>
-              <EmptyTitle>
-                <h1>This link is no longer valid</h1>
-              </EmptyTitle>
-              <EmptyDescription>
-                Open the most recent email about this conversation and use its
-                link.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </PageBody>
-      </PageLayout>
-    );
-  }
-
-  return (
-    <PageLayout scroll="page" width="prose">
-      <PageHeader>
-        <PageTitle>Conversation with {link.organization.name}</PageTitle>
-        <PageDescription>
-          Replies from the team show up here. Anyone with this link can read and
-          reply, so don’t share it.
-        </PageDescription>
-      </PageHeader>
-      <PageBody>
-        <div className="flex flex-col gap-4">
-          <Card className="flex h-[min(75dvh,48rem)] flex-col overflow-hidden [--cui-card-padding-block:0px]">
-            <SupportThread
-              conversationId={link.conversationId}
-              credential={credential}
-            />
-          </Card>
-          <ThreadEmailToggle token={token} />
-        </div>
-      </PageBody>
-    </PageLayout>
+  return link ? (
+    <LinkedThread link={link} token={token} />
+  ) : (
+    <SoloStatus
+      icon={LinkBreakIcon}
+      title="This link no longer works"
+      tone="danger"
+    >
+      Open the latest email about this conversation and use the link in it.
+    </SoloStatus>
   );
 }

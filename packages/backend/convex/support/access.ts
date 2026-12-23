@@ -1,7 +1,11 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import type { OrgAccess } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { findConversationIdByThreadToken } from "./thread_tokens";
 
@@ -62,19 +66,32 @@ export const requireConversationAccess = async (
 ): Promise<ConversationAccess> => {
   const access = await resolveConversationAccess(ctx, conversation, credential);
   if (!access) {
-    throw new Error("You don't have access to this conversation");
+    throw new ConvexError(
+      "You can’t open this conversation. Sign in with the account you wrote from."
+    );
   }
   return access;
 };
 
-export const isOrgAdminViewer = async (
+export const requireConversation = async (
   ctx: QueryCtx,
-  organizationId: Id<"organizations">
-): Promise<boolean> => {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  if (!user) {
-    return false;
+  conversationId: Id<"supportConversations">
+): Promise<Doc<"supportConversations">> => {
+  const conversation = await ctx.db.get(conversationId);
+  if (!conversation) {
+    throw goneError("conversation");
   }
-  const membership = await getOrgMembership(ctx, organizationId, user._id);
-  return isOrgAdmin(membership?.role);
+  return conversation;
+};
+
+/** `action` ends the sentence "Only admins can …". */
+export const requireConversationAdmin = async (
+  ctx: QueryCtx,
+  conversationId: Id<"supportConversations">,
+  action: string
+): Promise<OrgAccess & { conversation: Doc<"supportConversations"> }> => {
+  const conversation = await requireConversation(ctx, conversationId);
+  const { organizationId } = conversation;
+  const access = await requireOrgAdmin(ctx, organizationId, action);
+  return { ...access, conversation };
 };

@@ -1,29 +1,18 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation, mutation, query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { requireOrgAdmin } from "../shared/access";
+import { isOrgAdminViewer, requireOrgAdmin } from "../shared/access";
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import { goneError } from "../shared/gone";
+import { storedRow } from "../shared/stored_row";
 import { validateInputLength } from "../shared/validators";
 import { UNTITLED_RELEASE_TITLE } from "./release_text";
+import { requireReleaseAdmin } from "./releases/access";
 import type { ReleaseSource } from "./source";
-import { releaseSourceValidator } from "./tableFields";
+import { changelogTables, releaseSourceValidator } from "./tableFields";
 
-const DRAFT_ACTION = "manage release drafts";
-
-async function requireReleaseAdmin(
-  ctx: MutationCtx,
-  releaseId: Id<"releases">
-): Promise<Doc<"releases">> {
-  const release = await ctx.db.get(releaseId);
-  if (!release) {
-    throw new Error("Release not found");
-  }
-  await requireOrgAdmin(ctx, release.organizationId, DRAFT_ACTION);
-  return release;
-}
+const DRAFT_ACTION = "use a draft written for a release";
 
 async function requirePendingDraft(
   ctx: MutationCtx,
@@ -31,11 +20,11 @@ async function requirePendingDraft(
 ): Promise<Doc<"releaseDrafts">> {
   const draft = await ctx.db.get(draftId);
   if (!draft) {
-    throw new Error("Draft not found");
+    throw goneError("draft");
   }
   await requireOrgAdmin(ctx, draft.organizationId, DRAFT_ACTION);
   if (draft.status !== "pending") {
-    throw new Error("Draft was already resolved");
+    throw new ConvexError("This draft was used or dismissed already.");
   }
   return draft;
 }
@@ -121,7 +110,11 @@ export const saveGeneratedDraft = mutation({
       MAX_DESCRIPTION_LENGTH,
       "Description"
     );
-    const release = await requireReleaseAdmin(ctx, args.releaseId);
+    const { release } = await requireReleaseAdmin(
+      ctx,
+      args.releaseId,
+      DRAFT_ACTION
+    );
 
     const latestApplied = await ctx.db
       .query("releaseDrafts")
@@ -168,17 +161,8 @@ export const saveGeneratedDraft = mutation({
 export const getPendingDraft = query({
   args: { releaseId: v.id("releases") },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
     const release = await ctx.db.get(args.releaseId);
-    if (!(user && release)) {
-      return null;
-    }
-    const membership = await getOrgMembership(
-      ctx,
-      release.organizationId,
-      user._id
-    );
-    if (!isOrgAdmin(membership?.role)) {
+    if (!(release && (await isOrgAdminViewer(ctx, release.organizationId)))) {
       return null;
     }
     return await ctx.db
@@ -189,6 +173,10 @@ export const getPendingDraft = query({
       .order("desc")
       .first();
   },
+  returns: v.union(
+    storedRow("releaseDrafts", changelogTables.releaseDrafts),
+    v.null()
+  ),
 });
 
 export const applyDraft = mutation({

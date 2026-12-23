@@ -2,7 +2,8 @@
 import { expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 const AUTHOR = { _id: "user_author", email: "author@acme.test", name: "Ann" };
 const COMMENTER = { _id: "user_commenter", email: "c@else.test", name: "Cy" };
@@ -60,14 +61,14 @@ const pushUrlAfterComment = async (options: { authorIsMember: boolean }) => {
   return { feedbackId, url: push?.args[0]?.url };
 };
 
-test("an end user's comment notification opens the public feedback page", async () => {
+test("an end user’s comment notification opens the public feedback page", async () => {
   const { feedbackId, url } = await pushUrlAfterComment({
     authorIsMember: false,
   });
   expect(url).toBe(`/acme/feedback/${feedbackId}`);
 });
 
-test("a team member's comment notification opens the feedback in the dashboard", async () => {
+test("a team member’s comment notification opens the feedback in the dashboard", async () => {
   const { feedbackId, url } = await pushUrlAfterComment({
     authorIsMember: true,
   });

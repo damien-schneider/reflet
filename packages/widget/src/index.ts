@@ -17,12 +17,15 @@ function initWidget(): void {
   const widgetId = loaderScript.getAttribute("data-widget-id");
   if (!widgetId) {
     console.error(
-      "[Reflet Widget] Missing data-widget-id attribute on script tag"
+      "[Reflet] The chat needs a data-widget-id on its script tag."
     );
     return;
   }
 
-  const widget = new RefletWidget(widgetId);
+  const { theme } = loaderScript.dataset;
+  const widget = new RefletWidget(widgetId, {
+    theme: theme === "dark" || theme === "auto" ? theme : "light",
+  });
   window.__refletWidgetInstance = widget;
   widget.init();
 }

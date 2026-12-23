@@ -4,7 +4,8 @@ import { api, internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { seedFeedback, seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -95,7 +96,23 @@ describe("weekly team digest", () => {
     );
   });
 
-  test("emails every member this week's activity of their organization only", async () => {
+  test("continues with the next organizations after a full page", async () => {
+    vi.useFakeTimers();
+    const t = setupTest();
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 201; index++) {
+        await seedOrganization(ctx, { slug: `org-${index}` });
+      }
+    });
+
+    await t.mutation(internal.notifications.weekly_digest.sendAllDigests, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+
+    expect(await scheduledArgs(t, ORG_DIGEST)).toHaveLength(201);
+  });
+
+  test("emails every member this week’s activity of their organization only", async () => {
     vi.stubEnv("SITE_URL", SITE_URL);
     const t = setupTest({ authUsers: [OWNER, MEMBER] });
     const { fresh, organizationId, popular } = await seedActiveOrganization(t);
@@ -111,18 +128,25 @@ describe("weekly team digest", () => {
       dashboardUrl: `${SITE_URL}/dashboard/acme`,
       newFeedbackCount: 1,
       organizationName: "Acme",
-      statusChanges: [{ from: "Backlog", title: "Dark mode", to: "Planned" }],
+      statusChanges: [
+        {
+          from: "Backlog",
+          title: "Dark mode",
+          to: "Planned",
+          url: `${SITE_URL}/dashboard/acme/feedback/${popular}`,
+        },
+      ],
       topFeedback: [
         {
           status: "open",
           title: "Dark mode",
-          url: `${SITE_URL}/acme/feedback/${popular}`,
+          url: `${SITE_URL}/dashboard/acme/feedback/${popular}`,
           voteCount: 9,
         },
         {
           status: "open",
           title: "Export freezes",
-          url: `${SITE_URL}/acme/feedback/${fresh}`,
+          url: `${SITE_URL}/dashboard/acme/feedback/${fresh}`,
           voteCount: 2,
         },
       ],
@@ -133,6 +157,83 @@ describe("weekly team digest", () => {
       { ...digest, to: OWNER.email },
       { ...digest, to: MEMBER.email },
     ]);
+  });
+
+  test("tells the latest moves of requests that still exist, whatever the log holds", async () => {
+    const t = setupTest({ authUsers: [OWNER] });
+    const organizationId = await t.run(async (ctx) => {
+      const id = await seedOrganization(ctx);
+      await addMember(ctx, id, OWNER._id);
+      const now = Date.now();
+      const logMove = async (
+        title: string,
+        hoursAgo: number,
+        overrides: { deletedAt?: number; details?: string } = {}
+      ) => {
+        await ctx.db.insert("activityLogs", {
+          action: "status_changed",
+          authorId: OWNER._id,
+          createdAt: now - hoursAgo * 60 * 60 * 1000,
+          details:
+            overrides.details ??
+            JSON.stringify({ newStatus: "planned", oldStatus: "open" }),
+          feedbackId: await seedFeedback(ctx, id, {
+            deletedAt: overrides.deletedAt,
+            title,
+          }),
+          organizationId: id,
+        });
+      };
+      for (const hoursAgo of [60, 50, 40, 30, 20, 10]) {
+        await logMove(`Moved ${hoursAgo} hours ago`, hoursAgo);
+      }
+      await logMove("Deleted since", 5, { deletedAt: now });
+      await logMove("Broken entry", 4, { details: "{" });
+      return id;
+    });
+
+    await t.mutation(
+      internal.notifications.weekly_digest.sendOrganizationDigest,
+      { organizationId }
+    );
+
+    const [email] = await scheduledArgs(t, DIGEST_EMAIL);
+    expect(
+      email.statusChanges.map((change: { title: string }) => change.title)
+    ).toEqual([
+      "Moved 10 hours ago",
+      "Moved 20 hours ago",
+      "Moved 30 hours ago",
+      "Moved 40 hours ago",
+      "Moved 50 hours ago",
+    ]);
+  });
+
+  test("leaves out of the most wanted what was merged into another request", async () => {
+    const t = setupTest({ authUsers: [OWNER] });
+    const organizationId = await t.run(async (ctx) => {
+      const id = await seedOrganization(ctx);
+      await addMember(ctx, id, OWNER._id);
+      const kept = await seedFeedback(ctx, id, {
+        title: "Dark mode",
+        voteCount: 9,
+      });
+      await seedFeedback(ctx, id, {
+        isMerged: true,
+        mergedIntoId: kept,
+        title: "Night theme",
+        voteCount: 8,
+      });
+      return id;
+    });
+
+    await t.mutation(
+      internal.notifications.weekly_digest.sendOrganizationDigest,
+      { organizationId }
+    );
+
+    const [email] = await scheduledArgs(t, DIGEST_EMAIL);
+    expect(email.topFeedback).toMatchObject([{ title: "Dark mode" }]);
   });
 
   test("skips members whose address is suppressed", async () => {

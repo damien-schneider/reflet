@@ -1,4 +1,3 @@
-// biome-ignore lint/performance/noBarrelFile: published entry point for `reflet-sdk/live-hub`
 export {
   describePlace,
   LIVE_HUB_DEFAULT_PORT,

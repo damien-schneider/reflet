@@ -128,7 +128,11 @@ export const REVISION_CONFLICT =
 export const INTENTION_DELETED = "This intention was deleted.";
 export const SHARE_CONSENT_REQUIRED =
   "This intention is shared with your team. Confirm that these passages can be shared too.";
+export const BRIEF_HIDDEN =
+  "This brief quotes a session you can’t open. Only its author can read it.";
+/** In place of what only the author of another session can read. */
+export const PRIVATE_SESSION_TITLE = "Private session";
 export const CONTRIBUTION_REMOVED =
   "These changes were removed from the intention.";
 export const INTENTION_UNAVAILABLE =
-  "This intention can't be continued: it was set aside, merged or added to another one.";
+  "This intention can’t be continued: it was set aside, merged or added to another one.";

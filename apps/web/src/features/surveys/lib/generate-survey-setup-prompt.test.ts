@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  generateSurveySetupPrompt,
-  type SetupPromptSurvey,
-} from "@/features/surveys/lib/generate-survey-setup-prompt";
+import type { SetupPromptSurvey } from "@/features/surveys/lib/generate-survey-setup-prompt";
+import { generateSurveySetupPrompt } from "@/features/surveys/lib/generate-survey-setup-prompt";
 
 const PUBLIC_KEY = "fb_pub_test";
 

@@ -1,41 +1,48 @@
-import { type GitTag, MAX_SOURCE_COMMITS, MAX_SOURCE_FILES } from "../source";
+import { z } from "zod";
+import {
+  GITHUB_API_URL,
+  githubApiHeaders,
+} from "../../integrations/github/github_constants";
+import { githubRefusal } from "../../integrations/github/github_failure";
+import type { GitTag } from "../source";
+import { MAX_SOURCE_COMMITS, MAX_SOURCE_FILES } from "../source";
 import type { ReleaseCommit, ReleaseFile } from "../tableFields";
-
-export const GITHUB_API_URL = "https://api.github.com";
-
-const GITHUB_HEADERS = {
-  Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28",
-} as const;
 
 export const MAX_GROUPS = 50;
 export const TAG_PAIRS_PER_BATCH = 10;
 
-interface GitHubTag {
-  commit: { sha: string };
-  name: string;
-}
+const githubTagSchema = z.object({
+  commit: z.object({ sha: z.string() }),
+  name: z.string(),
+});
 
-export interface GitHubCommit {
-  author?: { login: string } | null;
-  commit: {
-    author: { date: string; name: string };
-    message: string;
-  };
-  parents: Array<{ sha: string }>;
-  sha: string;
-}
+export const githubCommitSchema = z.object({
+  /** The GitHub account: null or empty when the email matches nobody. */
+  author: z.object({ login: z.string().optional() }).nullish(),
+  commit: z.object({
+    author: z.object({ date: z.string(), name: z.string() }),
+    message: z.string(),
+  }),
+  parents: z.array(z.object({ sha: z.string() })),
+  sha: z.string(),
+});
 
-export interface GitHubCompareResponse {
-  commits: GitHubCommit[];
-  files?: Array<{
-    additions: number;
-    deletions: number;
-    filename: string;
-    status: string;
-  }>;
-  total_commits: number;
-}
+export type GitHubCommit = z.infer<typeof githubCommitSchema>;
+
+const compareResponseSchema = z.object({
+  commits: z.array(githubCommitSchema),
+  files: z
+    .array(
+      z.object({
+        additions: z.number(),
+        deletions: z.number(),
+        filename: z.string(),
+        status: z.string(),
+      })
+    )
+    .optional(),
+  total_commits: z.number(),
+});
 
 export interface CommitWindow {
   commits: ReleaseCommit[];
@@ -68,29 +75,28 @@ export function formatNonMergeCommitsNewestFirst(
     .map(formatCommit);
 }
 
+/** A GitHub answer that does not match `schema` is an error, not bad data. */
 export async function fetchGitHub<T>(
   url: string,
-  token: string
+  token: string,
+  schema: z.ZodType<T>
 ): Promise<{ data: T; linkHeader: string | null }> {
-  const response = await fetch(url, {
-    headers: { ...GITHUB_HEADERS, Authorization: `Bearer ${token}` },
-  });
+  const response = await fetch(url, { headers: githubApiHeaders(token) });
 
   if (!response.ok) {
-    let errorBody = "";
-    try {
-      errorBody = await response.text();
-    } catch {
-      // body unreadable — status alone still identifies the failure
-    }
-    throw new Error(
-      `GitHub API ${response.status} ${response.statusText} for ${url.replace(QUERY_STRING_REGEX, "")}: ${errorBody.slice(0, 300)}`
+    throw await githubRefusal(
+      response,
+      `reading ${url.replace(QUERY_STRING_REGEX, "")}`
     );
   }
 
-  const data = (await response.json()) as T;
-  const linkHeader = response.headers.get("Link");
-  return { data, linkHeader };
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new Error(
+      `GitHub sent an unexpected answer for ${url.replace(QUERY_STRING_REGEX, "")}: ${z.prettifyError(parsed.error).slice(0, 300)}`
+    );
+  }
+  return { data: parsed.data, linkHeader: response.headers.get("Link") };
 }
 
 export async function fetchAllTags(
@@ -103,9 +109,10 @@ export async function fetchAllTags(
 
   while (hasMore) {
     const url = `${GITHUB_API_URL}/repos/${repoFullName}/tags?per_page=100&page=${page}`;
-    const { data: tags, linkHeader } = await fetchGitHub<GitHubTag[]>(
+    const { data: tags, linkHeader } = await fetchGitHub(
       url,
-      token
+      token,
+      z.array(githubTagSchema)
     );
 
     for (const tag of tags) {
@@ -119,16 +126,22 @@ export async function fetchAllTags(
   return allTags;
 }
 
-export async function fetchComparedCommits(
-  token: string,
-  repoFullName: string,
-  baseRef: string,
-  headSha: string
-): Promise<CommitWindow> {
+export async function fetchComparedCommits({
+  baseRef,
+  headSha,
+  repoFullName,
+  token,
+}: {
+  baseRef: string;
+  headSha: string;
+  repoFullName: string;
+  token: string;
+}): Promise<CommitWindow> {
   const compareUrl = `${GITHUB_API_URL}/repos/${repoFullName}/compare/${encodeURIComponent(baseRef)}...${headSha}?per_page=${MAX_SOURCE_COMMITS}`;
-  const { data: firstPage } = await fetchGitHub<GitHubCompareResponse>(
+  const { data: firstPage } = await fetchGitHub(
     `${compareUrl}&page=1`,
-    token
+    token,
+    compareResponseSchema
   );
   const lastPage = Math.ceil(firstPage.total_commits / MAX_SOURCE_COMMITS);
   let oldestFirst = firstPage.commits;
@@ -138,9 +151,10 @@ export async function fetchComparedCommits(
         page === 1
           ? firstPage.commits
           : (
-              await fetchGitHub<GitHubCompareResponse>(
+              await fetchGitHub(
                 `${compareUrl}&page=${page}`,
-                token
+                token,
+                compareResponseSchema
               )
             ).data.commits
       )
@@ -170,15 +184,13 @@ export async function githubBranchExists(
 ): Promise<boolean> {
   const response = await fetch(
     `${GITHUB_API_URL}/repos/${repoFullName}/branches/${encodeURIComponent(branch)}`,
-    { headers: { ...GITHUB_HEADERS, Authorization: `Bearer ${token}` } }
+    { headers: githubApiHeaders(token) }
   );
   if (response.status === 404) {
     return false;
   }
   if (!response.ok) {
-    throw new Error(
-      `GitHub API ${response.status} ${response.statusText} while checking branch ${branch}`
-    );
+    throw await githubRefusal(response, `checking branch ${branch}`);
   }
   return true;
 }

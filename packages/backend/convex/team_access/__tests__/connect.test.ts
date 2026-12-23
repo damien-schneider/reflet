@@ -4,7 +4,8 @@ import { describe, expect, test } from "vitest";
 import { api } from "../../_generated/api";
 import { hashSecretKey } from "../../feedback/api_auth";
 import { seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 const MEMBER = { _id: "user-1", email: "member@acme.test" };
 const STRANGER = { _id: "user-2", email: "stranger@evil.test" };
@@ -151,7 +152,7 @@ describe("approving team access", () => {
     ).rejects.toThrow("not a member");
     await expect(
       t.action(api.team_access.connect.approve, args)
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
     expect(await storedCodeOrigins(t)).toEqual([]);
   });
 });

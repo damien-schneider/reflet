@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.helpers";
-import { createFeedback, createOrg } from "./test_helpers";
+import { createFeedback, createOrg } from "./admin_api.fixture";
 
 async function setup() {
   const t = convexTest(schema, modules);
@@ -33,7 +33,7 @@ async function setup() {
 }
 
 describe("admin duplicates API org scoping", () => {
-  test("another organization's key cannot resolve the pair", async () => {
+  test("another organization’s key cannot resolve the pair", async () => {
     const { attackerOrgId, pairId, t } = await setup();
 
     await expect(
@@ -49,7 +49,7 @@ describe("admin duplicates API org scoping", () => {
     expect(pair?.status).toBe("pending");
   });
 
-  test("another organization's key cannot merge the feedback", async () => {
+  test("another organization’s key cannot merge the feedback", async () => {
     const { attackerOrgId, sourceFeedbackId, t, targetFeedbackId } =
       await setup();
 
@@ -109,6 +109,6 @@ describe("admin duplicates API org scoping", () => {
         sourceFeedbackId,
         targetFeedbackId,
       })
-    ).rejects.toThrow("Feedback was deleted or already merged");
+    ).rejects.toThrow("One of the two was deleted or merged already.");
   });
 });

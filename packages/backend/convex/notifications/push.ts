@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalAction } from "../_generated/server";
@@ -70,7 +70,7 @@ async function sendToSubscription(
   payload: string
 ): Promise<{ success: boolean; expired: boolean }> {
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       {
         endpoint: subscription.endpoint,
         keys: { auth: subscription.auth, p256dh: subscription.p256dh },
@@ -138,7 +138,7 @@ export const sendPushNotification = internalAction({
       return { reason: "vapid_not_configured", sent: 0 };
     }
 
-    webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+    setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
     const payload = JSON.stringify({
       badge: "/web-app-manifest-192x192.png",

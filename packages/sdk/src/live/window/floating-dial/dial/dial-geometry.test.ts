@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { DialSegmentShape } from "./dial-geometry";
 import {
   DIAL_READOUT,
   DIAL_SIZE,
-  type DialSegmentShape,
   dialLabelArc,
   dialLayout,
   dialSegmentShape,

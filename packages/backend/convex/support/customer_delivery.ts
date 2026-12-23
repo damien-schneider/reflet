@@ -13,9 +13,11 @@ const notifySignedInCustomer = async (
   const message = `You have a new reply from support${conversation.subject ? `: ${conversation.subject}` : ""}`;
 
   await ctx.db.insert("notifications", {
+    conversationId: conversation._id,
     createdAt: Date.now(),
     isRead: false,
     message,
+    organizationId: conversation.organizationId,
     title: NOTIFICATION_TITLE,
     type: "new_support_message",
     userId: conversation.userId,

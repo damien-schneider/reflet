@@ -2,15 +2,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from "vitest";
+import type { Mock } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createTeamToolsHost } from "../desktop";
 
 const API_URL = "https://api.reflet.test";
@@ -125,7 +118,7 @@ it("signs in through the system browser back to a loopback callback", async () =
   });
 });
 
-it("ignores callbacks that do not carry this sign-in's state", async () => {
+it("ignores callbacks that do not carry this sign-in’s state", async () => {
   const { host, openExternal } = createHost();
   let settled = false;
   host.signIn().finally(() => {

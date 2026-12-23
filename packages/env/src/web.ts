@@ -1,39 +1,41 @@
-import { createEnv } from "@t3-oss/env-core";
-import { z } from "zod";
+/**
+ * The public settings of the web app. Every page carries this file, so it
+ * brings no validator along: next.config.ts checks the values once, with
+ * ./web-check, before a build or a server starts.
+ */
+const given = (value: string | undefined): string | undefined =>
+  value === "" ? undefined : value;
 
-export const env = createEnv({
-  client: {
-    NEXT_PUBLIC_CONVEX_SITE_URL: z.url(),
-    NEXT_PUBLIC_CONVEX_URL: z.url(),
-    NEXT_PUBLIC_POSTHOG_HOST: z.url().optional(),
-    NEXT_PUBLIC_POSTHOG_KEY: z.string().min(1).optional(),
-    NEXT_PUBLIC_REFLET_PUBLIC_KEY: z
-      .string()
-      .min(1)
-      .default("fb_pub_suvdslc95ykmpl5uhfbqfszq"),
-    NEXT_PUBLIC_ROOT_DOMAIN: z.string().min(1).optional(),
-    NEXT_PUBLIC_SITE_URL: z.url().optional(),
-    NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION: z.string().optional(),
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1),
-  },
-  clientPrefix: "NEXT_PUBLIC_",
-  emptyStringAsUndefined: true,
-  runtimeEnv: {
-    NEXT_PUBLIC_CONVEX_SITE_URL: process.env.NEXT_PUBLIC_CONVEX_SITE_URL,
-    NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
-    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-    NEXT_PUBLIC_REFLET_PUBLIC_KEY: process.env.NEXT_PUBLIC_REFLET_PUBLIC_KEY,
-    NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-    NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION:
-      process.env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION,
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-    NODE_ENV: process.env.NODE_ENV,
-  },
-  shared: {
-    NODE_ENV: z
-      .enum(["development", "production", "test"])
-      .default("development"),
-  },
-});
+const required = (value: string | undefined, name: string): string => {
+  if (!value) {
+    throw new Error(`${name} is not set.`);
+  }
+  return value;
+};
+
+// Next replaces each of these by its value, so every name is written out.
+export const env = {
+  NEXT_PUBLIC_CONVEX_SITE_URL: required(
+    process.env.NEXT_PUBLIC_CONVEX_SITE_URL,
+    "NEXT_PUBLIC_CONVEX_SITE_URL"
+  ),
+  NEXT_PUBLIC_CONVEX_URL: required(
+    process.env.NEXT_PUBLIC_CONVEX_URL,
+    "NEXT_PUBLIC_CONVEX_URL"
+  ),
+  NEXT_PUBLIC_POSTHOG_HOST: given(process.env.NEXT_PUBLIC_POSTHOG_HOST),
+  NEXT_PUBLIC_POSTHOG_KEY: given(process.env.NEXT_PUBLIC_POSTHOG_KEY),
+  NEXT_PUBLIC_REFLET_PUBLIC_KEY:
+    given(process.env.NEXT_PUBLIC_REFLET_PUBLIC_KEY) ??
+    "fb_pub_suvdslc95ykmpl5uhfbqfszq",
+  NEXT_PUBLIC_ROOT_DOMAIN: given(process.env.NEXT_PUBLIC_ROOT_DOMAIN),
+  NEXT_PUBLIC_SITE_URL: given(process.env.NEXT_PUBLIC_SITE_URL),
+  NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION: given(
+    process.env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION
+  ),
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: required(
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    "NEXT_PUBLIC_VAPID_PUBLIC_KEY"
+  ),
+  NODE_ENV: given(process.env.NODE_ENV) ?? "development",
+} as const;

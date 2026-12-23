@@ -1,12 +1,14 @@
+import type {
+  FlowTarget,
+  RuleValue,
+  SurveyQuestion,
+} from "@reflet/survey-core";
 import {
   answerIssue,
   DEFAULT_ENDING,
-  type FlowTarget,
   flowIssues,
   OPERATORS_BY_TYPE,
   operatorTakesValue,
-  type RuleValue,
-  type SurveyQuestion,
   takesAnswer,
 } from "@reflet/survey-core";
 import { ConvexError } from "convex/values";

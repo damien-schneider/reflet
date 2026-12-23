@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useId, useState } from "react";
 import { InboxIcon } from "../../../../devtools/client/devtools-icons";
 import {
   CheckIcon,
@@ -15,11 +16,8 @@ import {
   AttachedIntentionRow,
   IntentionSuggestionBanner,
 } from "./intention-suggestion";
-import {
-  ListSection,
-  type ProposalContext,
-  ProposalDetails,
-} from "./proposal-details";
+import type { ProposalContext } from "./proposal-details";
+import { ListSection, ProposalDetails } from "./proposal-details";
 import { ProposalEditor, ResponseEditor } from "./proposal-editor";
 import { decisionToggle, quotedNeed } from "./use-proposal-actions";
 import { Verification } from "./verification";

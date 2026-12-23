@@ -2,26 +2,21 @@ import { lazy, Suspense, useContext, useSyncExternalStore } from "react";
 import { DEFAULT_API_URL } from "../client";
 import { RefletContext } from "../react-context";
 import { hasTeamActivation } from "../sessions/team/team-activation";
-import {
-  DEFAULT_WIDGET_LABELS,
-  DEFAULT_WIDGET_OFFSET,
-  type FeedbackWidgetLabels,
-  type RefletFeedbackProps,
-} from "./types";
+import type { RefletFeedbackProps } from "./types";
+import { DEFAULT_WIDGET_OFFSET } from "./types";
 import { Annotator } from "./ui/annotator";
 import { FloatingWidget } from "./ui/floating/floating-widget";
-import {
-  useWidgetLauncher,
-  type WidgetLauncher,
-} from "./ui/floating/use-widget-launcher";
+import type { WidgetLauncher } from "./ui/floating/use-widget-launcher";
+import { useWidgetLauncher } from "./ui/floating/use-widget-launcher";
 import {
   useHasDevtoolsOnPage,
   useOwnsDevtools,
   useOwnsTeamTools,
 } from "./ui/page-ownership";
-import { ElementPicker } from "./ui/picker";
+import { ElementPicker } from "./ui/picker/element-picker";
 import { ShadowPortal } from "./ui/shadow-portal";
-import { useWidgetState, type WidgetState } from "./ui/use-widget-state";
+import type { WidgetState } from "./ui/use-widget-state";
+import { useWidgetState } from "./ui/use-widget-state";
 
 // Bundlers replace NODE_ENV to exclude devtools from production.
 const DevtoolsLayer =
@@ -66,7 +61,8 @@ function useShowsTeamTools(options: {
 export function RefletFeedback(props: RefletFeedbackProps) {
   const state = useWidgetState(props);
   const launcher = useWidgetLauncher(state);
-  const showsWidget = props.enabled !== false && !state.isDismissed;
+  const { settings } = state;
+  const showsWidget = settings.isEnabled && !state.isDismissed;
   const ownsDevtools = useOwnsDevtools(
     props.devtools !== false && DevtoolsLayer !== null,
     showsWidget
@@ -85,7 +81,7 @@ export function RefletFeedback(props: RefletFeedbackProps) {
       {showsWidget && props.renderTrigger?.(launcher.triggerProps)}
       <ShadowPortal
         offset={props.offset ?? DEFAULT_WIDGET_OFFSET}
-        primaryColor={props.primaryColor}
+        primaryColor={settings.primaryColor}
         theme={props.theme ?? "auto"}
       >
         {showsWidget && (
@@ -95,13 +91,17 @@ export function RefletFeedback(props: RefletFeedbackProps) {
           <Suspense fallback={null}>
             <DevtoolsLayer
               isWidgetOpen={showsWidget && state.isOpen}
-              position={props.position ?? "bottom-right"}
+              position={settings.position}
               publicKey={state.publicKey}
             />
           </Suspense>
         )}
         {showsTeamTools && (
-          <TeamTools props={props} publicKey={state.publicKey} />
+          <TeamTools
+            position={settings.position}
+            props={props}
+            publicKey={state.publicKey}
+          />
         )}
       </ShadowPortal>
     </>
@@ -109,14 +109,15 @@ export function RefletFeedback(props: RefletFeedbackProps) {
 }
 
 function TeamTools({
+  position,
   props,
   publicKey,
 }: {
+  position: NonNullable<RefletFeedbackProps["position"]>;
   props: RefletFeedbackProps;
   publicKey: string | null;
 }) {
   const context = useContext(RefletContext);
-  const position = props.position ?? "bottom-right";
   if (typeof props.teamTools === "object") {
     return (
       <Suspense fallback={null}>
@@ -150,7 +151,6 @@ function WidgetContents({
   props: RefletFeedbackProps;
   state: WidgetState;
 }) {
-  const labels = { ...DEFAULT_WIDGET_LABELS, ...props.labels };
   return (
     <>
       <div
@@ -159,18 +159,14 @@ function WidgetContents({
         data-active={state.isCapturing}
       />
       <FloatingWidget
-        config={{
-          hotkey: props.hotkey ?? null,
-          labels,
-          position: props.position ?? "bottom-right",
-        }}
+        hotkey={props.hotkey ?? null}
         launcher={{ ...launcher, custom: Boolean(props.renderTrigger) }}
         state={state}
       />
-      <WidgetAnnotation labels={labels} state={state} />
+      <WidgetAnnotation state={state} />
       {state.isOpen && state.step === "picking" && (
         <ElementPicker
-          labels={labels}
+          labels={state.settings.labels}
           onCancel={() => state.setStep("compose")}
           onPick={state.selectElement}
         />
@@ -179,13 +175,7 @@ function WidgetContents({
   );
 }
 
-function WidgetAnnotation({
-  labels,
-  state,
-}: {
-  labels: FeedbackWidgetLabels;
-  state: WidgetState;
-}) {
+function WidgetAnnotation({ state }: { state: WidgetState }) {
   const screenshot = state.activeScreenshot;
   const annotating =
     state.isOpen && state.step === "annotate" && screenshot !== null;
@@ -204,9 +194,9 @@ function WidgetAnnotation({
         onChange: state.setAnnotations,
         onDone: () => state.setStep("compose"),
         onRetake: screenshot.selection ? undefined : retake,
-        trigger: state.annotationTrigger?.thumbnail,
+        trigger: state.annotationTrigger,
       }}
-      labels={labels}
+      labels={state.settings.labels}
       note={
         screenshot.selection && {
           comment: screenshot.selection.comment ?? "",

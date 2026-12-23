@@ -2,7 +2,8 @@ import type { FunctionArgs } from "convex/server";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internalMutation } from "../_generated/server";
 import { authComponent } from "../auth/auth";
 import { publicationState } from "../feedback/property_values";
 import { truncateText } from "../sessions/formatters";
@@ -33,7 +34,10 @@ const authorEmailOf = async (
     return (await ctx.db.get(feedback.externalUserId))?.email;
   }
   const { authorId } = feedback;
-  if (!authorId || nonUserActorName(authorId)) {
+  if (!authorId) {
+    return feedback.contactEmail;
+  }
+  if (nonUserActorName(authorId)) {
     return;
   }
   if (authorId.startsWith(ANONYMOUS_AUTHOR_PREFIX)) {
@@ -74,9 +78,7 @@ export const notifyTeamOfNewFeedback = async (
     return;
   }
   const awaitingApproval = publicationState(feedback) === "pending";
-  const title = awaitingApproval
-    ? "New feedback awaiting approval"
-    : "New feedback";
+  const title = awaitingApproval ? "New request to approve" : "New request";
   const email = {
     authorEmail: await authorEmailOf(ctx, feedback),
     awaitingApproval,
@@ -92,13 +94,14 @@ export const notifyTeamOfNewFeedback = async (
   for (const userId of await orgAdminIdsExcept(
     ctx,
     organization._id,
-    feedback.authorId
+    feedback.addedBy ?? feedback.authorId
   )) {
     await ctx.db.insert("notifications", {
       createdAt,
       feedbackId: feedback._id,
       isRead: false,
       message: feedback.title,
+      organizationId: organization._id,
       title,
       type: "new_feedback",
       userId,

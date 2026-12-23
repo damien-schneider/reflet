@@ -3,23 +3,17 @@ import { Callout } from "@/features/blog/components/callout";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Best Open Source Product Feedback Tools in 2026",
-  description: "A practical guide to the best open source feedback tools in 2026. Compare Reflet, Fider, Astuto, Formbricks, LogChimp, ClearFlask, and Plane — with honest notes on features, self-hosting, and tradeoffs.",
+  title: "Best open source feedback tools in 2026, and ours",
+  description: "Fider, Formbricks, LogChimp, ClearFlask, Plane and Reflet, plus Astuto, which is no longer maintained. Licenses, prices and tradeoffs.",
   date: "2026-02-25",
+  updated: "2026-12-22",
   author: "Damien Schneider",
   authorRole: "Founder",
   category: "guide",
+  featured: true,
   tags: ["open source feedback tool", "best feedback tools 2026", "self-hosted feedback", "product feedback", "feature voting"],
-  readingTime: "10 min read",
-  seoKeywords: [
-    "open source feedback tool",
-    "best feedback tools 2026",
-    "open source product feedback",
-    "self-hosted feedback tool",
-    "open source canny alternative",
-    "open source uservoice alternative",
-    "free feedback tool",
-  ],
+  readingTime: "9 min read",
+  seoKeywords: ["open source feedback tool", "best feedback tools 2026", "source-available feedback tool", "self-hosted feedback tool", "open source canny alternative", "open source uservoice alternative", "free feedback tool"],
 };
 
 export const metadata = generatePageMetadata({
@@ -33,265 +27,205 @@ export default function Layout({ children }) {
   return <BlogPostLayout meta={meta} slug="best-open-source-feedback-tools">{children}</BlogPostLayout>;
 }
 
-Closed-source SaaS feedback tools have one thing in common: they all reserve the right to change their pricing, retire your plan, or disappear entirely. Canny has raised prices four times and retired legacy free plans. UserVoice has pivoted entirely to enterprise, putting itself out of reach for most teams. ProductBoard requires a sales call to get started.
+When you can read the code of a feedback tool and run it yourself, a new price or a retired plan is no longer your problem. The price of that freedom is that somebody has to look after a server.
 
-Open source feedback tools give you a different deal. You control the code, the data, and the deployment. This guide covers the best open source product feedback tools available in 2026 — with honest notes on what each one does well and where it falls short.
+This guide compares seven tools with public source code. Reflet is one of them, and we make it, so read that part with this in mind. Another one, Astuto, is no longer maintained: its repository was archived in February 2026.
 
-## What to Look for in an Open Source Feedback Tool
-
-Before comparing tools, it helps to know what features actually matter for a feedback workflow:
-
-- **Feedback boards with upvoting**: The core mechanic — users submit ideas and vote on what they want built.
-- **Roadmap view**: A way to communicate the status of planned and in-progress work.
-- **Changelog / release notes**: Closing the loop by announcing what shipped.
-- **Self-hosting path**: The ability to run the tool on your own infrastructure.
-- **License**: Whether the license allows commercial use, modification, and redistribution.
-- **Maintenance status**: Is the project actively maintained, or has development stalled?
-
-<Callout type="info" title="AGPL vs SSPL vs MIT">
-  Open source licenses vary. MIT and Apache 2.0 are highly permissive. AGPL requires you to share modifications if you offer the software as a service. SSPL (used by Reflet and MongoDB) is similar but extends the copyleft requirement to the entire service stack. Always review the license for your use case.
+<Callout type="info" title="Open source is not the same as source-available">
+  An open source license lets anyone use, change and sell the software. A source-available one lets you read and change the code, with limits on what you do with it. Reflet is source-available: SSPL v1 with a commercial restriction. You can run it for your team, but you can’t sell it as a service. Always read the license before you build on a tool.
 </Callout>
 
----
+## What to look for
+
+- **A board with votes.** People post ideas and vote on the ideas of others.
+- **A roadmap.** What is planned, what is in progress and what shipped.
+- **A changelog.** The way to tell people that their request is live.
+- **A way to host it.** One container and a database is a different commitment than five services.
+- **The license.** What you may do with it at work, and whether you must publish your changes.
+- **Signs of life.** Look at the date of the last release before anything else.
+
+We checked what follows against the official pages and repositories in December 2026. Prices and projects change, so look at the official page of the one you like. Where we say that a page doesn’t mention something, the tool may still have it: ask the project.
 
 ## 1. Reflet
 
-**Best for: Teams that want a full-featured, modern feedback platform with AI triage, an embeddable widget, and two-way GitHub sync — self-hosted or managed.**
+**For teams that want the whole loop in one place, from a report in the app to an email when it ships.**
 
-[Reflet](https://www.reflet.app) is a product feedback and roadmap tool built with Next.js, React 19, and Convex. It covers the complete feedback-to-roadmap workflow in a single, cohesive product — and adds capabilities that no other open source tool in this list offers: AI-powered triage, a TypeScript-first embeddable SDK, and two-way GitHub synchronization.
+[Reflet](https://www.reflet.app) collects requests from a portal and from widgets inside your product. You vote, plan and publish releases in the same workspace. It is built with Next.js and Convex.
 
-### What Reflet Does Well
+### What it does well
 
-- **AI-Powered Triage** — Auto-tag, score priority, estimate complexity, and detect duplicates — all in milliseconds. Duplicate detection includes merge support, so redundant requests consolidate cleanly instead of fragmenting your feedback.
-- **Embeddable Widget** — Drop a React component into your app and users submit feedback without leaving your product. The TypeScript-first SDK is a two-line integration:
+- **Sorting.** AI suggests tags and flags the same thing asked twice. You decide, and merging adds up the votes.
+- **Widgets.** Feedback with a screenshot, support chat, release notes and surveys. Use a script tag or React components, or build your own with the [SDK](/docs/sdk).
+- **GitHub.** Turn a request into an issue, bring issues in, and ship a request by merging the pull request that mentions it.
+- **Surveys.** NPS, ratings and your own questions, shown at the moment you choose or shared as a link.
+- **Status page.** Checks on your services, incidents and maintenance, next to the rest.
+- **API and webhooks.** On every plan, including the free one.
 
-```tsx
-<RefletProvider><FeedbackButton /></RefletProvider>
+To add the feedback widget to a React app:
+
+```bash
+npx reflet-cli init --public-key fb_pub_your_key
 ```
 
-It also exposes hooks like `useFeedbackList()` and `useVote()` for custom UI.
+### Where it falls short
 
-- **Two-Way GitHub Sync** — Link feedback directly to GitHub issues. When a pull request merges, the linked feedback request automatically moves to "Shipped" and a changelog entry is generated. No other open source tool in this list offers this.
-- **In-App Surveys** — Run NPS, CSAT and custom surveys inside your product with the same SDK or widget. Answers can branch to different questions and endings, surveys fire on page visits, time on page, exit intent, custom events or submitted feedback, and display frequency and sampling keep them from nagging users. Any survey can also be shared as a hosted link, with NPS, completion and per-question drop-off in the results.
-- **Real-Time Everything** — Built on Convex — votes, comments, and status changes sync instantly across all connected users without polling or page refreshes.
-- **REST API & Webhooks** — Full CRUD API for programmatic access to all feedback data. Webhooks fire on every status transition, making it straightforward to connect Reflet to any internal workflow.
-- **Integrations** — Slack, Discord, and more. Get notified when feedback changes status or create feedback directly from Slack and Discord messages.
-- **Full feedback workflow**: Boards with upvoting and commenting, a visual kanban roadmap, and a built-in changelog for release notes — all in one product.
-- **Custom branding**: Custom domain, custom CSS, and white-label branding available without an enterprise upgrade.
-- **Team management**: Role-based access control (RBAC) with granular permissions.
+- It is young, and its community is small.
+- The only integration is GitHub. Slack, Jira and the rest go through webhooks.
+- The interface is in English only.
+- The license isn’t an open source one.
+- Self-hosting needs a [Convex backend](/blog/self-hosting-guide), which is more work than a single container.
 
-### License and Self-Hosting
+### License and price
 
-Reflet is licensed under the SSPL (Server Side Public License) and the source code is available on [GitHub](https://github.com/damien-schneider/reflet). Self-hosting requires a Convex backend, which can be self-hosted or used via Convex Cloud.
-
-### Tradeoffs
-
-Reflet is newer than tools like Fider, so its community and ecosystem are still growing. Its surveys target by page, trigger and sample rather than by user attributes or segments.
-
-### Pricing
-
-- **Free**: Up to 3 team members, 100 feedback items, public roadmap and changelog, REST API and webhooks. No credit card required.
-- **Pro (€15/mo or €150/yr)**: Unlimited team members, 5,000 feedback items, custom domains, custom colors, and Reflet branding removed.
-- **Self-hosted**: No software cost — deploy on your own infrastructure.
-
----
+SSPL v1 with a commercial restriction. The free plan has 3 members and 100 requests. Pro is €15 a month or €150 a year, with unlimited members and 5,000 requests. See [pricing](/pricing).
 
 ## 2. Fider
 
-**Best for: Teams that want the simplest possible self-hosted feedback tool with minimal infrastructure requirements.**
+**For teams that want a board with few parts to run.**
 
-[Fider](https://fider.io) is one of the oldest and most battle-tested open source feedback tools. It has been running since 2017, has over 3,500 GitHub stars, and is trusted by more than 2,000 sites worldwide.
+[Fider](https://fider.io) stays close to one job: people post ideas, and other people vote and comment. A public roadmap view came with version 0.36 in June 2026.
 
-### What Fider Does Well
+### What it does well
 
-- **Simplicity**: Fider does one thing — collect and prioritize feedback via voting. There is very little to configure.
-- **Easy self-hosting**: A single Docker container and a PostgreSQL database. No complex orchestration required.
-- **Multilingual support**: Community-contributed translations for over 10 languages.
-- **OAuth login**: Google, GitHub, Facebook, Discord, and more out of the box.
-- **AGPL license**: One of the most permissive licenses for self-hosted use.
-- **Mature and stable**: Years of production use with a reliable track record.
+- **Votes and a roadmap.** People see what others asked for, and what is planned.
+- **Few parts.** One application, a PostgreSQL database and an email service.
+- **Many languages.** The community translates it.
+- **Active.** Version 0.42 came out on December 2, 2026.
 
-### License and Self-Hosting
+### Where it falls short
 
-Fider is licensed under AGPL-3.0. Self-hosting is straightforward:
+The pages we read don’t mention a changelog or an in-app widget. If you want to announce what shipped, ask about it, or plan for something next to it. On the hosted version, the roadmap is part of the Pro plan.
 
-```bash
-docker run -d -p 3000:3000 \
-  -e DATABASE_URL=postgres://user:pass@host/fider \
-  getfider/fider
-```
+### License and price
 
-### Tradeoffs
+AGPL-3.0: if you change it and let other people use it over a network, you publish your changes. Free to host yourself. The hosted version is free up to 250 feedback items, and Pro is US$25 a month without that limit, as of December 2026.
 
-Fider has no roadmap view and no changelog. If you need to communicate product status or announce releases, you will need a separate tool. The UI is functional but dated compared to more recently built alternatives. There are no native integrations with project management tools like Jira or Linear, no embeddable widget SDK, no AI triage, and no GitHub sync.
-
-### Pricing
-
-Fider is free to self-host. A managed hosted version is available from the Fider team.
-
----
+We compare the two in more detail in [Reflet vs Fider](/blog/reflet-vs-fider).
 
 ## 3. Astuto
 
-**Best for: Teams that want an open source tool with a roadmap and changelog, at a flat monthly rate for managed hosting.**
+**No longer maintained. For teams that already run it, and for nobody new.**
 
-[Astuto](https://astuto.io) is an open source customer feedback and roadmap tool. It covers more ground than Fider — feedback boards, a public roadmap, and basic changelog functionality — while remaining genuinely open source and self-hostable.
+The [repository of Astuto](https://github.com/astuto/astuto) says that the project is not maintained anymore. It was archived on February 8, 2026, and has been read-only since then. The last release, 1.1.2, is from March 2025.
 
-### What Astuto Does Well
+### What it does well
 
-- **More complete than Fider**: Includes a roadmap view and changelog alongside the feedback board.
-- **Webhooks**: Connect to Jira, Trello, Slack, and other tools via webhooks.
-- **REST API**: Programmatic access to your feedback data.
-- **Moderation tools**: Anonymous feedback support, moderation queue, and invitation system.
-- **Custom branding**: Customize the portal to match your brand.
-- **Affordable hosted option**: Flat-rate pricing at €20/month for managed hosting.
+- **Roadmap included.** You show people what you are working on.
+- **Webhooks and an API.** Enough to connect it to the rest of your tools.
+- **Moderation.** Anonymous feedback, and approval before a post appears.
 
-### License and Self-Hosting
+### Where it falls short
 
-Astuto is open source and self-hostable. The managed hosted version is available with a 7-day free trial, no credit card required.
+An archived repository gets no fixes, for bugs or for security. If you run Astuto, plan a move, and look at its API to take your posts with you. If you are choosing a tool today, choose another one.
 
-### Tradeoffs
+### License and price
 
-Astuto's integrations are webhook-based rather than native, which means some setup is required for each connection. The roadmap and changelog are more basic than what you get in tools like Canny or Reflet. Real-time updates are limited. There is no AI triage, no embeddable widget SDK, and no GitHub sync.
-
-### Pricing
-
-Self-host for free, or €20/month for the managed hosted version with email support.
-
----
+AGPL-3.0, so the code stays free to use and to fork. Its former site, astuto.io, now leads to another address, and we could not confirm that a hosted version still exists.
 
 ## 4. Formbricks
 
-**Best for: Teams that need survey-style feedback collection in addition to feature request management.**
+**For teams that want surveys more than a board.**
 
-[Formbricks](https://formbricks.com) is an open source experience management platform. It covers more ground than a traditional feedback board — including in-app surveys, NPS, and multi-step forms — but is often listed as a strong open source alternative to UserVoice for teams with diverse feedback collection needs.
+[Formbricks](https://formbricks.com) is a survey platform. It is often listed next to feedback boards, and it answers another question: you ask, and people reply. Its paid edition is now called the Experience Suite.
 
-### What Formbricks Does Well
+### What it does well
 
-- **Survey-focused**: Create targeted in-app surveys, NPS forms, and multi-step questionnaires.
-- **Privacy-first**: Designed with data residency and GDPR compliance in mind.
-- **Self-hostable**: Full self-hosting support with Docker Compose.
-- **Segment targeting**: Trigger surveys based on user attributes and behavior.
-- **Open source and actively maintained**: Large GitHub community and regular releases.
+- **Many channels.** In the app, on a website, by link and by email.
+- **Targeting.** Show a survey to a segment of people, by attribute or by the surveys they have seen. Its documentation lists this under the Pro license.
+- **Integrations.** Slack, Notion, Zapier and n8n, with an API and webhooks in the free edition.
+- **Active.** Version 6.3.1 came out on December 18, 2026.
 
-### Tradeoffs
+### Where it falls short
 
-Formbricks is not a traditional feedback board tool — it does not have upvoting or a public roadmap. If your primary need is a community feature-request board, Formbricks is not the right fit. It is better suited for in-product research and survey workflows.
+The pages we read don’t describe a public board where people post ideas and vote, a roadmap or a changelog.
 
-### Pricing
+### License and price
 
-Formbricks has a generous free tier with self-hosting. Cloud plans are available for teams that want managed hosting.
-
----
+The core is AGPL-3.0, and some enterprise features have their own license. The Community Edition is free to host yourself. The Experience Suite is an annual license, quoted on request. As of December 2026, the pricing page lists a managed version as coming soon, while the repository mentions a cloud with a free plan. Ask which one you can get.
 
 ## 5. LogChimp
 
-**Best for: Developer teams that want a lightweight, customizable self-hosted feedback board.**
+**For teams that want a small board on their own server.**
 
-[LogChimp](https://logchimp.codecarrot.net) is an open source feedback management platform focused on collecting and organizing feature requests with community voting.
+[LogChimp](https://logchimp.app) collects ideas and votes, with boards and a roadmap.
 
-### What LogChimp Does Well
+### What it does well
 
-- **Lightweight**: Designed to be easy to deploy and maintain.
-- **Community voting**: Users vote and comment on feature requests.
-- **Tagging and organization**: Tag-based organization to group feedback by theme.
-- **Self-hosted**: Full control over your data and infrastructure.
-- **Customizable**: The open-source nature allows deep customization for teams with development resources.
+- **A free edition.** Posts and customers without a limit, your own domain and your own branding.
+- **Active.** Version 0.9.5 came out on December 14, 2026.
 
-### Tradeoffs
+### Where it falls short
 
-LogChimp is less actively maintained than some alternatives. There is no built-in roadmap or changelog. The integration ecosystem is limited compared to tools like Reflet or Fider.
+It has not reached version 1.0. The pricing page lists boards, roadmaps and comments under the paid Pro plan, so ask what the free edition includes before you install it. The site doesn’t mention integrations, a changelog or an in-app widget.
 
-### Pricing
+### License and price
 
-Free and open source for self-hosting.
-
----
+The core is AGPL-3.0, and the enterprise folders have their own license. You host every plan yourself. As of December 2026, the free one costs nothing, Pro is US$24 a month and Business US$200 a month, both billed yearly.
 
 ## 6. ClearFlask
 
-**Best for: Teams that want the most feature-complete open source feedback platform.**
+**For teams that want a board, a roadmap and announcements, and don’t mind a bigger setup.**
 
-[ClearFlask](https://clearflask.com) is an open source platform for collecting, analyzing, and acting on customer feedback. It is one of the most comprehensive open source tools in this category, offering feedback collection, roadmaps, changelogs, and some analytical features.
+[ClearFlask](https://clearflask.com) covers feedback, a public roadmap and announcements that people can subscribe to.
 
-### What ClearFlask Does Well
+### What it does well
 
-- **Feature-rich**: Feedback boards, roadmap, changelog, and basic analytics in one tool.
-- **Flexible content types**: Supports different types of feedback beyond feature requests (bug reports, questions, announcements).
-- **Self-hosting**: Full self-hosting support.
-- **Customizable workflows**: More configuration options than simpler tools like Fider.
+- **Broad.** You can put it on your website, and ask its AI about the feedback you have.
+- **Integrations.** The release notes mention Jira and GitLab.
+- **Active.** Version 2.7.6 came out on December 15, 2026.
 
-### Tradeoffs
+### Where it falls short
 
-ClearFlask's complexity is both a strength and a weakness. The setup is more involved than simpler alternatives, and the UI can feel overwhelming for teams that just want a feedback board. The hosted version's pricing is less transparent.
+There is more to run. A Docker Compose file gets you started, and [the repository](https://github.com/clearflask/clearflask) lists what a full setup uses: a DynamoDB-compatible database, S3-compatible storage, MySQL or ElasticSearch, and an email service. The free self-hosted plan stops at 100 posts.
 
-### Pricing
+### License and price
 
-Open source for self-hosting. Hosted plans available on the ClearFlask website.
-
----
+Apache-2.0. As of December 2026, the pricing page lists a free self-hosted plan with 100 posts, a self-host license without limits at $9 a month, and a cloud version at $29 a month with a 14-day trial.
 
 ## 7. Plane
 
-**Best for: Teams that want project management and feedback in one place, similar to GitHub Issues.**
+**For teams that want to manage the work, with feedback coming in on the side.**
 
-[Plane](https://plane.so) is an open source project management tool that can be used as a feedback collection and prioritization platform. It is closer to a Linear or Jira alternative than a dedicated feedback tool, but many teams use it for capturing and organizing feature requests alongside development work.
+[Plane](https://plane.so) is a project management tool, closer to Linear or Jira than to a feedback board.
 
-### What Plane Does Well
+### What it does well
 
-- **Project management + feedback**: Issues, cycles, modules, and roadmaps in one tool.
-- **GitHub-style UX**: Familiar interface for developer-centric teams.
-- **Self-hosting**: One of the most actively maintained open source project management tools.
-- **Large community**: Over 30,000 GitHub stars and active development.
+- **The work itself.** Work items, cycles, modules and pages.
+- **Feedback comes in.** Intake collects requests in the app on every plan, and by form and email on Business.
+- **Votes on a public page.** You can [publish a project](https://docs.plane.so/core-concepts/deploy) and let visitors vote, react and comment.
+- **Active.** Version 1.5.3 came out on December 21, 2026, and the project has more than 64,000 stars on GitHub.
 
-### Tradeoffs
+### Where it falls short
 
-Plane is not a customer-facing feedback portal. It is an internal tool. Users cannot vote on feature requests through a public board. If you need a public-facing portal for customers to submit and vote on ideas, Plane is not the right fit.
+It is made for your team first. Visitors vote on your work items, so what they see is your project and not a board made for ideas. The pricing page lists published views from Pro on, and the documentation doesn’t say which plans can publish a project. Ask before you count on it.
 
-### Pricing
+### License and price
 
-Plane has a free self-hosted version and a free cloud tier, with paid plans for additional features.
+AGPL-3.0 for the community edition, free to host yourself. The cloud is free for up to 12 people. As of December 2026, Pro is $8 per person a month and Business $15, or $6 and $13 when you pay by the year.
 
----
+## The short version
 
-## Comparison at a Glance
+“Not mentioned” means that we found nothing about it on the official pages we read.
 
-| Tool | Feedback Board | Roadmap | Changelog | AI Triage | Widget/SDK | GitHub Sync | API | Self-Hostable | License |
-|---|---|---|---|---|---|---|---|---|---|
-| **Reflet** | Yes | Yes (Kanban) | Yes | Yes | Yes (React SDK) | Yes (two-way) | Yes | Yes | SSPL |
-| **Fider** | Yes | No | No | No | No | No | No | Yes | AGPL |
-| **Astuto** | Yes | Yes | Basic | No | No | No | Yes | Yes | Open source |
-| **Formbricks** | No | No | No | No | Yes (survey) | No | Yes | Yes | AGPL |
-| **LogChimp** | Yes | No | No | No | No | No | No | Yes | GPL |
-| **ClearFlask** | Yes | Yes | Yes | No | No | No | Yes | Yes | Apache 2.0 |
-| **Plane** | No (internal only) | Yes | No | No | No | Partial | Yes | Yes | AGPL |
+| Tool | Board with votes | Roadmap | Changelog | In-app widget | License |
+|---|---|---|---|---|---|
+| Reflet | Yes | Yes | Yes | Yes | Source-available, SSPL v1 with a commercial restriction |
+| Fider | Yes | Yes | Not mentioned | Not mentioned | AGPL-3.0 |
+| Astuto (archived) | A board, votes not mentioned | Yes | Not mentioned | Not mentioned | AGPL-3.0 |
+| Formbricks | Not mentioned | Not mentioned | Not mentioned | Surveys | AGPL-3.0 core |
+| LogChimp | Yes | Yes, listed under Pro | Not mentioned | Not mentioned | AGPL-3.0 core |
+| ClearFlask | A board, votes not mentioned | Yes | Announcements | Website integration | Apache-2.0 |
+| Plane | On a published project | Ask them | Ask them | Ask them | AGPL-3.0 |
 
----
+## How to choose
 
-## How to Choose
+- **You want a board with little to look after:** Fider.
+- **You need a license approved as open source:** Fider, ClearFlask or Plane, or the core of Formbricks and LogChimp. Not Reflet.
+- **You want to ask questions:** Formbricks. Reflet has surveys too, but targets by page and moment, not by customer attribute.
+- **You want requests, a roadmap, releases and an answer to the person who asked, in one place:** Reflet.
+- **You want to manage the team’s work:** Plane. Try its Intake first, and add a board if your customers need one.
+- **You run Astuto:** plan a move to one of the others.
 
-**You want to deploy in under an hour with minimal maintenance:** Fider. A single Docker container and a Postgres database is about as simple as self-hosting gets.
+If you start with a hosted version, choose a tool you could host yourself. You may never do it, and it is good to know that you can.
 
-**You want a full feedback-to-roadmap workflow with AI triage, an embeddable widget, and GitHub sync:** Reflet. It is the only tool in this list that combines feedback boards, kanban roadmap, changelog, AI-powered triage, a TypeScript SDK, two-way GitHub sync, and Slack/Discord integrations in a single cohesive real-time product.
-
-**You want surveys and in-product feedback research:** Formbricks is purpose-built for that use case, with segments based on user attributes. If you also want a feedback board, roadmap and changelog, Reflet runs in-app NPS, CSAT and custom surveys alongside them.
-
-**You need the most features and are willing to accept more setup complexity:** ClearFlask.
-
-**Your team already uses a project management tool and wants to consolidate:** Plane, though note it is an internal tool without a public-facing customer portal.
-
-<Callout type="tip" title="Start with Self-Hosting in Mind">
-  Even if you plan to use a managed hosted version initially, choose a tool that supports self-hosting. It gives you an exit option if pricing changes, the vendor shuts down, or your data residency requirements evolve.
-</Callout>
-
----
-
-## The Bigger Picture
-
-The closed-source feedback tool market — Canny, UserVoice, ProductBoard, Aha — is consolidating around enterprise buyers. This creates a gap for startups, indie developers, and mid-market teams who need solid feedback tooling without enterprise pricing or opaque sales processes.
-
-Open source fills that gap. The tools in this list represent genuine alternatives: they cover the core feedback workflow, they let you own your data, and they will not retroactively retire your plan or raise prices without notice.
-
-Reflet is one of the newer entrants in this space, but it is the most complete. AI triage that auto-tags and deduplicates feedback in milliseconds, a two-line React embed for in-app collection, two-way GitHub sync that marks requests as Shipped when a PR merges, and Slack/Discord integrations — none of the other tools in this list offer all of that together.
-
-Explore the [Reflet source code on GitHub](https://github.com/damien-schneider/reflet), or [start a free account](https://www.reflet.app/dashboard) to see the product in action.
+To look at Reflet, read [the code](https://github.com/damien-schneider/reflet) or open [the demo](/features).

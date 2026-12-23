@@ -216,7 +216,7 @@ describe("Reflet Live window link", () => {
     await backend.close();
   });
 
-  it("keeps reading the feed after Stop until the window's last uploads are in", async () => {
+  it("keeps reading the feed after Stop until the window’s last uploads are in", async () => {
     const startedAt = Date.now();
     const backend = await startFakeBackend((feedCalls) => ({
       entries: Array.from({ length: feedCalls }, (_, index) => ({

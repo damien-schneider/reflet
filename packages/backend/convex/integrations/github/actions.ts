@@ -2,8 +2,8 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import { action, internalAction } from "../../_generated/server";
-import { authComponent } from "../../auth/auth";
-import { isOrgAdmin } from "../../shared/membership";
+import { requireAuthUser } from "../../shared/access";
+import { requireOrgAdminInAction } from "../../shared/action_access";
 import { GITHUB_API_URL } from "./github_constants";
 import { fetchAllPages } from "./github_pagination";
 import { resolveUserInstallation } from "./user_access";
@@ -20,19 +20,13 @@ export const connectInstallation = action({
     organizationId: v.optional(v.id("organizations")),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new Error("Not authenticated");
-    }
-
+    const user = await requireAuthUser(ctx);
     if (args.organizationId) {
-      const membership = await ctx.runQuery(
-        internal.shared.access.membershipForUser,
-        { organizationId: args.organizationId, userId: user._id }
+      await requireOrgAdminInAction(
+        ctx,
+        args.organizationId,
+        "connect GitHub to a workspace"
       );
-      if (!isOrgAdmin(membership?.role)) {
-        throw new Error("Only admins can connect GitHub to an organization");
-      }
     }
 
     const previousConnection = await ctx.runQuery(
@@ -73,6 +67,15 @@ export const connectInstallation = action({
   ),
 });
 
+export const githubRepository = v.object({
+  defaultBranch: v.string(),
+  description: v.union(v.null(), v.string()),
+  fullName: v.string(),
+  id: v.string(),
+  isPrivate: v.boolean(),
+  name: v.string(),
+});
+
 const installationRepositoriesPageSchema = z.object({
   repositories: z.array(
     z.object({
@@ -106,4 +109,5 @@ export const fetchRepositories = internalAction({
       name: repo.name,
     }));
   },
+  returns: v.array(githubRepository),
 });

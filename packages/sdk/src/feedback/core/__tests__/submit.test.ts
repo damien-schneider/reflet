@@ -4,13 +4,11 @@ import type {
   SaveScreenshotParams,
 } from "../../../types";
 import type { CapturedImage, ScreenshotDraft } from "../../types";
+import type { FeedbackTransport, WidgetSubmission } from "../submit";
 import {
   attachPreparedScreenshots,
-  buildDescription,
   deriveTitle,
-  type FeedbackTransport,
   submitWidgetFeedback,
-  type WidgetSubmission,
 } from "../submit";
 
 function capture(overrides: Partial<CapturedImage> = {}): CapturedImage {
@@ -104,28 +102,6 @@ describe("deriveTitle", () => {
   });
 });
 
-describe("buildDescription", () => {
-  it("appends a contact block for anonymous reporters", () => {
-    const description = buildDescription({
-      email: "jane@example.com",
-      isAnonymous: true,
-      message: "Add dark mode",
-    });
-
-    expect(description).toBe("Add dark mode\n\n---\nContact: jane@example.com");
-  });
-
-  it("ignores the email of an identified user", () => {
-    const description = buildDescription({
-      email: "jane@example.com",
-      isAnonymous: false,
-      message: "How do I export?",
-    });
-
-    expect(description).not.toContain("Contact");
-  });
-});
-
 describe("submitWidgetFeedback", () => {
   it("creates the feedback with its derived title and context", async () => {
     const { transport, created } = stubTransport();
@@ -138,6 +114,27 @@ describe("submitWidgetFeedback", () => {
       description: "The invoice total is wrong",
       title: "The invoice total is wrong",
     });
+  });
+
+  it("sends the address of an anonymous reporter apart from the message", async () => {
+    const { transport, created } = stubTransport();
+    await submitWidgetFeedback(
+      transport,
+      submission({ email: "jane@example.com", isAnonymous: true })
+    );
+    expect(created[0]).toMatchObject({
+      contactEmail: "jane@example.com",
+      description: "The invoice total is wrong",
+    });
+  });
+
+  it("does not send the address of an identified user", async () => {
+    const { transport, created } = stubTransport();
+    await submitWidgetFeedback(
+      transport,
+      submission({ email: "jane@example.com" })
+    );
+    expect(JSON.stringify(created)).not.toContain("jane@example.com");
   });
 
   it("uploads every screenshot with its own page and annotations", async () => {
@@ -219,7 +216,7 @@ describe("submitWidgetFeedback", () => {
       submission({ screenshots: [screenshot(), screenshot({ id: "second" })] })
     );
     expect(result.pendingScreenshots).toHaveLength(1);
-    expect(result.pendingScreenshots[0]?.storageId).toBe("storage_2");
+    expect(result.pendingScreenshots[0]?.upload.storageId).toBe("storage_2");
     expect(await attachPreparedScreenshots(transport, result)).toEqual({
       feedbackId: "fb_1",
       pendingScreenshots: [],

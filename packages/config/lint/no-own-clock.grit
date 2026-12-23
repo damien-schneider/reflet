@@ -1,0 +1,11 @@
+language js(typescript, jsx)
+
+// Times in the reader's zone have one clock: src/lib/moment-label.ts.
+`$format($at, $pattern)` where {
+  $format <: or {
+    `format`,
+    `formatDate`
+  },
+  $pattern <: r"(?s).*(?:h:mm|[^H]H:mm|P).*",
+  register_diagnostic(span=$pattern, message="Times have one format: use clockLabel, momentLabel, nearMomentLabel or fullMomentLabel from @/lib/moment-label.", severity="error")
+}

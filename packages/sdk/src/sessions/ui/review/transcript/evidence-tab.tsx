@@ -6,11 +6,8 @@ import type { ShowMoment } from "../proposals/proposal-details";
 import type { ReviewHandle } from "../use-session-detail";
 import { AttachLink } from "./attach-link";
 import { EvidenceThumb, evidenceCaption, ShotCaption } from "./evidence-thumb";
-import {
-  type EvidenceRemoval,
-  RemoveEvidence,
-  useFocusWhen,
-} from "./remove-evidence";
+import type { EvidenceRemoval } from "./remove-evidence";
+import { RemoveEvidence, useFocusWhen } from "./remove-evidence";
 
 const isViewable = (evidence: SessionEvidence): boolean =>
   evidence.status === "available" && Boolean(evidence.image?.url);

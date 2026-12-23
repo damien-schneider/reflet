@@ -66,7 +66,7 @@ describe("normalizeGeneratedDraft", () => {
     });
   });
 
-  it("drops jumps that go backward, to itself, or to targets that don't exist", () => {
+  it("drops jumps that go backward, to itself, or to targets that don’t exist", () => {
     const draft = normalizeGeneratedDraft({
       questions: [
         {
@@ -112,7 +112,7 @@ describe("normalizeGeneratedDraft", () => {
     ]);
   });
 
-  it("drops conditions the question type can't evaluate and repairs values it can", () => {
+  it("drops conditions the question type can’t evaluate and repairs values it can", () => {
     const draft = normalizeGeneratedDraft({
       questions: [
         {
@@ -133,7 +133,7 @@ describe("normalizeGeneratedDraft", () => {
             { operator: "includes", target: END, value: "price" },
           ],
           required: false,
-          title: "What's missing?",
+          title: "What’s missing?",
           type: "text",
         },
         {

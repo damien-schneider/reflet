@@ -8,9 +8,10 @@ import {
   seedProposal,
   seedSession,
 } from "../../__tests__/session.fixtures";
+import type { IntentionWorld } from "./intention.fixtures";
 import {
-  type IntentionWorld,
   loadDetail,
+  SAVED_NEED,
   setupIntentionWorld,
 } from "./intention.fixtures";
 
@@ -72,6 +73,21 @@ describe("adding a later need to an earlier intention", () => {
     ]);
   });
 
+  test("a teammate who can open only the later session does not read the intention", async () => {
+    const world = await setupIntentionWorld();
+    const later = await seedLaterProposal(world);
+    await attach(world, later.proposalId);
+    await world.t.run((ctx) =>
+      ctx.db.patch(later.sessionId, { visibility: "team" })
+    );
+
+    const [mine] = (await loadDetail(world.a, later.sessionId)).proposals;
+    const [theirs] = (await loadDetail(world.b, later.sessionId)).proposals;
+
+    expect(mine?.attachment?.need).toBe(SAVED_NEED);
+    expect(theirs?.attachment?.need).toBe("Private session");
+  });
+
   test("taking it back out restores the intention", async () => {
     const world = await setupIntentionWorld();
     const before = await intentionOf(world);
@@ -92,7 +108,7 @@ describe("adding a later need to an earlier intention", () => {
     expect(after.proposals[0]?.attachment).toBeNull();
   });
 
-  test("keeps the AI's suggestion from coming back once declined", async () => {
+  test("keeps the AI’s suggestion from coming back once declined", async () => {
     const world = await setupIntentionWorld();
     const later = await seedLaterProposal(world);
 

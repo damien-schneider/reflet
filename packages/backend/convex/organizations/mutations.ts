@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
@@ -7,7 +7,10 @@ import { versionIncrementValidator } from "../changelog/semver";
 import { DEFAULT_TAGS } from "../feedback/tag_definitions";
 import { requireAuthUser, requireOrgAdmin } from "../shared/access";
 import { MAX_GIT_BRANCH_LENGTH, MAX_TITLE_LENGTH } from "../shared/constants";
+import { goneError } from "../shared/gone";
+import { parsePrimaryColor } from "../shared/primary_color";
 import { validateInputLength } from "../shared/validators";
+import { startFirstVisit } from "./first_visit";
 import { assertValidSlug, deriveSlugFromName, slugify } from "./slug";
 import {
   isSlugHeldByAnotherOrganization,
@@ -26,7 +29,7 @@ const assertSlugAvailable = async (
     .withIndex("by_slug", (q) => q.eq("slug", options.slug))
     .unique();
   if (existingOrg || (await isSlugHeldByAnotherOrganization(ctx, options))) {
-    throw new Error("This slug is already taken");
+    throw new ConvexError("This slug is already taken");
   }
 };
 
@@ -50,7 +53,7 @@ const resolveSlugUpdate = async (
   return slug;
 };
 
-const insertOrganization = async (
+export const insertOrganization = async (
   ctx: MutationCtx,
   options: { isPublic?: boolean; name: string; slug?: string; userId: string }
 ) => {
@@ -105,7 +108,12 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    return await insertOrganization(ctx, { ...args, userId: user._id });
+    const created = await insertOrganization(ctx, {
+      ...args,
+      userId: user._id,
+    });
+    await startFirstVisit(ctx, created.id);
+    return created;
   },
   returns: v.object({ id: v.id("organizations"), slug: v.string() }),
 });
@@ -119,7 +127,7 @@ const assertValidGitBranch = (branch: string | undefined): void => {
   }
   validateInputLength(branch, MAX_GIT_BRANCH_LENGTH, "Target branch");
   if (!GIT_BRANCH_PATTERN.test(branch)) {
-    throw new Error("Target branch is not a valid git branch name");
+    throw new ConvexError("Target branch is not a valid git branch name");
   }
 };
 
@@ -135,7 +143,7 @@ export const assertPlanAllowsBranding = async (
     return;
   }
   if ((await getOrgTier(ctx, args.id)) !== "pro") {
-    throw new Error("Custom branding requires a Pro subscription");
+    throw new ConvexError("Custom branding requires a Pro subscription");
   }
 };
 
@@ -147,7 +155,7 @@ export const parseOrganizationName = (
   }
   const trimmed = name.trim();
   if (!trimmed) {
-    throw new Error("Name can't be empty");
+    throw new ConvexError("Name can’t be empty");
   }
   validateInputLength(trimmed, MAX_TITLE_LENGTH, "Name");
   return trimmed;
@@ -196,14 +204,14 @@ export const update = mutation({
     const { user } = await requireOrgAdmin(
       ctx,
       args.id,
-      "update this organization"
+      "update this workspace"
     );
     const name = parseOrganizationName(args.name);
     assertValidGitBranch(args.changelogSettings?.targetBranch);
 
     const org = await ctx.db.get(args.id);
     if (!org) {
-      throw new Error("Organization not found");
+      throw goneError("workspace");
     }
     await assertPlanAllowsBranding(ctx, args);
 
@@ -212,12 +220,22 @@ export const update = mutation({
       isPublic: args.isPublic,
       organization: org,
     });
-    const { id, changelogSettings, feedbackSettings, logo, ...updates } = args;
+    const {
+      id,
+      changelogSettings,
+      feedbackSettings,
+      logo,
+      primaryColor,
+      ...updates
+    } = args;
     await ctx.db.patch(id, {
       ...updates,
       ...(name !== undefined && { name }),
       slug: await resolveSlugUpdate(ctx, org, args.slug),
       ...(logo !== undefined && { logo: logo ?? undefined }),
+      ...(primaryColor !== undefined && {
+        primaryColor: parsePrimaryColor(primaryColor),
+      }),
       ...(changelogSettings && {
         changelogSettings: { ...org.changelogSettings, ...changelogSettings },
       }),

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { internal } from "../../_generated/api";
 import { internalAction } from "../../_generated/server";
 import { GITHUB_API_URL } from "./github_constants";
+import { githubFailureOf } from "./github_failure";
 import { fetchAllPages } from "./github_pagination";
 import {
   githubApiReleaseSchema,
@@ -55,14 +56,16 @@ export const syncAllReleases = internalAction({
         }
       );
     } catch (error) {
+      console.error("[github] Releases were not read", error);
       await ctx.runMutation(
         internal.integrations.github.release_mutations.updateSyncStatus,
         {
           connectionId: connection._id,
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: githubFailureOf(error),
           status: "error",
         }
       );
     }
   },
+  returns: v.null(),
 });

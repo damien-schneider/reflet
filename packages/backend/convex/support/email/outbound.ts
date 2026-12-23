@@ -1,12 +1,10 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type MutationCtx,
-  type QueryCtx,
-} from "../../_generated/server";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { internalMutation, internalQuery } from "../../_generated/server";
 import { isSupportRecipientSuppressed } from "../../email/suppression";
+import { publicName } from "../../people/public_name";
 import { rateLimiter } from "../../shared/rate_limits";
 import { resolveAssignedUser } from "../people";
 import { findThreadToken } from "../thread_tokens";
@@ -15,9 +13,12 @@ import {
   findSupportEmailSettings,
   resolveCustomerDelivery,
 } from "./delivery_policy";
+import { MAX_ATTACHMENTS_PER_EMAIL } from "./inbound/attachments";
 import { outboundSkipReason } from "./tableFields";
 
 const MAX_REFERENCED_MESSAGE_IDS = 10;
+/** Chat messages carry no email id, so look further back than ten. */
+const MAX_EARLIER_MESSAGES = 100;
 const NOTICE_THROTTLE_MS = 30 * 60 * 1000;
 
 const customerDelivery = v.union(
@@ -34,6 +35,22 @@ const customerDelivery = v.union(
   })
 );
 
+const replyToDeliver = v.object({
+  attachmentNames: v.array(v.string()),
+  authorName: v.optional(v.string()),
+  body: v.string(),
+  delivery: customerDelivery,
+  opensThread: v.boolean(),
+  organizationId: v.id("organizations"),
+  organizationName: v.string(),
+  referencedMessageIds: v.array(v.string()),
+  subject: v.optional(v.string()),
+  token: v.string(),
+});
+
+export type ReplyToDeliver = Infer<typeof replyToDeliver>;
+
+/** The latest messages before this one, oldest first. */
 const earlierThreadMessages = async (
   ctx: QueryCtx,
   message: Doc<"supportMessages">
@@ -45,10 +62,11 @@ const earlierThreadMessages = async (
         .eq("conversationId", message.conversationId)
         .lte("createdAt", message.createdAt)
     )
-    .collect();
-  return upToMessage.filter(
-    (earlier) => earlier._creationTime < message._creationTime
-  );
+    .order("desc")
+    .take(MAX_EARLIER_MESSAGES);
+  return upToMessage
+    .reverse()
+    .filter((earlier) => earlier._creationTime < message._creationTime);
 };
 
 const threadMessageIds = async (
@@ -87,8 +105,14 @@ export const getDeliveryContext = internalQuery({
     const author = await resolveAssignedUser(ctx, message.senderId);
     const earlierMessages = await earlierThreadMessages(ctx, message);
 
+    const attachments = await ctx.db
+      .query("supportAttachments")
+      .withIndex("by_message", (q) => q.eq("messageId", message._id))
+      .take(MAX_ATTACHMENTS_PER_EMAIL);
+
     return {
-      authorName: author?.name,
+      attachmentNames: attachments.map((attachment) => attachment.filename),
+      authorName: publicName(author?.name),
       body: message.body,
       delivery: await resolveCustomerDelivery(ctx, conversation),
       opensThread: earlierMessages.length === 0,
@@ -99,20 +123,7 @@ export const getDeliveryContext = internalQuery({
       token,
     };
   },
-  returns: v.union(
-    v.object({
-      authorName: v.optional(v.string()),
-      body: v.string(),
-      delivery: customerDelivery,
-      opensThread: v.boolean(),
-      organizationId: v.id("organizations"),
-      organizationName: v.string(),
-      referencedMessageIds: v.array(v.string()),
-      subject: v.optional(v.string()),
-      token: v.string(),
-    }),
-    v.null()
-  ),
+  returns: v.union(replyToDeliver, v.null()),
 });
 
 export const markOutboundSkipped = internalMutation({

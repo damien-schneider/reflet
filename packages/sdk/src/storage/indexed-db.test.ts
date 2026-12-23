@@ -19,7 +19,7 @@ it("says storage is blocked when the browser refuses it on this page", () => {
   );
 });
 
-it("keeps the browser's own reason for any other failure", () => {
+it("keeps the browser’s own reason for any other failure", () => {
   expect(
     describeStorageFailure(
       new DOMException(

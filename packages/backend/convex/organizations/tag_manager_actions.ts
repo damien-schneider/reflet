@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
-import { requireAuthUser } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 
 const generateSlug = (name: string): string =>
   name
@@ -19,17 +20,7 @@ export const create = mutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can create tags");
-    }
+    await requireOrgAdmin(ctx, args.organizationId, "create tags");
     let slug = generateSlug(args.name);
     const existingTag = await ctx.db
       .query("tags")
@@ -64,32 +55,23 @@ export const update = mutation({
   args: {
     color: v.optional(tagColorValidator),
     description: v.optional(v.string()),
-    icon: v.optional(v.string()),
+    /** Null takes the icon off. */
+    icon: v.optional(v.union(v.string(), v.null())),
     id: v.id("tags"),
     isPublic: v.optional(v.boolean()),
     name: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const tag = await ctx.db.get(args.id);
     if (!tag) {
-      throw new Error("Tag not found");
+      throw goneError("tag");
     }
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", tag.organizationId).eq("userId", user._id)
-      )
-      .unique();
+    await requireOrgAdmin(ctx, tag.organizationId, "change tags");
 
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can update tags");
-    }
-
-    const { id, isPublic, ...updates } = args;
+    const { icon, id, isPublic, ...updates } = args;
     await ctx.db.patch(id, {
       ...updates,
+      ...(icon === undefined ? {} : { icon: icon ?? undefined }),
       ...(isPublic === undefined
         ? {}
         : { settings: { ...tag.settings, isPublic } }),
@@ -104,22 +86,11 @@ export const update = mutation({
 export const remove = mutation({
   args: { id: v.id("tags") },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const tag = await ctx.db.get(args.id);
     if (!tag) {
-      throw new Error("Tag not found");
+      throw goneError("tag");
     }
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", tag.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can delete tags");
-    }
+    await requireOrgAdmin(ctx, tag.organizationId, "delete tags");
     const feedbackTags = await ctx.db
       .query("feedbackTags")
       .withIndex("by_tag", (q) => q.eq("tagId", args.id))

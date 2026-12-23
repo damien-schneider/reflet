@@ -1,8 +1,9 @@
 import { v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation } from "../../_generated/server";
+import type { SessionActor } from "../access";
 import {
-  type SessionActor,
   sessionActorValidator,
   sessionConflict,
   sessionFailure,
@@ -11,13 +12,10 @@ import {
 import { requestAnalysis } from "../ai/analysis_request";
 import { REVISION_CONFLICT, SESSION_TEXT_LIMITS } from "../constants";
 import { truncateText } from "../formatters";
+import { intentionUpdate } from "../views/intention_views";
 import { loadIntentionUpdate } from "../views/intentions";
-import {
-  applyChanges,
-  type IntentionFieldName,
-  intentionPatchOf,
-  valuesOf,
-} from "./changes";
+import type { IntentionFieldName } from "./changes";
+import { applyChanges, intentionPatchOf, valuesOf } from "./changes";
 import {
   loadAttachedContribution,
   loadOwnContribution,
@@ -29,7 +27,7 @@ const REJECTED_FIRST =
   "This change was rejected. Bring it back before accepting it.";
 const ACCEPTED_STAYS =
   "An accepted change stays in the intention. Edit the intention or remove these changes instead.";
-const EMPTY_VALUE = "A change can't be empty.";
+const EMPTY_VALUE = "A change can’t be empty.";
 
 type Change = Doc<"sessionContributions">["changes"][number];
 
@@ -176,6 +174,7 @@ export const accept = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });
 
 export const decideChange = internalMutation({
@@ -207,6 +206,7 @@ export const decideChange = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });
 
 export const answer = internalMutation({
@@ -237,4 +237,5 @@ export const answer = internalMutation({
       contributionId: contribution._id,
     });
   },
+  returns: intentionUpdate,
 });

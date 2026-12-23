@@ -1,15 +1,29 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { internalQuery } from "../_generated/server";
 import { getEffectiveBranding } from "../organizations/branding";
 import { sortColumnsByLifecycle } from "../organizations/status_definitions";
+import { organizationTables } from "../organizations/tableFields";
+import {
+  getWidgetConfig,
+  widgetConfigValidator,
+} from "../organizations/widget_config";
+import { feedbackStatus } from "../shared/validators";
 import { categoryVisibleToViewer } from "./categories/visibility";
+import { teamIdsOf } from "./first_answer";
+import { createPersonResolver } from "./people/person";
+import { findSimilarIdeas } from "./portal_ideas";
 import { isFeedbackPublishable } from "./property_values";
 import { isFeedbackPubliclyVisible } from "./public_projection";
+import { excerptOf } from "./rows/excerpt";
+import { tagColorValidator } from "./tag_colors";
+import { publicThread, publicThreadValidator } from "./thread/public_thread";
 
 const DEFAULT_CHANGELOG_LIMIT = 20;
 const MAX_CHANGELOG_LIMIT = 100;
-const MAX_SIMILAR_RESULTS = 5;
-const MIN_SIMILAR_TITLE_LENGTH = 3;
+/** Shared out over the stages. */
+const MAX_ROADMAP_READ = 3000;
 const WHITESPACE_REGEX = /\s+/g;
 
 export const getOrganizationConfig = internalQuery({
@@ -59,6 +73,7 @@ export const getOrganizationConfig = internalQuery({
         id: s._id,
         name: s.name,
         order: s.order,
+        semanticStatus: s.semanticStatus,
       })),
       tags: publicTags.map((t) => ({
         color: t.color,
@@ -67,8 +82,43 @@ export const getOrganizationConfig = internalQuery({
         name: t.name,
         slug: t.slug,
       })),
+      widget: getWidgetConfig(org),
     };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      feedbackSettings:
+        organizationTables.organizations.validator.fields.feedbackSettings,
+      hideBranding: v.boolean(),
+      id: v.id("organizations"),
+      isPublic: v.boolean(),
+      logo: v.optional(v.string()),
+      name: v.string(),
+      primaryColor: v.optional(v.string()),
+      slug: v.string(),
+      statuses: v.array(
+        v.object({
+          color: v.string(),
+          icon: v.optional(v.string()),
+          id: v.id("organizationStatuses"),
+          name: v.string(),
+          order: v.number(),
+          semanticStatus: v.optional(feedbackStatus),
+        })
+      ),
+      tags: v.array(
+        v.object({
+          color: v.string(),
+          description: v.optional(v.string()),
+          id: v.id("tags"),
+          name: v.string(),
+          slug: v.string(),
+        })
+      ),
+      widget: widgetConfigValidator,
+    })
+  ),
 });
 
 export const listCommentsByOrganization = internalQuery({
@@ -89,70 +139,49 @@ export const listCommentsByOrganization = internalQuery({
       return [];
     }
 
-    const comments = await ctx.db
-      .query("comments")
-      .withIndex("by_feedback", (q) => q.eq("feedbackId", args.feedbackId))
-      .collect();
-
-    if ((args.sortBy ?? "oldest") === "newest") {
-      comments.sort((a, b) => b.createdAt - a.createdAt);
-    } else {
-      comments.sort((a, b) => a.createdAt - b.createdAt);
+    const organization = await ctx.db.get(args.organizationId);
+    if (!organization) {
+      return [];
     }
-
-    const rootComments = comments.filter((c) => !c.parentId);
-    const repliesMap = new Map<string, typeof comments>();
-
-    for (const comment of comments) {
-      if (comment.parentId) {
-        const existing = repliesMap.get(comment.parentId) ?? [];
-        existing.push(comment);
-        repliesMap.set(comment.parentId, existing);
-      }
-    }
-
-    const getAuthorInfo = async (comment: (typeof comments)[0]) => {
-      if (comment.externalUserId) {
-        const extUser = await ctx.db.get(comment.externalUserId);
-        if (extUser) {
-          return {
-            avatar: extUser.avatar,
-            email: args.includePrivateContext ? extUser.email : undefined,
-            isExternal: true,
-            name: extUser.name,
-          };
-        }
-      }
-      return null;
-    };
-
-    return await Promise.all(
-      rootComments.map(async (comment) => {
-        const author = await getAuthorInfo(comment);
-        const replies = await Promise.all(
-          (repliesMap.get(comment._id) ?? []).map(async (reply) => ({
-            author: await getAuthorInfo(reply),
-            body: reply.body,
-            createdAt: reply.createdAt,
-            id: reply._id,
-            isOfficial: reply.isOfficial,
-            updatedAt: reply.updatedAt,
-          }))
-        );
-
-        return {
-          author,
-          body: comment.body,
-          createdAt: comment.createdAt,
-          id: comment._id,
-          isOfficial: comment.isOfficial,
-          replies,
-          updatedAt: comment.updatedAt,
-        };
-      })
-    );
+    const includeEmails = args.includePrivateContext === true;
+    const teamIds = await teamIdsOf(ctx, args.organizationId);
+    return await publicThread(ctx, feedback, {
+      includeEmails,
+      organization,
+      people: createPersonResolver(ctx, { isMember: includeEmails, teamIds }),
+      sortBy: args.sortBy ?? "oldest",
+      teamIds,
+    });
   },
+  returns: publicThreadValidator,
 });
+
+/** What a stage shows in public: its newest requests, as the team ordered them. */
+async function laneItems(
+  ctx: QueryCtx,
+  organization: Doc<"organizations">,
+  lane: { perLane: number; statusId: Id<"organizationStatuses"> }
+) {
+  const newest = await ctx.db
+    .query("feedback")
+    .withIndex("by_org_status_id", (q) =>
+      q.eq("organizationStatusId", lane.statusId)
+    )
+    .order("desc")
+    .take(lane.perLane);
+  return newest
+    .reverse()
+    .filter((f) => isFeedbackPubliclyVisible(organization, f) && !f.isMerged)
+    .sort((a, b) => (a.roadmapOrder ?? 0) - (b.roadmapOrder ?? 0))
+    .map((f) => ({
+      commentCount: f.commentCount,
+      excerpt: excerptOf(f.description),
+      id: f._id,
+      status: f.status,
+      title: f.title,
+      voteCount: f.voteCount,
+    }));
+}
 
 export const getRoadmapByOrganization = internalQuery({
   args: {
@@ -170,38 +199,46 @@ export const getRoadmapByOrganization = internalQuery({
       .query("organizationStatuses")
       .withIndex("by_org_order", (q) => q.eq("organizationId", organizationId))
       .collect();
-
-    const sortedStatuses = sortColumnsByLifecycle(orgStatuses);
-
-    const feedbackItems = await ctx.db
-      .query("feedback")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", organizationId)
-      )
-      .collect();
-
-    const approvedFeedback = feedbackItems.filter(
-      (f) => isFeedbackPubliclyVisible(org, f) && !f.isMerged
+    const perLane = Math.floor(
+      MAX_ROADMAP_READ / Math.max(orgStatuses.length, 1)
     );
-
-    const lanes = sortedStatuses.map((status) => ({
-      color: status.color,
-      id: status._id,
-      items: approvedFeedback
-        .filter((f) => f.organizationStatusId === status._id)
-        .sort((a, b) => (a.roadmapOrder ?? 0) - (b.roadmapOrder ?? 0))
-        .map((f) => ({
-          id: f._id,
-          status: f.status,
-          title: f.title,
-          voteCount: f.voteCount,
-        })),
-      name: status.name,
-      slug: status.name.toLowerCase().replace(WHITESPACE_REGEX, "-"),
-    }));
+    const lanes = await Promise.all(
+      sortColumnsByLifecycle(orgStatuses).map(async (status) => ({
+        color: status.color,
+        id: status._id,
+        items: await laneItems(ctx, org, { perLane, statusId: status._id }),
+        name: status.name,
+        semanticStatus: status.semanticStatus,
+        slug: status.name.toLowerCase().replace(WHITESPACE_REGEX, "-"),
+      }))
+    );
 
     return { lanes };
   },
+  returns: v.union(
+    v.null(),
+    v.object({
+      lanes: v.array(
+        v.object({
+          color: tagColorValidator,
+          id: v.id("organizationStatuses"),
+          items: v.array(
+            v.object({
+              commentCount: v.number(),
+              excerpt: v.string(),
+              id: v.id("feedback"),
+              status: feedbackStatus,
+              title: v.string(),
+              voteCount: v.number(),
+            })
+          ),
+          name: v.string(),
+          semanticStatus: feedbackStatus,
+          slug: v.string(),
+        })
+      ),
+    })
+  ),
 });
 
 export const getChangelogByOrganization = internalQuery({
@@ -262,6 +299,22 @@ export const getChangelogByOrganization = internalQuery({
       })
     );
   },
+  returns: v.array(
+    v.object({
+      description: v.optional(v.string()),
+      id: v.id("releases"),
+      items: v.array(
+        v.object({
+          id: v.id("feedback"),
+          status: feedbackStatus,
+          title: v.string(),
+        })
+      ),
+      publishedAt: v.optional(v.number()),
+      title: v.string(),
+      version: v.optional(v.string()),
+    })
+  ),
 });
 
 export const searchSimilarFeedback = internalQuery({
@@ -270,26 +323,14 @@ export const searchSimilarFeedback = internalQuery({
     title: v.string(),
   },
   handler: async (ctx, args) => {
-    if (args.title.length < MIN_SIMILAR_TITLE_LENGTH) {
-      return [];
-    }
-
     const org = await ctx.db.get(args.organizationId);
-    const results = await ctx.db
-      .query("feedback")
-      .withSearchIndex("search_title", (q) =>
-        q.search("title", args.title).eq("organizationId", args.organizationId)
-      )
-      .take(MAX_SIMILAR_RESULTS);
-
-    return results
-      .filter((f) => isFeedbackPubliclyVisible(org, f) && !f.isMerged)
-      .map((f) => ({
-        _id: f._id,
-        status: f.status,
-        title: f.title,
-        voteCount: f.voteCount,
-      }));
+    const ideas = await findSimilarIdeas(ctx, org, args.title);
+    return ideas.map((f) => ({
+      _id: f._id,
+      status: f.status,
+      title: f.title,
+      voteCount: f.voteCount,
+    }));
   },
   returns: v.array(
     v.object({

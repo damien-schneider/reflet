@@ -1,11 +1,11 @@
 import type { PublicSurvey } from "@reflet/survey-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RefletFeedbackWidget } from "../widget";
+import type { MockedRefletApi } from "./survey-harness";
 import {
   buildQuestion,
   buildSurvey,
   click,
-  type MockedRefletApi,
   mockRefletApi,
   mountWidget,
   optionLabelled,
@@ -77,7 +77,7 @@ describe("survey flow in the widget", () => {
       })
     );
     expect(surveyDialog(root)?.getAttribute("aria-modal")).toBe("true");
-    expect(root.querySelector(".reflet-survey-backdrop")).not.toBeNull();
+    expect(root.querySelector('[data-position="center"]')).not.toBeNull();
 
     optionLabelled(root, "3 out of 10").click();
     await vi.waitFor(() =>
@@ -86,18 +86,16 @@ describe("survey flow in the widget", () => {
     expect(root.querySelector("[data-primary]")?.textContent).toBe("Submit");
 
     typeInto(root.querySelector("textarea"), "Faster exports");
-    expect(root.querySelector(".reflet-char-count")?.textContent).toBe(
-      "14/1000"
-    );
+    expect(root.querySelector(".rfs-counter")?.textContent).toBe("14/1000");
     click(root, '[data-action="next"]');
 
     await vi.waitFor(() =>
-      expect(
-        root.querySelector(".reflet-survey-complete-title")?.textContent
-      ).toBe("We hear you")
+      expect(root.querySelector(".rfs-ending .rfs-title")?.textContent).toBe(
+        "We hear you"
+      )
     );
     expect(
-      root.querySelector(".reflet-survey-complete-desc")?.textContent
+      root.querySelector(".rfs-ending .rfs-description")?.textContent
     ).toBe("We will follow up soon.");
     expect(api.surveyPaths()).toEqual([
       "/api/v1/surveys/eligible",
@@ -178,7 +176,7 @@ describe("survey flow in the widget", () => {
     ]);
   });
 
-  it("renders a statement's link button and the ending's own button", async () => {
+  it("renders a statement’s link button and the ending’s own button", async () => {
     const { api, root } = await showSurvey(
       buildSurvey({
         _id: "survey_statement",
@@ -187,7 +185,7 @@ describe("survey flow in the widget", () => {
             buttonLabel: "See the changelog",
             buttonUrl: "https://reflet.app/changelog",
             id: "end_changelog",
-            title: "You're all set",
+            title: "You’re all set",
           },
         ],
         questions: [
@@ -202,9 +200,9 @@ describe("survey flow in the widget", () => {
         ],
       })
     );
-    expect(
-      root.querySelector(".reflet-survey-question-desc")?.textContent
-    ).toBe("We shipped a new editor.");
+    expect(root.querySelector(".rfs-description")?.textContent).toBe(
+      "We shipped a new editor."
+    );
     const guideLink = root.querySelector<HTMLAnchorElement>("a[data-primary]");
     expect(guideLink?.textContent).toBe("Read the guide");
     expect(guideLink?.href).toBe("https://docs.reflet.app/guide");
@@ -215,9 +213,9 @@ describe("survey flow in the widget", () => {
     guideLink?.click();
 
     await vi.waitFor(() =>
-      expect(
-        root.querySelector(".reflet-survey-complete-title")?.textContent
-      ).toBe("You're all set")
+      expect(root.querySelector(".rfs-ending .rfs-title")?.textContent).toBe(
+        "You’re all set"
+      )
     );
     const endingLink = root.querySelector<HTMLAnchorElement>("a[data-primary]");
     expect(endingLink?.textContent).toBe("See the changelog");
@@ -237,7 +235,7 @@ describe("survey flow in the widget", () => {
         ],
       })
     );
-    expect(root.querySelector("a")).toBeNull();
+    expect(root.querySelector("a[data-primary]")).toBeNull();
     expect(root.querySelector("button[data-primary]")?.textContent).toBe("Go");
   });
 });

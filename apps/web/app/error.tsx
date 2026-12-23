@@ -1,19 +1,8 @@
 "use client";
 
-import { env } from "@reflet/env/web";
+import type { ErrorInfo } from "next/error";
 import { ErrorPage } from "@/components/ui/error-page";
 
-interface ErrorProps {
-  error: Error & { digest?: string };
-  reset: () => void;
-}
-
-export default function RootError({ error, reset }: ErrorProps) {
-  return (
-    <ErrorPage
-      error={error}
-      onRetry={reset}
-      showError={env.NODE_ENV === "development"}
-    />
-  );
+export default function RootError({ error, retry }: ErrorInfo) {
+  return <ErrorPage error={error} onRetry={retry} />;
 }

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Id } from "../../../_generated/dataModel";
 import { generateStructured } from "../../../ai/structured_output";
-import { setupTest, type TestContext } from "../../../test.helpers";
+import type { TestContext } from "../../../test.helpers";
+import { setupTest } from "../../../test.helpers";
 import { requestAnalysis } from "../analysis_request";
 import { ANALYSIS_NOT_CONFIGURED } from "../configuration";
 import {
@@ -11,8 +12,8 @@ import {
   SAVED_NEED,
   seedOstalSession,
   WISH,
-} from "./ostal_session";
-import { captureLogs, seedProposal, seedSegment } from "./session_fixtures";
+} from "./ostal_session.fixture";
+import { captureLogs, seedProposal, seedSegment } from "./session.fixture";
 
 vi.mock("../../../ai/structured_output", () => ({
   generateStructured: vi.fn(),
@@ -291,7 +292,7 @@ describe("session analysis", () => {
     expect(logs()).toContain(runId);
     expect(logs()).not.toContain(WISH);
     expect((await loadSession(t, ids.sessionId)).analysis).toMatchObject({
-      error: "The AI couldn't read this session right now. Try again.",
+      error: "The AI couldn’t read this session right now. Try again.",
       state: "failed",
     });
   });

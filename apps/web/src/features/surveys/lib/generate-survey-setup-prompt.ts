@@ -1,11 +1,13 @@
 import { DEFAULT_TIME_DELAY_MS } from "@reflet/survey-core";
+import { scriptTag } from "@/features/in-app/lib/install-snippets";
+import type {
+  InstallTarget,
+  TriggerCall,
+} from "@/features/surveys/lib/survey-install-snippets";
 import {
-  type InstallTarget,
   reactSdkSnippet,
-  scriptTagSnippet,
   scriptTriggerSnippet,
   sdkTriggerSnippet,
-  type TriggerCall,
   triggerCallOf,
   WIDGET_INSTANCE_GLOBAL,
 } from "@/features/surveys/lib/survey-install-snippets";
@@ -120,7 +122,7 @@ To identify signed-in users, pass \`user={{ id: user.id, email: user.email, name
 Add this before \`</body>\` on every page where surveys may appear:
 
 \`\`\`html
-${scriptTagSnippet(publicKey)}
+${scriptTag(publicKey)}
 \`\`\`
 
 To identify signed-in users, set \`window.Reflet = { publicKey: "${publicKey}", user: { id, email, name } }\` before the script loads (then the \`data-public-key\` attribute is optional). The widget instance is available as \`${WIDGET_INSTANCE_GLOBAL}\`.
@@ -137,5 +139,5 @@ ${call ? codeTriggerSection(survey, call) : automaticSection(survey)}
 
 Tell me:
 1. **Files changed**: every file you created or edited.
-2. **How to test**: the survey must be **Active** in the Reflet dashboard. Explain how to trigger it locally. Reflet remembers who already answered, so test in a private window to see it again.`;
+2. **How to test**: the survey must be **Live** in the Reflet dashboard. Explain how to trigger it locally. Reflet remembers who already answered, so test in a private window to see it again.`;
 }

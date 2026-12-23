@@ -19,23 +19,39 @@
 
 import { config } from "dotenv";
 import Stripe from "stripe";
+import { PLAN_CURRENCY, PLAN_PRICES } from "../convex/billing/plan_limits";
 
 // Load appropriate env file based on mode
 const isProductionMode = process.env.STRIPE_MODE === "production";
 config({ path: isProductionMode ? ".env.production" : ".env.local" });
 
+const CENTS_PER_EURO = 100;
+
+interface ExpectedPrice {
+  amount: number;
+  currency: string;
+  envName: string;
+  interval: "month" | "year";
+  name: string;
+}
+
+/** The prices the site shows. Stripe has to charge exactly these. */
 const EXPECTED_PRICES = {
   proMonthly: {
-    amount: 2900,
-    currency: "eur",
+    amount: PLAN_PRICES.pro.monthly * CENTS_PER_EURO,
+    currency: PLAN_CURRENCY.toLowerCase(),
+    envName: "STRIPE_PRICE_PRO_MONTHLY",
     interval: "month",
+    name: "Pro Monthly",
   },
   proYearly: {
-    amount: 29_000,
-    currency: "eur",
+    amount: PLAN_PRICES.pro.yearly * CENTS_PER_EURO,
+    currency: PLAN_CURRENCY.toLowerCase(),
+    envName: "STRIPE_PRICE_PRO_YEARLY",
     interval: "year",
+    name: "Pro Yearly",
   },
-} as const;
+} satisfies Record<string, ExpectedPrice>;
 
 interface VerificationResult {
   details?: string;
@@ -57,15 +73,37 @@ async function verifyStripeKey(stripe: Stripe): Promise<VerificationResult> {
   }
 }
 
+function priceProblems(price: Stripe.Price, expected: ExpectedPrice): string[] {
+  const interval = price.recurring?.interval;
+  return [
+    price.active ? null : "Price is not active",
+    price.unit_amount === expected.amount
+      ? null
+      : `The site shows ${expected.amount}, Stripe charges ${price.unit_amount} (in cents)`,
+    price.currency === expected.currency
+      ? null
+      : `Expected currency ${expected.currency}, got ${price.currency}`,
+    interval === expected.interval
+      ? null
+      : `Expected interval ${expected.interval}, got ${interval}`,
+  ].filter((problem) => problem !== null);
+}
+
+function productName(product: Stripe.Price["product"]): string {
+  return typeof product === "object" && "name" in product
+    ? product.name
+    : "Unknown product";
+}
+
 async function verifyPrice(
   stripe: Stripe,
   priceId: string,
-  expected: (typeof EXPECTED_PRICES)[keyof typeof EXPECTED_PRICES],
-  name: string
+  expected: ExpectedPrice
 ): Promise<VerificationResult> {
+  const { envName, name } = expected;
   if (!priceId) {
     return {
-      details: `Set STRIPE_PRICE_${name.toUpperCase().replace(" ", "_")} environment variable`,
+      details: `Set the ${envName} environment variable`,
       message: `${name} price ID is not set`,
       success: false,
     };
@@ -75,43 +113,17 @@ async function verifyPrice(
     const price = await stripe.prices.retrieve(priceId, {
       expand: ["product"],
     });
-
-    const errors: string[] = [];
-
-    if (!price.active) {
-      errors.push("Price is not active");
-    }
-
-    if (price.unit_amount !== expected.amount) {
-      errors.push(
-        `Expected amount ${expected.amount}, got ${price.unit_amount}`
-      );
-    }
-
-    if (price.currency !== expected.currency) {
-      errors.push(
-        `Expected currency ${expected.currency}, got ${price.currency}`
-      );
-    }
-
-    if (price.recurring?.interval !== expected.interval) {
-      errors.push(
-        `Expected interval ${expected.interval}, got ${price.recurring?.interval}`
-      );
-    }
-
-    if (errors.length > 0) {
+    const problems = priceProblems(price, expected);
+    if (problems.length > 0) {
       return {
-        details: errors.join("; "),
-        message: `${name} price configuration mismatch`,
+        details: problems.join("; "),
+        message: `${name} price does not match the site`,
         success: false,
       };
     }
-
-    const product = price.product as Stripe.Product;
-    const currencySymbol = price.currency === "eur" ? "€" : "$";
+    const amount = expected.amount / CENTS_PER_EURO;
     return {
-      message: `${name} price verified: ${product.name} - ${currencySymbol}${(price.unit_amount ?? 0) / 100}/${price.recurring?.interval}`,
+      message: `${name} price verified: ${productName(price.product)} - ${amount} ${PLAN_CURRENCY}/${expected.interval}`,
       success: true,
     };
   } catch (error) {
@@ -271,79 +283,80 @@ function printSummary(
   process.exit(1);
 }
 
+function logWebhookSecret(webhookSecret: string | undefined): void {
+  console.log("\n5. Checking Webhook Secret...");
+  if (webhookSecret) {
+    console.log("   ✅ STRIPE_WEBHOOK_SECRET is set");
+    return;
+  }
+  console.log("   ⚠️  STRIPE_WEBHOOK_SECRET is not set");
+  console.log(
+    "      Webhooks will fail without this. Get it from Stripe Dashboard > Webhooks > Your endpoint > Signing secret"
+  );
+}
+
+async function verifySetup(
+  stripe: Stripe,
+  { priceMonthly, priceYearly }: EnvConfig
+): Promise<VerificationResult[]> {
+  const checks = [
+    {
+      run: () =>
+        verifyPrice(stripe, priceMonthly ?? "", EXPECTED_PRICES.proMonthly),
+      title: "2. Verifying Pro Monthly Price...",
+    },
+    {
+      run: () =>
+        verifyPrice(stripe, priceYearly ?? "", EXPECTED_PRICES.proYearly),
+      title: "3. Verifying Pro Yearly Price...",
+    },
+    {
+      run: () => verifyWebhook(stripe, "/stripe/webhook"),
+      title: "4. Verifying Webhook Configuration...",
+    },
+  ];
+  const results: VerificationResult[] = [];
+  for (const { run, title } of checks) {
+    console.log(`\n${title}`);
+    const result = await run();
+    results.push(result);
+    logResult(result);
+  }
+  return results;
+}
+
 async function main() {
-  const config = getEnvConfig();
+  const env = getEnvConfig();
 
   console.log(
-    `\n🔍 Verifying Stripe Setup for Reflet (${config.modeLabel} MODE)\n`
+    `\n🔍 Verifying Stripe Setup for Reflet (${env.modeLabel} MODE)\n`
   );
   console.log("=".repeat(50));
 
-  if (config.isProduction) {
+  if (env.isProduction) {
     console.log("⚠️  Running in PRODUCTION mode - using live Stripe keys\n");
   }
 
-  if (!config.stripeSecretKey) {
-    printMissingKeyError(config.isProduction);
+  if (!env.stripeSecretKey) {
+    printMissingKeyError(env.isProduction);
     process.exit(1);
   }
 
-  warnKeyModeMismatch(config.stripeSecretKey, config.isProduction);
+  warnKeyModeMismatch(env.stripeSecretKey, env.isProduction);
 
-  const stripe = new Stripe(config.stripeSecretKey);
-  const results: VerificationResult[] = [];
+  const stripe = new Stripe(env.stripeSecretKey);
 
-  // 1. Verify API key
   console.log("\n1. Verifying Stripe API Key...");
   const keyResult = await verifyStripeKey(stripe);
-  results.push(keyResult);
   logResult(keyResult);
-
   if (!keyResult.success) {
     console.log("\n❌ Cannot continue without valid API key\n");
     process.exit(1);
   }
 
-  // 2. Verify Pro Monthly price
-  console.log("\n2. Verifying Pro Monthly Price...");
-  const monthlyResult = await verifyPrice(
-    stripe,
-    config.priceMonthly ?? "",
-    EXPECTED_PRICES.proMonthly,
-    "Pro Monthly"
-  );
-  results.push(monthlyResult);
-  logResult(monthlyResult);
-
-  // 3. Verify Pro Yearly price
-  console.log("\n3. Verifying Pro Yearly Price...");
-  const yearlyResult = await verifyPrice(
-    stripe,
-    config.priceYearly ?? "",
-    EXPECTED_PRICES.proYearly,
-    "Pro Yearly"
-  );
-  results.push(yearlyResult);
-  logResult(yearlyResult);
-
-  // 4. Verify Webhook
-  console.log("\n4. Verifying Webhook Configuration...");
-  const webhookResult = await verifyWebhook(stripe, "/stripe/webhook");
-  results.push(webhookResult);
-  logResult(webhookResult);
-
-  // 5. Check webhook secret
-  console.log("\n5. Checking Webhook Secret...");
-  if (config.webhookSecret) {
-    console.log("   ✅ STRIPE_WEBHOOK_SECRET is set");
-  } else {
-    console.log("   ⚠️  STRIPE_WEBHOOK_SECRET is not set");
-    console.log(
-      "      Webhooks will fail without this. Get it from Stripe Dashboard > Webhooks > Your endpoint > Signing secret"
-    );
-  }
-
-  printSummary(results, Boolean(config.webhookSecret));
+  const results = await verifySetup(stripe, env);
+  logWebhookSecret(env.webhookSecret);
+  printSummary(results, Boolean(env.webhookSecret));
 }
 
 main().catch((error) => {

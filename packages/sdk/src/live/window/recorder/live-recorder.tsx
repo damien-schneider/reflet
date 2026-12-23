@@ -5,10 +5,8 @@ import {
   useWorkspaceLoader,
 } from "../../../sessions/ui/session-workspace";
 import { DialNotice } from "../floating-dial/dial/dial-notice";
-import {
-  type OrganizationChoice,
-  OrganizationPage,
-} from "../floating-dial/dial-pages";
+import type { OrganizationChoice } from "../floating-dial/dial-pages";
+import { OrganizationPage } from "../floating-dial/dial-pages";
 import { WaitingDial } from "../floating-dial/floating-dial";
 import type { CommandChannel, HubActivity } from "../hub-link/use-hub-stream";
 import { closeWindow } from "../window-host";
@@ -16,7 +14,7 @@ import { LiveControls } from "./live-controls";
 import { useWindowStateReport } from "./use-window-state-report";
 
 const REVOKED_MESSAGE =
-  "This connection was revoked. Reconnect from that app's devtools panel.";
+  "This connection was revoked. Reconnect from that app’s devtools panel.";
 
 export function IdleStateReport({ epoch }: { epoch: number }) {
   useWindowStateReport(
@@ -57,7 +55,7 @@ function UnreachableWorkspace({
   }
   const exit =
     choice.connections.length > 1
-      ? { label: "Switch organization", onClick: () => setIsChoosing(true) }
+      ? { label: "Switch workspace", onClick: () => setIsChoosing(true) }
       : { label: "Close", onClick: closeWindow };
   return (
     <WaitingDial

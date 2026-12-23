@@ -83,10 +83,11 @@ describe("status history", () => {
       days: [],
       monitorId,
       overallUptime: null,
+      uptime: { last30Days: null, last7Days: null, last90Days: null },
     });
   });
 
-  test("the public page keeps loading past Convex's read limit of raw checks in one day", async () => {
+  test("the public page keeps loading past Convex’s read limit of raw checks in one day", async () => {
     const { monitorId, organizationId, t } = await setup({
       enforceTransactionLimits: true,
     });
@@ -117,11 +118,9 @@ describe("status history", () => {
 
   test("pruning drops old raw checks but keeps their daily uptime", async () => {
     vi.useFakeTimers();
-    const now = Date.now();
     const { monitorId, recordCheck, t } = await setup();
-    vi.setSystemTime(now - 3 * DAY_MS);
     await recordCheck(false);
-    vi.setSystemTime(now);
+    vi.advanceTimersByTime(3 * DAY_MS);
     await recordCheck(true, 50);
 
     await t.mutation(internal.status.history.pruneStatusHistory, {});

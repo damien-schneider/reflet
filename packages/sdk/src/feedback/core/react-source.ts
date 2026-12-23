@@ -8,6 +8,8 @@ const MAX_OWNER_WALK = 8;
 const MIN_NAME_LENGTH = 4;
 const CAPITALIZED = /^[A-Z]/;
 const WORD_INSIDE = /[a-z]{2}/;
+/** What Next.js wraps around every page, such as `__next_root_layout_boundary__`. */
+const FRAMEWORK_NAME = /^__next/;
 
 const ORIGIN_PREFIX = /^[a-z][\w+.-]*:\/\/[^/]*/i;
 const WEBPACK_PREFIX = /^webpack-internal:\/{2,}(\.\/)?/;
@@ -59,6 +61,9 @@ function readName(value: unknown): string | null {
  * owning component actively misleads an agent, so only real words get through.
  */
 function isMeaningfulName(name: string): boolean {
+  if (FRAMEWORK_NAME.test(name)) {
+    return false;
+  }
   if (name.includes("/") || name.includes("_")) {
     return true;
   }

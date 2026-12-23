@@ -38,7 +38,8 @@ async function seedLinkedIssue(
     const feedbackId = await seedFeedback(ctx, organizationId, {
       status: feedbackStatus,
     });
-    await seedGithubIssue(ctx, organizationId, connectionId, {
+    await seedGithubIssue(ctx, organizationId, {
+      githubConnectionId: connectionId,
       refletFeedbackId: feedbackId,
       state: issueState,
     });
@@ -93,7 +94,8 @@ describe("status of imported issues", () => {
         feedbackSettings: { defaultStatus: "under_review" },
       });
       const connectionId = await seedGithubConnection(ctx, organizationId);
-      const issueId = await seedGithubIssue(ctx, organizationId, connectionId, {
+      const issueId = await seedGithubIssue(ctx, organizationId, {
+        githubConnectionId: connectionId,
         state: issueState,
       });
       const mappingId = await ctx.db.insert("githubLabelMappings", {
@@ -117,11 +119,11 @@ describe("status of imported issues", () => {
     });
   }
 
-  test("a mapping without its own status uses the organization's default", async () => {
+  test("a mapping without its own status uses the organization’s default", async () => {
     expect(await importWith(undefined)).toBe("under_review");
   });
 
-  test("a mapping's status wins for open issues", async () => {
+  test("a mapping’s status wins for open issues", async () => {
     expect(await importWith("planned")).toBe("planned");
   });
 

@@ -7,8 +7,7 @@ import {
 } from "../session-workspace";
 
 export type SaveProblem =
-  | { kind: "stale" }
-  | { kind: "failed"; message: string };
+  { kind: "stale" } | { kind: "failed"; message: string };
 
 export function useGuardedSave() {
   const { onUnauthorized } = useSessionWorkspace();

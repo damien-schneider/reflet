@@ -1,11 +1,8 @@
 import { useSyncStatus } from "../../local/local-sessions";
 import type { SessionDetail } from "../../protocol";
 import { useSessionAction, useSessionWorkspace } from "../session-workspace";
-import {
-  type ProcessingStep,
-  processingSteps,
-  type StepProgress,
-} from "./processing-steps";
+import type { ProcessingStep, StepProgress } from "./processing-steps";
+import { processingSteps } from "./processing-steps";
 import type { ReviewHandle } from "./use-session-detail";
 
 export function useProcessingSteps(detail: SessionDetail): ProcessingStep[] {

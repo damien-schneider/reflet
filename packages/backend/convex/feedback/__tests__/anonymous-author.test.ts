@@ -15,14 +15,36 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const VISITOR = {
+  company: null,
+  image: null,
+  kind: "visitor",
+  name: null,
+  trust: null,
+};
+const GITHUB = { ...VISITOR, kind: "cli", name: "GitHub" };
+
 test.each([
-  { authorId: "anonymous:test@example.com", isMember: false },
-  { authorId: "anonymous:test@example.com", isMember: true },
-  { authorId: SYSTEM_ACTOR_ID, isMember: false },
-  { authorId: SYSTEM_ACTOR_ID, isMember: true },
+  {
+    author: VISITOR,
+    authorId: "anonymous:test@example.com",
+    isMember: false,
+  },
+  {
+    author: { ...VISITOR, email: "test@example.com" },
+    authorId: "anonymous:test@example.com",
+    isMember: true,
+  },
+  {
+    author: VISITOR,
+    authorId: "anonymous:unknown",
+    isMember: true,
+  },
+  { author: GITHUB, authorId: SYSTEM_ACTOR_ID, isMember: false },
+  { author: GITHUB, authorId: SYSTEM_ACTOR_ID, isMember: true },
 ])(
   "non-user feedback opens with author $authorId for member=$isMember",
-  async ({ authorId, isMember }) => {
+  async ({ author, authorId, isMember }) => {
     const testClient = setupTest({ authUsers: [MEMBER] });
     const feedbackId = await testClient.run(async (ctx) => {
       const organizationId = await seedOrganization(ctx, {
@@ -52,8 +74,8 @@ test.each([
 
     expect(feedback).toMatchObject({
       _id: feedbackId,
-      author: null,
       title: "Draft lost on save",
     });
+    expect(feedback?.author).toEqual(author);
   }
 );

@@ -1,9 +1,10 @@
 import { paginationOptsValidator } from "convex/server";
-import { type Infer, v } from "convex/values";
+import type { Infer, ObjectType } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { ActionCtx, MutationCtx } from "../_generated/server";
 import {
-  type ActionCtx,
   internalAction,
   internalMutation,
   internalQuery,
@@ -14,19 +15,28 @@ import {
   fetchPublicUrl,
 } from "../shared/outbound/public_fetch";
 import { recordUptimeSample } from "./history";
-import { openOutageIncident, resolveOutageIncident } from "./lib/autoIncidents";
 import {
-  type CheckIntervalFloor,
-  loadCheckIntervalFloor,
-} from "./lib/checkInterval";
+  openOutageIncident,
+  resolveOutageIncident,
+} from "./lib/incidents/autoIncidents";
+import {
+  isUnderMaintenance,
+  listActiveMaintenances,
+} from "./lib/maintenanceWindows";
+import type { CheckIntervalFloor } from "./lib/monitors/checkInterval";
+import { loadCheckIntervalFloor } from "./lib/monitors/checkInterval";
+import type {
+  DueMonitor,
+  ProbeResult,
+  ProbeTarget,
+} from "./lib/monitors/probe";
 import {
   CHECK_TIMEOUT_MS,
-  type DueMonitor,
   dueMonitor,
   judgeStatusCode,
-  type ProbeResult,
   probeConfirmingFailure,
-} from "./lib/probe";
+} from "./lib/monitors/probe";
+import { coverageStartOf } from "./lib/uptime/day_trouble";
 import type { monitorMethod } from "./tableFields";
 
 const MONITOR_PAGE_SIZE = 200;
@@ -82,6 +92,7 @@ export const getDueMonitorsPage = internalQuery({
         monitors.push({
           _id: m._id,
           bodyKeyword: m.bodyKeyword,
+          checkIntervalMinutes: effectiveInterval,
           expectedStatusCodes: m.expectedStatusCodes,
           method: m.method,
           url: m.url,
@@ -97,57 +108,105 @@ export const getDueMonitorsPage = internalQuery({
   returns: dueMonitorsPage,
 });
 
+const recordedProbe = {
+  errorMessage: v.optional(v.string()),
+  isUp: v.boolean(),
+  responseTimeMs: v.optional(v.number()),
+  statusCode: v.optional(v.number()),
+};
+
+const isSlowResponse = (
+  monitor: Doc<"statusMonitors">,
+  probe: ObjectType<typeof recordedProbe>
+): boolean =>
+  probe.isUp &&
+  monitor.degradedResponseTimeMs !== undefined &&
+  probe.responseTimeMs !== undefined &&
+  probe.responseTimeMs > monitor.degradedResponseTimeMs;
+
+const applyFailedCheck = async (
+  ctx: MutationCtx,
+  monitor: Doc<"statusMonitors">,
+  check: { checkedAt: number; responseTimeMs?: number }
+): Promise<void> => {
+  const consecutiveFailures = monitor.consecutiveFailures + 1;
+  await ctx.db.patch(monitor._id, {
+    consecutiveFailures,
+    lastCheckedAt: check.checkedAt,
+    lastResponseTimeMs: check.responseTimeMs,
+    status:
+      consecutiveFailures >= monitor.alertThreshold
+        ? "major_outage"
+        : "degraded",
+    updatedAt: check.checkedAt,
+  });
+  const needsIncident =
+    consecutiveFailures >= monitor.alertThreshold &&
+    monitor.outageReportedAt === undefined;
+  if (needsIncident && (await openOutageIncident(ctx, monitor))) {
+    await ctx.db.patch(monitor._id, { outageReportedAt: check.checkedAt });
+  }
+};
+
+const applyPassedCheck = async (
+  ctx: MutationCtx,
+  monitor: Doc<"statusMonitors">,
+  check: { checkedAt: number; isSlow: boolean; responseTimeMs?: number }
+): Promise<void> => {
+  await ctx.db.patch(monitor._id, {
+    consecutiveFailures: 0,
+    lastCheckedAt: check.checkedAt,
+    lastResponseTimeMs: check.responseTimeMs,
+    outageReportedAt: undefined,
+    status: check.isSlow ? "degraded" : "operational",
+    updatedAt: check.checkedAt,
+  });
+  await resolveOutageIncident(ctx, monitor, { reason: "monitor_recovered" });
+};
+
 export const recordCheck = internalMutation({
   args: {
-    errorMessage: v.optional(v.string()),
-    isUp: v.boolean(),
+    ...recordedProbe,
+    /** The pace the monitor is really checked at, which the plan can slow down. */
+    checkIntervalMinutes: v.optional(v.number()),
     monitorId: v.id("statusMonitors"),
-    responseTimeMs: v.optional(v.number()),
-    statusCode: v.optional(v.number()),
   },
-  handler: async (ctx, args) => {
-    const monitor = await ctx.db.get(args.monitorId);
+  handler: async (ctx, { checkIntervalMinutes, monitorId, ...probe }) => {
+    const monitor = await ctx.db.get(monitorId);
     if (!monitor || monitor.status === "paused") {
       return null;
     }
 
-    const now = Date.now();
+    const checkedAt = Date.now();
+    const activeMaintenances = await listActiveMaintenances(
+      ctx,
+      monitor.organizationId,
+      checkedAt
+    );
+    const check = {
+      ...probe,
+      checkedAt,
+      isSlow: isSlowResponse(monitor, probe),
+      monitorId,
+      underMaintenance: isUnderMaintenance(activeMaintenances, monitorId),
+    };
     await ctx.db.insert("statusChecks", {
-      ...args,
-      checkedAt: now,
+      ...check,
       organizationId: monitor.organizationId,
     });
-    await recordUptimeSample(ctx, { ...args, checkedAt: now });
-
-    if (args.isUp) {
-      const isSlow =
-        monitor.degradedResponseTimeMs !== undefined &&
-        args.responseTimeMs !== undefined &&
-        args.responseTimeMs > monitor.degradedResponseTimeMs;
-      await ctx.db.patch(monitor._id, {
-        consecutiveFailures: 0,
-        lastCheckedAt: now,
-        lastResponseTimeMs: args.responseTimeMs,
-        status: isSlow ? "degraded" : "operational",
-        updatedAt: now,
-      });
-      await resolveOutageIncident(ctx, monitor, "monitor_recovered");
-      return null;
-    }
-
-    const consecutiveFailures = monitor.consecutiveFailures + 1;
-    await ctx.db.patch(monitor._id, {
-      consecutiveFailures,
-      lastCheckedAt: now,
-      lastResponseTimeMs: args.responseTimeMs,
-      status:
-        consecutiveFailures >= monitor.alertThreshold
-          ? "major_outage"
-          : "degraded",
-      updatedAt: now,
+    await recordUptimeSample(ctx, {
+      ...check,
+      coversSince: coverageStartOf(
+        monitor,
+        checkedAt,
+        checkIntervalMinutes ?? monitor.checkIntervalMinutes
+      ),
     });
-    if (consecutiveFailures === monitor.alertThreshold) {
-      await openOutageIncident(ctx, monitor);
+
+    if (check.isUp) {
+      await applyPassedCheck(ctx, monitor, check);
+    } else {
+      await applyFailedCheck(ctx, monitor, check);
     }
     return null;
   },
@@ -155,7 +214,7 @@ export const recordCheck = internalMutation({
 });
 
 const probeOnce = async (
-  monitor: DueMonitor,
+  monitor: ProbeTarget,
   method: Infer<typeof monitorMethod>
 ): Promise<ProbeResult | null> => {
   const startTime = Date.now();
@@ -190,7 +249,9 @@ const probeOnce = async (
   }
 };
 
-const probeMonitor = (monitor: DueMonitor): Promise<ProbeResult | null> => {
+export const probeMonitor = (
+  monitor: ProbeTarget
+): Promise<ProbeResult | null> => {
   const method = monitor.method ?? "HEAD";
   return probeConfirmingFailure((failedProbe) => {
     const serverRejectedHead =
@@ -209,6 +270,7 @@ const checkMonitor = async (
   if (probe) {
     await ctx.runMutation(internal.status.healthCheck.recordCheck, {
       ...probe,
+      checkIntervalMinutes: monitor.checkIntervalMinutes,
       monitorId: monitor._id,
     });
   }

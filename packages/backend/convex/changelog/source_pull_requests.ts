@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GITHUB_API_URL } from "./retroactive_pipeline/github";
+import { GITHUB_API_URL } from "../integrations/github/github_constants";
 import { MAX_SOURCE_PULL_REQUESTS } from "./source";
 import type { ReleaseCommit, ReleasePullRequest } from "./tableFields";
 

@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { copyToClipboard } from "../../../../devtools/client/clipboard";
 import { announce, reportFailure } from "../../../../devtools/client/notices";
 import type { SessionDetail } from "../../../protocol";
@@ -6,10 +7,12 @@ import { formatClock } from "../../session-format";
 import { useSessionAction, useSessionWorkspace } from "../../session-workspace";
 import { submitOnModEnter } from "../../submit-shortcut";
 import type { ShowMoment } from "../proposals/proposal-details";
-import { type ReviewHandle, withSegment } from "../use-session-detail";
-import { MomentTime, SegmentRow, useOpenMomentOnRowClick } from "./segment-row";
+import type { ReviewHandle } from "../use-session-detail";
+import { withSegment } from "../use-session-detail";
+import { MomentTime, SegmentRow } from "./segment-row";
 import { buildTimeline } from "./timeline";
 import { transcriptForAgent } from "./transcript-export";
+import { useRowShortcut } from "./use-row-shortcut";
 
 function TimelineNote({
   atMs,
@@ -20,16 +23,8 @@ function TimelineNote({
   children: ReactNode;
   onShowMoment: ((opener: HTMLElement) => void) | null;
 }) {
-  const rowClick = useOpenMomentOnRowClick();
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: pointer shortcut; the time button is the keyboard path
-    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer shortcut; the time button is the keyboard path
-    <li
-      className="dt-ses-seg dt-openable"
-      data-kind="note"
-      onClick={rowClick.onClick}
-      onMouseDown={rowClick.onMouseDown}
-    >
+    <li className="dt-ses-seg dt-openable" data-kind="note">
       <MomentTime onShowMoment={onShowMoment} time={formatClock(atMs)} />
       <div className="dt-ses-seg-body">
         <p className="dt-meta">{children}</p>
@@ -128,6 +123,7 @@ export function TranscriptTab({
 }) {
   const { canEdit } = detail.session;
   const timeline = buildTimeline(detail);
+  const listRef = useRowShortcut<HTMLOListElement>();
 
   return (
     <>
@@ -147,7 +143,7 @@ export function TranscriptTab({
           </button>
         </div>
       )}
-      <ol className="dt-ses-timeline">
+      <ol className="dt-ses-timeline" ref={listRef}>
         {timeline.map((item) =>
           "segment" in item ? (
             <SegmentRow

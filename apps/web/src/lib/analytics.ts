@@ -1,6 +1,4 @@
-import { env } from "@reflet/env/web";
-import posthog from "posthog-js";
-import { hasAnalyticsConsent } from "@/lib/cookie-consent";
+import { loadPostHog } from "@/lib/posthog";
 
 interface AnalyticsEvents {
   ai_release_notes_generated: Record<string, never>;
@@ -17,17 +15,18 @@ interface AnalyticsEvents {
   sign_up_completed: { method: "email" | "google" | "github" };
 }
 
-const isPostHogConfigured =
-  Boolean(env.NEXT_PUBLIC_POSTHOG_KEY) && env.NODE_ENV !== "development";
-
-export function capture<K extends keyof AnalyticsEvents>(
+export async function capture<K extends keyof AnalyticsEvents>(
   ...args: AnalyticsEvents[K] extends Record<string, never>
     ? [event: K]
     : [event: K, properties: AnalyticsEvents[K]]
-): void {
-  if (!(isPostHogConfigured && hasAnalyticsConsent())) {
-    return;
-  }
+): Promise<void> {
   const [event, properties] = args;
-  posthog.capture(event, properties);
+  const posthog = await loadPostHog();
+  posthog?.capture(event, properties);
+}
+
+/** Forgets who was signed in, so the next person is not taken for them. */
+export async function resetAnalytics(): Promise<void> {
+  const posthog = await loadPostHog();
+  posthog?.reset();
 }

@@ -1,10 +1,5 @@
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon, TargetIcon } from "../../../feedback/ui/icons";
 import { matchesHotkey } from "../../../feedback/ui/keyboard";
 import { listenToKeydown } from "../../../feedback/ui/widget-events";
@@ -34,7 +29,7 @@ function syncProblem(sync: SyncSnapshot): string | null {
     return "Not saved on this device";
   }
   if (!sync.isOnline) {
-    return "Offline — kept on this device";
+    return "Offline, kept on this device";
   }
   return null;
 }
@@ -67,7 +62,7 @@ function statusText(
     return `${minutesLeft(maxDurationMs - snapshot.activeMs)} min left`;
   }
   return snapshot.speakers === "unavailable"
-    ? "Speakers aren't being detected"
+    ? "Speakers aren’t being detected"
     : "";
 }
 
@@ -336,7 +331,7 @@ export function RecordingBar({
   return (
     <div
       aria-label="Session recording"
-      className="dt-rec glass"
+      className="dt-rec raised"
       data-phase={snapshot.phase}
       ref={barRef}
       role="toolbar"

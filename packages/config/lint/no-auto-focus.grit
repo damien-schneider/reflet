@@ -1,0 +1,10 @@
+language js(typescript, jsx)
+
+// React runs autoFocus before a dialog has seen which button opened it, so
+// closing the dialog drops people at the top of the page.
+or {
+  JsxAttribute(name=`autoFocus`) as $focus,
+  JsPropertyObjectMember(name=`autoFocus`) as $focus
+} where {
+  register_diagnostic(span=$focus, message="A dialog starts at its first control by itself, or at the initialFocus of its content. For a field in the place of a button or for the next step of a dialog use ref={takeFocus} from @/lib/take-focus.", severity="error")
+}

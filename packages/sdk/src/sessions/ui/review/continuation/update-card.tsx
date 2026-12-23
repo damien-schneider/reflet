@@ -5,7 +5,8 @@ import type {
   SessionContribution,
 } from "../../../intention-protocol";
 import type { ProposalContext } from "../proposals/proposal-details";
-import { type ChangeScope, IntentionChangeRow } from "./intention-change";
+import type { ChangeScope } from "./intention-change";
+import { IntentionChangeRow } from "./intention-change";
 import { AppliedChanges } from "./intention-history";
 import { useUpdateActions } from "./use-update-actions";
 import { QuestionBox, VerdictBox } from "./verdict";
@@ -80,7 +81,7 @@ function DetachContribution({ scope }: { scope: ChangeScope }) {
           onClick={() => setIsConfirming(true)}
           type="button"
         >
-          Remove this session's contribution
+          Remove this session’s contribution
         </button>
       </div>
     );
@@ -169,7 +170,7 @@ export function UpdateCard({
         <ContributionBody intention={intention} scope={scope} />
       ) : (
         <p className="dt-meta">
-          This session's contribution was removed from the intention.
+          This session’s contribution was removed from the intention.
         </p>
       )}
     </article>

@@ -5,7 +5,7 @@ import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.helpers";
 
-import { createFeedback, createOrg } from "./test_helpers";
+import { createFeedback, createOrg } from "./admin_api.fixture";
 
 const testSchema = schema as any;
 
@@ -96,14 +96,14 @@ describe("admin_api_releases", () => {
       status: "published",
     });
     expect(published.items).toHaveLength(1);
-    expect(published.items[0].title).toBe("Published");
+    expect(published.items[0]?.title).toBe("Published");
 
     const drafts = await t.query(internal.admin_api.releases.listReleases, {
       organizationId: orgId,
       status: "draft",
     });
     expect(drafts.items).toHaveLength(1);
-    expect(drafts.items[0].title).toBe("Draft");
+    expect(drafts.items[0]?.title).toBe("Draft");
   });
 
   test("getRelease should return release with linked feedback", async () => {
@@ -133,7 +133,7 @@ describe("admin_api_releases", () => {
     expect(release?.linkedFeedback?.[0]?.title).toBe("Test Feedback");
   });
 
-  test("getRelease should return null for wrong org", async () => {
+  test("getRelease should find nothing for wrong org", async () => {
     const t = convexTest(testSchema, modules);
     const orgId = await createOrg(t);
     const otherOrgId = await t.run(async (ctx) =>
@@ -152,11 +152,12 @@ describe("admin_api_releases", () => {
       { organizationId: orgId, title: "Private" }
     );
 
-    const result = await t.query(internal.admin_api.releases.getRelease, {
-      organizationId: otherOrgId,
-      releaseId,
-    });
-    expect(result).toBeNull();
+    await expect(
+      t.query(internal.admin_api.releases.getRelease, {
+        organizationId: otherOrgId,
+        releaseId,
+      })
+    ).rejects.toThrow("Release not found");
   });
 
   test("updateRelease should update fields", async () => {

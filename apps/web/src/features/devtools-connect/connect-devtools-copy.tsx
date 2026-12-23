@@ -23,41 +23,42 @@ export const DESKTOP_APP_CLIENT_PARAM = "desktop";
 
 export const CONNECT_COPY: Record<ConnectClient, ConnectCopy> = {
   desktopApp: {
-    approveFailed: "Could not sign the app in. Try again.",
+    approveFailed: "Couldn’t sign the app in. Try again.",
     approveLabel: "Sign in",
     approvingLabel: "Signing in…",
     consent: ({ organizationName }) => (
       <>
-        The desktop app will record sessions and read and add internal feedback
-        on <strong>{organizationName}</strong>’s board as you. Only continue if
-        you just clicked Sign in with Reflet in that app.
+        The app will record sessions, and read and add internal feedback in{" "}
+        <strong>{organizationName}</strong>, as you. Continue only if you just
+        pressed Sign in with Reflet in that app.
       </>
     ),
-    invalidLink: "This sign-in link is invalid. Sign in again from the app.",
-    redirecting: "Returning to the app…",
-    signIn: "Sign in to Reflet to continue in the desktop app.",
+    invalidLink:
+      "This link is incomplete or too old. Sign in again from the app.",
+    redirecting: "Going back to the app…",
+    signIn: "Sign in to Reflet to go on in the desktop app.",
     title: "Sign in to a desktop app",
     unknownKey:
-      "This app’s widget key isn’t active on Reflet. Ask whoever set up Reflet in the app to check its key.",
+      "The key in this app isn’t active on Reflet. Ask whoever set it up to check the key.",
   },
   devServer: {
-    approveFailed: "Could not connect your dev server. Try again.",
+    approveFailed: "Couldn’t connect your dev server. Try again.",
     approveLabel: "Connect",
     approvingLabel: "Connecting…",
     consent: ({ organizationName, serverOrigin }) => (
       <>
-        Reflet devtools on <strong>{serverOrigin}</strong> will record sessions
-        and read and add internal feedback on{" "}
-        <strong>{organizationName}</strong>’s board as you. Only continue if you
-        just clicked Connect in your own dev server.
+        Reflet devtools on <strong>{serverOrigin}</strong> will record sessions,
+        and read and add internal feedback in{" "}
+        <strong>{organizationName}</strong>, as you. Continue only if you just
+        pressed Connect on your own dev server.
       </>
     ),
     invalidLink:
-      "This connect link is invalid. Start again from the devtools panel.",
-    redirecting: "Redirecting to your dev server…",
-    signIn: "Sign in to connect your dev server.",
+      "This link is incomplete or too old. Start again from the devtools panel.",
+    redirecting: "Going back to your dev server…",
+    signIn: "Sign in to Reflet to connect it.",
     title: "Connect your dev server",
     unknownKey:
-      "This widget key isn’t active on Reflet. Copy the key again from your widget settings, then restart the connection from the devtools panel.",
+      "The key on this dev server isn’t active on Reflet. Copy it again from Developers, then Keys, and start over from the devtools panel.",
   },
 };

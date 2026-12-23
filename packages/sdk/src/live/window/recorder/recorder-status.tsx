@@ -31,7 +31,7 @@ export function RecorderStatus({
       className={cn("empty:hidden", className)}
       role="status"
       size="caption"
-      tone={isFailure ? "destructive" : "muted"}
+      tone={isFailure ? "danger" : "muted"}
     >
       {recorderStatusText(snapshot)}
     </Text>

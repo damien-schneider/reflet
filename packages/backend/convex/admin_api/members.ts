@@ -3,6 +3,8 @@ import { internalMutation, internalQuery } from "../_generated/server";
 import { inviteToOrganization } from "../organizations/invitations";
 import { organizationTables } from "../organizations/tableFields";
 import { API_ACTOR_ID } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
+import { requireOwned } from "./owned_record";
 
 const memberFields = organizationTables.organizationMembers.validator.fields;
 const invitationFields = organizationTables.invitations.validator.fields;
@@ -86,7 +88,7 @@ export const createInvitation = internalMutation({
   handler: async (ctx, args) => {
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw apiError("not_found", "Workspace not found");
     }
     const { invitationId } = await inviteToOrganization(ctx, {
       email: args.email,
@@ -105,13 +107,13 @@ export const cancelInvitation = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const invitation = await ctx.db.get(args.invitationId);
-    if (!invitation || invitation.organizationId !== args.organizationId) {
-      throw new Error("Invitation not found");
-    }
+    const invitation = await requireOwned(ctx, "invitations", {
+      id: args.invitationId,
+      organizationId: args.organizationId,
+    });
 
     if (invitation.status !== "pending") {
-      throw new Error("Can only cancel pending invitations");
+      throw apiError("conflict", "Can only cancel pending invitations");
     }
 
     await ctx.db.delete(args.invitationId);

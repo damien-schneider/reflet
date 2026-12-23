@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../_generated/api";
 import type { Doc, Id } from "../../../_generated/dataModel";
 import { seedGithubConnection, seedOrganization } from "../../../test.fixtures";
-import { setupTest, type TestContext } from "../../../test.helpers";
+import type { TestContext } from "../../../test.helpers";
+import { setupTest } from "../../../test.helpers";
 import type { GithubReleaseSnapshot } from "../release_mirror";
 
 const GITHUB_RELEASE_ID = "gh-release-1";
@@ -116,7 +117,7 @@ describe("published", () => {
     expect(mirrors[0]?.refletReleaseId).toBe(releaseId);
   });
 
-  test("links an unpublished Reflet draft without publishing it and proposes CI's notes", async () => {
+  test("links an unpublished Reflet draft without publishing it and proposes CI’s notes", async () => {
     const { connectionId, organizationId, t } = await setup({
       autoSyncReleases: true,
     });

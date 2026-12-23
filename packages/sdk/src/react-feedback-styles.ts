@@ -1,287 +1,97 @@
-import { getFeedbackChromeCSS } from "./react-feedback-styles-parts";
-import { REFLET_Z_INDEX } from "./z-index";
+import {
+  BUTTONS_CSS,
+  FIELDS_CSS,
+  HOST_CSS,
+  SIGNATURE_CSS,
+} from "@reflet/widget-core/theme/base-css";
+import type { WidgetTheme } from "@reflet/widget-core/theme/theme-css";
+import { themeCss } from "@reflet/widget-core/theme/theme-css";
 
 const STYLE_ID = "reflet-feedback-styles";
+const THEMES: readonly WidgetTheme[] = ["light", "dark", "auto"];
 
-export function injectFeedbackStyles(): void {
-  if (typeof document === "undefined") {
+const themesOf = (selector: (attribute: string) => string): string =>
+  THEMES.map((theme) =>
+    themeCss({ selector: selector(`[data-theme="${theme}"]`), theme })
+  ).join("");
+
+/** The button sits in the page, where a class of the app has to reach it, so its rules name the wrapper. */
+const TRIGGER_CSS = `${themesOf((theme) => `[data-reflet-feedback]${theme}`)}
+[data-reflet-feedback] .reflet-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:36px;margin:0;padding:7px 15px;border:0;border-radius:12px;background:var(--rf-action);box-shadow:inset 0 0 0 1px var(--rf-edge);color:var(--rf-action-text);font:500 14px/20px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.005em;text-transform:none;cursor:pointer;transition:opacity .14s,transform .14s}
+[data-reflet-feedback] .reflet-trigger svg{width:16px;height:16px}
+[data-reflet-feedback] .reflet-trigger:active{transform:scale(.985)}
+[data-reflet-feedback] .reflet-trigger:focus-visible{outline:2px solid var(--rf-ring);outline-offset:2px}
+@media (hover:hover){[data-reflet-feedback] .reflet-trigger:hover{opacity:.9}}
+@media (pointer:coarse){[data-reflet-feedback] .reflet-trigger{min-height:44px}}
+@media (prefers-reduced-motion:reduce){[data-reflet-feedback] .reflet-trigger{transition:none}}`;
+
+export function injectTriggerStyles(): void {
+  if (
+    typeof document === "undefined" ||
+    document.querySelector(`#${STYLE_ID}`)
+  ) {
     return;
   }
-  if (document.getElementById(STYLE_ID)) {
-    return;
-  }
-
   const style = document.createElement("style");
   style.id = STYLE_ID;
-  style.textContent = getFeedbackCSS();
-  document.head.appendChild(style);
+  style.textContent = TRIGGER_CSS;
+  document.head.append(style);
 }
 
-function getFeedbackCSS(): string {
-  return `
-:root {
-  --reflet-scrim: rgb(0 0 0 / 45%);
-}
+const FRAME_CSS = `
+*,*::before,*::after{box-sizing:border-box}
+h2,p,ul{margin:0;padding:0;font:inherit}
+button,input,textarea{margin:0;font:inherit;letter-spacing:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--rf-ring);outline-offset:2px}
+.dialog{position:fixed;inset:0;width:440px;max-width:calc(100vw - 32px);height:fit-content;max-height:calc(100dvh - 48px);margin:auto;padding:20px;border:0;border-radius:24px;background:var(--rf-surface);box-shadow:var(--rf-shadow);color:var(--rf-ink);overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;overscroll-behavior:contain;animation:rf-dialog .2s cubic-bezier(.2,.8,.2,1)}
+.dialog::backdrop{background:rgb(31 29 20 / .32);animation:rf-backdrop .2s ease-out}
+.dialog[data-closing=true]{animation:rf-dialog-out .14s ease-in forwards}
+.dialog[data-closing=true]::backdrop{animation:rf-backdrop-out .14s ease-in forwards}
+@keyframes rf-dialog{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes rf-dialog-out{to{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes rf-backdrop{from{opacity:0}}
+@keyframes rf-backdrop-out{to{opacity:0}}
+@keyframes rf-spin{to{transform:rotate(360deg)}}`;
 
-[data-reflet-feedback] {
-  --reflet-primary: #6366f1;
-  --reflet-primary-hover: #4f46e5;
-  --reflet-on-primary: #ffffff;
-  --reflet-on-primary-soft: rgb(255 255 255 / 30%);
-  --reflet-bg: #ffffff;
-  --reflet-bg-secondary: #f9fafb;
-  --reflet-text: #111827;
-  --reflet-text-secondary: #6b7280;
-  --reflet-text-tertiary: #9ca3af;
-  --reflet-border: #e5e7eb;
-  --reflet-radius: 12px;
-  --reflet-radius-sm: 8px;
-  --reflet-shadow: 0 20px 60px -12px rgb(0 0 0 / 25%), 0 0 0 1px rgb(0 0 0 / 5%);
-  --reflet-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --reflet-success: #22c55e;
-  --reflet-error: #ef4444;
-  --reflet-ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
+const FORM_CSS = `
+.head{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:12px}
+.head h2{flex:1;min-width:0;color:var(--rf-title);font-size:17px;font-weight:600;line-height:24px;letter-spacing:-.02em}
+.head .icon-button{margin-right:-6px;padding:0}
+.icon-button svg{width:18px;height:18px}
+.form{display:flex;flex-direction:column;gap:8px}
+.form textarea{height:96px;max-height:40dvh;overflow-y:auto}
+@supports (field-sizing:content){.form textarea{height:auto;min-height:96px;field-sizing:content}}
+.email{margin-top:8px}
+.hint{margin-top:6px;color:var(--rf-muted);font-size:13px;line-height:19px}
+.error{color:var(--rf-error);font-size:13px;line-height:19px}
+.actions{display:flex;justify-content:flex-end;gap:4px;margin-top:8px}
+.spinner{flex:none;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rf-spin .7s linear infinite}
+.trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sent{display:flex;flex-direction:column;align-items:center;padding:20px 8px 4px;color:var(--rf-muted);font-size:14px;line-height:21px;text-align:center}
+.sent svg{width:22px;height:22px}
+.sent-mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:12px;border-radius:50%;background:var(--rf-olive);color:var(--rf-on-olive)}
+.sent h2{color:var(--rf-title);font-size:17px;font-weight:600;line-height:24px;letter-spacing:-.02em}
+.sent p{max-width:320px;margin-top:4px;text-wrap:pretty}
+.sent .button{margin-top:20px}
+.powered{margin-top:16px}`;
 
-@media (prefers-color-scheme: dark) {
-  [data-reflet-feedback][data-theme="auto"] {
-    --reflet-bg: #1f2937;
-    --reflet-bg-secondary: #111827;
-    --reflet-text: #f9fafb;
-    --reflet-text-secondary: #9ca3af;
-    --reflet-text-tertiary: #6b7280;
-    --reflet-border: #374151;
-    --reflet-shadow: 0 20px 60px -12px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 5%);
-  }
+const DEVICES_CSS = `
+@media (pointer:coarse){.button{min-height:44px}.icon-button{width:44px;height:44px}}
+@media (max-width:640px){
+.dialog{inset:auto 0 0;width:auto;max-width:none;max-height:calc(100dvh - 24px);margin:0;padding-bottom:max(20px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
 }
+@media (prefers-reduced-motion:reduce){*,.dialog,.dialog::backdrop{animation-duration:1ms!important;transition:none!important}}
+@media (forced-colors:active){.dialog,.button,.field{border:1px solid CanvasText}}`;
 
-[data-reflet-feedback][data-theme="dark"] {
-  --reflet-bg: #1f2937;
-  --reflet-bg-secondary: #111827;
-  --reflet-text: #f9fafb;
-  --reflet-text-secondary: #9ca3af;
-  --reflet-text-tertiary: #6b7280;
-  --reflet-border: #374151;
-  --reflet-shadow: 0 20px 60px -12px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 5%);
-}
-
-@keyframes reflet-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes reflet-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes reflet-slide-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes reflet-slide-down {
-  from { transform: translateY(0); }
-  to { transform: translateY(100%); }
-}
-
-@keyframes reflet-scale-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-
-@keyframes reflet-scale-out {
-  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
-}
-
-@keyframes reflet-checkmark {
-  0% { stroke-dashoffset: 24; }
-  100% { stroke-dashoffset: 0; }
-}
-
-@keyframes reflet-spin {
-  to { transform: rotate(360deg); }
-}
-
-.reflet-dialog {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: ${REFLET_Z_INDEX.dialogContent};
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: var(--reflet-bg);
-  border-radius: var(--reflet-radius);
-  box-shadow: var(--reflet-shadow);
-  width: 480px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100dvh - 64px);
-  overflow: hidden;
-  overscroll-behavior: contain;
-  font-family: var(--reflet-font);
-  color: var(--reflet-text);
-  animation: reflet-scale-in 200ms var(--reflet-ease);
-}
-
-.reflet-dialog::backdrop {
-  z-index: ${REFLET_Z_INDEX.dialogOverlay};
-  background: var(--reflet-scrim);
-  animation: reflet-fade-in 150ms ease-out;
-}
-
-.reflet-dialog[data-closing="true"] {
-  animation: reflet-scale-out 150ms ease-out forwards;
-}
-
-.reflet-dialog[data-closing="true"]::backdrop {
-  animation: reflet-fade-out 150ms ease-out forwards;
-}
-
-@media (max-width: 640px) {
-  .reflet-dialog {
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    transform: none;
-    width: 100%;
-    max-width: 100%;
-    border-radius: var(--reflet-radius) var(--reflet-radius) 0 0;
-    max-height: 90dvh;
-    padding-bottom: env(safe-area-inset-bottom);
-    animation: reflet-slide-up 300ms var(--reflet-ease);
-  }
-
-  .reflet-dialog[data-closing="true"] {
-    animation: reflet-slide-down 200ms ease-out forwards;
-  }
-}
-
-.reflet-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px 0;
-}
-
-.reflet-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0;
-  color: var(--reflet-text);
-  line-height: 1.3;
-}
-
-.reflet-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  color: var(--reflet-text-secondary);
-  cursor: pointer;
-  padding: 0;
-  flex-shrink: 0;
-  transition: background 150ms, color 150ms, transform 150ms var(--reflet-ease);
-}
-
-.reflet-close:hover {
-  background: var(--reflet-bg-secondary);
-  color: var(--reflet-text);
-}
-
-.reflet-close svg {
-  width: 18px;
-  height: 18px;
-}
-
-.reflet-form {
-  padding: 20px 24px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.reflet-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.reflet-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--reflet-text-secondary);
-}
-
-.reflet-input,
-.reflet-textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--reflet-border);
-  border-radius: var(--reflet-radius-sm);
-  background: var(--reflet-bg);
-  color: var(--reflet-text);
-  font-family: var(--reflet-font);
-  font-size: 14px;
-  line-height: 1.5;
-  outline: none;
-  transition: border-color 150ms, box-shadow 150ms;
-  box-sizing: border-box;
-}
-
-.reflet-input::placeholder,
-.reflet-textarea::placeholder {
-  color: var(--reflet-text-tertiary);
-}
-
-.reflet-input:focus,
-.reflet-textarea:focus {
-  border-color: var(--reflet-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--reflet-primary) 15%, transparent);
-}
-
-.reflet-textarea {
-  resize: vertical;
-  min-height: 100px;
-}
-
-[data-reflet-feedback] :focus-visible {
-  outline: 2px solid var(--reflet-primary);
-  outline-offset: 2px;
-}
-
-[data-reflet-feedback] button:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-@media (pointer: coarse), (max-width: 640px) {
-  .reflet-input,
-  .reflet-textarea {
-    font-size: 16px;
-  }
-}
-${getFeedbackChromeCSS()}
-@media (prefers-reduced-motion: reduce) {
-  [data-reflet-feedback] *,
-  [data-reflet-feedback] *::before,
-  [data-reflet-feedback] *::after,
-  .reflet-dialog,
-  .reflet-dialog::backdrop {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-  }
-
-  [data-reflet-feedback] button:active:not(:disabled) {
-    transform: none;
-  }
-}
-`;
-}
+export const DIALOG_CSS: string = [
+  HOST_CSS,
+  themesOf((theme) => `:host(${theme})`),
+  BUTTONS_CSS,
+  FIELDS_CSS,
+  SIGNATURE_CSS,
+  FRAME_CSS,
+  FORM_CSS,
+  DEVICES_CSS,
+].join("");

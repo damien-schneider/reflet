@@ -8,7 +8,10 @@ import { SupportReplyNoticeEmail } from "@reflet/email/templates/support-reply-n
 import { v } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction } from "../../_generated/server";
+import { brandProps } from "../../email/customers/brand_props";
+import { replyEmailBody } from "../thread/reply_email_body";
 import { SUPPORT_INBOUND_DOMAIN, SUPPORT_NOTIFICATIONS_FROM } from "./client";
+import type { ReplyToDeliver } from "./outbound";
 
 const MAX_DISPLAY_NAME_LENGTH = 64;
 const DISPLAY_NAME_UNSAFE_CHARS = /[\r\n"<>]/g;
@@ -53,74 +56,97 @@ const unsubscribeHeaders = (token: string) => [
   { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
 ];
 
+interface ReplyThread {
+  brand: Awaited<ReturnType<typeof brandProps>>;
+  headers: { name: string; value: string }[];
+  url: string;
+}
+
+/** From the team's own domain, with the reply in it. */
+const replyEmail = async (
+  reply: ReplyToDeliver,
+  fromAddress: string,
+  thread: ReplyThread
+) => {
+  const { authorName, organizationName } = reply;
+  const senderName = authorName
+    ? `${authorName} (${organizationName})`
+    : organizationName;
+  const subject = reply.subject ?? "Your request";
+  return {
+    ...(await renderBoth(
+      SupportReplyEmail({
+        ...thread.brand,
+        authorName,
+        body: replyEmailBody(reply),
+        organizationName,
+        threadUrl: thread.url,
+      })
+    )),
+    emailType: "support_reply" as const,
+    from: `"${sanitizedDisplayName(senderName)}" <${fromAddress}>`,
+    headers: thread.headers,
+    subject: reply.opensThread ? subject : `Re: ${subject}`,
+  };
+};
+
+/** From Reflet, and only says that a reply is waiting. */
+const replyNoticeEmail = async (reply: ReplyToDeliver, thread: ReplyThread) => {
+  const { organizationName, token } = reply;
+  return {
+    ...(await renderBoth(
+      SupportReplyNoticeEmail({
+        ...thread.brand,
+        organizationName,
+        threadUrl: thread.url,
+      })
+    )),
+    emailType: "support_reply_notice" as const,
+    from: SUPPORT_NOTIFICATIONS_FROM,
+    headers: [
+      ...thread.headers,
+      ...AUTOMATED_HEADERS,
+      ...unsubscribeHeaders(token),
+    ],
+    subject: `New reply from ${organizationName}`,
+  };
+};
+
 export const deliverAdminReply = internalAction({
   args: { messageId: v.id("supportMessages") },
-  handler: async (ctx, args) => {
-    const context = await ctx.runQuery(
+  handler: async (ctx, { messageId }) => {
+    const reply = await ctx.runQuery(
       internal.support.email.outbound.getDeliveryContext,
-      args
+      { messageId }
     );
-    if (!context) {
+    if (!reply) {
       return null;
     }
-    const { delivery, organizationName, token } = context;
+    const { delivery, token } = reply;
     if (delivery.kind === "none") {
       await ctx.runMutation(
         internal.support.email.outbound.markOutboundSkipped,
-        { messageId: args.messageId, reason: delivery.reason }
+        { messageId, reason: delivery.reason }
       );
       return null;
     }
 
-    const threadUrl = `${process.env.SITE_URL ?? ""}/support/t/${token}`;
-    const rfcMessageId = `<m.${args.messageId}.${token}@${SUPPORT_INBOUND_DOMAIN}>`;
-    const shared = {
-      organizationId: context.organizationId,
-      reply: { messageId: args.messageId, rfcMessageId },
+    const rfcMessageId = `<m.${messageId}.${token}@${SUPPORT_INBOUND_DOMAIN}>`;
+    const thread = {
+      brand: await brandProps(ctx, reply.organizationId),
+      headers: threadingHeaders(rfcMessageId, reply.referencedMessageIds),
+      url: `${process.env.SITE_URL ?? ""}/support/t/${token}`,
+    };
+    const email =
+      delivery.kind === "full"
+        ? await replyEmail(reply, delivery.from, thread)
+        : await replyNoticeEmail(reply, thread);
+    await ctx.runMutation(internal.support.email.outbound.sendSupportEmail, {
+      ...email,
+      organizationId: reply.organizationId,
+      reply: { messageId, rfcMessageId },
       replyTo: `r+${token}@${SUPPORT_INBOUND_DOMAIN}`,
       to: delivery.to,
-    };
-    const threading = threadingHeaders(
-      rfcMessageId,
-      context.referencedMessageIds
-    );
-
-    if (delivery.kind === "full") {
-      const senderName = context.authorName
-        ? `${context.authorName} (${organizationName})`
-        : organizationName;
-      const subject = context.subject ?? "Your request";
-      await ctx.runMutation(internal.support.email.outbound.sendSupportEmail, {
-        ...shared,
-        ...(await renderBoth(
-          SupportReplyEmail({
-            authorName: context.authorName,
-            body: context.body,
-            organizationName,
-            threadUrl,
-          })
-        )),
-        emailType: "support_reply",
-        from: `"${sanitizedDisplayName(senderName)}" <${delivery.from}>`,
-        headers: threading,
-        subject: context.opensThread ? subject : `Re: ${subject}`,
-      });
-      return null;
-    }
-
-    await ctx.runMutation(internal.support.email.outbound.sendSupportEmail, {
-      ...shared,
-      ...(await renderBoth(
-        SupportReplyNoticeEmail({ organizationName, threadUrl })
-      )),
-      emailType: "support_reply_notice",
-      from: SUPPORT_NOTIFICATIONS_FROM,
-      headers: [
-        ...threading,
-        ...AUTOMATED_HEADERS,
-        ...unsubscribeHeaders(token),
-      ],
-      subject: `New reply from ${organizationName}`,
     });
     return null;
   },
@@ -139,6 +165,7 @@ export const sendContactConfirmation = internalAction({
     await ctx.runMutation(internal.support.email.outbound.sendSupportEmail, {
       ...(await renderBoth(
         SupportContactConfirmationEmail({
+          ...(await brandProps(ctx, args.organizationId)),
           confirmUrl,
           organizationName: args.organizationName,
         })

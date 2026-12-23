@@ -71,7 +71,6 @@ export type {
   TriggerType,
 } from "@reflet/survey-core";
 // Main client
-// biome-ignore lint/performance/noBarrelFile: SDK packages need clean export API
 export { Reflet } from "./client";
 export type {
   CompleteSurveyResponseResult,

@@ -1,0 +1,90 @@
+"use client";
+
+import { Text } from "@ctrl-ui/react/ui/typography";
+import { Message } from "@/components/message/message";
+import { MessageTime } from "@/components/message/message-time";
+import { PostedPictures, PostedText } from "@/components/written/posted-text";
+import type { Reply } from "@/features/feedback/request/thread/replies";
+import { isEdited } from "@/features/feedback/request/thread/replies";
+import { ReplyActions } from "@/features/feedback/request/thread/reply-actions";
+import { ReplyEditor } from "@/features/feedback/request/thread/reply-editor";
+import { portalPerson } from "@/features/portal/lib/portal-person";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
+import { personName } from "@/lib/person";
+
+interface IdeaCommentProps {
+  /** The person this comment answers. */
+  answers: string | null;
+  comment: Reply;
+  onDelete: () => void;
+  onReply: () => void;
+  workspaceName: string;
+}
+
+function CommentWords({
+  answers,
+  comment,
+}: Pick<IdeaCommentProps, "answers" | "comment">) {
+  return (
+    <>
+      {answers ? (
+        <Text as="span" className="mb-0.5 block" size="label" tone="muted">
+          In reply to {answers}
+        </Text>
+      ) : null}
+      {comment.body ? (
+        <PostedText by={comment.kind} headingLevel={3} text={comment.body} />
+      ) : null}
+    </>
+  );
+}
+
+/** What somebody said about an idea. The team answers under its own name. */
+export function IdeaComment({
+  answers,
+  comment,
+  onDelete,
+  onReply,
+  workspaceName,
+}: IdeaCommentProps) {
+  const { backRef, close, isEditing, open } = useInlineEditor();
+  const author = portalPerson(comment.author);
+  const isTeam = comment.isTeam || comment.isOfficial;
+  return (
+    <Message
+      actions={
+        isEditing ? undefined : (
+          <ReplyActions
+            editRef={backRef}
+            name={personName(author)}
+            noun="comment"
+            onDelete={comment.canDelete ? onDelete : undefined}
+            onEdit={comment.canEdit ? open : undefined}
+            onReply={onReply}
+          />
+        )
+      }
+      affiliation={isTeam ? `${workspaceName} team` : undefined}
+      attached={
+        comment.attachments.length > 0 ? (
+          <PostedPictures by={comment.kind} urls={comment.attachments} />
+        ) : undefined
+      }
+      author={author}
+      density="comfortable"
+      time={
+        <>
+          <MessageTime sentAt={comment.createdAt} />
+          {isEdited(comment) ? ", edited" : null}
+        </>
+      }
+      tone={isTeam ? "team" : "customer"}
+    >
+      {isEditing ? (
+        <ReplyEditor noun="comment" onDone={close} reply={comment} />
+      ) : (
+        <CommentWords answers={answers} comment={comment} />
+      )}
+    </Message>
+  );
+}

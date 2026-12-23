@@ -38,6 +38,10 @@
     },
     "test:unit": {
       "cache": false
+    },
+    "web#test:unit": {
+      "dependsOn": ["reflet-sdk#build"],
+      "cache": false
     }
   }
 }

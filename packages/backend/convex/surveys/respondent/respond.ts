@@ -1,25 +1,22 @@
+import type { AnswerValue } from "@reflet/survey-core";
 import {
-  type AnswerValue,
   answerIssue,
   DEFAULT_ENDING,
   missingRequiredAnswers,
   walkPath,
 } from "@reflet/survey-core";
-import { ConvexError, type Infer } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { emitWebhookEvent } from "../../webhooks/mutations";
-import { completedSoFar } from "../lib/completed_count";
+import { completedSoFar, completionPercent } from "../lib/completed_count";
 import type { responseChannelValidator } from "../tableFields";
 import type { Respondent } from "./eligibility";
+import { isOpenToAnswers } from "./leaving";
 import { loadSortedQuestions } from "./public_survey";
 
 export type ResponseChannel = Infer<typeof responseChannelValidator>;
-
-const PERCENT = 100;
-
-const completionPercent = (completed: number, total: number): number =>
-  total > 0 ? Math.round((completed / total) * PERCENT) : 0;
 
 export const startSurveyResponse = async (
   ctx: MutationCtx,
@@ -49,6 +46,40 @@ export const startSurveyResponse = async (
   });
 };
 
+/** What this person began on this channel and never sent, to carry on with. */
+export const loadUnfinishedResponse = async (
+  ctx: MutationCtx,
+  args: {
+    channel: ResponseChannel;
+    respondentId: string;
+    surveyId: Id<"surveys">;
+  }
+) => {
+  const responses = await ctx.db
+    .query("surveyResponses")
+    .withIndex("by_survey_respondent", (q) =>
+      q.eq("surveyId", args.surveyId).eq("respondentId", args.respondentId)
+    )
+    .order("desc")
+    .collect();
+  const unfinished = responses.find(
+    (response) =>
+      (response.channel ?? "in_app") === args.channel &&
+      isOpenToAnswers(response)
+  );
+  if (!unfinished) {
+    return null;
+  }
+  const answers = await ctx.db
+    .query("surveyAnswers")
+    .withIndex("by_response", (q) => q.eq("responseId", unfinished._id))
+    .collect();
+  return {
+    answers: answers.map(({ questionId, value }) => ({ questionId, value })),
+    responseId: unfinished._id,
+  };
+};
+
 /** Loads a response the caller may act on: same organization (when known) and same channel. */
 export const loadChannelResponse = async (
   ctx: MutationCtx,
@@ -71,8 +102,8 @@ export const loadChannelResponse = async (
   return response;
 };
 
-const requireInProgress = (response: Doc<"surveyResponses">): void => {
-  if (response.status !== "in_progress") {
+const requireOpen = (response: Doc<"surveyResponses">): void => {
+  if (!isOpenToAnswers(response)) {
     throw new ConvexError("This response is no longer accepting answers.");
   }
 };
@@ -81,11 +112,11 @@ const requireInProgress = (response: Doc<"surveyResponses">): void => {
 export const saveAnswer = async (
   ctx: MutationCtx,
   response: Doc<"surveyResponses">,
-  rawQuestionId: string,
-  value: AnswerValue | null
+  answer: { questionId: string; value: AnswerValue | null }
 ): Promise<Id<"surveyAnswers"> | null> => {
-  requireInProgress(response);
-  const questionId = ctx.db.normalizeId("surveyQuestions", rawQuestionId);
+  const { value } = answer;
+  requireOpen(response);
+  const questionId = ctx.db.normalizeId("surveyQuestions", answer.questionId);
   const question = questionId ? await ctx.db.get(questionId) : null;
   if (!question || question.surveyId !== response.surveyId) {
     throw new ConvexError("Question not found.");
@@ -104,6 +135,9 @@ export const saveAnswer = async (
   const issue = answerIssue(question, value);
   if (issue) {
     throw new ConvexError(issue);
+  }
+  if (response.status === "abandoned") {
+    await ctx.db.patch(response._id, { status: "in_progress" });
   }
   if (existing) {
     await ctx.db.patch(existing._id, { answeredAt: Date.now(), value });
@@ -150,7 +184,7 @@ export const completeSurveyResponse = async (
   if (response.status === "completed") {
     return response.endingId ?? DEFAULT_ENDING.id;
   }
-  requireInProgress(response);
+  requireOpen(response);
   const questions = await loadSortedQuestions(ctx, survey._id);
 
   const storedAnswers = await ctx.db
@@ -196,7 +230,10 @@ export const dismissSurveyResponse = async (
   ctx: MutationCtx,
   response: Doc<"surveyResponses">
 ): Promise<void> => {
-  if (response.status === "in_progress") {
-    await ctx.db.patch(response._id, { status: "abandoned" });
+  if (isOpenToAnswers(response)) {
+    await ctx.db.patch(response._id, {
+      dismissedAt: Date.now(),
+      status: "abandoned",
+    });
   }
 };

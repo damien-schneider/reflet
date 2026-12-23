@@ -1,10 +1,14 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import {
   deleteConnectionCascade,
   forgetPreviousRepository,
 } from "./connection_cleanup";
+import {
+  findGithubConnection,
+  requireGithubConnection,
+} from "./find_connection";
 import { isRepositoryAccessible } from "./user_access";
 
 export const selectRepository = mutation({
@@ -21,23 +25,14 @@ export const selectRepository = mutation({
       "configure GitHub repository"
     );
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     const canUseRepository = isRepositoryAccessible(
       connection.accessibleRepositories ?? [],
       { fullName: args.repositoryFullName, id: args.repositoryId }
     );
     if (!canUseRepository) {
-      throw new Error(
+      throw new ConvexError(
         "This repository is not available to the GitHub account that connected Reflet. Reconnect GitHub and try again."
       );
     }
@@ -58,6 +53,7 @@ export const selectRepository = mutation({
 
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const updateWebhook = internalMutation({
@@ -85,16 +81,7 @@ export const toggleAutoSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure sync settings");
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.db.patch(connection._id, {
       autoSyncReleases: args.enabled,
@@ -103,6 +90,7 @@ export const toggleAutoSync = mutation({
 
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const removeConnection = internalMutation({
@@ -133,12 +121,7 @@ export const dismissWebhookCleanupError = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure GitHub");
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, args.organizationId);
     if (connection) {
       await ctx.db.patch(connection._id, {
         updatedAt: Date.now(),

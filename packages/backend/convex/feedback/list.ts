@@ -1,212 +1,102 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { getFeedbackCategories } from "./categories/visibility";
+import { getOrgMembership } from "../shared/membership";
+import { teamIdsOf } from "./first_answer";
+import { createPersonResolver } from "./people/person";
+import { isFeedbackPubliclyVisible } from "./public_projection";
+import { chooseRows, requestSort } from "./rows/choose_rows";
 import {
-  isFeedbackPubliclyVisible,
-  projectFeedbackFor,
-} from "./public_projection";
-import { isFinishedStatus } from "./status_utils";
+  milestonesByRequest,
+  similarByRequest,
+  tagsByRequest,
+} from "./rows/links";
+import { requestRow, toRows } from "./rows/request_row";
+import { votesOfViewer } from "./rows/viewer_votes";
 
-const sortFeedback = <
-  T extends {
-    voteCount: number;
-    createdAt: number;
-    commentCount: number;
-    isPinned: boolean;
-  },
->(
-  items: T[],
-  sortBy: "votes" | "newest" | "oldest" | "comments"
-): T[] => {
-  const sorted = [...items];
-  switch (sortBy) {
-    case "votes":
-      sorted.sort((a, b) => b.voteCount - a.voteCount);
-      break;
-    case "newest":
-      sorted.sort((a, b) => b.createdAt - a.createdAt);
-      break;
-    case "oldest":
-      sorted.sort((a, b) => a.createdAt - b.createdAt);
-      break;
-    case "comments":
-      sorted.sort((a, b) => b.commentCount - a.commentCount);
-      break;
-    default:
-      break;
-  }
+const MAX_SCANNED = 5000;
+const MAX_ROWS = 1000;
 
-  sorted.sort((a, b) => {
-    if (a.isPinned && !b.isPinned) {
-      return -1;
-    }
-    if (!a.isPinned && b.isPinned) {
-      return 1;
-    }
-    return 0;
-  });
-  return sorted;
+async function visibleRequests(
+  ctx: QueryCtx,
+  organization: Doc<"organizations">,
+  isMember: boolean
+): Promise<Doc<"feedback">[]> {
+  const requests = await ctx.db
+    .query("feedback")
+    .withIndex("by_organization", (q) =>
+      q.eq("organizationId", organization._id)
+    )
+    .order("desc")
+    .take(MAX_SCANNED);
+  return requests
+    .reverse()
+    .filter(
+      (request) =>
+        !(request.deletedAt || request.isMerged) &&
+        (isMember || isFeedbackPubliclyVisible(organization, request))
+    );
+}
+
+const columnsOf = async (
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">
+) => {
+  const columns = await ctx.db
+    .query("organizationStatuses")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  return new Map(columns.map((column) => [column._id, column]));
 };
 
+/**
+ * The requests of a workspace, for the team list and the public portal. At most
+ * 1,000 rows, chosen from the 5,000 newest requests.
+ */
 export const listByOrganization = query({
   args: {
     hideCompleted: v.optional(v.boolean()),
     limit: v.optional(v.number()),
     organizationId: v.id("organizations"),
     search: v.optional(v.string()),
-    sortBy: v.optional(
-      v.union(
-        v.literal("votes"),
-        v.literal("newest"),
-        v.literal("oldest"),
-        v.literal("comments")
-      )
-    ),
+    sortBy: v.optional(requestSort),
     statusIds: v.optional(v.array(v.id("organizationStatuses"))),
     tagIds: v.optional(v.array(v.id("tags"))),
   },
-  handler: async (ctx, args) => {
-    const org = await ctx.db.get(args.organizationId);
-    if (!org) {
+  handler: async (ctx, { organizationId, ...filter }) => {
+    const organization = await ctx.db.get(organizationId);
+    if (!organization) {
       return [];
     }
-
     const user = await authComponent.safeGetAuthUser(ctx);
-
-    let isMember = false;
-    if (user) {
-      const membership = await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_org_user", (q) =>
-          q.eq("organizationId", args.organizationId).eq("userId", user._id)
-        )
-        .unique();
-      isMember = !!membership;
-    }
-
-    if (!(isMember || org.isPublic)) {
+    const isMember =
+      user !== undefined &&
+      (await getOrgMembership(ctx, organizationId, user._id)) !== null;
+    if (!(isMember || organization.isPublic)) {
       return [];
     }
 
-    const orgStatuses = await ctx.db
-      .query("organizationStatuses")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-    const statusMap = new Map(orgStatuses.map((s) => [s._id, s]));
+    const requests = await visibleRequests(ctx, organization, isMember);
+    const tags = await tagsByRequest(ctx, organizationId, isMember);
+    const rows = chooseRows(requests, filter, (feedbackId, tagIds) =>
+      (tags.get(feedbackId) ?? []).some((tag) => tagIds.has(tag._id))
+    ).slice(0, Math.min(filter.limit || MAX_ROWS, MAX_ROWS));
 
-    let feedbackItems = (
-      await ctx.db
-        .query("feedback")
-        .withIndex("by_organization", (q) =>
-          q.eq("organizationId", args.organizationId)
-        )
-        .collect()
-    ).filter((f) => !(f.deletedAt || f.isMerged));
-
-    if (args.statusIds && args.statusIds.length > 0) {
-      const statusIdSet = new Set<string>(args.statusIds);
-      feedbackItems = feedbackItems.filter(
-        (f) => f.organizationStatusId && statusIdSet.has(f.organizationStatusId)
-      );
-    }
-
-    if (args.hideCompleted) {
-      feedbackItems = feedbackItems.filter((f) => !isFinishedStatus(f.status));
-    }
-
-    if (!isMember) {
-      feedbackItems = feedbackItems.filter((f) =>
-        isFeedbackPubliclyVisible(org, f)
-      );
-    }
-
-    if (args.tagIds && args.tagIds.length > 0) {
-      const selectedTagIds = new Set<string>(args.tagIds);
-      const feedbackWithTags = await Promise.all(
-        feedbackItems.map(async (f) => {
-          const tags = await getFeedbackCategories(ctx, f._id, isMember);
-          const tagIds = tags.map((tag) => tag._id);
-
-          const hasAnyTag = tagIds.some((tagId) => selectedTagIds.has(tagId));
-          return hasAnyTag ? f : null;
-        })
-      );
-      feedbackItems = feedbackWithTags.filter(
-        (item): item is NonNullable<typeof item> => item !== null
-      );
-    }
-
-    if (args.search) {
-      const searchLower = args.search.toLowerCase();
-      feedbackItems = feedbackItems.filter(
-        (f) =>
-          f.title.toLowerCase().includes(searchLower) ||
-          f.description.toLowerCase().includes(searchLower)
-      );
-    }
-
-    feedbackItems = sortFeedback(feedbackItems, args.sortBy ?? "votes");
-
-    if (args.limit) {
-      feedbackItems = feedbackItems.slice(0, args.limit);
-    }
-
-    const enrichFeedback = async (f: (typeof feedbackItems)[0]) => {
-      const tags = await getFeedbackCategories(ctx, f._id, isMember);
-
-      const allVotes = await ctx.db
-        .query("feedbackVotes")
-        .withIndex("by_feedback", (q) => q.eq("feedbackId", f._id))
-        .collect();
-
-      const upvoteCount = allVotes.filter(
-        (v) => v.voteType === "upvote"
-      ).length;
-      const downvoteCount = allVotes.filter(
-        (v) => v.voteType === "downvote"
-      ).length;
-
-      let hasVoted = false;
-      let userVoteType: "upvote" | "downvote" | null = null;
-      if (user) {
-        const userVote = allVotes.find((v) => v.userId === user._id);
-        hasVoted = !!userVote;
-        userVoteType = userVote?.voteType ?? null;
-      }
-
-      const orgStatus = f.organizationStatusId
-        ? statusMap.get(f.organizationStatusId)
-        : null;
-
-      return {
-        ...projectFeedbackFor(f, isMember),
-        assignee:
-          isMember && f.assigneeId
-            ? await authComponent
-                .getAnyUserById(ctx, f.assigneeId)
-                .then((profile) =>
-                  profile ? { name: profile.name ?? null } : null
-                )
-            : null,
-        downvoteCount,
-        hasVoted,
-        isMember,
-        organizationStatus: orgStatus
-          ? {
-              color: orgStatus.color,
-              icon: orgStatus.icon,
-              name: orgStatus.name,
-            }
-          : null,
-        tags,
-        upvoteCount,
-        userVoteType,
-      };
-    };
-
-    return Promise.all(feedbackItems.map(enrichFeedback));
+    const teamIds = await teamIdsOf(ctx, organizationId);
+    return await toRows(ctx, rows, {
+      columns: await columnsOf(ctx, organizationId),
+      isMember,
+      milestones: await milestonesByRequest(ctx, organizationId, isMember),
+      people: createPersonResolver(ctx, { isMember, teamIds }),
+      similar: isMember
+        ? await similarByRequest(ctx, organizationId)
+        : new Map(),
+      tags,
+      teamIds,
+      votes: await votesOfViewer(ctx, user?._id, rows),
+    });
   },
+  returns: v.array(requestRow),
 });

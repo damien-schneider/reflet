@@ -1,9 +1,5 @@
-"use client";
+import { BillingPage } from "@/features/project/components/billing/billing-page";
 
-import { BillingSection } from "@/features/project/components/billing-section";
-import { useProjectContext } from "@/features/project/components/project-context";
-
-export default function BillingPage() {
-  const { organizationId, orgSlug } = useProjectContext();
-  return <BillingSection organizationId={organizationId} orgSlug={orgSlug} />;
+export default function BillingSettingsPage() {
+  return <BillingPage />;
 }

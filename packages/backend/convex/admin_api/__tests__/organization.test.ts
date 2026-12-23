@@ -5,7 +5,7 @@ import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules, setupTest } from "../../test.helpers";
 
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 const testSchema = schema as any;
 
@@ -65,7 +65,7 @@ describe("admin_api_organization", () => {
         name: "Ghost",
         organizationId: orgId,
       })
-    ).rejects.toThrow("Organization not found");
+    ).rejects.toThrow("Workspace not found");
   });
 
   test("updateOrganization keeps custom branding behind the Pro plan", async () => {
@@ -89,7 +89,7 @@ describe("admin_api_organization", () => {
         name: "   ",
         organizationId: orgId,
       })
-    ).rejects.toThrow("Name can't be empty");
+    ).rejects.toThrow("Name can’t be empty");
   });
 
   test("updateOrganization leaves fields it was not given", async () => {

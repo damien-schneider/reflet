@@ -1,17 +1,42 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
-import { changeFeedbackStatus } from "../feedback/status_change";
 import { tagColorValidator } from "../feedback/tag_colors";
-import { requireAuthUser } from "../shared/access";
+import { requireOrgAdmin } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { feedbackStatus } from "../shared/validators";
+import { removeStage } from "./stages/removal";
+import { MAX_STAGES, sortColumnsByLifecycle } from "./status_definitions";
+import { movePhaseOfRequests } from "./status_requests";
 
 const requireStatusName = (name: string): string => {
   const trimmed = name.trim();
   if (!trimmed) {
-    throw new Error("Status name can’t be empty");
+    throw new ConvexError("Name the stage first.");
   }
   return trimmed;
 };
+
+const requireStatus = async (
+  ctx: MutationCtx,
+  id: Id<"organizationStatuses">
+): Promise<Doc<"organizationStatuses">> => {
+  const status = await ctx.db.get(id);
+  if (!status) {
+    throw goneError("stage");
+  }
+  return status;
+};
+
+const stagesOf = (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">
+): Promise<Doc<"organizationStatuses">[]> =>
+  ctx.db
+    .query("organizationStatuses")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .take(MAX_STAGES);
 
 export const create = mutation({
   args: {
@@ -22,140 +47,126 @@ export const create = mutation({
     semanticStatus: v.optional(feedbackStatus),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const org = await ctx.db.get(args.organizationId);
-    if (!org) {
-      throw new Error("Organization not found");
+    await requireOrgAdmin(ctx, args.organizationId, "create statuses");
+    const stages = await stagesOf(ctx, args.organizationId);
+    if (stages.length >= MAX_STAGES) {
+      throw new ConvexError(`A workspace can have up to ${MAX_STAGES} stages`);
     }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can create statuses");
-    }
-
-    const statuses = await ctx.db
-      .query("organizationStatuses")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    const maxOrder = statuses.reduce((max, s) => Math.max(max, s.order), -1);
 
     const now = Date.now();
-    const statusId = await ctx.db.insert("organizationStatuses", {
+    return await ctx.db.insert("organizationStatuses", {
       color: args.color,
       createdAt: now,
       icon: args.icon,
       name: requireStatusName(args.name),
-      order: maxOrder + 1,
+      order: stages.reduce((max, stage) => Math.max(max, stage.order), -1) + 1,
       organizationId: args.organizationId,
       semanticStatus: args.semanticStatus ?? "open",
       updatedAt: now,
     });
-
-    return statusId;
   },
+  returns: v.id("organizationStatuses"),
 });
 
+/** `semanticStatus` is the phase. Changing it takes the requests of the stage along. */
 export const update = mutation({
   args: {
     color: v.optional(tagColorValidator),
     icon: v.optional(v.string()),
     id: v.id("organizationStatuses"),
     name: v.optional(v.string()),
+    semanticStatus: v.optional(feedbackStatus),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
+    const status = await requireStatus(ctx, args.id);
+    await requireOrgAdmin(ctx, status.organizationId, "update statuses");
 
-    const status = await ctx.db.get(args.id);
-    if (!status) {
-      throw new Error("Status not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", status.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can update statuses");
-    }
-
-    const { id, name, ...updates } = args;
+    const { id, name, semanticStatus, ...updates } = args;
     await ctx.db.patch(id, {
       ...updates,
       ...(name === undefined ? {} : { name: requireStatusName(name) }),
+      ...(semanticStatus === undefined ? {} : { semanticStatus }),
       updatedAt: Date.now(),
     });
-
+    if (
+      semanticStatus !== undefined &&
+      semanticStatus !== status.semanticStatus
+    ) {
+      await movePhaseOfRequests(ctx, { semanticStatus, statusId: id });
+    }
     return id;
   },
+  returns: v.id("organizationStatuses"),
 });
 
+/** Stages keep to their phase: the phases always follow each other in order. */
+export const reorder = mutation({
+  args: {
+    orderedIds: v.array(v.id("organizationStatuses")),
+    organizationId: v.id("organizations"),
+  },
+  handler: async (ctx, args) => {
+    await requireOrgAdmin(ctx, args.organizationId, "reorder statuses");
+    const stages = new Map(
+      (await stagesOf(ctx, args.organizationId)).map((stage) => [
+        stage._id,
+        stage,
+      ])
+    );
+    const ordered = [...new Set(args.orderedIds)].flatMap((id, order) => {
+      const stage = stages.get(id);
+      return stage ? [{ ...stage, order }] : [];
+    });
+    if (
+      ordered.length !== stages.size ||
+      args.orderedIds.length !== stages.size
+    ) {
+      throw new ConvexError("The stages changed. Reload and try again.");
+    }
+    const byPhase = sortColumnsByLifecycle([...ordered]);
+    if (byPhase.some((stage, index) => stage._id !== ordered[index]?._id)) {
+      throw new ConvexError(
+        "A stage stays with the others of its phase. Change its phase to move it further."
+      );
+    }
+    const updatedAt = Date.now();
+    for (const { _id, order } of ordered) {
+      if (stages.get(_id)?.order !== order) {
+        await ctx.db.patch(_id, { order, updatedAt });
+      }
+    }
+    return null;
+  },
+  returns: v.null(),
+});
+
+/** The requests of the removed stage move to `moveToStatusId`, so one stage always remains. */
 export const remove = mutation({
   args: {
     id: v.id("organizationStatuses"),
     moveToStatusId: v.id("organizationStatuses"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const status = await ctx.db.get(args.id);
-    if (!status) {
-      throw new Error("Status not found");
-    }
-
+    const status = await requireStatus(ctx, args.id);
+    const { user } = await requireOrgAdmin(
+      ctx,
+      status.organizationId,
+      "delete statuses"
+    );
     if (args.moveToStatusId === args.id) {
-      throw new Error("Move feedback to a different status before deleting");
+      throw new ConvexError("Pick another stage for its requests.");
+    }
+    const target = await ctx.db.get(args.moveToStatusId);
+    if (target?.organizationId !== status.organizationId) {
+      throw goneError("stage");
     }
 
-    const targetStatus = await ctx.db.get(args.moveToStatusId);
-    if (!targetStatus) {
-      throw new Error("Target status not found");
-    }
-
-    if (status.organizationId !== targetStatus.organizationId) {
-      throw new Error("Statuses must be from the same organization");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", status.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can delete statuses");
-    }
-
-    const feedbackItems = await ctx.db
-      .query("feedback")
-      .withIndex("by_org_status_id", (q) =>
-        q.eq("organizationStatusId", args.id)
-      )
-      .collect();
-
-    for (const feedback of feedbackItems) {
-      await changeFeedbackStatus(ctx, feedback, {
-        actorId: user._id,
-        organizationStatusId: args.moveToStatusId,
-        source: "user",
-      });
-    }
-
-    await ctx.db.delete(args.id);
-
+    await removeStage(ctx, status, {
+      actorId: user._id,
+      source: "user",
+      toStatusId: args.moveToStatusId,
+    });
     return true;
   },
+  returns: v.boolean(),
 });

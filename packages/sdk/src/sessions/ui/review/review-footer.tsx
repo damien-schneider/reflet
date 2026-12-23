@@ -4,7 +4,7 @@ import type { ProposalContext } from "./proposals/proposal-details";
 
 const NOTHING_CONFIRMED = "Confirm an intention first";
 const NO_OWN_CONNECTION =
-  "Adding to a board needs this app's own Reflet connection";
+  "Adding to a board needs this app’s own Reflet connection";
 
 function boardBlocker(
   canAddToBoard: boolean,

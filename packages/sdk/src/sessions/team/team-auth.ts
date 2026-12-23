@@ -31,12 +31,12 @@ const pendingSignInSchema = z.object({
 type PendingSignIn = z.infer<typeof pendingSignInSchema>;
 
 const SIGN_IN_FAILURE_MESSAGES = {
-  cancelled: "Sign-in was cancelled.",
-  exchange_failed: "Couldn't finish signing in to Reflet. Try again.",
+  cancelled: "Sign-in was canceled.",
+  exchange_failed: "Couldn’t finish signing in to Reflet. Try again.",
   interrupted:
     "This sign-in was started in another tab or has expired. Sign in again.",
   storage_blocked:
-    "Your browser blocks storage for this site, so Reflet sign-in can't finish. Allow site data, then try again.",
+    "Your browser blocks storage for this site, so Reflet sign-in can’t finish. Allow site data, then try again.",
 } as const;
 
 export type TeamSignInFailure = keyof typeof SIGN_IN_FAILURE_MESSAGES;

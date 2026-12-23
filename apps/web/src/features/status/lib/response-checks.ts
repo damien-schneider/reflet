@@ -10,11 +10,6 @@ export interface ResponseChecks {
   expectedStatusCodes?: number[];
 }
 
-export const EMPTY_RESPONSE_CHECKS_DRAFT: ResponseChecksDraft = {
-  keyword: "",
-  statusCodes: "",
-};
-
 export const responseChecksFromDraft = (
   draft: ResponseChecksDraft
 ): ResponseChecks => {

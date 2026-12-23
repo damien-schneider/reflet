@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { action, internalMutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
@@ -51,7 +51,7 @@ export const approve = action({
   handler: async (ctx, args): Promise<{ code: string }> => {
     const user = await requireAuthUser(ctx);
     if (!BASE64URL_SHA256.test(args.codeChallenge)) {
-      throw new Error(TEAM_ORIGIN_PROBLEM_MESSAGES.invalid);
+      throw new ConvexError(TEAM_ORIGIN_PROBLEM_MESSAGES.invalid);
     }
     const code = randomSecretHex(32);
     await ctx.runMutation(internal.team_access.connect.storeCode, {
@@ -77,11 +77,11 @@ export const storeCode = internalMutation({
   handler: async (ctx, args) => {
     const key = await findActivePublicApiKey(ctx, args.publicKey);
     if (!key) {
-      throw new Error("This widget key isn't active on Reflet.");
+      throw new ConvexError("This widget key isn’t active on Reflet.");
     }
     const originProblem = teamOriginProblem(args.origin, key.allowedDomains);
     if (originProblem) {
-      throw new Error(TEAM_ORIGIN_PROBLEM_MESSAGES[originProblem]);
+      throw new ConvexError(TEAM_ORIGIN_PROBLEM_MESSAGES[originProblem]);
     }
     const membership = await getOrgMembership(
       ctx,
@@ -89,8 +89,8 @@ export const storeCode = internalMutation({
       args.userId
     );
     if (!membership) {
-      throw new Error(
-        "You're not a member of the organization that owns this app."
+      throw new ConvexError(
+        "You’re not a member of the workspace that owns this app."
       );
     }
     await ctx.db.insert("teamAccessCodes", {

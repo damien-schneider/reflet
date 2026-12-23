@@ -1,11 +1,8 @@
 import type { HttpRouter } from "convex/server";
 import { internal } from "../../_generated/api";
-import {
-  registerSessionEndpoint,
-  type SessionEndpoint,
-  sessionGet,
-  sessionPost,
-} from "./route";
+import { registerEndpoints } from "../endpoint";
+import type { SessionEndpoint } from "./route";
+import { sessionGet, sessionPost } from "./route";
 import {
   acceptChangesBody,
   answerQuestionBody,
@@ -83,7 +80,5 @@ const INTENTION_ENDPOINTS: SessionEndpoint[] = [
 ];
 
 export function registerSessionIntentionRoutes(http: HttpRouter): void {
-  for (const endpoint of INTENTION_ENDPOINTS) {
-    registerSessionEndpoint(http, endpoint);
-  }
+  registerEndpoints(http, INTENTION_ENDPOINTS);
 }

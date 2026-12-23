@@ -1,4 +1,5 @@
-import { ConvexError, type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { SESSION_NOT_FOUND } from "./constants";
@@ -13,11 +14,7 @@ export type SessionActor = Infer<typeof sessionActorValidator>;
 export type SessionAccess = "read" | "write";
 
 type SessionLimitKind =
-  | "duration"
-  | "segments"
-  | "events"
-  | "evidence"
-  | "bytes";
+  "duration" | "segments" | "events" | "evidence" | "bytes";
 
 type SessionChildTable =
   | "sessionContributions"

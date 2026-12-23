@@ -1,20 +1,33 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
-import { archiveFeedback } from "../feedback/archive_feedback";
+import {
+  archiveFeedback,
+  restoreFromArchive,
+} from "../feedback/archive_feedback";
+import { recordFirstAnswer } from "../feedback/first_answer";
 import {
   changePublication,
   publicationStateValidator,
 } from "../feedback/publication";
 import { changeFeedbackStatus } from "../feedback/status_change";
 import { confirmTag, refuseTag } from "../feedback/tag_decisions";
+import { removeThread } from "../feedback/thread/remove_comment";
 import { API_ACTOR_ID } from "../shared/actors";
+import { apiError } from "../shared/api_errors";
+import { storedDay } from "../shared/calendar_day";
 import {
   MAX_COMMENT_LENGTH,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
 } from "../shared/constants";
+import { getOrgMembership } from "../shared/membership";
 import { validateInputLength } from "../shared/validators";
+import {
+  requireOwned,
+  requireOwnedComment,
+  requireReadableComment,
+} from "./owned_record";
 
 // ============================================
 // FEEDBACK STATUS
@@ -63,10 +76,10 @@ export const updateFeedback = internalMutation({
     title: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
     validateInputLength(args.title, MAX_TITLE_LENGTH, "Title");
     validateInputLength(
@@ -95,10 +108,10 @@ export const deleteFeedback = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
     await archiveFeedback(ctx, feedback._id);
     return { success: true };
   },
@@ -111,17 +124,14 @@ export const restoreFeedback = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
-    if (!feedback.deletedAt) {
-      throw new Error("Feedback is not deleted");
-    }
-    await ctx.db.patch(args.feedbackId, {
-      deletedAt: undefined,
-      updatedAt: Date.now(),
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
     });
+    if (!feedback.deletedAt) {
+      throw apiError("conflict", "Feedback is not deleted");
+    }
+    await restoreFromArchive(ctx, args.feedbackId);
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),
@@ -134,21 +144,19 @@ export const assignFeedback = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
     if (args.assigneeId) {
-      const assigneeId = args.assigneeId;
-      const member = await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_org_user", (q) =>
-          q.eq("organizationId", args.organizationId).eq("userId", assigneeId)
-        )
-        .unique();
+      const member = await getOrgMembership(
+        ctx,
+        args.organizationId,
+        args.assigneeId
+      );
       if (!member) {
-        throw new Error("Assignee is not a member of this organization");
+        throw new ConvexError("Assignee is not a member of this workspace");
       }
     }
 
@@ -169,9 +177,16 @@ export const setFeedbackStatus = internalMutation({
     statusId: v.optional(v.id("organizationStatuses")),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
+
+    if (args.statusId) {
+      await requireOwned(ctx, "organizationStatuses", {
+        id: args.statusId,
+        organizationId: args.organizationId,
+      });
     }
 
     await changeFeedbackStatus(ctx, feedback, {
@@ -192,13 +207,12 @@ export const setFeedbackPublication = internalMutation({
     state: publicationStateValidator,
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (
-      !feedback ||
-      feedback.organizationId !== args.organizationId ||
-      feedback.deletedAt
-    ) {
-      throw new Error("Feedback not found");
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
+    if (feedback.deletedAt) {
+      throw apiError("not_found", "Feedback not found");
     }
     await changePublication(ctx, feedback, {
       actorId: API_ACTOR_ID,
@@ -217,18 +231,22 @@ export const updateFeedbackTags = internalMutation({
     removeTagIds: v.optional(v.array(v.id("tags"))),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    const feedback = await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
-    for (const tagId of args.addTagIds ?? []) {
+    const { organizationId, addTagIds = [], removeTagIds = [] } = args;
+    for (const id of [...addTagIds, ...removeTagIds]) {
+      await requireOwned(ctx, "tags", { id, organizationId });
+    }
+    for (const tagId of addTagIds) {
       const current = await ctx.db.get(feedback._id);
       if (current) {
         await confirmTag(ctx, current, tagId);
       }
     }
-    for (const tagId of args.removeTagIds ?? []) {
+    for (const tagId of removeTagIds) {
       const current = await ctx.db.get(feedback._id);
       if (current) {
         await refuseTag(ctx, current, tagId);
@@ -250,10 +268,10 @@ export const updateFeedbackAnalysis = internalMutation({
     timeEstimate: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
     const updates: Partial<Doc<"feedback">> = { updatedAt: Date.now() };
     if (args.priority !== undefined) {
@@ -266,7 +284,7 @@ export const updateFeedbackAnalysis = internalMutation({
       updates.timeEstimate = args.timeEstimate;
     }
     if (args.deadline !== undefined) {
-      updates.deadline = args.deadline;
+      updates.deadline = storedDay(args.deadline);
     }
 
     await ctx.db.patch(args.feedbackId, updates);
@@ -288,15 +306,7 @@ export const updateComment = internalMutation({
   handler: async (ctx, args) => {
     validateInputLength(args.body, MAX_COMMENT_LENGTH, "Comment body");
 
-    const comment = await ctx.db.get(args.commentId);
-    if (!comment) {
-      throw new Error("Comment not found");
-    }
-
-    const feedback = await ctx.db.get(comment.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Comment not found in this organization");
-    }
+    await requireReadableComment(ctx, args);
 
     await ctx.db.patch(args.commentId, {
       body: args.body,
@@ -313,32 +323,9 @@ export const deleteComment = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const comment = await ctx.db.get(args.commentId);
-    if (!comment) {
-      throw new Error("Comment not found");
-    }
+    const { comment, feedback } = await requireOwnedComment(ctx, args);
 
-    const feedback = await ctx.db.get(comment.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Comment not found in this organization");
-    }
-
-    // Delete replies first
-    const replies = await ctx.db
-      .query("comments")
-      .withIndex("by_parent", (q) => q.eq("parentId", args.commentId))
-      .collect();
-    for (const reply of replies) {
-      await ctx.db.delete(reply._id);
-    }
-
-    await ctx.db.delete(args.commentId);
-
-    // Update comment count
-    await ctx.db.patch(comment.feedbackId, {
-      commentCount: Math.max(0, feedback.commentCount - 1 - replies.length),
-    });
-
+    await removeThread(ctx, feedback, comment);
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),
@@ -351,20 +338,15 @@ export const markCommentOfficial = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const comment = await ctx.db.get(args.commentId);
-    if (!comment) {
-      throw new Error("Comment not found");
-    }
-
-    const feedback = await ctx.db.get(comment.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Comment not found in this organization");
-    }
+    const { comment, feedback } = await requireReadableComment(ctx, args);
 
     await ctx.db.patch(args.commentId, {
       isOfficial: args.isOfficial,
       updatedAt: Date.now(),
     });
+    if (args.isOfficial && !comment.isInternal) {
+      await recordFirstAnswer(ctx, feedback, comment.createdAt);
+    }
     return { success: true };
   },
   returns: v.object({ success: v.boolean() }),

@@ -128,7 +128,7 @@ export async function watchLiveSession(
   let lastSnapshot: string | null = null;
   let changedAt = ports.now();
 
-  for (;;) {
+  while (true) {
     const feed = await ports.fetchFeed();
     const now = ports.now();
     const isTimedOut = now >= deadline;

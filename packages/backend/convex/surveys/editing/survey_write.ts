@@ -1,5 +1,6 @@
 import { endingsOf, flowIssues } from "@reflet/survey-core";
-import { ConvexError, type Infer } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { hasReachedCap } from "../respondent/eligibility";
@@ -12,11 +13,8 @@ import type {
   triggerTypeValidator,
 } from "../tableFields";
 import { assertButtonLinksSafe } from "./button_links";
-import {
-  insertDraftRows,
-  type QuestionDraft,
-  resolveDraftLinks,
-} from "./draft_questions";
+import type { QuestionDraft } from "./draft_questions";
+import { insertDraftRows, resolveDraftLinks } from "./draft_questions";
 import { remapTarget, stripTargets } from "./flow_edit";
 import { assertSettingsInRange } from "./settings_limits";
 

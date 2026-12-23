@@ -44,7 +44,7 @@ describe("createCustomerPortalSession", () => {
         organizationId,
         returnUrl: "https://reflet.app/billing",
       })
-    ).rejects.toThrow("Only the organization owner can manage billing");
+    ).rejects.toThrow("Only the workspace owner can manage billing");
   });
 
   test("lets the owner past the role check", async () => {
@@ -54,6 +54,6 @@ describe("createCustomerPortalSession", () => {
         organizationId,
         returnUrl: "https://reflet.app/billing",
       })
-    ).rejects.toThrow("No billing account found");
+    ).rejects.toThrow("This workspace has no paid plan yet");
   });
 });

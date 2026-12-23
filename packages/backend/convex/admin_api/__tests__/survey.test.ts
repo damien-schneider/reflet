@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { internal } from "../../_generated/api";
 import schema from "../../schema";
 import { modules } from "../../test.helpers";
-import { createOrg } from "./test_helpers";
+import { createOrg } from "./admin_api.fixture";
 
 async function setup() {
   const t = convexTest(schema, modules);
@@ -20,13 +20,13 @@ async function setup() {
 }
 
 describe("admin survey API org scoping", () => {
-  test("another organization's key cannot read the survey or its results", async () => {
+  test("another organization’s key cannot read the survey or its results", async () => {
     const { attackerOrgId, surveyId, t } = await setup();
     const asAttacker = { organizationId: attackerOrgId, surveyId };
 
-    expect(
-      await t.query(internal.admin_api.survey.getSurvey, asAttacker)
-    ).toBeNull();
+    await expect(
+      t.query(internal.admin_api.survey.getSurvey, asAttacker)
+    ).rejects.toThrow("Survey not found");
     await expect(
       t.query(internal.admin_api.survey_results.getAnalytics, asAttacker)
     ).rejects.toThrow("Survey not found");
@@ -35,7 +35,7 @@ describe("admin survey API org scoping", () => {
     ).rejects.toThrow("Survey not found");
   });
 
-  test("another organization's key cannot change, copy or delete the survey", async () => {
+  test("another organization’s key cannot change, copy or delete the survey", async () => {
     const { attackerOrgId, surveyId, t, victimOrgId } = await setup();
     const asAttacker = { organizationId: attackerOrgId, surveyId };
 
@@ -66,7 +66,7 @@ describe("admin survey API org scoping", () => {
       surveyId,
     });
     expect(survey).toMatchObject({ status: "draft", title: "Victim survey" });
-    expect(survey?.questions).toHaveLength(1);
+    expect(survey.questions).toHaveLength(1);
   });
 
   test("the owning organization still manages its survey", async () => {
@@ -86,9 +86,9 @@ describe("admin survey API org scoping", () => {
     ).toMatchObject({ status: "active", title: "Renamed" });
 
     await t.mutation(internal.admin_api.survey_lifecycle.deleteSurvey, asOwner);
-    expect(
-      await t.query(internal.admin_api.survey.getSurvey, asOwner)
-    ).toBeNull();
+    await expect(
+      t.query(internal.admin_api.survey.getSurvey, asOwner)
+    ).rejects.toThrow("Survey not found");
   });
 });
 
@@ -130,7 +130,7 @@ describe("admin survey API on the branching model", () => {
       linkEnabled: false,
       triggerType: "event",
     });
-    expect(survey?.questions[0]?.logic).toEqual([
+    expect(survey.questions[0]?.logic).toEqual([
       {
         id: "no",
         operator: "equals",

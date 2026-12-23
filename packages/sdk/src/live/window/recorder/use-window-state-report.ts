@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  LIVE_HUB_ENDPOINTS,
-  type LiveWindowState,
-  liveStatusSchema,
-} from "../../protocol";
+import type { LiveWindowState } from "../../protocol";
+import { LIVE_HUB_ENDPOINTS, liveStatusSchema } from "../../protocol";
 import { callHub } from "../hub-link/hub-client";
 
 const ACTIVATING_EVENTS = ["pointerdown", "pointerup", "keydown", "click"];

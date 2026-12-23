@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { deleteScreenshotRecord } from "../feedback/screenshots";
 import { captureSourceValidator } from "../feedback/tableFields";
+import { requireOwned } from "./owned_record";
 
 export const listScreenshots = internalQuery({
   args: {
@@ -9,10 +10,10 @@ export const listScreenshots = internalQuery({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback || feedback.organizationId !== args.organizationId) {
-      throw new Error("Feedback not found");
-    }
+    await requireOwned(ctx, "feedback", {
+      id: args.feedbackId,
+      organizationId: args.organizationId,
+    });
 
     const screenshots = await ctx.db
       .query("feedbackScreenshots")
@@ -54,13 +55,10 @@ export const deleteScreenshot = internalMutation({
     screenshotId: v.id("feedbackScreenshots"),
   },
   handler: async (ctx, args) => {
-    const screenshot = await ctx.db.get(args.screenshotId);
-    if (!screenshot) {
-      throw new Error("Screenshot not found");
-    }
-    if (screenshot.organizationId !== args.organizationId) {
-      throw new Error("Screenshot not found");
-    }
+    const screenshot = await requireOwned(ctx, "feedbackScreenshots", {
+      id: args.screenshotId,
+      organizationId: args.organizationId,
+    });
 
     await deleteScreenshotRecord(ctx, screenshot);
 

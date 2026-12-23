@@ -1,11 +1,18 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { SUPPORT_PREVIEW_LENGTH } from "../shared/constants";
 import {
   supportConversationStatus,
   supportMessageSenderType,
 } from "../shared/validators";
 import { supportAttachmentView } from "./attachments";
-import { supportMessageEmail } from "./email/message_email";
+import {
+  supportMessageEmail,
+  supportReplyDelivery,
+} from "./email/message_email";
+import { linkedRequest } from "./requests/linked_request";
+import { supportVisitor } from "./visitor/visitor";
 
 export const supportPersonInfo = v.object({
   email: v.string(),
@@ -20,29 +27,69 @@ export const supportAssignedUser = v.object({
   name: v.optional(v.string()),
 });
 
-export const supportConversationDoc = v.object({
+/** What the customer may know about their conversation. Team fields stay out. */
+export const supportCustomerConversation = v.object({
   _creationTime: v.number(),
   _id: v.id("supportConversations"),
-  adminUnreadCount: v.number(),
-  assignedTo: v.optional(v.string()),
   createdAt: v.number(),
-  customerNoticeSentAt: v.optional(v.number()),
   guestEmail: v.optional(v.string()),
-  guestId: v.optional(v.string()),
   lastMessageAt: v.number(),
   lastMessagePreview: v.optional(v.string()),
   organizationId: v.id("organizations"),
   status: supportConversationStatus,
   subject: v.optional(v.string()),
   updatedAt: v.number(),
-  userId: v.string(),
   userUnreadCount: v.number(),
 });
 
-export const supportConversationWithUser = v.object({
-  ...supportConversationDoc.fields,
-  user: v.optional(supportPersonInfo),
+export type SupportCustomerConversation = Infer<
+  typeof supportCustomerConversation
+>;
+
+export const toCustomerConversation = (
+  conversation: Doc<"supportConversations">
+): SupportCustomerConversation => ({
+  _creationTime: conversation._creationTime,
+  _id: conversation._id,
+  createdAt: conversation.createdAt,
+  guestEmail: conversation.guestEmail,
+  lastMessageAt: conversation.lastMessageAt,
+  lastMessagePreview: conversation.lastMessagePreview,
+  organizationId: conversation.organizationId,
+  status: conversation.status,
+  subject: conversation.subject,
+  updatedAt: conversation.updatedAt,
+  userUnreadCount: conversation.userUnreadCount,
 });
+
+const supportTeamConversation = v.object({
+  ...supportCustomerConversation.fields,
+  adminUnreadCount: v.number(),
+  assignedTo: v.optional(v.string()),
+  closedAt: v.optional(v.number()),
+  customerNoticeSentAt: v.optional(v.number()),
+  firstRepliedAt: v.optional(v.number()),
+  guestId: v.optional(v.string()),
+  linkedFeedbackId: v.optional(v.id("feedback")),
+  userId: v.string(),
+});
+
+export const supportLastMessage = v.object({
+  delivery: v.optional(supportReplyDelivery),
+  isRead: v.boolean(),
+  isViewer: v.boolean(),
+  senderName: v.optional(v.string()),
+  senderType: supportMessageSenderType,
+});
+
+export const supportInboxRow = v.object({
+  ...supportTeamConversation.fields,
+  lastMessage: v.optional(supportLastMessage),
+  user: v.optional(supportPersonInfo),
+  visitor: v.optional(supportVisitor),
+});
+
+export type SupportInboxRow = Infer<typeof supportInboxRow>;
 
 export const supportEmailChannel = v.union(
   v.object({ from: v.string(), kind: v.literal("full") }),
@@ -60,13 +107,26 @@ export const supportEmailChannel = v.union(
 
 export type SupportEmailChannel = Infer<typeof supportEmailChannel>;
 
+/** What a customer can count on: answers by email, after a confirmation, or not at all. */
+export const supportReplyEmail = v.object({
+  address: v.string(),
+  state: v.union(v.literal("on"), v.literal("confirm"), v.literal("off")),
+});
+
+export type SupportReplyEmail = Infer<typeof supportReplyEmail>;
+
+/** The optional team fields are present only when `isAdmin` is true. */
 export const supportConversationDetail = v.object({
-  ...supportConversationDoc.fields,
+  ...supportTeamConversation.partial().fields,
+  ...supportCustomerConversation.fields,
   assignedUser: v.optional(supportAssignedUser),
   emailChannel: v.optional(supportEmailChannel),
   isAdmin: v.boolean(),
+  linkedRequest: v.optional(linkedRequest),
+  /** For the customer. The team reads `emailChannel`. */
+  replyEmail: v.optional(supportReplyEmail),
   user: v.optional(supportPersonInfo),
-  userId: v.optional(v.string()),
+  visitor: v.optional(supportVisitor),
 });
 
 export type SupportConversationDetail = Infer<typeof supportConversationDetail>;
@@ -90,6 +150,7 @@ export const supportMessageWithSender = v.object({
   email: v.optional(supportMessageEmail),
   isOwnMessage: v.boolean(),
   isRead: v.boolean(),
+  pageUrl: v.optional(v.string()),
   sender: v.optional(supportMessageSender),
   senderId: v.string(),
   senderType: supportMessageSenderType,

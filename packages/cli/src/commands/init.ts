@@ -1,12 +1,7 @@
 import { injectWidget } from "../codemod";
 import { upsertEnvVar } from "../env-file";
-import {
-  detectPackageManager,
-  detectProject,
-  type FileSystemPort,
-  type Framework,
-  type PackageManager,
-} from "../project";
+import type { FileSystemPort, Framework, PackageManager } from "../project";
+import { detectPackageManager, detectProject } from "../project";
 import type { WidgetPosition } from "../widget-position";
 
 export const SDK_PACKAGE = "reflet-sdk";
@@ -60,8 +55,7 @@ function hasDependency(files: FileSystemPort, cwd: string): boolean {
 function mountWidget(
   input: InitInput,
   entryFile: string,
-  anchor: Parameters<typeof injectWidget>[1]["anchor"],
-  snippet: string
+  mount: Pick<Parameters<typeof injectWidget>[1], "anchor" | "snippet">
 ): InitChange {
   const source = input.files.read(entryFile);
   if (source === null) {
@@ -72,18 +66,14 @@ function mountWidget(
     };
   }
 
-  const result = injectWidget(source, {
-    anchor,
-    importLine: IMPORT_LINE,
-    snippet,
-  });
+  const result = injectWidget(source, { ...mount, importLine: IMPORT_LINE });
 
   if (!result.changed) {
     return {
       note:
         result.reason === "already-installed"
           ? "widget already mounted"
-          : "no place to mount the widget — add the snippet yourself",
+          : "no place to mount the widget, add the snippet yourself",
       path: entryFile,
       status: result.reason === "already-installed" ? "unchanged" : "skipped",
     };
@@ -145,11 +135,14 @@ export function runInit(input: InitInput): InitReport {
 
   if (project.entryFile) {
     changes.push(
-      mountWidget(input, project.entryFile, project.anchor, snippet)
+      mountWidget(input, project.entryFile, {
+        anchor: project.anchor,
+        snippet,
+      })
     );
   } else {
     changes.push({
-      note: "no React entry file found — add the snippet yourself",
+      note: "no React entry file found, add the snippet yourself",
       path: input.cwd,
       status: "skipped",
     });

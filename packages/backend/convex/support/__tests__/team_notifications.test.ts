@@ -32,6 +32,19 @@ describe("team notifications for customer messages", () => {
     expect(await alertedEmails()).toEqual([ADMIN.email, OWNER.email]);
   });
 
+  test("an admin who writes to support themselves is not told about it", async () => {
+    const { alertedEmails, as, inAppRecipients, organizationId } =
+      await setup();
+
+    await as(ADMIN).mutation(api.support.conversations.create, {
+      initialMessage: "Trying the form",
+      organizationId,
+    });
+
+    expect(await inAppRecipients()).toEqual([OWNER._id]);
+    expect(await alertedEmails()).toEqual([OWNER.email]);
+  });
+
   test("an assigned conversation notifies only the assignee, emailing once per unread burst", async () => {
     const {
       alertedEmails,
@@ -114,7 +127,7 @@ describe("team notifications for customer messages", () => {
 });
 
 describe("assigning conversations", () => {
-  test("a conversation can go to an admin but not to a member who can't open the inbox", async () => {
+  test("a conversation can go to an admin but not to a member who can’t open the inbox", async () => {
     const { as, openGuestConversation, t } = await setup();
     const conversationId = await openGuestConversation();
 
@@ -127,7 +140,7 @@ describe("assigning conversations", () => {
         assignedTo: MEMBER._id,
         id: conversationId,
       })
-    ).rejects.toThrow("not an admin");
+    ).rejects.toThrow("Only admins answer customers");
 
     const conversation = await t.run((ctx) => ctx.db.get(conversationId));
     expect(conversation?.assignedTo).toBe(ADMIN._id);
@@ -199,10 +212,11 @@ describe("admin view of the email channel", () => {
       })
     ).find((message) => message._id === replyId);
     expect(guestReply?.email).toBeUndefined();
-    expect(guestReply?.attachments).toEqual([
+    expect(guestReply?.attachments).toMatchObject([
       {
         contentType: "application/zip",
         filename: "logs.zip",
+        size: 2048,
         skipped: "unsupported_type",
         url: null,
       },

@@ -1,222 +1,351 @@
+/*
+ * Reflet design tokens. Everything the app paints comes from here.
+ *
+ * Tones that sit on a surface (well, pill, hover, selected, line) are
+ * translucent, so one token is always "one step below" whatever holds it:
+ * the ground, a raised card or a floating menu.
+ */
 :root[data-theme="reflet"][data-skin],
 :root[data-theme="reflet"] [data-skin] {
-  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
   --font-display: var(--font-sans);
-  --font-display--font-variation-settings: normal;
-  --font-display--font-weight: 350;
-  --font-display--letter-spacing: -0.05em;
-  --text-label: 0.8125rem;
-  --text-caption: 0.75rem;
-  --text-heading-1--font-weight: 600;
-  --text-heading-1--letter-spacing: -0.035em;
-  --text-display--font-weight: 600;
-  --text-display--letter-spacing: -0.035em;
 
-  --background: oklch(0.985 0.002 90);
-  --foreground: oklch(0.235 0.006 265);
-  --card: oklch(1 0 0);
+  --background: #f5f5f2;
+  --foreground: #2c2d27;
+  --title: #3c3c30;
+  --prose: #4a4b44;
+  --muted-foreground: #61625a;
+  --faint: #a3a49c;
+
+  --tone: 98 84 27;
+  --well: rgb(var(--tone) / 0.07);
+  --hover: rgb(var(--tone) / 0.06);
+  --pill: rgb(var(--tone) / 0.09);
+  --selected: rgb(var(--tone) / 0.115);
+  --line: rgb(var(--tone) / 0.13);
+
+  --card: #ffffff;
   --card-foreground: var(--foreground);
-  --popover: var(--card);
+  --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.255 0.006 265);
-  --primary-foreground: oklch(0.995 0 0);
-  --secondary: oklch(0.956 0.003 90);
+  --side: #fafaf9;
+  --graphite: #3c3c30;
+  --cream: #f9f9e1;
+  --primary: var(--graphite);
+  --primary-foreground: var(--cream);
+  --primary-text: var(--foreground);
+  --secondary: var(--pill);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.944 0.003 90);
-  --muted-foreground: oklch(0.49 0.008 265);
-  --accent: oklch(0.932 0.004 90);
+  --muted: var(--well);
+  --accent: var(--hover);
   --accent-foreground: var(--foreground);
-  --border: oklch(0.895 0.004 90 / var(--ring-opacity));
-  --input: oklch(0.665 0.006 90);
-  --brand: oklch(0.52 0.065 135);
-  --brand-foreground: oklch(0.995 0 0);
-  --brand-text: oklch(0.42 0.065 135);
-  --brand-subtle: oklch(from var(--brand) l c h / 0.12);
-  --band: oklch(0.22 0.006 100);
-  --band-foreground: oklch(0.96 0.003 100);
-  --band-muted-foreground: oklch(0.76 0.004 100);
-  --ring: var(--brand);
+  --hover-fill: var(--hover);
+  --active-fill: var(--selected);
+  --control-fill: var(--pill);
+  --border: var(--line);
+  --input: #c4c5bc;
+  /* What shows where a switch or a checkbox is: 3:1 on every surface. */
+  --control-boundary: #7f8077;
+  --ring: var(--graphite);
   --focus-ring: var(--ring);
-  --primary-text: var(--brand-text);
-  --canvas: oklch(0.958 0.003 90);
-  --sidebar: oklch(0.962 0.004 85);
-  --destructive: oklch(0.53 0.19 28);
-  --destructive-foreground: oklch(1 0 0);
-  --destructive-subtle: oklch(from var(--destructive) l c h / 0.12);
-  --success: oklch(0.52 0.13 155);
-  --success-foreground: oklch(0.995 0 0);
-  --success-text: oklch(0.47 0.12 155);
-  --success-subtle: oklch(from var(--success) l c h / 0.12);
-  --warning: oklch(0.72 0.15 75);
-  --warning-foreground: oklch(0.22 0.006 80);
-  --warning-text: oklch(0.5 0.11 75);
-  --warning-subtle: oklch(from var(--warning) l c h / 0.12);
+  --field-ring: color-mix(in oklab, var(--ring) 70%, transparent);
+  --canvas: var(--background);
+  --sidebar: var(--background);
 
-  --radius: 0.625rem;
-  --radius-control: var(--radius);
-  --radius-field: var(--radius);
-  --radius-panel: calc(var(--radius) * 1.333333);
-  --radius-scene: calc(var(--radius) * 2);
-  --radius-popup-item: calc(var(--radius) * 0.75);
+  --olive: #59724b;
+  --olive-soft: #b3c1a5;
+  --ochre: #8c6a1c;
+  --ochre-soft: #c9a45c;
+  --slow: #d9a441;
+  --down: #b4533c;
+  --free: #cfcec8;
+  /* Bars, dots and stars that carry a number: 3:1 on the page and their track. */
+  --mark-neutral: #838478;
+  --mark-slow: #ae7a1a;
+  --mark-soft: #768a63;
+  --highlight: #f3f4d2;
+  --brand: var(--olive);
+  --brand-foreground: var(--cream);
+  --brand-text: #4c6340;
+  --brand-subtle: color-mix(in oklab, var(--olive) 12%, transparent);
+  --success: var(--olive);
+  --success-foreground: var(--cream);
+  --success-text: var(--brand-text);
+  --success-subtle: color-mix(in oklab, var(--olive) 12%, transparent);
+  --warning: var(--ochre-soft);
+  --warning-foreground: var(--foreground);
+  --warning-text: #7a5b13;
+  --warning-subtle: color-mix(in oklab, var(--ochre-soft) 18%, transparent);
+  --info: var(--muted-foreground);
+  --info-text: var(--prose);
+  --destructive: #a8432f;
+  --destructive-foreground: #ffffff;
+  --destructive-text: #a8432f;
+  --destructive-subtle: color-mix(
+    in oklab,
+    var(--destructive) 10%,
+    transparent
+  );
+  --band: #2c2d27;
+  --band-foreground: var(--cream);
+  --band-muted-foreground: #b9baa8;
+
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.4;
+  --text-micro--letter-spacing: 0em;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.5;
+  --text-caption--letter-spacing: 0em;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.5;
+  --text-label--letter-spacing: -0.005em;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5;
+  --text-body--letter-spacing: -0.01em;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5;
+  --text-body-lg--letter-spacing: -0.01em;
+  --text-heading-4: 0.9375rem;
+  --text-heading-4--line-height: 1.4;
+  --text-heading-4--font-weight: 500;
+  --text-heading-4--letter-spacing: -0.01em;
+  --text-heading-3: 1rem;
+  --text-heading-3--line-height: 1.4;
+  --text-heading-3--font-weight: 600;
+  --text-heading-3--letter-spacing: -0.01em;
+  --text-heading-2: 1.375rem;
+  --text-heading-2--line-height: 1.25;
+  --text-heading-2--font-weight: 600;
+  --text-heading-2--letter-spacing: -0.03em;
+  --text-heading-1: 1.875rem;
+  --text-heading-1--line-height: 1.2;
+  --text-heading-1--font-weight: 500;
+  --text-heading-1--letter-spacing: -0.04em;
+  --text-display: 2.125rem;
+  --text-display--line-height: 1.12;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -0.04em;
+  /* The smallest size of text that is typed. A touch screen raises it below. */
+  --text-input-min: 0px;
+
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-control: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-panel: 1rem;
+  --radius-scene: 1.5rem;
+  --radius-popup-item: 0.5rem;
   --popover-padding: 0.375rem;
   --sticky-header-height: 3.5rem;
-  --control-h: 2.125rem;
-  --padding-x: 1rem;
+  --control-h: 2.25rem;
+  --control-h-xs: 1.5rem;
+  --control-h-sm: 1.875rem;
+  --control-h-lg: 2.75rem;
+  --padding-x: 0.9375rem;
   --padding-y: 0.625rem;
-  --duration-fast: 160ms;
-  --duration-base: 220ms;
-  --duration-slow: 300ms;
+
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
   --overlay-opacity: 0.24;
-  --backdrop-blur-overlay: 3px;
-  --shadow-color: oklch(0.24 0.005 265);
-  --shadow-highlight: oklch(1 0 0 / 0.8);
+  --backdrop-blur-overlay: 0px;
+  --scroll-fade-size: 2rem;
 
-  --reflet-contact-shadow-color: oklch(from var(--shadow-color) l c h / 0.07);
-  --reflet-edge: var(--reflet-contact-shadow-color);
-  --reflet-light: inset 0 1px 0 var(--shadow-highlight);
-  --reflet-surface-light: oklch(
-    from var(--shadow-highlight) l c h /
-    calc(alpha * 0.3)
-  );
-  --reflet-control-shadow:
-    var(--reflet-light), 0 1px 2px var(--reflet-contact-shadow-color),
-    0 3px 6px -3px oklch(from var(--shadow-color) l c h / 0.12);
-  --reflet-control-hover-shadow:
-    var(--reflet-light), 0 2px 3px var(--reflet-contact-shadow-color),
-    0 5px 8px -4px oklch(from var(--shadow-color) l c h / 0.16);
-  --reflet-panel-shadow:
-    var(--reflet-light), 0 0 0 1px var(--reflet-edge),
-    0 2px 3px -1px oklch(from var(--shadow-color) l c h / 0.04),
-    0 12px 24px -12px oklch(from var(--shadow-color) l c h / 0.12);
-  --reflet-workspace-shadow:
-    0 0 0 1px oklch(from var(--reflet-edge) l c h / calc(alpha * 0.5)),
-    -6px 0 16px -6px oklch(from var(--shadow-color) l c h / 0.05);
-  --reflet-popup-shadow:
-    var(--reflet-light), 0 0 0 1px var(--reflet-edge),
-    0 4px 8px -4px oklch(from var(--shadow-color) l c h / 0.12),
-    0 20px 48px -16px oklch(from var(--shadow-color) l c h / 0.22);
-  --reflet-recess:
-    inset 0 1px 2px oklch(from var(--shadow-color) l c h / 0.055),
-    0 1px 0 var(--shadow-highlight);
-  --reflet-solid-light: oklch(1 0 0 / 0.14);
-  --reflet-solid-shadow:
-    inset 0 1px 0 var(--reflet-solid-light),
-    inset 0 -1px 0 oklch(0 0 0 / 0.18),
-    0 2px 3px oklch(from var(--shadow-color) l c h / 0.15),
-    0 4px 8px -4px oklch(from var(--shadow-color) l c h / 0.22);
+  --shadow-color: #2c2d27;
+  --shadow-highlight: transparent;
+  --reflet-raised-shadow:
+    0 0 1px color-mix(in oklab, var(--shadow-color) 12%, transparent),
+    0 1px 3px color-mix(in oklab, var(--shadow-color) 7%, transparent);
+  --reflet-lifted-shadow:
+    0 0 1px color-mix(in oklab, var(--shadow-color) 14%, transparent),
+    0 8px 24px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+  --reflet-floating-shadow:
+    0 0 1px color-mix(in oklab, var(--shadow-color) 16%, transparent),
+    0 12px 32px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+  --reflet-modal-shadow:
+    0 0 1px color-mix(in oklab, var(--shadow-color) 16%, transparent),
+    0 24px 64px color-mix(in oklab, var(--shadow-color) 18%, transparent);
 
-  --chart-1: oklch(0.52 0.1 140);
-  --chart-2: oklch(0.52 0.13 245);
-  --chart-3: oklch(0.6 0.13 70);
-  --chart-4: oklch(0.48 0.14 305);
-  --chart-5: oklch(0.55 0.16 15);
-  --chart-1-text: oklch(0.505 0.1 140);
-  --chart-2-text: oklch(0.505 0.13 245);
-  --chart-3-text: oklch(0.525 0.115 70);
-  --chart-4-text: oklch(0.48 0.14 305);
-  --chart-5-text: oklch(0.53 0.16 15);
+  --chart-1: #59724b;
+  --chart-2: #8fa680;
+  --chart-3: #c9a45c;
+  --chart-4: #6e6f67;
+  --chart-5: #b4533c;
+  --chart-1-text: #4c6340;
+  --chart-2-text: #56704a;
+  --chart-3-text: #7a5b13;
+  --chart-4-text: #5d5e57;
+  --chart-5-text: #a8432f;
 
-  --tag-blue: oklch(0.548 0.105 235);
-  --tag-blue-text: oklch(0.45 0.095 235);
-  --tag-brown: oklch(0.5 0.045 45);
-  --tag-brown-text: oklch(0.42 0.045 45);
-  --tag-green: oklch(0.564 0.092 180);
-  --tag-green-text: oklch(0.46 0.083 180);
-  --tag-orange: oklch(0.596 0.145 56);
-  --tag-orange-text: oklch(0.48 0.117 56);
-  --tag-pink: oklch(0.532 0.193 351);
-  --tag-pink-text: oklch(0.44 0.182 351);
-  --tag-purple: oklch(0.516 0.157 299);
-  --tag-purple-text: oklch(0.43 0.157 299);
-  --tag-red: oklch(0.58 0.199 25);
-  --tag-red-text: oklch(0.47 0.19 25);
-  --tag-yellow: oklch(0.612 0.125 86);
-  --tag-yellow-text: oklch(0.49 0.1 86);
+  --tag-blue: oklch(0.58 0.07 240);
+  --tag-blue-text: oklch(0.45 0.065 240);
+  --tag-brown: oklch(0.54 0.04 50);
+  --tag-brown-text: oklch(0.43 0.04 50);
+  --tag-green: oklch(0.58 0.06 165);
+  --tag-green-text: oklch(0.45 0.055 165);
+  --tag-orange: oklch(0.65 0.11 55);
+  --tag-orange-text: oklch(0.48 0.09 55);
+  --tag-pink: oklch(0.6 0.11 355);
+  --tag-pink-text: oklch(0.46 0.1 355);
+  --tag-purple: oklch(0.56 0.09 300);
+  --tag-purple-text: oklch(0.44 0.085 300);
+  --tag-red: oklch(0.57 0.13 30);
+  --tag-red-text: oklch(0.46 0.12 30);
+  --tag-yellow: oklch(0.68 0.1 88);
+  --tag-yellow-text: oklch(0.48 0.08 88);
 }
 
+/* Dark mode, and any section that carries `dark` inside a light page. */
 :root.dark[data-theme="reflet"][data-skin],
-:root.dark[data-theme="reflet"] [data-skin] {
-  --background: oklch(0.275 0.006 80);
-  --foreground: oklch(0.94 0.006 85);
-  --card: oklch(0.33 0.007 80);
-  --primary: var(--foreground);
-  --primary-foreground: var(--background);
-  --secondary: oklch(0.255 0.006 80);
-  --muted: oklch(0.355 0.007 80);
-  --muted-foreground: oklch(0.77 0.009 80);
-  --accent: oklch(0.385 0.008 80);
-  --border: oklch(0.425 0.008 80 / var(--ring-opacity));
-  --input: oklch(0.6 0.008 80);
-  --brand: oklch(0.54 0.085 135);
-  --brand-text: oklch(0.8 0.075 135);
-  --band: oklch(0.2 0.005 100);
-  --ring: oklch(0.76 0.08 135);
-  --canvas: oklch(0.245 0.006 80);
-  --sidebar: oklch(0.245 0.006 80);
-  --destructive: oklch(0.57 0.2 28);
-  --destructive-text: oklch(0.74 0.15 28);
-  --success: oklch(0.74 0.14 155);
-  --success-foreground: oklch(0.22 0.006 80);
-  --success-text: oklch(0.8 0.13 155);
-  --warning: oklch(0.8 0.15 75);
-  --warning-text: oklch(0.83 0.13 75);
-  --chart-1: oklch(0.75 0.11 140);
-  --chart-2: oklch(0.72 0.12 245);
-  --chart-3: oklch(0.8 0.12 70);
-  --chart-4: oklch(0.7 0.13 305);
-  --chart-5: oklch(0.72 0.14 15);
-  --chart-1-text: oklch(0.77 0.11 140);
-  --chart-2-text: oklch(0.77 0.12 245);
-  --chart-3-text: oklch(0.8 0.12 70);
-  --chart-4-text: oklch(0.78 0.13 305);
-  --chart-5-text: oklch(0.785 0.125 15);
+:root.dark[data-theme="reflet"] [data-skin],
+:root[data-theme="reflet"] .dark[data-skin][data-skin] {
+  --background: #1f201b;
+  --foreground: #ecebe0;
+  --title: #f6f5e6;
+  --prose: #cdccc0;
+  --muted-foreground: #b4b5a8;
+  --faint: #73746a;
 
-  --tag-blue: oklch(0.676 0.11 235);
-  --tag-blue-text: oklch(0.78 0.11 235);
-  --tag-brown: oklch(0.74 0.069 45);
-  --tag-brown-text: oklch(0.81 0.069 45);
-  --tag-green: oklch(0.724 0.101 180);
-  --tag-green-text: oklch(0.802 0.101 180);
-  --tag-orange: oklch(0.756 0.115 56);
-  --tag-orange-text: oklch(0.818 0.115 56);
-  --tag-pink: oklch(0.66 0.143 351);
-  --tag-pink-text: oklch(0.774 0.143 351);
-  --tag-purple: oklch(0.692 0.159 299);
-  --tag-purple-text: oklch(0.786 0.126 299);
-  --tag-red: oklch(0.708 0.174 25);
-  --tag-red-text: oklch(0.794 0.118 25);
-  --tag-yellow: oklch(0.772 0.112 86);
-  --tag-yellow-text: oklch(0.826 0.112 86);
-  --shadow-color: oklch(0 0 0);
-  --shadow-highlight: oklch(1 0 0 / 0.075);
-  --reflet-contact-shadow-color: oklch(from var(--shadow-color) l c h / 0.2);
-  --reflet-edge: oklch(1 0 0 / 0.035);
-  --reflet-light:
-    inset 0 1px 0 var(--shadow-highlight),
-    inset 0 -1px 0 oklch(from var(--shadow-color) l c h / 0.16);
-  --reflet-recess:
-    inset 0 1px 2px oklch(from var(--shadow-color) l c h / 0.26),
-    inset 0 3px 6px -3px oklch(from var(--shadow-color) l c h / 0.22),
-    0 1px 0 oklch(from var(--shadow-highlight) l c h / calc(alpha * 0.5));
+  --tone: 255 252 228;
+  --well: rgb(var(--tone) / 0.055);
+  --hover: rgb(var(--tone) / 0.06);
+  --pill: rgb(var(--tone) / 0.09);
+  --selected: rgb(var(--tone) / 0.12);
+  --line: rgb(var(--tone) / 0.11);
+
+  --card: #292a24;
+  --popover: #2f302a;
+  --side: #232420;
+  --primary: var(--cream);
+  --primary-foreground: #2c2d27;
+  --input: #5d5e54;
+  --control-boundary: #97988c;
+  --ring: var(--cream);
+
+  --olive: #8aa67a;
+  --olive-soft: #5d7350;
+  --ochre: #d6ad5c;
+  --ochre-soft: #b98f3e;
+  --slow: #d9a441;
+  --down: #cf6a51;
+  --free: #56574e;
+  --mark-neutral: #7d7e72;
+  --mark-slow: var(--slow);
+  --mark-soft: #6b8360;
+  --highlight: #44452f;
+  --brand-foreground: #1f201b;
+  --brand-text: #a9c398;
+  --success-foreground: #1f201b;
+  --warning-foreground: #1f201b;
+  --warning-text: #dfb868;
+  --destructive: #c65a43;
+  --destructive-text: #e89782;
+  --band: #2c2d27;
+
+  --shadow-color: #000000;
+  --reflet-raised-shadow:
+    0 0 0 1px rgb(var(--tone) / 0.05), 0 1px 3px rgb(0 0 0 / 0.24);
+  --reflet-lifted-shadow:
+    0 0 0 1px rgb(var(--tone) / 0.06), 0 8px 24px rgb(0 0 0 / 0.36);
+  --reflet-floating-shadow:
+    0 0 0 1px rgb(var(--tone) / 0.07), 0 12px 32px rgb(0 0 0 / 0.42);
+  --reflet-modal-shadow:
+    0 0 0 1px rgb(var(--tone) / 0.07), 0 24px 64px rgb(0 0 0 / 0.56);
+
+  --chart-1: #8aa67a;
+  --chart-2: #5d7350;
+  --chart-3: #d6ad5c;
+  --chart-4: #a4a598;
+  --chart-5: #cf6a51;
+  --chart-1-text: #a9c398;
+  --chart-2-text: #a9c398;
+  --chart-3-text: #dfb868;
+  --chart-4-text: #b8b9ab;
+  --chart-5-text: #e89782;
+
+  --tag-blue: oklch(0.7 0.075 240);
+  --tag-blue-text: oklch(0.8 0.07 240);
+  --tag-brown: oklch(0.7 0.045 50);
+  --tag-brown-text: oklch(0.8 0.045 50);
+  --tag-green: oklch(0.72 0.065 165);
+  --tag-green-text: oklch(0.81 0.06 165);
+  --tag-orange: oklch(0.75 0.095 55);
+  --tag-orange-text: oklch(0.82 0.085 55);
+  --tag-pink: oklch(0.7 0.1 355);
+  --tag-pink-text: oklch(0.8 0.085 355);
+  --tag-purple: oklch(0.7 0.095 300);
+  --tag-purple-text: oklch(0.8 0.08 300);
+  --tag-red: oklch(0.69 0.12 30);
+  --tag-red-text: oklch(0.79 0.095 30);
+  --tag-yellow: oklch(0.79 0.09 88);
+  --tag-yellow-text: oklch(0.84 0.085 88);
 }
 
-:root[data-theme="reflet"] :where(.bg-band) {
-  --chart-1-text: oklch(0.77 0.11 140);
-  --chart-2-text: oklch(0.77 0.12 245);
-  --chart-3-text: oklch(0.8 0.12 70);
-  --chart-4-text: oklch(0.78 0.13 305);
-  --chart-5-text: oklch(0.785 0.125 15);
-  --success-text: oklch(0.8 0.13 155);
-  --warning-text: oklch(0.83 0.13 75);
-  --destructive-text: oklch(0.74 0.15 28);
-  --brand-text: oklch(0.8 0.075 135);
+/* An ink section inside a page: the footer of the story, a terminal, the Pro card. */
+:root[data-theme="reflet"] .dark[data-skin][data-surface="ink"] {
+  --background: #2c2d27;
+  --card: #37382f;
+  --popover: #37382f;
+}
+
+:root[data-theme="reflet"] .dark[data-skin][data-surface="graphite"] {
+  --background: #3c3c30;
+  --card: #49493c;
+  --popover: #49493c;
+  --muted-foreground: #c8c9b8;
+  --control-boundary: #b0b1a2;
+}
+
+/* The same rungs, read from further away. Components never pick a pixel size. */
+:root[data-theme="reflet"] [data-scale="portal"] {
+  --text-body: 0.9375rem;
+  --text-body-lg: 1.0625rem;
+  --text-heading-4: 1rem;
+  --text-heading-3: 1.25rem;
+  --text-heading-3--letter-spacing: -0.025em;
+  --text-heading-1: clamp(1.625rem, 1.35rem + 1.2vw, 1.875rem);
+}
+
+:root[data-theme="reflet"] [data-scale="marketing"] {
+  --text-micro: 0.75rem;
+  --text-caption: 0.8125rem;
+  --text-label: 0.875rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-body-lg: clamp(1.0625rem, 1rem + 0.32vw, 1.25rem);
+  --text-heading-4: 1.0625rem;
+  --text-heading-3: 1.375rem;
+  --text-heading-3--font-weight: 500;
+  --text-heading-3--letter-spacing: -0.027em;
+  --text-heading-2: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --text-heading-2--line-height: 1.08;
+  --text-heading-2--letter-spacing: -0.03em;
+  --text-heading-1: clamp(2.5rem, 1.55rem + 4.1vw, 4.5rem);
+  --text-heading-1--line-height: 1.02;
+  --text-heading-1--letter-spacing: -0.042em;
+  --text-display: clamp(2.75rem, 1.35rem + 6.2vw, 5.75rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.042em;
+  --text-hero: clamp(3.25rem, 0.9rem + 9vw, 8.5rem);
+  --control-h-lg: 2.75rem;
 }
 
 @media (pointer: coarse) {
   :root[data-theme="reflet"][data-skin],
   :root[data-theme="reflet"] [data-skin] {
     --control-h: 2.75rem;
-    --padding-y: 0.75rem;
+    --control-h-sm: 2.25rem;
+    --control-h-xs: 1.75rem;
+    --control-h-lg: 3rem;
+    /* iOS Safari zooms the page in on a focused field under 16px. */
+    --text-input-min: 16px;
   }
 }

@@ -2,81 +2,106 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { toast } from "@ctrl-ui/react/ui/toast";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@ctrl-ui/react/ui/tooltip";
 import { DownloadSimple } from "@phosphor-icons/react";
 import { api } from "@reflet/backend/convex/_generated/api";
-import type { Id } from "@reflet/backend/convex/_generated/dataModel";
 import { useConvex } from "convex/react";
-import { format } from "date-fns";
-import { useState } from "react";
-import { responsesToCsv } from "@/features/surveys/lib/responses-csv";
+import { useRef, useState } from "react";
+import type { FlowSurvey } from "@/features/surveys/lib/flow/model";
+import {
+  exportFileName,
+  responsesToCsv,
+} from "@/features/surveys/lib/responses/responses-csv";
+import type { ResultsPeriod } from "@/features/surveys/lib/results/analytics-types";
+import { countText } from "@/lib/count-words";
+import { withPending } from "@/lib/with-pending";
 
-const NON_FILENAME_CHARACTERS = /[^a-z0-9]+/g;
-const EDGE_DASHES = /^-+|-+$/g;
 const UTF8_BYTE_ORDER_MARK = "\uFEFF";
+/** What the link holds until there are responses to save. */
+const EMPTY_CSV = "data:text/csv,";
 
 interface ExportResponsesButtonProps {
-  endingTitles: ReadonlyMap<string, string>;
-  surveyId: Id<"surveys">;
-  surveyTitle: string;
+  period: ResultsPeriod;
+  survey: FlowSurvey;
 }
 
-const downloadCsv = (csv: string, fileName: string) => {
-  const blob = new Blob([UTF8_BYTE_ORDER_MARK, csv], {
-    type: "text/csv;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
+/** Hands the file to the browser through a link the page already holds. */
+const saveCsv = (link: HTMLAnchorElement, csv: string, fileName: string) => {
+  const url = URL.createObjectURL(
+    new Blob([UTF8_BYTE_ORDER_MARK, csv], { type: "text/csv;charset=utf-8" })
+  );
+  link.href = url;
+  link.download = fileName;
+  link.click();
   URL.revokeObjectURL(url);
 };
 
 export function ExportResponsesButton({
-  endingTitles,
-  surveyId,
-  surveyTitle,
+  period,
+  survey,
 }: ExportResponsesButtonProps) {
   const convex = useConvex();
+  const linkRef = useRef<HTMLAnchorElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  const exportResponses = async () => {
-    setIsExporting(true);
-    try {
-      const exportResult = await convex.query(
-        api.surveys.queries.exportResponses,
-        { surveyId }
-      );
-      const titleSlug =
-        surveyTitle
-          .toLowerCase()
-          .replace(NON_FILENAME_CHARACTERS, "-")
-          .replace(EDGE_DASHES, "") || "survey";
-      downloadCsv(
-        responsesToCsv(exportResult, endingTitles),
-        `${titleSlug}-responses-${format(Date.now(), "yyyy-MM-dd")}.csv`
-      );
-      if (exportResult.truncated) {
-        toast.warning("Export includes the most recent responses only", {
-          description: `${exportResult.rows.length} responses fit in one file. Older responses aren’t included.`,
+  const exportResponses = () =>
+    withPending(setIsExporting, async () => {
+      try {
+        const result = await convex.query(api.surveys.queries.exportResponses, {
+          period,
+          surveyId: survey._id,
         });
+        // Whoever left the page meanwhile gets no file, so nothing to explain.
+        if (!linkRef.current) {
+          return;
+        }
+        const endings = new Map(
+          survey.endings.map(({ id, title }) => [id, title])
+        );
+        saveCsv(
+          linkRef.current,
+          responsesToCsv(result, endings),
+          exportFileName(survey.title, Date.now())
+        );
+        if (result.truncated) {
+          toast.warning(
+            `The file holds the newest ${countText(result.rows.length)} responses`,
+            { description: "Pick a shorter period to export the others." }
+          );
+        }
+      } catch {
+        toast.error("Couldn’t export the responses. Try again.");
       }
-    } catch {
-      toast.error("Couldn’t export responses. Try again.");
-    } finally {
-      setIsExporting(false);
-    }
-  };
+    });
 
   return (
-    <Button
-      disabled={isExporting}
-      onClick={exportResponses}
-      size="sm"
-      variant="surface"
-    >
-      <DownloadSimple aria-hidden className="size-4" />
-      {isExporting ? "Exporting…" : "Export CSV"}
-    </Button>
+    <>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              aria-busy={isExporting}
+              aria-label="Export CSV"
+              disabled={isExporting}
+              focusableWhenDisabled
+              iconOnly
+              onClick={exportResponses}
+              size="sm"
+              variant="ghost"
+            >
+              <DownloadSimple aria-hidden="true" />
+            </Button>
+          }
+        />
+        <TooltipContent>Export CSV</TooltipContent>
+      </Tooltip>
+      <a download hidden href={EMPTY_CSV} ref={linkRef}>
+        Export CSV
+      </a>
+    </>
   );
 }

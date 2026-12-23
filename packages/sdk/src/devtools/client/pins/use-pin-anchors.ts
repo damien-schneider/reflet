@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { findOnPage } from "../find-on-page";
-import { type DevNote, pinNumbers } from "../notes/note-store";
+import type { DevNote } from "../notes/store/dev-note";
+import { pinNumbers } from "../notes/store/dev-note";
 
 export interface PinAnchor {
   element: Element;

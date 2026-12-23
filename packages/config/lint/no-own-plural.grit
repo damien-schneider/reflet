@@ -1,0 +1,8 @@
+language js(typescript, jsx)
+
+// The words for a count have one home: src/lib/count-words.ts.
+`$count === 1 ? $one : $many` where {
+  $one <: string(),
+  $many <: string(),
+  register_diagnostic(span=$one, message="Counts have one helper: use countOf, countText or wordFor from @/lib/count-words.", severity="error")
+}

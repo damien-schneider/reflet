@@ -45,7 +45,7 @@ describe("guest support conversations", () => {
         initialMessage: "Hello",
         organizationId,
       })
-    ).rejects.toThrow("Support is not enabled");
+    ).rejects.toThrow("doesn’t answer messages here");
   });
 
   test("refuses a guest without a valid email", async () => {
@@ -71,7 +71,7 @@ describe("guest support conversations", () => {
         initialMessage: "   ",
         organizationId,
       })
-    ).rejects.toThrow("Message cannot be empty");
+    ).rejects.toThrow("Write something or attach a file.");
   });
 
   test("stores a preview and an unread count for the admin", async () => {
@@ -122,7 +122,7 @@ describe("guest support conversations", () => {
     });
 
     expect(mine).toHaveLength(1);
-    expect(mine[0].lastMessagePreview).toBe("Mine");
+    expect(mine[0]?.lastMessagePreview).toBe("Mine");
   });
 
   test("hides a conversation from a guest presenting the wrong id", async () => {
@@ -171,7 +171,7 @@ describe("guest support conversations", () => {
         conversationId,
         credential: { guestId: "guest_intruder", kind: "guest" },
       })
-    ).rejects.toThrow("don't have access");
+    ).rejects.toThrow("can’t open this conversation");
   });
 
   test("reopens a resolved conversation when the guest replies", async () => {
@@ -271,12 +271,12 @@ describe("guest support conversations", () => {
     });
 
     expect(messages.map((m) => m.senderType)).toEqual(["user", "admin"]);
-    expect(messages[0].sender?.email).toBe(GUEST.email);
-    expect(messages[0].isOwnMessage).toBe(true);
-    expect(messages[1].isOwnMessage).toBe(false);
+    expect(messages[0]?.sender?.email).toBe(GUEST.email);
+    expect(messages[0]?.isOwnMessage).toBe(true);
+    expect(messages[1]?.isOwnMessage).toBe(false);
   });
 
-  test("shows the guest a staff reply without the staff member's email or id", async () => {
+  test("shows the guest a staff reply without the staff member’s email or id", async () => {
     const STAFF = { _id: "user_staff", email: "alice@acme.dev", name: "Alice" };
     const withStaff = setupTest({ authUsers: [STAFF] });
     const organizationId = await seedOrg(withStaff, true);
@@ -366,7 +366,7 @@ describe("guest support conversations", () => {
         initialMessage: "Planted",
         organizationId,
       })
-    ).rejects.toThrow("Invalid guest session");
+    ).rejects.toThrow("Reload the page");
 
     const conversationId = await t.mutation(api.support.conversations.create, {
       guestEmail: GUEST.email,

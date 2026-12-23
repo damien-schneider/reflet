@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { TooltipProvider } from "@ctrl-ui/react/ui/tooltip";
 import { env } from "@reflet/env/server";
 import type { Metadata, Viewport } from "next";
@@ -11,21 +12,29 @@ import { ThemeProvider } from "@/lib/theme-provider";
 
 import "./globals.css";
 
-const switzer = localFont({
+const instrumentSans = localFont({
   display: "swap",
   src: [
     {
-      path: "../fonts/switzer/Switzer-Variable.woff2",
+      path: "../fonts/instrument-sans/InstrumentSans-Variable.woff2",
       style: "normal",
-      weight: "100 900",
+      weight: "400 700",
     },
     {
-      path: "../fonts/switzer/Switzer-VariableItalic.woff2",
+      path: "../fonts/instrument-sans/InstrumentSans-Italic-Variable.woff2",
       style: "italic",
-      weight: "100 900",
+      weight: "400 700",
     },
   ],
-  variable: "--font-switzer",
+  variable: "--font-instrument-sans",
+});
+
+const geistMono = localFont({
+  display: "swap",
+  preload: false,
+  src: "../fonts/geist-mono/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
 });
 
 export const metadata: Metadata = defaultMetadata;
@@ -38,7 +47,7 @@ export default function RootLayout({
 }) {
   return (
     <html
-      className={switzer.variable}
+      className={cn(instrumentSans.variable, geistMono.variable)}
       data-skin="refined"
       data-theme="reflet"
       lang="en"

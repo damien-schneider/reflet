@@ -1,75 +1,76 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
-import { requireOrgAdmin } from "../shared/access";
+import { viewerMembership } from "../shared/access";
 import { getOrgMembership, isOrgAdmin } from "../shared/membership";
 import { supportConversationStatus } from "../shared/validators";
-import { isOrgAdminViewer } from "./access";
-import { resolveConversationPerson } from "./people";
-import { supportConversationWithUser } from "./validators";
+import { requireConversationAdmin } from "./access";
+import type { ConversationStatus } from "./inbox/conversation_status";
+import { statusFields } from "./inbox/conversation_status";
+import { toInboxRow } from "./inbox/rows";
+import { supportInboxRow } from "./validators";
 
-type ConversationStatus = Doc<"supportConversations">["status"];
+const MAX_LISTED_CONVERSATIONS = 200;
+const ALL_STATUSES: ConversationStatus[] = [
+  "open",
+  "awaiting_reply",
+  "resolved",
+  "closed",
+];
 
-const readByStatus = async (
+const readRecentByStatus = (
   ctx: QueryCtx,
-  organizationId: Id<"organizations">,
-  statuses: ConversationStatus[] | undefined
+  status: ConversationStatus,
+  filter: { assignedTo?: string | null; organizationId: Id<"organizations"> }
 ): Promise<Doc<"supportConversations">[]> => {
-  if (!statuses || statuses.length === 0) {
-    return await ctx.db
-      .query("supportConversations")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", organizationId)
-      )
-      .collect();
-  }
-
-  const perStatus = await Promise.all(
-    [...new Set(statuses)].map((status) =>
-      ctx.db
-        .query("supportConversations")
-        .withIndex("by_org_status", (q) =>
+  const { assignedTo, organizationId } = filter;
+  const conversations = ctx.db.query("supportConversations");
+  const matching =
+    assignedTo === undefined
+      ? conversations.withIndex("by_org_status_last_message", (q) =>
           q.eq("organizationId", organizationId).eq("status", status)
         )
-        .collect()
-    )
-  );
-
-  return perStatus.flat();
+      : conversations.withIndex("by_org_assignee_status_last_message", (q) =>
+          q
+            .eq("organizationId", organizationId)
+            .eq("assignedTo", assignedTo ?? undefined)
+            .eq("status", status)
+        );
+  return matching.order("desc").take(MAX_LISTED_CONVERSATIONS);
 };
 
+/** The most recent conversations; older ones are found with workspace search. */
 export const list = query({
   args: {
-    assignedTo: v.optional(v.string()),
+    /** A member id, or null for conversations nobody took. */
+    assignedTo: v.optional(v.union(v.string(), v.null())),
     organizationId: v.id("organizations"),
     status: v.optional(v.array(supportConversationStatus)),
   },
   handler: async (ctx, args) => {
-    if (!(await isOrgAdminViewer(ctx, args.organizationId))) {
+    const viewer = await viewerMembership(ctx, args.organizationId);
+    if (!(viewer && isOrgAdmin(viewer.role))) {
       return [];
     }
-
-    const conversations = await readByStatus(
-      ctx,
-      args.organizationId,
-      args.status
+    const statuses = args.status?.length ? args.status : ALL_STATUSES;
+    const perStatus = await Promise.all(
+      [...new Set(statuses)].map((status) =>
+        readRecentByStatus(ctx, status, args)
+      )
     );
-
-    const visible = args.assignedTo
-      ? conversations.filter((c) => c.assignedTo === args.assignedTo)
-      : conversations;
-
-    visible.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
+    const mostRecent = perStatus
+      .flat()
+      .sort((a, b) => b.lastMessageAt - a.lastMessageAt)
+      .slice(0, MAX_LISTED_CONVERSATIONS);
 
     return await Promise.all(
-      visible.map(async (conversation) => ({
-        ...conversation,
-        user: await resolveConversationPerson(ctx, conversation),
-      }))
+      mostRecent.map((conversation) =>
+        toInboxRow(ctx, conversation, viewer.userId)
+      )
     );
   },
-  returns: v.array(supportConversationWithUser),
+  returns: v.array(supportInboxRow),
 });
 
 export const updateStatus = mutation({
@@ -78,20 +79,16 @@ export const updateStatus = mutation({
     status: supportConversationStatus,
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.id);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    await requireOrgAdmin(
+    const { conversation } = await requireConversationAdmin(
       ctx,
-      conversation.organizationId,
-      "update conversation status"
+      args.id,
+      "change a conversation"
     );
 
+    const now = Date.now();
     await ctx.db.patch(args.id, {
-      status: args.status,
-      updatedAt: Date.now(),
+      ...statusFields(conversation, args.status, now),
+      updatedAt: now,
     });
 
     return args.id;
@@ -105,14 +102,9 @@ export const assign = mutation({
     id: v.id("supportConversations"),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.id);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    await requireOrgAdmin(
+    const { conversation } = await requireConversationAdmin(
       ctx,
-      conversation.organizationId,
+      args.id,
       "assign conversations"
     );
 
@@ -125,7 +117,9 @@ export const assign = mutation({
       );
       // only admins and owners can open the inbox, so anyone else would never see the conversation
       if (!isOrgAdmin(assigneeMembership?.role)) {
-        throw new Error("Assignee is not an admin of this organization");
+        throw new ConvexError(
+          "Only admins answer customers. Choose an admin of this workspace."
+        );
       }
     }
 
@@ -137,25 +131,4 @@ export const assign = mutation({
     return args.id;
   },
   returns: v.id("supportConversations"),
-});
-
-export const getUnreadCount = query({
-  args: {
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    if (!(await isOrgAdminViewer(ctx, args.organizationId))) {
-      return 0;
-    }
-
-    const conversations = await ctx.db
-      .query("supportConversations")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .collect();
-
-    return conversations.reduce((acc, conv) => acc + conv.adminUnreadCount, 0);
-  },
-  returns: v.number(),
 });

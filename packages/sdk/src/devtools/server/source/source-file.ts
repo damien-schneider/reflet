@@ -1,7 +1,9 @@
 import { readFile, realpath, stat } from "node:fs/promises";
 import { extname, isAbsolute, join } from "node:path";
-import { isServerFrame, type SourceFile } from "../../protocol";
-import { type DevtoolsOutcome, failure } from "../json-response";
+import type { SourceFile } from "../../protocol";
+import { isServerFrame } from "../../protocol";
+import type { DevtoolsOutcome } from "../json-response";
+import { failure } from "../json-response";
 import { jsxElementLines } from "./jsx-range";
 import type { ProjectRoots } from "./project-roots";
 import { mapServerFrame } from "./server-frame";

@@ -3,7 +3,8 @@ import { SourceMap } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SERVER_FRAME_PREFIX } from "../../protocol";
-import { type DevtoolsOutcome, failure } from "../json-response";
+import type { DevtoolsOutcome } from "../json-response";
+import { failure } from "../json-response";
 import type { SourceRequest } from "./source-file";
 import { workspaceRelativePath } from "./workspace-path";
 

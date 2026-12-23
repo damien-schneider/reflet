@@ -13,7 +13,8 @@ import {
 import { SaveProblemMessage, useGuardedSave } from "../guarded-save";
 import { FormActions } from "../proposals/proposal-editor";
 import { useFocusWhen } from "../transcript/remove-evidence";
-import { type ReviewHandle, withSegment } from "../use-session-detail";
+import type { ReviewHandle } from "../use-session-detail";
+import { withSegment } from "../use-session-detail";
 import { contextKindLabel, offsetFromPassage } from "./moment-labels";
 
 const AUTO_CHOICE: ContextChoice = { kind: "auto" };

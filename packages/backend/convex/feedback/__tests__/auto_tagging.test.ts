@@ -58,7 +58,7 @@ describe("Auto-tagging database operations", () => {
       t.query(api.feedback.auto_tagging.getTriageCounts, {
         organizationId: orgId,
       })
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("You’re signed out");
   });
 
   test("should apply tags to feedback with AI indicator", async () => {
@@ -195,7 +195,7 @@ describe("Auto-tagging database operations", () => {
       });
 
     await start();
-    await expect(start()).rejects.toThrow("Triage is already in progress");
+    await expect(start()).rejects.toThrow("Triage is already running.");
 
     const jobs = await t.run(
       async (ctx) => await ctx.db.query("autoTaggingJobs").collect()

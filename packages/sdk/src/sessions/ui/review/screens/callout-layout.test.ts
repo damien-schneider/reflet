@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { type BoxSize, layoutCallouts } from "./callout-layout";
+import type { BoxSize } from "./callout-layout";
+import { layoutCallouts } from "./callout-layout";
 
 const IMAGE = { height: 250, width: 400 };
 const PILL = { height: 26, width: 180 };

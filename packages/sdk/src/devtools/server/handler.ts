@@ -1,9 +1,9 @@
 import { LIVE_ROUTE_PREFIX } from "../../live/protocol";
+import type { DevtoolsStatus } from "../protocol";
 import {
   DEVTOOLS_ENDPOINTS,
   DEVTOOLS_ROUTE_BASE,
   DEVTOOLS_STATUS_MARKER,
-  type DevtoolsStatus,
 } from "../protocol";
 import { boardAccess } from "./connect/board-credential";
 import {
@@ -14,16 +14,17 @@ import {
 import { listConnectionsTo } from "./connect/connection-store";
 import { errorResponse, jsonResponse, outcomeResponse } from "./json-response";
 import { forwardToLiveHub } from "./live-forward";
-import {
-  type DevtoolsEnv,
-  type DevtoolsServerOptions,
-  type ResolvedDevtoolsOptions,
-  resolveDevtoolsOptions,
+import type {
+  DevtoolsEnv,
+  DevtoolsServerOptions,
+  ResolvedDevtoolsOptions,
 } from "./options";
+import { resolveDevtoolsOptions } from "./options";
 import { proxyWithBoardCredential } from "./reflet-proxy";
 import { rejectUntrustedCaller, rejectUntrustedHost } from "./request-guard";
 import { searchCode } from "./source/code-search";
-import { type ProjectRoots, resolveProjectRoots } from "./source/project-roots";
+import type { ProjectRoots } from "./source/project-roots";
+import { resolveProjectRoots } from "./source/project-roots";
 import { readSourceFile } from "./source/source-file";
 
 export type DevtoolsHandler = (request: Request) => Promise<Response>;
@@ -57,11 +58,15 @@ function readInteger(value: string | null, minimum: number): number | null {
   return Number.isInteger(parsed) && parsed >= minimum ? parsed : null;
 }
 
+interface RouteContext {
+  projectRoots: () => ProjectRoots;
+  settings: ResolvedDevtoolsOptions;
+  subPath: string | null;
+}
+
 async function routeRequest(
   request: Request,
-  subPath: string | null,
-  settings: ResolvedDevtoolsOptions,
-  projectRoots: () => ProjectRoots
+  { projectRoots, settings, subPath }: RouteContext
 ): Promise<Response> {
   const url = new URL(request.url);
 
@@ -151,7 +156,7 @@ export function createDevtoolsHandler(
       return callerRejection;
     }
     try {
-      return await routeRequest(request, subPath, settings, projectRoots);
+      return await routeRequest(request, { projectRoots, settings, subPath });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       return errorResponse(`Reflet devtools route failed: ${reason}`, 500);

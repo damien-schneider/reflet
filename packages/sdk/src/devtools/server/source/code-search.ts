@@ -1,7 +1,9 @@
-import { type ExecFileException, execFile } from "node:child_process";
+import type { ExecFileException } from "node:child_process";
+import { execFile } from "node:child_process";
 import { join } from "node:path";
 import type { CodeMatch, CodeSearchResult } from "../../protocol";
-import { type DevtoolsOutcome, failure } from "../json-response";
+import type { DevtoolsOutcome } from "../json-response";
+import { failure } from "../json-response";
 
 const MIN_QUERY_LENGTH = 2;
 const MAX_QUERY_LENGTH = 200;

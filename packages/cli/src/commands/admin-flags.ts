@@ -69,6 +69,13 @@ export function timestamp(value: string | undefined): number | undefined {
   return parsed;
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+
+/** A day without a time, as the API keeps it. A time after an ISO day is left out. */
+export function day(value: string | undefined): number | undefined {
+  return timestamp(value && (ISO_DAY.exec(value)?.[0] ?? value));
+}
+
 export function json<T>(value: string | undefined): T | undefined {
   return value === undefined ? undefined : JSON.parse(value);
 }

@@ -1,26 +1,21 @@
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  LiveCommand,
+  LivePresence,
+  LiveStatus,
+} from "../../../live/protocol";
 import {
   LIVE_FRAME_PATH_MAX,
   LIVE_FRAME_TITLE_MAX,
   LIVE_STATUS_OFF,
-  type LiveCommand,
-  type LiveStatus,
 } from "../../../live/protocol";
 import { startNavigationWatch } from "../../../sessions/capture/page/navigation-watch";
 import { newLocalId } from "../local-id";
-import {
-  type LiveCaptureKind,
-  type LiveLink,
-  type LiveLinkSession,
-  startLiveLink,
-} from "./live-link";
+import type { LiveLink, LiveLinkSession } from "./live-link";
+import { startLiveLink } from "./live-link";
 import { postPresence, sendLiveCommand } from "./live-route";
+import type { LiveCaptureKind } from "./page-capture";
 
 const PRESENCE_INTERVAL_MS = 5000;
 
@@ -63,6 +58,39 @@ function useLinkWhileRecording(
   return linkRef;
 }
 
+function currentPresence(clientId: string): LivePresence {
+  return {
+    at: Date.now(),
+    clientId,
+    focused: document.hasFocus(),
+    frame: {
+      path: window.location.pathname.slice(0, LIVE_FRAME_PATH_MAX),
+      title: document.title.slice(0, LIVE_FRAME_TITLE_MAX) || null,
+    },
+  };
+}
+
+/** Reports now, on every focus, visibility or page change, and at a steady pace while the page shows. */
+function keepReporting(report: () => void): () => void {
+  report();
+  const listening = new AbortController();
+  const listen = { signal: listening.signal };
+  window.addEventListener("focus", report, listen);
+  window.addEventListener("blur", report, listen);
+  document.addEventListener("visibilitychange", report, listen);
+  const heartbeat = window.setInterval(() => {
+    if (document.visibilityState === "visible") {
+      report();
+    }
+  }, PRESENCE_INTERVAL_MS);
+  const navigation = startNavigationWatch({ onNavigate: report });
+  return () => {
+    listening.abort();
+    navigation.stop();
+    window.clearInterval(heartbeat);
+  };
+}
+
 export function useLiveLink(isRouteReady: boolean): LiveLinkControls {
   const [reported, setReported] = useState<LiveStatus>(LIVE_STATUS_OFF);
   const [clientId] = useState(newLocalId);
@@ -85,36 +113,14 @@ export function useLiveLink(isRouteReady: boolean): LiveLinkControls {
     const report = () => {
       latestCall.current += 1;
       const call = latestCall.current;
-      postPresence({
-        at: Date.now(),
-        clientId,
-        focused: document.hasFocus(),
-        frame: {
-          path: window.location.pathname.slice(0, LIVE_FRAME_PATH_MAX),
-          title: document.title.slice(0, LIVE_FRAME_TITLE_MAX) || null,
-        },
-      })
+      postPresence(currentPresence(clientId))
         .catch(() => LIVE_STATUS_OFF)
         .then((next) => apply(call, next));
     };
-
-    report();
-    const listening = new AbortController();
-    const listen = { signal: listening.signal };
-    window.addEventListener("focus", report, listen);
-    window.addEventListener("blur", report, listen);
-    document.addEventListener("visibilitychange", report, listen);
-    const heartbeat = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        report();
-      }
-    }, PRESENCE_INTERVAL_MS);
-    const navigation = startNavigationWatch({ onNavigate: report });
+    const stopReporting = keepReporting(report);
     return () => {
       latestCall.current += 1;
-      listening.abort();
-      navigation.stop();
-      window.clearInterval(heartbeat);
+      stopReporting();
     };
   }, [apply, clientId, isRouteReady]);
 

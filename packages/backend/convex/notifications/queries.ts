@@ -1,18 +1,29 @@
 import { v } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, type QueryCtx, query } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { internalMutation, mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
+import { feedbackNotificationUrl } from "../feedback/notification_url";
 import { requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { notificationType } from "../shared/validators";
-import { feedbackDashboardPath, publicFeedbackPath } from "./new_feedback";
+import { findThreadToken } from "../support/thread_tokens";
 
 const DEFAULT_LIST_LIMIT = 20;
+const MAX_LIST_LIMIT = 100;
+const MAX_INVITATIONS = 50;
+/** The badge says "99+" from here on. */
+const MAX_UNREAD_COUNT = 100;
+const MARK_READ_BATCH = 500;
 
 const listItemFields = {
   createdAt: v.number(),
   href: v.optional(v.string()),
   isRead: v.boolean(),
   message: v.string(),
+  /** Missing on rows about a workspace or a request that is gone. */
+  organizationName: v.optional(v.string()),
   title: v.string(),
   type: notificationType,
 };
@@ -21,7 +32,12 @@ const notificationListItem = v.union(
   v.object({
     ...listItemFields,
     _id: v.id("notifications"),
+    conversationId: v.optional(v.id("supportConversations")),
+    feedbackId: v.optional(v.id("feedback")),
+    incidentId: v.optional(v.id("statusIncidents")),
     kind: v.literal("notification"),
+    organizationId: v.optional(v.id("organizations")),
+    releaseId: v.optional(v.id("releases")),
   }),
   v.object({
     ...listItemFields,
@@ -43,28 +59,54 @@ const pendingInvitationsFor = async (
   const invitations = await ctx.db
     .query("invitations")
     .withIndex("by_email", (q) => q.eq("email", email.toLowerCase()))
-    .collect();
+    .order("desc")
+    .take(MAX_INVITATIONS);
   return invitations.filter(
     (invitation) =>
       invitation.status === "pending" && invitation.expiresAt > now
   );
 };
 
+/** Rows about a request don’t all carry their workspace, the request does. */
+const subjectOf = async (
+  ctx: QueryCtx,
+  { feedbackId, organizationId }: Doc<"notifications">
+): Promise<{
+  feedback: Doc<"feedback"> | null;
+  organization: Doc<"organizations"> | null;
+}> => {
+  const feedback = feedbackId ? await ctx.db.get(feedbackId) : null;
+  const ownerId = organizationId ?? feedback?.organizationId;
+  return {
+    feedback,
+    organization: ownerId ? await ctx.db.get(ownerId) : null,
+  };
+};
+
+/** Rows stored before they carried ids open nothing, as they always did. */
 const notificationHref = async (
   ctx: QueryCtx,
-  notification: Doc<"notifications">
+  notification: Doc<"notifications">,
+  { feedback, organization }: Awaited<ReturnType<typeof subjectOf>>
 ): Promise<string | undefined> => {
-  if (!notification.feedbackId) {
-    return;
+  const { conversationId, type, userId } = notification;
+  if (feedback) {
+    return await feedbackNotificationUrl(ctx, feedback, userId);
   }
-  const feedback = await ctx.db.get(notification.feedbackId);
-  const organization = feedback && (await ctx.db.get(feedback.organizationId));
+  if (type === "new_support_message") {
+    const token =
+      conversationId && (await findThreadToken(ctx, conversationId));
+    return token ? `/support/t/${token}` : undefined;
+  }
   if (!organization) {
     return;
   }
-  return notification.type === "new_feedback"
-    ? feedbackDashboardPath(organization.slug, notification.feedbackId)
-    : publicFeedbackPath(organization.slug, notification.feedbackId);
+  if (conversationId) {
+    return `/dashboard/${organization.slug}/inbox?conversation=${conversationId}`;
+  }
+  return notification.incidentId
+    ? `/dashboard/${organization.slug}/status`
+    : undefined;
 };
 
 const invitationListItem = async (
@@ -82,6 +124,7 @@ const invitationListItem = async (
     isRead: false,
     kind: "invitation",
     message: `You’re invited to join ${organization.name} as ${invitation.role === "admin" ? "an admin" : "a member"}.`,
+    organizationName: organization.name,
     title: `Invitation to join ${organization.name}`,
     type: "invitation",
   };
@@ -101,7 +144,7 @@ export const list = query({
     if (!user) {
       return [];
     }
-    const limit = args.limit ?? DEFAULT_LIST_LIMIT;
+    const limit = Math.min(args.limit ?? DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT);
     const notifications = await (args.unreadOnly
       ? ctx.db
           .query("notifications")
@@ -123,13 +166,20 @@ export const list = query({
       }
     }
     for (const notification of notifications) {
+      const subject = await subjectOf(ctx, notification);
       items.push({
         _id: notification._id,
+        conversationId: notification.conversationId,
         createdAt: notification.createdAt,
-        href: await notificationHref(ctx, notification),
+        feedbackId: notification.feedbackId,
+        href: await notificationHref(ctx, notification, subject),
+        incidentId: notification.incidentId,
         isRead: notification.isRead,
         kind: "notification",
         message: notification.message,
+        organizationId: notification.organizationId,
+        organizationName: subject.organization?.name,
+        releaseId: notification.releaseId,
         title: notification.title,
         type: notification.type,
       });
@@ -139,7 +189,10 @@ export const list = query({
   returns: v.array(notificationListItem),
 });
 
-/** Unread notifications plus pending invitations, which stay unread until acted on. */
+/**
+ * Unread notifications plus pending invitations, which stay unread until acted
+ * on. Stops counting at 100: show "99+".
+ */
 export const getUnreadCount = query({
   args: {},
   handler: async (ctx) => {
@@ -153,10 +206,13 @@ export const getUnreadCount = query({
       .withIndex("by_user_read", (q) =>
         q.eq("userId", user._id).eq("isRead", false)
       )
-      .collect();
+      .take(MAX_UNREAD_COUNT);
 
     const pendingInvitations = await pendingInvitationsFor(ctx, user.email);
-    return notifications.length + pendingInvitations.length;
+    return Math.min(
+      notifications.length + pendingInvitations.length,
+      MAX_UNREAD_COUNT
+    );
   },
   returns: v.number(),
 });
@@ -167,7 +223,7 @@ export const markAsRead = mutation({
     const user = await requireAuthUser(ctx);
     const notification = await ctx.db.get(args.notificationId);
     if (!notification || notification.userId !== user._id) {
-      throw new Error("Notification not found");
+      throw goneError("notification");
     }
     if (!notification.isRead) {
       await ctx.db.patch(notification._id, { isRead: true });
@@ -177,19 +233,42 @@ export const markAsRead = mutation({
   returns: v.null(),
 });
 
+const markBatchAsRead = async (
+  ctx: MutationCtx,
+  userId: string
+): Promise<void> => {
+  const unread = await ctx.db
+    .query("notifications")
+    .withIndex("by_user_read", (q) =>
+      q.eq("userId", userId).eq("isRead", false)
+    )
+    .take(MARK_READ_BATCH);
+  for (const notification of unread) {
+    await ctx.db.patch(notification._id, { isRead: true });
+  }
+  if (unread.length === MARK_READ_BATCH) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.notifications.queries.continueMarkAllAsRead,
+      { userId }
+    );
+  }
+};
+
 export const markAllAsRead = mutation({
   args: {},
   handler: async (ctx) => {
     const user = await requireAuthUser(ctx);
-    const unread = await ctx.db
-      .query("notifications")
-      .withIndex("by_user_read", (q) =>
-        q.eq("userId", user._id).eq("isRead", false)
-      )
-      .collect();
-    for (const notification of unread) {
-      await ctx.db.patch(notification._id, { isRead: true });
-    }
+    await markBatchAsRead(ctx, user._id);
+    return null;
+  },
+  returns: v.null(),
+});
+
+export const continueMarkAllAsRead = internalMutation({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    await markBatchAsRead(ctx, args.userId);
     return null;
   },
   returns: v.null(),

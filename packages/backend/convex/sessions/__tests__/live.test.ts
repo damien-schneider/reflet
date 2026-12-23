@@ -84,7 +84,7 @@ async function seedRecordingWithPassages() {
       endMs: 13_000,
       startMs: 10_000,
       state: "done",
-      text: "Here I never know if it's saved.",
+      text: "Here I never know if it’s saved.",
     });
     await passage(ctx, session, {
       endMs: 52_000,
@@ -185,7 +185,7 @@ describe("live session feed", () => {
     });
     expect(live.entries.map(({ lines }) => lines)).toEqual([
       [
-        "[00:10] Here I never know if it's saved.",
+        "[00:10] Here I never know if it’s saved.",
         expect.stringContaining(
           'clicked button "Save" in <CheckoutForm> at 00:11 on /checkout (selector: form > button.save, source: src/checkout/form.tsx:42:7)'
         ),
@@ -241,7 +241,7 @@ describe("live session feed", () => {
     }
   });
 
-  test("only the author's own live sessions can be followed", async () => {
+  test("only the author’s own live sessions can be followed", async () => {
     const world = await setupSessionWorld();
     const ids = await world.t.run(async (ctx) => ({
       devtools: await seedSession(ctx, {

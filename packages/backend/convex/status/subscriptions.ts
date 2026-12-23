@@ -1,11 +1,36 @@
-import { v } from "convex/values";
-import { mutation } from "../_generated/server";
+import { ConvexError, v } from "convex/values";
+import { mutation, query } from "../_generated/server";
+import { orgPublicBaseUrl } from "../domains/publicUrl";
 import {
+  enforceSubscriptionLimits,
   isCallerVerifiedEmail,
   normalizeSubscriberEmail,
   sendSubscriptionConfirmation,
 } from "../email/subscription_confirmation";
-import { rateLimiter } from "../shared/rate_limits";
+import { requireOrgMember } from "../shared/access";
+import { cappedCountValidator, countUpTo } from "../shared/capped_count";
+import { goneError } from "../shared/gone";
+
+const MAX_COUNTED_SUBSCRIBERS = 2000;
+
+/** People who get status emails; addresses still to be confirmed are not counted. */
+export const getConfirmedSubscriberCount = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    await requireOrgMember(ctx, args.organizationId);
+    return await countUpTo(
+      ctx.db
+        .query("statusSubscribers")
+        .withIndex("by_org_confirmation", (q) =>
+          q
+            .eq("organizationId", args.organizationId)
+            .eq("confirmationToken", undefined)
+        ),
+      MAX_COUNTED_SUBSCRIBERS
+    );
+  },
+  returns: cappedCountValidator,
+});
 
 export const subscribe = mutation({
   args: {
@@ -16,12 +41,9 @@ export const subscribe = mutation({
     const email = normalizeSubscriberEmail(args.email);
     const organization = await ctx.db.get(args.organizationId);
     if (!organization?.isPublic) {
-      throw new Error("Organization not found");
+      throw goneError("workspace");
     }
-    await rateLimiter.limit(ctx, "emailSubscriptionPerOrg", {
-      key: args.organizationId,
-      throws: true,
-    });
+    await enforceSubscriptionLimits(ctx, args.organizationId);
 
     const existing = await ctx.db
       .query("statusSubscribers")
@@ -29,13 +51,10 @@ export const subscribe = mutation({
         q.eq("email", email).eq("organizationId", args.organizationId)
       )
       .unique();
-    const isVerifiedOwner = await isCallerVerifiedEmail(ctx, email);
-
-    const isConfirmed =
-      existing !== null && existing.confirmationToken === undefined;
-    if (isConfirmed) {
+    if (existing && !existing.confirmationToken) {
       return null;
     }
+    const isVerifiedOwner = await isCallerVerifiedEmail(ctx, email);
     if (existing && isVerifiedOwner) {
       await ctx.db.patch(existing._id, { confirmationToken: undefined });
       return null;
@@ -57,6 +76,7 @@ export const subscribe = mutation({
       await sendSubscriptionConfirmation(ctx, {
         email,
         list: "status",
+        organizationId: organization._id,
         organizationName: organization.name,
         token: confirmationToken,
       });
@@ -77,13 +97,24 @@ export const confirm = mutation({
       .unique();
 
     if (!subscriber) {
-      throw new Error("Invalid or expired confirmation link");
+      throw new ConvexError(
+        "This link has expired. Subscribe again to get a new one."
+      );
     }
 
     await ctx.db.patch(subscriber._id, { confirmationToken: undefined });
-    return null;
+    const organization = await ctx.db.get(subscriber.organizationId);
+    return organization
+      ? {
+          organizationName: organization.name,
+          statusPageUrl: `${orgPublicBaseUrl(organization)}/status`,
+        }
+      : null;
   },
-  returns: v.null(),
+  returns: v.union(
+    v.null(),
+    v.object({ organizationName: v.string(), statusPageUrl: v.string() })
+  ),
 });
 
 export const unsubscribe = mutation({
@@ -97,11 +128,15 @@ export const unsubscribe = mutation({
       .unique();
 
     if (!subscriber) {
-      return { success: false };
+      return { organizationName: null, success: false };
     }
 
     await ctx.db.delete(subscriber._id);
-    return { success: true };
+    const organization = await ctx.db.get(subscriber.organizationId);
+    return { organizationName: organization?.name ?? null, success: true };
   },
-  returns: v.object({ success: v.boolean() }),
+  returns: v.object({
+    organizationName: v.union(v.string(), v.null()),
+    success: v.boolean(),
+  }),
 });

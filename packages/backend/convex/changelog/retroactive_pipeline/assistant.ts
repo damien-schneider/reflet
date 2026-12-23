@@ -1,9 +1,9 @@
 import { generateText } from "ai";
 import { textModel } from "../../ai/openrouter";
+import type { ReleaseNotesPromptInput } from "../ai/prompts";
 import {
   buildReleaseNotesPrompt,
   buildReleaseTitlePrompt,
-  type ReleaseNotesPromptInput,
 } from "../ai/prompts";
 
 export async function generateWithAssistant(prompt: string): Promise<string> {

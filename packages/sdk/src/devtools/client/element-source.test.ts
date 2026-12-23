@@ -1,9 +1,6 @@
 import { expect, it } from "vitest";
-import {
-  type CodeFrame,
-  locateElementSource,
-  traceElementSource,
-} from "./element-source";
+import type { CodeFrame } from "./element-source";
+import { locateElementSource, traceElementSource } from "./element-source";
 import { fakeFiber, site } from "./testing/fake-fibers";
 
 function App() {

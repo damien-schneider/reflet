@@ -1,0 +1,22 @@
+{
+  "name": "@reflet/widget-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What every Reflet widget shares: colors, controls, icons, focus and settings",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 2",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "@reflet/config": "workspace:*",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

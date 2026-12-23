@@ -109,7 +109,7 @@ describe("starting an email conversation", () => {
       conversationId,
     });
 
-    for (const messageId of [opening._id, followUpId]) {
+    for (const messageId of [opening!._id, followUpId]) {
       await t.action(internal.support.email.render.deliverAdminReply, {
         messageId,
       });

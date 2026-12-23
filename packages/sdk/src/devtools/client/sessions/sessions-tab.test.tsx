@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { DEVTOOLS_STATUS_MARKER, type DevtoolsStatus } from "../../protocol";
+import type { DevtoolsStatus } from "../../protocol";
+import { DEVTOOLS_STATUS_MARKER } from "../../protocol";
 import type { DevRouteState } from "../route/use-dev-route";
-import { type DevtoolsSessions, SessionsTab } from "./devtools-sessions";
+import type { DevtoolsSessions } from "./devtools-sessions";
+import { SessionsTab } from "./devtools-sessions";
 
 vi.mock("../../../sessions/local/local-sessions", () => ({
   purgeAccount: vi.fn(),
@@ -87,7 +89,7 @@ it("explains that the secret key cannot record sessions", () => {
 
   expect(
     screen.getByText(
-      "Sessions are recorded under your Reflet account. REFLET_SECRET_KEY can't stand for you: remove it from the dev server environment, then connect to Reflet."
+      "Sessions are recorded under your Reflet account. REFLET_SECRET_KEY can’t stand for you: remove it from the dev server environment, then connect to Reflet."
     )
   ).toBeTruthy();
 });

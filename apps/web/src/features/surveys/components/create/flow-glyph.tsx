@@ -1,18 +1,14 @@
 import type { QuestionDraft } from "@reflet/backend/convex/surveys/lib/ai_draft_schema";
 import type { SurveyEnding } from "@reflet/survey-core";
 import { resolveDraftQuestions } from "@/features/surveys/lib/flow/drafts";
-import {
-  FLOW_COLUMN_PITCH,
-  FLOW_ROW_PITCH,
-  flowConnections,
-  layoutSurveyFlow,
-} from "@/features/surveys/lib/flow/layout";
+import { flowConnections } from "@/features/surveys/lib/flow/map/connections";
+import { layoutSurveyFlow } from "@/features/surveys/lib/flow/map/layout";
 
 const GLYPH_PADDING = 6;
 const DOT_RADIUS = 3;
 const DRAWN_PITCH = 18;
 
-/** A miniature of the template's flow: one dot per step, curves for every path. */
+/** A miniature of the template's flow: laid on its side to fit a row: one dot per step, curves for every path. */
 export function FlowGlyph({
   endings,
   questions,
@@ -23,14 +19,14 @@ export function FlowGlyph({
   const ids = questions.map((_, index) => `q${index}`);
   const resolved = resolveDraftQuestions(questions, ids, endings);
   const layout = layoutSurveyFlow(resolved, endings);
-  const minRow = Math.min(...layout.map((node) => node.y / FLOW_ROW_PITCH));
+  const minLane = Math.min(...layout.map(({ lane }) => lane));
   const pointOf = new Map(
     layout.map((node) => [
       node.id,
       {
         kind: node.kind,
-        x: GLYPH_PADDING + (node.x / FLOW_COLUMN_PITCH) * DRAWN_PITCH,
-        y: GLYPH_PADDING + (node.y / FLOW_ROW_PITCH - minRow) * DRAWN_PITCH,
+        x: GLYPH_PADDING + node.level * DRAWN_PITCH,
+        y: GLYPH_PADDING + (node.lane - minLane) * DRAWN_PITCH,
       },
     ])
   );
@@ -40,8 +36,8 @@ export function FlowGlyph({
 
   return (
     <svg
-      aria-hidden
-      className="h-10 w-auto max-w-full"
+      aria-hidden="true"
+      className="max-h-9 w-auto max-w-full"
       fill="none"
       viewBox={`0 0 ${width} ${height}`}
     >
@@ -55,9 +51,7 @@ export function FlowGlyph({
         return (
           <path
             className={
-              connection.kind === "rule"
-                ? "stroke-primary/60"
-                : "stroke-muted-foreground/40"
+              connection.kind === "rule" ? "stroke-olive" : "stroke-line"
             }
             d={`M${from.x} ${from.y} C${midX} ${from.y} ${midX} ${to.y} ${to.x} ${to.y}`}
             key={connection.id}
@@ -68,9 +62,7 @@ export function FlowGlyph({
       {points.map((point) => (
         <circle
           className={
-            point.kind === "question"
-              ? "fill-foreground/70"
-              : "fill-muted-foreground/50"
+            point.kind === "question" ? "fill-muted-foreground" : "fill-olive"
           }
           cx={point.x}
           cy={point.y}

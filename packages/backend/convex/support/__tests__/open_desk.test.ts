@@ -38,7 +38,7 @@ const setup = async (desk: { isActive: boolean; supportEnabled: boolean }) => {
 };
 
 describe("support desk reached by public key", () => {
-  test("a signed-in customer's message lands in the vendor inbox", async () => {
+  test("a signed-in customer’s message lands in the vendor inbox", async () => {
     const { as, organizationId } = await setup({
       isActive: true,
       supportEnabled: true,
@@ -93,9 +93,9 @@ describe("support desk reached by public key", () => {
     await expect(
       customer.mutation(api.support.messages.addReaction, {
         emoji,
-        messageId: message._id,
+        messageId: message!._id,
       })
-    ).rejects.toThrow(/Emoji/);
+    ).rejects.toThrow(/emoji/i);
   });
 
   test("a reaction tells each viewer only whether it is theirs", async () => {
@@ -114,7 +114,7 @@ describe("support desk reached by public key", () => {
     });
     await vendor.mutation(api.support.messages.addReaction, {
       emoji: "👍",
-      messageId: message._id,
+      messageId: message!._id,
     });
 
     const seenBy = async (viewer: typeof vendor) =>

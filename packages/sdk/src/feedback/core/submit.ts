@@ -1,3 +1,4 @@
+import { LONGEST_TITLE } from "@reflet/widget-core/api/limits";
 import type { Reflet } from "../../client";
 import type {
   CreateFeedbackParams,
@@ -6,12 +7,9 @@ import type {
   SaveScreenshotParams,
 } from "../../types";
 import type { CapturedImage, ScreenshotDraft } from "../types";
-import {
-  type PreparedScreenshot,
-  uploadScreenshots,
-} from "./submission/upload-screenshots";
+import type { PendingScreenshot } from "./submission/upload-screenshots";
+import { uploadScreenshots } from "./submission/upload-screenshots";
 
-const MAX_TITLE_LENGTH = 100;
 const NEWLINE = /\r?\n/;
 
 export interface FeedbackTransport {
@@ -33,7 +31,7 @@ export interface WidgetSubmission {
 
 export interface SubmitResult {
   feedbackId: string;
-  pendingScreenshots: PreparedScreenshot[];
+  pendingScreenshots: PendingScreenshot[];
 }
 
 export function deriveTitle(message: string): string {
@@ -43,24 +41,13 @@ export function deriveTitle(message: string): string {
       .map((line) => line.trim())
       .find(Boolean) ?? "";
 
-  if (firstLine.length <= MAX_TITLE_LENGTH) {
+  if (firstLine.length <= LONGEST_TITLE) {
     return firstLine;
   }
 
-  const clipped = firstLine.slice(0, MAX_TITLE_LENGTH - 1);
+  const clipped = firstLine.slice(0, LONGEST_TITLE - 1);
   const lastSpace = clipped.lastIndexOf(" ");
   return `${(lastSpace > 0 ? clipped.slice(0, lastSpace) : clipped).trimEnd()}…`;
-}
-
-export function buildDescription(params: {
-  email?: string;
-  isAnonymous: boolean;
-  message: string;
-}): string {
-  const { email, isAnonymous, message } = params;
-  const contact = isAnonymous && email ? `\n\n---\nContact: ${email}` : "";
-
-  return `${message.trim()}${contact}`;
 }
 
 export async function attachPreparedScreenshots(
@@ -68,11 +55,8 @@ export async function attachPreparedScreenshots(
   result: SubmitResult
 ): Promise<SubmitResult> {
   const results = await Promise.allSettled(
-    result.pendingScreenshots.map((screenshot) =>
-      transport.saveScreenshot({
-        ...screenshot,
-        feedbackId: result.feedbackId,
-      })
+    result.pendingScreenshots.map(({ upload }) =>
+      transport.saveScreenshot({ ...upload, feedbackId: result.feedbackId })
     )
   );
   const pendingScreenshots = result.pendingScreenshots.filter(
@@ -84,12 +68,14 @@ export async function attachPreparedScreenshots(
 async function createReportWithScreenshots(
   transport: FeedbackTransport,
   submission: WidgetSubmission,
-  pendingScreenshots: PreparedScreenshot[]
+  pendingScreenshots: PendingScreenshot[]
 ) {
+  const { context, email, isAnonymous, message } = submission;
   const { feedbackId } = await transport.create({
-    context: submission.context,
-    description: buildDescription(submission),
-    title: deriveTitle(submission.message),
+    contactEmail: (isAnonymous && email) || undefined,
+    context,
+    description: message.trim(),
+    title: deriveTitle(message),
   });
   return attachPreparedScreenshots(transport, {
     feedbackId,

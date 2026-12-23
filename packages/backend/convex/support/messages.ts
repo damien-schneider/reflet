@@ -1,36 +1,44 @@
-import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation, query } from "../_generated/server";
 import { requireAuthUser } from "../shared/access";
+import { goneError } from "../shared/gone";
 import { rateLimiter } from "../shared/rate_limits";
 import { validateInputLength } from "../shared/validators";
 import {
+  requireConversation,
   requireConversationAccess,
   resolveConversationAccess,
   supportCredential,
 } from "./access";
-import { attachmentViewsByMessage } from "./attachments";
 import {
   appendCustomerMessage,
+  messagePreview,
   requireMessageBody,
 } from "./conversation_writes";
 import { scheduleCustomerDelivery } from "./customer_delivery";
 import { requestContactConfirmationOnce } from "./email/contacts";
-import { describeMessageEmail } from "./email/message_email";
-import { resolveMessageSenders } from "./people";
+import { statusFields } from "./inbox/conversation_status";
+import { firstReplyFields } from "./inbox/first_reply";
+import { markConversationRead } from "./inbox/read_state";
+import { messageViews, readRecentMessages } from "./thread/message_views";
+import type { MessageFile } from "./uploads/files";
 import {
-  buildMessagePreview,
-  type SupportMessageSender,
+  attachMessageFiles,
+  messageUpload,
+  requireMessageFiles,
+} from "./uploads/files";
+import {
   supportMessageReactions,
   supportMessageWithSender,
 } from "./validators";
 
-const CUSTOMER_SENDER_ID = "customer";
 const MAX_REACTION_EMOJI_LENGTH = 16;
 
 export const list = query({
   args: {
+    before: v.optional(v.number()),
     conversationId: v.id("supportConversations"),
     credential: v.optional(supportCredential),
   },
@@ -39,153 +47,96 @@ export const list = query({
     if (!conversation) {
       return [];
     }
-
     const access = await resolveConversationAccess(
       ctx,
       conversation,
       args.credential
     );
-    if (!access) {
-      return [];
-    }
-
-    const messages = await ctx.db
-      .query("supportMessages")
-      .withIndex("by_conversation_created", (q) =>
-        q.eq("conversationId", args.conversationId)
-      )
-      .collect();
-
-    // a guest sender id is not a Better Auth id — looking it up throws
-    const guestSenderId = conversation.guestId
-      ? conversation.userId
-      : undefined;
-    const senders = await resolveMessageSenders(
-      ctx,
-      messages
-        .map((message) => message.senderId)
-        .filter((senderId) => senderId !== guestSenderId)
-    );
-    // the customer's sender id embeds their guest credential; only admins may see it
-    const staffAliases = new Map(
-      [...new Set(messages.map((message) => message.senderId))]
-        .filter((senderId) => senderId !== conversation.userId)
-        .map((senderId, index): [string, string] => [
-          senderId,
-          `staff-${index + 1}`,
-        ])
-    );
-    const visibleSenderId = (senderId: string): string =>
-      access.isAdmin
-        ? senderId
-        : (staffAliases.get(senderId) ?? CUSTOMER_SENDER_ID);
-    const guestSender: SupportMessageSender | undefined =
-      conversation.guestEmail
-        ? {
-            email: conversation.guestEmail,
-            id: visibleSenderId(conversation.userId),
-          }
-        : undefined;
-    const visibleSender = (
-      senderId: string
-    ): SupportMessageSender | undefined => {
-      const sender = senders.get(senderId) ?? guestSender;
-      const hidesStaffContact =
-        !access.isAdmin && senderId !== conversation.userId;
-      if (!(sender && hidesStaffContact)) {
-        return sender;
-      }
-      return {
-        id: visibleSenderId(senderId),
-        image: sender.image,
-        name: sender.name,
-      };
-    };
-
-    const attachments = await attachmentViewsByMessage(ctx, conversation._id);
-
-    return await Promise.all(
-      messages.map(async (message) => ({
-        _creationTime: message._creationTime,
-        _id: message._id,
-        attachments: attachments.get(message._id) ?? [],
-        body: message.body,
-        conversationId: message.conversationId,
-        createdAt: message.createdAt,
-        email: access.isAdmin
-          ? await describeMessageEmail(ctx, message)
-          : undefined,
-        isOwnMessage: message.senderId === access.viewerId,
-        isRead: message.isRead,
-        sender: visibleSender(message.senderId),
-        senderId: visibleSenderId(message.senderId),
-        senderType: message.senderType,
-      }))
-    );
+    return access
+      ? await messageViews(ctx, conversation, { access, before: args.before })
+      : [];
   },
   returns: v.array(supportMessageWithSender),
 });
 
+const sendCustomerMessage = async (
+  ctx: MutationCtx,
+  conversation: Doc<"supportConversations">,
+  message: { body: string; files: MessageFile[]; now: number }
+): Promise<Id<"supportMessages">> => {
+  await rateLimiter.limit(ctx, "supportCustomerMessagePerConversation", {
+    key: conversation._id,
+    throws: true,
+  });
+  const messageId = await appendCustomerMessage(ctx, conversation, {
+    ...message,
+    countsAsActivity: true,
+  });
+  if (conversation.guestId && conversation.guestEmail) {
+    await requestContactConfirmationOnce(ctx, {
+      email: conversation.guestEmail,
+      organizationId: conversation.organizationId,
+    });
+  }
+  return messageId;
+};
+
+const sendTeamReply = async (
+  ctx: MutationCtx,
+  conversation: Doc<"supportConversations">,
+  message: { body: string; files: MessageFile[]; now: number; senderId: string }
+): Promise<Id<"supportMessages">> => {
+  const { body, files, now, senderId } = message;
+  const conversationId = conversation._id;
+  const messageId = await ctx.db.insert("supportMessages", {
+    body,
+    conversationId,
+    createdAt: now,
+    isRead: false,
+    senderId,
+    senderType: "admin",
+  });
+  await attachMessageFiles(ctx, { conversationId, messageId }, files);
+
+  await ctx.db.patch(conversationId, {
+    ...statusFields(conversation, "awaiting_reply", now),
+    ...(await firstReplyFields(ctx, conversation)),
+    lastMessageAt: now,
+    lastMessagePreview: messagePreview(body, files),
+    updatedAt: now,
+    userUnreadCount: conversation.userUnreadCount + 1,
+  });
+  await scheduleCustomerDelivery(ctx, conversation, messageId);
+  return messageId;
+};
+
 export const send = mutation({
   args: {
+    attachments: v.optional(v.array(messageUpload)),
     body: v.string(),
     conversationId: v.id("supportConversations"),
     credential: v.optional(supportCredential),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversationId);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
+    const conversation = await requireConversation(ctx, args.conversationId);
     const { isAdmin, isOwner, viewerId } = await requireConversationAccess(
       ctx,
       conversation,
       args.credential
     );
 
-    const body = requireMessageBody(args.body);
+    const files = await requireMessageFiles(ctx, args.attachments);
+    const body = requireMessageBody(args.body, files);
     const now = Date.now();
 
-    if (!isAdmin || isOwner) {
-      await rateLimiter.limit(ctx, "supportCustomerMessagePerConversation", {
-        key: conversation._id,
-        throws: true,
-      });
-      const messageId = await appendCustomerMessage(ctx, conversation, {
-        body,
-        countsAsActivity: true,
-        now,
-      });
-      if (conversation.guestId && conversation.guestEmail) {
-        await requestContactConfirmationOnce(ctx, {
-          email: conversation.guestEmail,
-          organizationId: conversation.organizationId,
+    return !isAdmin || isOwner
+      ? await sendCustomerMessage(ctx, conversation, { body, files, now })
+      : await sendTeamReply(ctx, conversation, {
+          body,
+          files,
+          now,
+          senderId: viewerId,
         });
-      }
-      return messageId;
-    }
-
-    const messageId = await ctx.db.insert("supportMessages", {
-      body,
-      conversationId: args.conversationId,
-      createdAt: now,
-      isRead: false,
-      senderId: viewerId,
-      senderType: "admin",
-    });
-
-    await ctx.db.patch(args.conversationId, {
-      lastMessageAt: now,
-      lastMessagePreview: buildMessagePreview(body),
-      status: "awaiting_reply",
-      updatedAt: now,
-      userUnreadCount: conversation.userUnreadCount + 1,
-    });
-
-    await scheduleCustomerDelivery(ctx, conversation, messageId);
-
-    return messageId;
   },
   returns: v.id("supportMessages"),
 });
@@ -196,39 +147,17 @@ export const markAsRead = mutation({
     credential: v.optional(supportCredential),
   },
   handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversationId);
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    const { isAdmin, isOwner } = await requireConversationAccess(
+    const conversation = await requireConversation(ctx, args.conversationId);
+    const { isOwner } = await requireConversationAccess(
       ctx,
       conversation,
       args.credential
     );
-
-    const readableSenderType = isOwner ? "admin" : "user";
-    const messages = await ctx.db
-      .query("supportMessages")
-      .withIndex("by_conversation", (q) =>
-        q.eq("conversationId", args.conversationId)
-      )
-      .collect();
-
-    await Promise.all(
-      messages
-        .filter(
-          (message) =>
-            !message.isRead && message.senderType === readableSenderType
-        )
-        .map((message) => ctx.db.patch(message._id, { isRead: true }))
+    await markConversationRead(
+      ctx,
+      conversation._id,
+      isOwner ? "customer" : "team"
     );
-
-    await ctx.db.patch(args.conversationId, {
-      updatedAt: Date.now(),
-      ...(isOwner ? { userUnreadCount: 0 } : {}),
-      ...(isAdmin && !isOwner ? { adminUnreadCount: 0 } : {}),
-    });
 
     return null;
   },
@@ -241,14 +170,10 @@ const requireMessageAccess = async (
 ) => {
   const message = await ctx.db.get(messageId);
   if (!message) {
-    throw new Error("Message not found");
+    throw goneError("message");
   }
 
-  const conversation = await ctx.db.get(message.conversationId);
-  if (!conversation) {
-    throw new Error("Conversation not found");
-  }
-
+  const conversation = await requireConversation(ctx, message.conversationId);
   await requireConversationAccess(ctx, conversation);
   return message;
 };
@@ -260,7 +185,7 @@ export const addReaction = mutation({
   },
   handler: async (ctx, args) => {
     if (!args.emoji) {
-      throw new Error("Emoji is required");
+      throw new ConvexError("Choose an emoji.");
     }
     validateInputLength(args.emoji, MAX_REACTION_EMOJI_LENGTH, "Emoji");
     const user = await requireAuthUser(ctx);
@@ -337,12 +262,7 @@ export const listReactions = query({
       return [];
     }
 
-    const messages = await ctx.db
-      .query("supportMessages")
-      .withIndex("by_conversation", (q) =>
-        q.eq("conversationId", args.conversationId)
-      )
-      .collect();
+    const messages = await readRecentMessages(ctx, args.conversationId);
 
     return await Promise.all(
       messages.map(async (message) => {

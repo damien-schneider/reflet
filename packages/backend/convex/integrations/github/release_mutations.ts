@@ -1,6 +1,8 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
+import { CONNECT_GITHUB_FIRST, findGithubConnection } from "./find_connection";
+import { githubFailure } from "./github_failure";
 import {
   applyGithubEdit,
   findMirror,
@@ -14,7 +16,7 @@ import {
 export const updateSyncStatus = internalMutation({
   args: {
     connectionId: v.id("githubConnections"),
-    error: v.optional(v.string()),
+    error: v.optional(githubFailure),
     status: v.union(
       v.literal("idle"),
       v.literal("syncing"),
@@ -30,6 +32,7 @@ export const updateSyncStatus = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
 export const saveSyncedReleases = internalMutation({
@@ -40,7 +43,7 @@ export const saveSyncedReleases = internalMutation({
   handler: async (ctx, args) => {
     const connection = await ctx.db.get(args.connectionId);
     if (!connection) {
-      throw new Error("No GitHub connection found");
+      throw new ConvexError(CONNECT_GITHUB_FIRST);
     }
 
     for (const release of args.releases) {
@@ -73,6 +76,7 @@ export const saveSyncedReleases = internalMutation({
       updatedAt: now,
     });
   },
+  returns: v.null(),
 });
 
 export const importGithubRelease = mutation({
@@ -82,7 +86,7 @@ export const importGithubRelease = mutation({
   handler: async (ctx, args) => {
     const mirror = await ctx.db.get(args.githubReleaseId);
     if (!mirror) {
-      throw new Error("GitHub release not found");
+      throw new ConvexError("GitHub release not found");
     }
 
     const { user } = await requireOrgAdmin(
@@ -92,10 +96,10 @@ export const importGithubRelease = mutation({
     );
 
     if (mirror.refletReleaseId) {
-      throw new Error("This release has already been imported");
+      throw new ConvexError("This release has already been imported");
     }
     if (mirror.isDraft) {
-      throw new Error("Draft GitHub releases can't be imported");
+      throw new ConvexError("Draft GitHub releases can’t be imported");
     }
 
     return await importMirroredRelease(ctx, mirror, {
@@ -103,6 +107,7 @@ export const importGithubRelease = mutation({
       announce: false,
     });
   },
+  returns: v.id("releases"),
 });
 
 export const recordGithubPush = internalMutation({
@@ -131,12 +136,7 @@ export const recordGithubPush = internalMutation({
       githubSyncedAt: args.syncedAt,
     });
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", release.organizationId)
-      )
-      .first();
+    const connection = await findGithubConnection(ctx, release.organizationId);
     const mirror =
       connection &&
       (await findMirror(ctx, connection._id, args.githubReleaseId));
@@ -148,6 +148,7 @@ export const recordGithubPush = internalMutation({
       });
     }
   },
+  returns: v.null(),
 });
 
 export const clearGithubLink = internalMutation({
@@ -164,6 +165,7 @@ export const clearGithubLink = internalMutation({
       await ctx.db.patch(mirror._id, { refletReleaseId: undefined });
     }
   },
+  returns: v.null(),
 });
 
 export const updateGithubPushStatus = internalMutation({
@@ -180,4 +182,5 @@ export const updateGithubPushStatus = internalMutation({
       githubPushStatus: args.status,
     });
   },
+  returns: v.null(),
 });

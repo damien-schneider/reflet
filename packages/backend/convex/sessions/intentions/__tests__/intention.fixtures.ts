@@ -2,9 +2,9 @@ import { z } from "zod";
 import { sessionDetailSchema } from "../../../../../sdk/src/sessions/protocol";
 import type { Doc, Id } from "../../../_generated/dataModel";
 import type { TestContext } from "../../../test.helpers";
+import type { SessionClient } from "../../__tests__/session.fixtures";
 import {
   MEMBER_A,
-  type SessionClient,
   seedProposal,
   seedSession,
   setupSessionWorld,

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
-import { type TestConvex as ConvexTestInstance, convexTest } from "convex-test";
+import type { TestConvex as ConvexTestInstance } from "convex-test";
+import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 
 import { internal } from "../../_generated/api";
@@ -72,7 +73,7 @@ async function validate(t: TestConvex) {
 }
 
 describe("devtools connect codes", () => {
-  test("redeem a code once into a token for the member's organization", async () => {
+  test("redeem a code once into a token for the member’s organization", async () => {
     const { organizationId, t } = await setup();
     await storeCode(t, "code-1");
 

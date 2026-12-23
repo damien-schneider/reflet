@@ -66,9 +66,11 @@ export const notifyTeamOfCustomerMessage = async (
 
   for (const userId of await teamRecipientIds(ctx, conversation)) {
     await ctx.db.insert("notifications", {
+      conversationId: conversation._id,
       createdAt: now,
       isRead: false,
       message,
+      organizationId: organization._id,
       title: NOTIFICATION_TITLE,
       type: "support_inbox_message",
       userId,

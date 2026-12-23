@@ -1,44 +1,15 @@
+import type { Infer } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { authComponent } from "../../auth/auth";
 import type { SessionActor } from "../access";
 import { sessionDurationMs } from "../lifecycle/timeline";
+import type { analysisStatusView, sessionSummaryView } from "./session_views";
 
-export interface AnalysisStatusView {
-  analyzedRevision: number | null;
-  error: string | null;
-  proposalCount: number | null;
-  state: Doc<"sessions">["analysis"]["state"];
-  transcriptRevision: number;
-  updatedAt: number | null;
-}
+type AnalysisStatus = Infer<typeof analysisStatusView>;
+type SessionSummary = Infer<typeof sessionSummaryView>;
 
-export interface SessionSummaryView {
-  analysis: AnalysisStatusView;
-  authorName: string | null;
-  collection: Doc<"sessions">["collection"];
-  counts: {
-    evidence: number;
-    failedSegments: number;
-    handoffs: number;
-    kept: number;
-    pendingSegments: number;
-    proposals: number;
-    segments: number;
-  };
-  durationMs: number;
-  endedAt: number | null;
-  id: string;
-  isMine: boolean;
-  startedAt: number;
-  surface: Doc<"sessions">["surface"];
-  title: string;
-  visibility: Doc<"sessions">["visibility"];
-}
-
-export function shapeAnalysisStatus(
-  session: Doc<"sessions">
-): AnalysisStatusView {
+export function shapeAnalysisStatus(session: Doc<"sessions">): AnalysisStatus {
   return {
     analyzedRevision: session.analysis.analyzedRevision ?? null,
     error: session.analysis.error ?? null,
@@ -60,7 +31,7 @@ export async function authorNameOf(
 async function countSessionChildren(
   ctx: QueryCtx,
   session: Doc<"sessions">
-): Promise<SessionSummaryView["counts"]> {
+): Promise<SessionSummary["counts"]> {
   const [segments, proposals, handoffs] = await Promise.all([
     ctx.db
       .query("sessionSegments")
@@ -99,7 +70,7 @@ async function countSessionChildren(
 export async function shapeSessionSummary(
   ctx: QueryCtx,
   options: { actor: SessionActor; session: Doc<"sessions"> }
-): Promise<SessionSummaryView> {
+): Promise<SessionSummary> {
   const { actor, session } = options;
   return {
     analysis: shapeAnalysisStatus(session),
@@ -120,7 +91,7 @@ export async function shapeSessionSummary(
 export async function reloadSessionSummary(
   ctx: QueryCtx,
   options: { actor: SessionActor; session: Doc<"sessions"> }
-): Promise<{ session: SessionSummaryView }> {
+): Promise<{ session: SessionSummary }> {
   const session = await ctx.db.get(options.session._id);
   if (!session) {
     throw new Error("Session vanished during the write");

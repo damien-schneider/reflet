@@ -1,37 +1,16 @@
-"use client";
+import type { Metadata } from "next";
+import { PortalShell } from "@/features/portal/server/portal-shell";
+import { readDomainSource } from "@/features/portal/server/read-portal";
 
-import { PublicOrgShell } from "@/features/public-org/components/public-org-shell";
-import {
-  PublicOrgNotFound,
-  PublicOrgShellSkeleton,
-} from "@/features/public-org/components/public-org-states";
-import { useCustomDomainOrg } from "@/features/public-org/hooks/use-custom-domain-org";
+/** Every page here names itself. What is left is an address without a page. */
+export const metadata: Metadata = { title: { absolute: "Page not found" } };
 
-export default function CustomDomainLayout({
+export default async function CustomDomainLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const org = useCustomDomainOrg();
-
-  if (org === undefined) {
-    return <PublicOrgShellSkeleton />;
-  }
-
-  if (org === null) {
-    return (
-      <PublicOrgNotFound
-        description="No organization is set up for this domain yet."
-        homeHref="https://www.reflet.app"
-        homeLabel="Go to Reflet"
-        title="Site not found"
-      />
-    );
-  }
-
   return (
-    <PublicOrgShell basePath="" org={org} orgSlug={org.slug}>
-      {children}
-    </PublicOrgShell>
+    <PortalShell source={await readDomainSource()}>{children}</PortalShell>
   );
 }

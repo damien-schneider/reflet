@@ -1,4 +1,5 @@
-import { type SurveyEnding, safeLinkUrl } from "@reflet/survey-core";
+import type { SurveyEnding } from "@reflet/survey-core";
+import { safeLinkUrl } from "@reflet/survey-core";
 import type { ReactNode, RefObject } from "react";
 
 export const DEFAULT_BUTTON_LABEL = "Continue";
@@ -69,13 +70,13 @@ function SuccessMark() {
       <svg
         aria-hidden="true"
         fill="none"
-        height="20"
+        height="22"
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="2.5"
+        strokeWidth="1.75"
         viewBox="0 0 24 24"
-        width="20"
+        width="22"
       >
         <path d="M5 12.5l4.5 4.5L19 7.5" />
       </svg>

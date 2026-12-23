@@ -6,11 +6,8 @@ import {
   wrapUntrusted,
 } from "../../formatters";
 import type { SpokenRun } from "../../speakers/attribution";
-import {
-  type AnalysisSource,
-  type PreparedPrompt,
-  prepareMaterial,
-} from "../analysis_prompt";
+import type { AnalysisSource, PreparedPrompt } from "../analysis_prompt";
+import { prepareMaterial } from "../analysis_prompt";
 
 const MAX_EARLIER_QUOTES = 12;
 
@@ -60,7 +57,7 @@ const answersBlock = (target: ContinuedIntentionSource): string[] => {
     return [];
   }
   return [
-    `Your earlier question and the author's answers:\n${wrapUntrusted(
+    `Your earlier question and the author’s answers:\n${wrapUntrusted(
       "session_data",
       [
         `Question: ${singleLine(target.question)}`,

@@ -1,103 +1,91 @@
-import type { Metadata } from "next";
-import {
-  DocsLink,
-  DocsList,
-  DocsPage,
-  DocsSection,
-  DocsText,
-} from "@/components/docs/docs-page";
-import { generatePageMetadata } from "@/lib/seo-config";
+import { Heading, Text, TextLink } from "@ctrl-ui/react/ui/typography";
+import { docsMetadata } from "@/components/docs/catalogue/docs-metadata";
+import { START_PAGES } from "@/components/docs/catalogue/start-pages";
+import { AgentBanner } from "@/components/docs/home/agent-banner";
+import { GuideCards } from "@/components/docs/home/guide-cards";
+import { KeyGuide } from "@/components/docs/home/key-guide";
+import { GITHUB_URL } from "@/components/marketing/site-links";
 
-export const metadata: Metadata = generatePageMetadata({
-  description:
-    "Use Reflet, integrate feedback into your app, or run your own deployment.",
-  keywords: ["documentation", "sdk", "components", "api reference"],
-  path: "/docs",
-  title: "Documentation",
-});
+const PAGE = START_PAGES.overview;
 
-const SECTIONS = [
-  { id: "use", label: "Use Reflet" },
-  { id: "integrate", label: "Integrate with your app" },
-  { id: "contribute", label: "Run and contribute" },
+export const metadata = docsMetadata(PAGE);
+
+const SOURCE_LINKS = [
+  {
+    href: `${GITHUB_URL}/blob/main/docs/self-hosting.md`,
+    label: "Self-hosting",
+  },
+  {
+    href: `${GITHUB_URL}/blob/main/CONTRIBUTING.md#run-the-app-locally`,
+    label: "Local development",
+  },
+  {
+    href: `${GITHUB_URL}/blob/main/CONTRIBUTING.md`,
+    label: "Contributing",
+  },
 ] as const;
 
 export default function DocsIndexPage() {
   return (
-    <DocsPage
-      description="Collect a request, decide what to build, and tell customers when it ships. Choose the guide for the task in front of you."
-      sections={SECTIONS}
-      title="Documentation"
-    >
-      <DocsSection id="use" sections={SECTIONS}>
-        <DocsText>
-          New to Reflet?{" "}
-          <DocsLink href="/docs/using-reflet">Set up your workspace</DocsLink>{" "}
-          and follow a request through review, planning, and release. The same
-          guide covers support, surveys, status pages, and team settings.
-        </DocsText>
-      </DocsSection>
-      <DocsSection id="integrate" sections={SECTIONS}>
-        <DocsList>
-          <li>
-            <DocsLink href="/docs/widget">Embed a widget</DocsLink> for
-            feedback, live chat, or release notes without building the
-            interface.
-          </li>
-          <li>
-            <DocsLink href="/docs/sdk/installation">Install the SDK</DocsLink>{" "}
-            to build your own feedback UI in JavaScript or React, or display
-            surveys.
-          </li>
-          <li>
-            <DocsLink href="/docs/sdk/devtools">
-              Add development and team tools
-            </DocsLink>{" "}
-            to collect notes and voice sessions with page context.
-          </li>
-          <li>
-            <DocsLink href="/docs/components">Install UI components</DocsLink>{" "}
-            for Sweep corner feedback cards and Horizontal track milestones.
-          </li>
-          <li>
-            <DocsLink href="/docs/api">Call the REST API</DocsLink> for
-            integrations, server-side administration, and webhooks.
-          </li>
-          <li>
-            <DocsLink href="/docs/cli">Use the CLI</DocsLink> to set up a
-            project, manage feedback, or let a coding agent follow a live
-            session.
-          </li>
-        </DocsList>
-        <DocsText>
-          Browser integrations use a public key. Secret keys stay on your server
-          or in a trusted CLI. User identity for votes, comments, and
-          subscriptions must be signed on your server; see{" "}
-          <DocsLink href="/docs/sdk/installation#user-signing">
-            trusted identity
-          </DocsLink>
-          .
-        </DocsText>
-      </DocsSection>
-      <DocsSection id="contribute" sections={SECTIONS}>
-        <DocsList>
-          <li>
-            <DocsLink href="https://github.com/damien-schneider/reflet/blob/main/CONTRIBUTING.md">
-              Local development and contribution
-            </DocsLink>
-          </li>
-          <li>
-            <DocsLink href="https://github.com/damien-schneider/reflet/blob/main/docs/self-hosting.md">
-              Deployment and self-hosting
-            </DocsLink>
-          </li>
-          <li>
-            <DocsLink href="https://github.com/damien-schneider/reflet/blob/main/docs/README.md">
-              Repository documentation and design records
-            </DocsLink>
-          </li>
-        </DocsList>
-      </DocsSection>
-    </DocsPage>
+    <div className="flex max-w-5xl flex-col gap-9 px-5 pt-8 pb-20 sm:px-8 lg:box-content lg:px-16 lg:pt-12">
+      <header className="flex flex-col gap-4">
+        <Heading
+          className="[--text-heading-1:clamp(2.125rem,1.8rem+1.6vw,2.75rem)]"
+          level={1}
+          size="heading-1"
+          weight="semibold"
+        >
+          {PAGE.title}
+        </Heading>
+        <Text
+          as="p"
+          className="max-w-2xl text-pretty"
+          size="body-lg"
+          tone="muted"
+        >
+          {PAGE.summary}
+        </Text>
+      </header>
+      <AgentBanner />
+      <section aria-labelledby="guides">
+        <Heading className="sr-only" id="guides" level={2} size="heading-4">
+          Pick a guide
+        </Heading>
+        <GuideCards />
+      </section>
+      <section aria-labelledby="keys" className="flex flex-col gap-4 pt-2">
+        <Heading
+          className="scroll-mt-22"
+          id="keys"
+          level={2}
+          size="heading-4"
+          weight="semibold"
+        >
+          Which key goes where
+        </Heading>
+        <KeyGuide />
+      </section>
+      <section
+        aria-labelledby="self-host"
+        className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2"
+      >
+        <Heading
+          className="scroll-mt-22"
+          id="self-host"
+          level={2}
+          size="label"
+          weight="medium"
+        >
+          Run it yourself
+        </Heading>
+        {SOURCE_LINKS.map(({ href, label }) => (
+          <Text key={href} size="label" tone="muted">
+            <TextLink href={href} rel="noopener" target="_blank">
+              {label}
+            </TextLink>
+          </Text>
+        ))}
+      </section>
+    </div>
   );
 }

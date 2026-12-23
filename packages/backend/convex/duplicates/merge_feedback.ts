@@ -1,11 +1,11 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-
-/** Trashed or already-merged feedback can neither be merged nor offered as a duplicate. */
-export const isMergeable = (
-  feedback: Doc<"feedback"> | null
-): feedback is Doc<"feedback"> =>
-  feedback !== null && !(feedback.deletedAt || feedback.isMerged);
+import { settledFirstAnswer } from "../feedback/first_answer";
+import { storedVotes } from "../feedback/voting/vote_counts";
+import type { MergePair } from "./merging/transfer";
+import { planTransfer, transferPeople } from "./merging/transfer";
+import { isMergeable, pairBetween } from "./pairs";
 
 export interface MergeRequest {
   mergedBy: string;
@@ -15,12 +15,12 @@ export interface MergeRequest {
   targetFeedbackId: Id<"feedback">;
 }
 
-async function requireMergeableSource(
+async function requireMergeable(
   ctx: MutationCtx,
   request: MergeRequest
-): Promise<Doc<"feedback">> {
+): Promise<MergePair> {
   if (request.sourceFeedbackId === request.targetFeedbackId) {
-    throw new Error("Cannot merge feedback into itself");
+    throw new ConvexError("Pick another request to merge into.");
   }
   const source = await ctx.db.get(request.sourceFeedbackId);
   const target = await ctx.db.get(request.targetFeedbackId);
@@ -28,97 +28,36 @@ async function requireMergeableSource(
     source?.organizationId !== request.organizationId ||
     target?.organizationId !== request.organizationId
   ) {
-    throw new Error("Feedback not found");
+    throw new ConvexError("Feedback not found");
   }
   if (!(isMergeable(source) && isMergeable(target))) {
-    throw new Error("Feedback was deleted or already merged");
+    throw new ConvexError("One of the two was deleted or merged already.");
   }
-  if (request.pairId) {
-    const pair = await ctx.db.get(request.pairId);
-    const pairIds = [pair?.feedbackIdA, pair?.feedbackIdB];
-    const pairMatches =
-      pair?.organizationId === request.organizationId &&
-      pairIds.includes(source._id) &&
-      pairIds.includes(target._id);
-    if (!pairMatches) {
-      throw new Error("Duplicate pair does not match these feedback items");
-    }
-  }
-  return source;
+  return { source, target };
 }
 
-async function transferVotes(
+/** The pair this merge settles, also when it was started from two requests. */
+async function pairToSettle(
   ctx: MutationCtx,
-  sourceId: Id<"feedback">,
-  targetId: Id<"feedback">
-): Promise<void> {
-  const sourceVotes = await ctx.db
-    .query("feedbackVotes")
-    .withIndex("by_feedback", (q) => q.eq("feedbackId", sourceId))
-    .collect();
-
-  for (const vote of sourceVotes) {
-    const { userId } = vote;
-    const existingVote = userId
-      ? await ctx.db
-          .query("feedbackVotes")
-          .withIndex("by_feedback_user", (q) =>
-            q.eq("feedbackId", targetId).eq("userId", userId)
-          )
-          .first()
-      : null;
-    if (!existingVote) {
-      await ctx.db.insert("feedbackVotes", {
-        createdAt: vote.createdAt,
-        externalUserId: vote.externalUserId,
-        feedbackId: targetId,
-        userId,
-        voteType: vote.voteType,
-      });
-    }
+  request: MergeRequest
+): Promise<Doc<"duplicatePairs"> | undefined> {
+  const { pairId, sourceFeedbackId, targetFeedbackId } = request;
+  if (!pairId) {
+    return await pairBetween(ctx, sourceFeedbackId, targetFeedbackId);
   }
-
-  const targetVotes = await ctx.db
-    .query("feedbackVotes")
-    .withIndex("by_feedback", (q) => q.eq("feedbackId", targetId))
-    .collect();
-  const upvotes = targetVotes.filter((v) => v.voteType === "upvote").length;
-  const downvotes = targetVotes.filter((v) => v.voteType === "downvote").length;
-  await ctx.db.patch(targetId, {
-    updatedAt: Date.now(),
-    voteCount: upvotes - downvotes,
-  });
-}
-
-async function transferSubscriptions(
-  ctx: MutationCtx,
-  sourceId: Id<"feedback">,
-  targetId: Id<"feedback">
-): Promise<void> {
-  const sourceSubscriptions = await ctx.db
-    .query("feedbackSubscriptions")
-    .withIndex("by_feedback", (q) => q.eq("feedbackId", sourceId))
-    .collect();
-
-  for (const subscription of sourceSubscriptions) {
-    const { userId } = subscription;
-    const existing = userId
-      ? await ctx.db
-          .query("feedbackSubscriptions")
-          .withIndex("by_feedback_user", (q) =>
-            q.eq("feedbackId", targetId).eq("userId", userId)
-          )
-          .first()
-      : null;
-    if (!existing) {
-      await ctx.db.insert("feedbackSubscriptions", {
-        createdAt: subscription.createdAt,
-        externalUserId: subscription.externalUserId,
-        feedbackId: targetId,
-        userId,
-      });
-    }
+  const pair = await ctx.db.get(pairId);
+  const isTheirs =
+    pair?.organizationId === request.organizationId &&
+    new Set([
+      pair.feedbackIdA,
+      pair.feedbackIdB,
+      sourceFeedbackId,
+      targetFeedbackId,
+    ]).size === 2;
+  if (!isTheirs) {
+    throw new ConvexError("Duplicate pair does not match these feedback items");
   }
+  return pair;
 }
 
 /**
@@ -129,35 +68,41 @@ async function transferSubscriptions(
 export async function mergeFeedbackInto(
   ctx: MutationCtx,
   request: MergeRequest
-): Promise<void> {
-  const source = await requireMergeableSource(ctx, request);
-  const { sourceFeedbackId, targetFeedbackId } = request;
-
-  await transferVotes(ctx, sourceFeedbackId, targetFeedbackId);
-  await transferSubscriptions(ctx, sourceFeedbackId, targetFeedbackId);
+): Promise<Id<"mergeHistory">> {
+  const { source, target } = await requireMergeable(ctx, request);
+  const pair = await pairToSettle(ctx, request);
+  const plan = await planTransfer(ctx, { source, target });
+  const inserted = await transferPeople(ctx, plan, target._id);
 
   const now = Date.now();
-  await ctx.db.insert("mergeHistory", {
-    mergedAt: now,
-    mergedBy: request.mergedBy,
-    organizationId: request.organizationId,
-    sourceDescription: source.description,
-    sourceFeedbackId,
-    sourceStatus: source.status,
-    sourceTitle: source.title,
-    sourceVoteCount: source.voteCount,
-    targetFeedbackId,
-  });
-  await ctx.db.patch(sourceFeedbackId, {
-    isMerged: true,
-    mergedIntoId: targetFeedbackId,
+  await ctx.db.patch(target._id, {
+    ...storedVotes(plan.result),
+    ...(await settledFirstAnswer(ctx, target)),
     updatedAt: now,
   });
-  if (request.pairId) {
-    await ctx.db.patch(request.pairId, {
+  await ctx.db.patch(source._id, {
+    isMerged: true,
+    mergedIntoId: target._id,
+    updatedAt: now,
+  });
+  if (pair) {
+    await ctx.db.patch(pair._id, {
       resolvedAt: now,
       resolvedBy: request.mergedBy,
       status: "merged",
     });
   }
+  return await ctx.db.insert("mergeHistory", {
+    ...inserted,
+    mergedAt: now,
+    mergedBy: request.mergedBy,
+    organizationId: request.organizationId,
+    pairId: pair?._id,
+    sourceDescription: source.description,
+    sourceFeedbackId: source._id,
+    sourceStatus: source.status,
+    sourceTitle: source.title,
+    sourceVoteCount: source.voteCount,
+    targetFeedbackId: target._id,
+  });
 }

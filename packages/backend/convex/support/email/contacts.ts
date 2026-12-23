@@ -1,18 +1,15 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import {
-  type MutationCtx,
-  mutation,
-  type QueryCtx,
-  query,
-} from "../../_generated/server";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { mutation, query } from "../../_generated/server";
 import {
   addSuppressionOnce,
   isGloballySuppressed,
   isSupportRecipientSuppressed,
   normalizeEmail,
 } from "../../email/suppression";
+import { goneError } from "../../shared/gone";
 import { randomSecretHex } from "../../shared/hmac";
 import { rateLimiter } from "../../shared/rate_limits";
 import { findConversationIdByThreadToken } from "../thread_tokens";
@@ -23,6 +20,7 @@ import {
   orgHasSupportEmailDomainPlan,
   resolveCustomerDelivery,
 } from "./delivery_policy";
+import { sendHeldReplies } from "./held_replies";
 
 const VERIFICATION_TOKEN_BYTES = 16;
 
@@ -42,6 +40,7 @@ export const markContactVerified = async (
         verificationToken: undefined,
         verifiedAt: now,
       });
+      await sendHeldReplies(ctx, contact);
     }
     return;
   }
@@ -128,7 +127,7 @@ export const requestContactConfirmation = async (
   }
   const organization = await ctx.db.get(organizationId);
   if (!organization) {
-    throw new Error("Organization not found");
+    throw goneError("workspace");
   }
   if (!(await hasConfirmationEmailBudget(ctx, email, organizationId))) {
     return { confirmationRequired: true };
@@ -182,10 +181,7 @@ export const confirmContact = mutation({
         "This confirmation link is invalid or has expired."
       );
     }
-    await ctx.db.patch(contact._id, {
-      verificationToken: undefined,
-      verifiedAt: Date.now(),
-    });
+    await markContactVerified(ctx, contact);
     return { orgName: organization.name, orgSlug: organization.slug };
   },
   returns: v.object({ orgName: v.string(), orgSlug: v.string() }),

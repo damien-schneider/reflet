@@ -1,16 +1,14 @@
 import type { SpeechChunk } from "../../capture/audio/speech-chunker";
 import { maxWavDurationMs } from "../../capture/audio/wav";
 import { captureFrame, describeElementRef } from "../../capture/element-ref";
-import {
-  createEvidenceScheduler,
-  type EvidenceRequest,
-  type EvidenceScheduler,
+import type {
+  EvidenceRequest,
+  EvidenceScheduler,
 } from "../../capture/page/evidence-scheduler";
+import { createEvidenceScheduler } from "../../capture/page/evidence-scheduler";
 import type { SessionClock } from "../../capture/session-clock";
-import {
-  SpeakerDetection,
-  type SpeakerDetectionState,
-} from "../../capture/speakers/speaker-detection";
+import type { SpeakerDetectionState } from "../../capture/speakers/speaker-detection";
+import { SpeakerDetection } from "../../capture/speakers/speaker-detection";
 import type { AccountSessions } from "../../local/local-sessions";
 import type { OutboxPayload, StoredDraft } from "../../local/session-store";
 import type {
@@ -22,16 +20,10 @@ import type {
   SpeakerTurn,
 } from "../../protocol";
 import type { SurfaceCapture } from "../surface-capture";
-import {
-  type CollectionRun,
-  startCollectionRun,
-  type VoiceCapture,
-} from "./collection-run";
-import {
-  createEventBatcher,
-  type EventBatcher,
-  eventBatchSize,
-} from "./event-batcher";
+import type { CollectionRun, VoiceCapture } from "./collection-run";
+import { startCollectionRun } from "./collection-run";
+import type { EventBatcher } from "./event-batcher";
+import { createEventBatcher, eventBatchSize } from "./event-batcher";
 import {
   evidencePayload,
   speakerPayloads,
@@ -83,6 +75,8 @@ export class LiveSession {
   private speakersSettling: number | undefined;
   private stopListening: AbortController | null = null;
   private tick: number | undefined;
+  /** All that was handed to the outbox so far. A recording takes a while to store. */
+  private written: Promise<unknown> = Promise.resolve();
 
   constructor(options: LiveSessionOptions) {
     this.options = options;
@@ -128,13 +122,14 @@ export class LiveSession {
     const atMs = this.clock.atMs();
     await this.finishSpeakers();
     this.stop();
+    // The analysis reads what came before it, so the last words go first.
+    await this.written;
     const { outbox, store } = this.options.account;
-    await outbox.enqueue(this.sessionKey, {
-      action: "end",
-      atMs,
-      kind: "collection",
-    });
-    await outbox.enqueue(this.sessionKey, { kind: "analyze" });
+    await outbox.enqueue(
+      this.sessionKey,
+      { action: "end", atMs, kind: "collection" },
+      { kind: "analyze" }
+    );
     await store.patchDraft(this.sessionKey, this.draftPatch("ended"));
   }
 
@@ -171,9 +166,10 @@ export class LiveSession {
   }
 
   persist(payload: OutboxPayload): void {
-    this.options.account.outbox
+    const write = this.options.account.outbox
       .enqueue(this.sessionKey, payload)
       .catch(this.hooks.onStorageFailure);
+    this.written = Promise.all([this.written, write]);
   }
 
   resume(voice: VoiceCapture): void {
@@ -292,9 +288,10 @@ export class LiveSession {
 
   private async finishSpeakers(): Promise<void> {
     const turns = (await this.speakers?.finishRun()) ?? [];
-    for (const payload of speakerPayloads(turns)) {
-      await this.options.account.outbox.enqueue(this.sessionKey, payload);
-    }
+    await this.options.account.outbox.enqueue(
+      this.sessionKey,
+      ...speakerPayloads(turns)
+    );
   }
 
   private listen(): void {

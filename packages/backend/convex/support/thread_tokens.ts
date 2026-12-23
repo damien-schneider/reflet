@@ -1,4 +1,4 @@
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { randomSecretHex } from "../shared/hmac";
 
@@ -15,16 +15,20 @@ export const findConversationIdByThreadToken = async (
   return row?.conversationId ?? null;
 };
 
-export const findThreadToken = async (
+const findThreadTokenRow = async (
   ctx: QueryCtx,
   conversationId: Id<"supportConversations">
-): Promise<string | null> => {
-  const row = await ctx.db
+): Promise<Doc<"supportThreadTokens"> | null> =>
+  await ctx.db
     .query("supportThreadTokens")
     .withIndex("by_conversation", (q) => q.eq("conversationId", conversationId))
     .unique();
-  return row?.token ?? null;
-};
+
+export const findThreadToken = async (
+  ctx: QueryCtx,
+  conversationId: Id<"supportConversations">
+): Promise<string | null> =>
+  (await findThreadTokenRow(ctx, conversationId))?.token ?? null;
 
 export const ensureThreadToken = async (
   ctx: MutationCtx,
@@ -37,4 +41,23 @@ export const ensureThreadToken = async (
   const token = randomSecretHex(THREAD_TOKEN_BYTES);
   await ctx.db.insert("supportThreadTokens", { conversationId, token });
   return token;
+};
+
+/** The old inbox holds the thread link, so the link ends with that address. */
+export const replaceGuestEmail = async (
+  ctx: MutationCtx,
+  conversation: Doc<"supportConversations">,
+  email: string
+): Promise<void> => {
+  if (email === conversation.guestEmail) {
+    return;
+  }
+  await ctx.db.patch(conversation._id, {
+    customerNoticeSentAt: undefined,
+    guestEmail: email,
+  });
+  const link = await findThreadTokenRow(ctx, conversation._id);
+  if (link) {
+    await ctx.db.delete(link._id);
+  }
 };

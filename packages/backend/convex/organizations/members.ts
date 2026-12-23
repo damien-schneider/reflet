@@ -1,21 +1,23 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { type MutationCtx, mutation, query } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { authComponent } from "../auth/auth";
-import { requireAuthUser } from "../shared/access";
-import { memberRole } from "../shared/validators";
+import {
+  isOrgMemberViewer,
+  requireOrgMember,
+  viewerMembership,
+} from "../shared/access";
+import { goneError } from "../shared/gone";
+import { storedRow } from "../shared/stored_row";
+import { organizationTables } from "./tableFields";
 
-const membershipDoc = v.object({
-  _creationTime: v.number(),
-  _id: v.id("organizationMembers"),
-  createdAt: v.number(),
-  organizationId: v.id("organizations"),
-  role: memberRole,
-  userId: v.string(),
-});
+const membershipDoc = storedRow(
+  "organizationMembers",
+  organizationTables.organizationMembers
+);
 
-const memberWithUser = v.object({
-  ...membershipDoc.fields,
+const memberWithUser = membershipDoc.extend({
   user: v.union(
     v.null(),
     v.object({
@@ -63,20 +65,7 @@ const releaseMemberAccess = async (
 export const list = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return [];
-    }
-
-    // Verify user is a member of this org
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
+    if (!(await isOrgMemberViewer(ctx, args.organizationId))) {
       return [];
     }
 
@@ -117,21 +106,8 @@ export const list = query({
  */
 export const getMembership = query({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return null;
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    return membership;
-  },
+  handler: async (ctx, args) =>
+    await viewerMembership(ctx, args.organizationId),
   returns: v.union(membershipDoc, v.null()),
 });
 /**
@@ -143,28 +119,13 @@ export const remove = mutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    // Get the membership to remove
+    const { membership, user } = await requireOrgMember(
+      ctx,
+      args.organizationId
+    );
     const memberToRemove = await ctx.db.get(args.memberId);
-    if (!memberToRemove) {
-      throw new Error("Member not found");
-    }
-
-    if (memberToRemove.organizationId !== args.organizationId) {
-      throw new Error("Member does not belong to this organization");
-    }
-
-    // Check current user's permission
-    const currentMembership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", args.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!currentMembership) {
-      throw new Error("You are not a member of this organization");
+    if (memberToRemove?.organizationId !== args.organizationId) {
+      throw goneError("member");
     }
 
     const isLeaving = memberToRemove.userId === user._id;
@@ -172,20 +133,22 @@ export const remove = mutation({
     // Only the owner can remove admins; an admin may still leave on their own
     if (
       memberToRemove.role === "admin" &&
-      currentMembership.role !== "owner" &&
+      membership.role !== "owner" &&
       !isLeaving
     ) {
-      throw new Error("Only the owner can remove admins");
+      throw new ConvexError("Only the owner can remove an admin.");
     }
 
-    // Cannot remove owner
     if (memberToRemove.role === "owner") {
-      throw new Error("Cannot remove the owner");
+      throw new ConvexError(
+        isLeaving
+          ? "You own this workspace. Delete it instead of leaving it."
+          : "Nobody can remove the owner of a workspace."
+      );
     }
 
-    // Members can only remove themselves
-    if (currentMembership.role === "member" && !isLeaving) {
-      throw new Error("You don't have permission to remove members");
+    if (membership.role === "member" && !isLeaving) {
+      throw new ConvexError("Only admins can remove members.");
     }
 
     await releaseMemberAccess(ctx, memberToRemove);
@@ -205,43 +168,19 @@ export const updateRole = mutation({
     role: v.union(v.literal("admin"), v.literal("member")),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
     const memberToUpdate = await ctx.db.get(args.memberId);
     if (!memberToUpdate) {
-      throw new Error("Member not found");
+      throw goneError("member");
     }
-
-    // Cannot change owner's role
+    const { membership } = await requireOrgMember(
+      ctx,
+      memberToUpdate.organizationId
+    );
+    if (membership.role !== "owner") {
+      throw new ConvexError("Only the owner can change who is an admin.");
+    }
     if (memberToUpdate.role === "owner") {
-      throw new Error("Cannot change the owner's role");
-    }
-
-    // Check current user's permission
-    const currentMembership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q
-          .eq("organizationId", memberToUpdate.organizationId)
-          .eq("userId", user._id)
-      )
-      .unique();
-
-    if (!currentMembership) {
-      throw new Error("You are not a member of this organization");
-    }
-
-    // Only owner can change roles to/from admin
-    if (
-      (memberToUpdate.role === "admin" || args.role === "admin") &&
-      currentMembership.role !== "owner"
-    ) {
-      throw new Error("Only the owner can manage admin roles");
-    }
-
-    // Admins can only change members to members (no-op)
-    if (currentMembership.role === "admin" && args.role === "admin") {
-      throw new Error("Only the owner can promote members to admin");
+      throw new ConvexError("The owner of a workspace is always an admin.");
     }
 
     await ctx.db.patch(args.memberId, { role: args.role });

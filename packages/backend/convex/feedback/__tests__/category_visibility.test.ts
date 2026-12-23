@@ -67,7 +67,7 @@ test("public feedback projections hide team categories while member projections 
   const items = await t.query(api.feedback.list.listByOrganization, {
     organizationId,
   });
-  expect(items[0].tags.map((tag) => tag?.name)).toEqual(["Public"]);
+  expect(items[0]?.tags.map((tag) => tag?.name)).toEqual(["Public"]);
   expect(
     (await t.query(api.feedback.queries.get, { id: feedbackId }))?.tags.map(
       (tag) => tag?.name
@@ -88,7 +88,7 @@ test("public feedback projections hide team categories while member projections 
   const board = await signedIn.query(api.feedback.list.listByOrganization, {
     organizationId,
   });
-  expect(board[0].tags.map((tag) => tag?.name).sort()).toEqual([
+  expect(board[0]?.tags.map((tag) => tag?.name).sort()).toEqual([
     "Private",
     "Public",
     "Unconfigured",
@@ -106,7 +106,7 @@ test("widget projections use public categories and authorized private context re
     internal.feedback.api_public_list.listFeedbackByOrganization,
     { organizationId }
   );
-  expect(publicList.items[0].tags.map((tag) => tag.name)).toEqual(["Public"]);
+  expect(publicList.items[0]?.tags.map((tag) => tag.name)).toEqual(["Public"]);
   const detail = await t.query(
     internal.feedback.api_public_list.getFeedbackByOrganization,
     { feedbackId, organizationId }
@@ -153,7 +153,7 @@ test("a visitor cannot infer private category associations by filtering with its
   expect(privateWidget.items.map((item) => item.id)).toEqual([feedbackId]);
 });
 
-test("JEV still receives the team's full category catalog", async () => {
+test("JEV still receives the team’s full category catalog", async () => {
   const { t, feedbackId } = await seedCategories();
   await applyRecordedTriage(t, { feedbackId });
   const run = await t.run((ctx) => ctx.db.query("feedbackTriageRuns").first());
@@ -195,4 +195,25 @@ test("the category editor persists audience and appearance updates preserve ever
   expect((await t.run((ctx) => ctx.db.get(id)))?.settings).toEqual({
     isPublic: false,
   });
+});
+
+test("the category editor takes an icon off, and leaves one alone that it does not mention", async () => {
+  const { t, organizationId } = await seedCategories();
+  const signedIn = t.withIdentity({
+    sessionId: member._id,
+    subject: member._id,
+  });
+  const { create, update } = api.organizations.tag_manager_actions;
+  const id = await signedIn.mutation(create, {
+    color: "red",
+    icon: "🔥",
+    name: "Urgent",
+    organizationId,
+  });
+  const iconOf = async () => (await t.run((ctx) => ctx.db.get(id)))?.icon;
+
+  await signedIn.mutation(update, { id, name: "Hot" });
+  expect(await iconOf()).toBe("🔥");
+  await signedIn.mutation(update, { icon: null, id });
+  expect(await iconOf()).toBeUndefined();
 });

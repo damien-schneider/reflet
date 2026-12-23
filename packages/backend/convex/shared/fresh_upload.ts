@@ -35,6 +35,16 @@ export async function isStorageAttached(
       .query("sessionEvidence")
       .withIndex("by_image_storage", (q) => q.eq("image.storageId", storageId))
       .first(),
+    ctx.db
+      .query("supportAttachments")
+      .withIndex("by_storage", (q) => q.eq("file.storageId", storageId))
+      .first(),
+    ctx.db
+      .query("organizations")
+      .withIndex("by_portal_cover", (q) =>
+        q.eq("portalSettings.coverStorageId", storageId)
+      )
+      .first(),
   ]);
   return references.some((reference) => reference !== null);
 }

@@ -1,3 +1,4 @@
+import { LIGHT_PALETTE } from "@reflet/widget-core/theme/palette";
 import {
   capturedFromCanvas,
   capturedViewportSize,
@@ -10,7 +11,7 @@ import { renderedBox } from "../find-on-page";
 const CROP_PADDING = 32;
 const MIN_CROP_SIZE = 160;
 const SNAPSHOT_MAX_WIDTH = 800;
-const OUTLINE_COLOR = "#4f46e5";
+const OUTLINE_COLOR = LIGHT_PALETTE.ochre;
 const OUTLINE_WIDTH = 2;
 
 interface Box {

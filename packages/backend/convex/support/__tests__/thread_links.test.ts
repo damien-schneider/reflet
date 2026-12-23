@@ -93,7 +93,7 @@ describe("support thread links", () => {
     expect(messages[0]?.isOwnMessage).toBe(true);
   });
 
-  test("a team member opening a customer's link writes as that customer", async () => {
+  test("a team member opening a customer’s link writes as that customer", async () => {
     const { conversationId, t, token } = await setup();
     const teamMember = t.withIdentity({
       sessionId: TEAM_ADMIN._id,

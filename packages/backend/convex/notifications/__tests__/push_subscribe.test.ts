@@ -4,17 +4,26 @@ import { api } from "../../_generated/api";
 import { setupTest } from "../../test.helpers";
 
 const ALICE = { _id: "user_alice", email: "alice@example.com" };
-const MALLORY = { _id: "user_mallory", email: "mallory@example.com" };
+const BOB = { _id: "user_bob", email: "bob@example.com" };
 const FCM_ENDPOINT = "https://fcm.googleapis.com/fcm/send/alice-token";
 
+const keys = { auth: "auth-key", p256dh: "p256dh-key" };
+
 const setup = () => {
-  const t = setupTest({ authUsers: [ALICE, MALLORY] });
+  const t = setupTest({ authUsers: [ALICE, BOB] });
   const as = (user: typeof ALICE) =>
     t.withIdentity({ sessionId: user._id, subject: user._id });
-  return { as, t };
+  const subscribe = (user: typeof ALICE) =>
+    as(user).mutation(api.notifications.push_queries.subscribe, {
+      ...keys,
+      endpoint: FCM_ENDPOINT,
+    });
+  const isOn = (user: typeof ALICE) =>
+    as(user).query(api.notifications.push_queries.isDeviceSubscribed, {
+      endpoint: FCM_ENDPOINT,
+    });
+  return { as, isOn, subscribe, t };
 };
-
-const keys = { auth: "auth-key", p256dh: "p256dh-key" };
 
 describe("push subscribe", () => {
   test.each([
@@ -26,11 +35,11 @@ describe("push subscribe", () => {
   ])("rejects non-push-service endpoint %s", async (endpoint) => {
     const { as } = setup();
     await expect(
-      as(MALLORY).mutation(api.notifications.push_queries.subscribe, {
+      as(BOB).mutation(api.notifications.push_queries.subscribe, {
         ...keys,
         endpoint,
       })
-    ).rejects.toThrow("Unsupported push endpoint");
+    ).rejects.toThrow("can’t send messages to this browser");
   });
 
   test("accepts known push services", async () => {
@@ -53,27 +62,50 @@ describe("push subscribe", () => {
     expect(subscriptions).toHaveLength(4);
   });
 
-  test("refuses to take over another user's endpoint", async () => {
-    const { as, t } = setup();
-    await as(ALICE).mutation(api.notifications.push_queries.subscribe, {
-      ...keys,
-      endpoint: FCM_ENDPOINT,
-    });
+  test("a browser belongs to whoever is signed in there now", async () => {
+    const { as, isOn, subscribe } = setup();
+    await subscribe(ALICE);
+    expect(await isOn(ALICE)).toBe(true);
+    expect(await isOn(BOB)).toBe(false);
 
-    await expect(
-      as(MALLORY).mutation(api.notifications.push_queries.subscribe, {
-        auth: "mallory-auth",
+    await subscribe(BOB);
+
+    expect(await isOn(ALICE)).toBe(false);
+    expect(await isOn(BOB)).toBe(true);
+    expect(
+      await as(ALICE).query(
+        api.notifications.push_queries.getUserSubscriptions,
+        {}
+      )
+    ).toEqual([]);
+  });
+
+  test("the browser can take itself off the list, also after the session ended", async () => {
+    const { as, isOn, subscribe, t } = setup();
+    const { unsubscribe } = api.notifications.push_queries;
+    const endpoint = FCM_ENDPOINT;
+
+    await subscribe(ALICE);
+    await as(ALICE).mutation(unsubscribe, { endpoint });
+    expect(await isOn(ALICE)).toBe(false);
+
+    await subscribe(ALICE);
+    await t.mutation(unsubscribe, { endpoint });
+    expect(await isOn(ALICE)).toBe(false);
+
+    await subscribe(ALICE);
+    await as(BOB).mutation(unsubscribe, { endpoint });
+    expect(await isOn(ALICE)).toBe(false);
+    await as(BOB).mutation(unsubscribe, { endpoint });
+  });
+
+  test("nobody is told about a browser while signed out", async () => {
+    const { subscribe, t } = setup();
+    await subscribe(ALICE);
+    expect(
+      await t.query(api.notifications.push_queries.isDeviceSubscribed, {
         endpoint: FCM_ENDPOINT,
-        p256dh: "mallory-p256dh",
       })
-    ).rejects.toThrow("Push endpoint is registered to another user");
-
-    const stored = await t.run((ctx) =>
-      ctx.db
-        .query("pushSubscriptions")
-        .withIndex("by_endpoint", (q) => q.eq("endpoint", FCM_ENDPOINT))
-        .unique()
-    );
-    expect(stored).toMatchObject({ ...keys, userId: ALICE._id });
+    ).toBe(false);
   });
 });

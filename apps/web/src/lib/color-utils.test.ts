@@ -1,67 +1,86 @@
 import { describe, expect, it } from "vitest";
-import type { ColorPalette } from "./color-utils";
-import { generateColorCssVars, generateColorPalette } from "./color-utils";
+import {
+  contrastRatio,
+  READABLE,
+  readableTextOn,
+  tenantAccent,
+} from "@/lib/color-utils";
 
-describe("generateColorPalette", () => {
-  it("sets primary to the original hex (with #)", () => {
-    expect(generateColorPalette("#ff0000").primary).toBe("#ff0000");
-    expect(generateColorPalette("ff0000").primary).toBe("#ff0000");
-  });
+const DARK_GROUND = "#1f201b";
 
-  it("generates a darker hover color", () => {
-    const palette = generateColorPalette("#3b82f6");
-    // hover should be a valid hex
-    expect(palette.primaryHover).toMatch(/^#[0-9a-f]{6}$/i);
-    // hover should be different from primary
-    expect(palette.primaryHover).not.toBe(palette.primary);
-  });
+const BRANDS = [
+  "#59724b",
+  "#1a237e",
+  "#3b82f6",
+  "#ef4444",
+  "#f97316",
+  "#ffee58",
+  "#22c55e",
+  "#6366f1",
+  "#0a0a0a",
+  "#ffffff",
+  "#7f7f7f",
+  "#00ffff",
+  "#8b0000",
+];
 
-  it("returns white foreground for dark colors", () => {
-    const palette = generateColorPalette("#000000");
-    expect(palette.primaryForeground).toBe("#ffffff");
-
-    const darkBlue = generateColorPalette("#1a1a2e");
-    expect(darkBlue.primaryForeground).toBe("#ffffff");
-  });
-
-  it("returns black foreground for light colors", () => {
-    const palette = generateColorPalette("#ffffff");
-    expect(palette.primaryForeground).toBe("#000000");
-
-    const lightYellow = generateColorPalette("#ffff00");
-    expect(lightYellow.primaryForeground).toBe("#000000");
-  });
-
-  it("handles grayscale colors (0 saturation)", () => {
-    const palette = generateColorPalette("#808080");
-    expect(palette.primary).toBe("#808080");
-    expect(palette.primaryHover).toMatch(/^#[0-9a-f]{6}$/i);
-  });
-
-  it("returns valid hex for all palette values", () => {
-    const hexRegex = /^#[0-9a-f]{6}$/i;
-    const palette = generateColorPalette("#e91e63");
-    expect(palette.primary).toMatch(hexRegex);
-    expect(palette.primaryHover).toMatch(hexRegex);
-    expect(palette.primaryLight).toMatch(hexRegex);
-    expect(["#000000", "#ffffff"]).toContain(palette.primaryForeground);
+describe("contrastRatio", () => {
+  it("follows WCAG", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21);
+    expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 1);
+    expect(contrastRatio("#59724b", "#59724b")).toBe(1);
   });
 });
 
-describe("generateColorCssVars", () => {
-  it("returns all four CSS custom properties", () => {
-    const palette: ColorPalette = {
-      primary: "#3b82f6",
-      primaryForeground: "#ffffff",
-      primaryHover: "#2563eb",
-      primaryLight: "#eff6ff",
-    };
-
-    const vars = generateColorCssVars(palette);
-
-    expect(vars["--color-primary"]).toBe("#3b82f6");
-    expect(vars["--color-primary-hover"]).toBe("#2563eb");
-    expect(vars["--color-primary-light"]).toBe("#eff6ff");
-    expect(vars["--color-primary-foreground"]).toBe("#ffffff");
+describe("tenantAccent", () => {
+  it.each(BRANDS)("keeps button text readable on %s", (brand) => {
+    const { dark, light } = tenantAccent(brand);
+    for (const accent of [dark, light]) {
+      if (accent) {
+        expect(
+          contrastRatio(accent.background, accent.text)
+        ).toBeGreaterThanOrEqual(READABLE);
+      }
+    }
   });
+
+  it.each(BRANDS)("keeps a %s button visible on a dark page", (brand) => {
+    const { dark } = tenantAccent(brand);
+    if (dark) {
+      expect(
+        contrastRatio(dark.background, DARK_GROUND)
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("does not touch the customer’s color on a light page", () => {
+    expect(tenantAccent("#3B82F6").light?.background).toBe("#3b82f6");
+    expect(tenantAccent("fe5").light?.background).toBe("#ffee55");
+  });
+
+  it("lifts a deep color in dark and keeps its hue", () => {
+    const { dark } = tenantAccent("#1a237e");
+    expect(dark?.background).not.toBe("#1a237e");
+    expect(dark?.background).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("leaves black and white to the theme where they would vanish", () => {
+    expect(tenantAccent("#000000").dark).toBeNull();
+    expect(tenantAccent("#000000").light?.text).toBe("#ffffff");
+    expect(tenantAccent("#ffffff").light).toBeNull();
+    expect(tenantAccent("#ffffff").dark?.text).toBe("#1f201b");
+  });
+
+  it("ignores what is not a color", () => {
+    expect(tenantAccent(undefined)).toEqual({ dark: null, light: null });
+    expect(tenantAccent("red; } body { display: none")).toEqual({
+      dark: null,
+      light: null,
+    });
+  });
+});
+
+it("prefers white text, then ink, then black", () => {
+  expect(readableTextOn("#1a237e")).toBe("#ffffff");
+  expect(readableTextOn("#ffee58")).toBe("#1f201b");
 });

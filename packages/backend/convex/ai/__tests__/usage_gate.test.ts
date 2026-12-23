@@ -71,7 +71,7 @@ describe("consumeAiGeneration", () => {
 });
 
 describe("matchReleaseFeedback", () => {
-  test("refuses another organization's release before calling the model", async () => {
+  test("refuses another organization’s release before calling the model", async () => {
     const { as, releaseId } = await setup();
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);

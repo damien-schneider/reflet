@@ -80,7 +80,8 @@ export const supportEmailTables = {
     size: v.number(),
   })
     .index("by_message", ["messageId"])
-    .index("by_conversation", ["conversationId"]),
+    .index("by_conversation", ["conversationId"])
+    .index("by_storage", ["file.storageId"]),
 
   supportContacts: defineTable({
     createdAt: v.number(),
@@ -131,6 +132,7 @@ export const supportEmailTables = {
     subject: v.string(),
     to: v.array(v.string()),
   })
+    .index("by_conversation", ["conversationId"])
     .index("by_resend_email_id", ["resendEmailId"])
     .index("by_rfc_message_id", ["rfcMessageId"])
     .index("by_status_received", ["status", "receivedAt"]),

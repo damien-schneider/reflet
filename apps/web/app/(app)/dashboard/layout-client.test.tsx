@@ -1,40 +1,33 @@
 import DashboardLayoutClient from "@app/(app)/dashboard/layout-client";
-import { SidebarTrigger } from "@ctrl-ui/react/ui/sidebar";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { resetConvex, setAuth } from "@/testing/fake-convex";
+import { pretendLayout } from "@/testing/fake-layout";
+import { visit } from "@/testing/fake-navigation";
 
-const auth = vi.hoisted(() => ({ isAuthenticated: false, isLoading: true }));
 const dashboard = vi.hoisted(() => ({ fails: false }));
-vi.mock("convex/react", () => ({
-  useConvexAuth: () => auth,
-  useQuery: () => undefined,
-}));
-vi.mock("next/navigation", () => ({
-  useParams: () => ({ orgSlug: "acme" }),
-  usePathname: () => "/dashboard/acme",
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock("convex/react", () => import("@/testing/fake-convex"));
+vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
-  default: () => <p>Sign in</p>,
+  default: ({ redirectTo }: { redirectTo?: string }) => (
+    <p data-back-to={redirectTo}>Sign in</p>
+  ),
 }));
-vi.mock("./dashboard-content", () => ({
-  DashboardContent: ({ children }: { children: ReactNode }) => {
+vi.mock("@/features/dashboard/components/frame/dashboard-frame", () => ({
+  DashboardFrame: ({ children }: { children: ReactNode }) => {
     if (dashboard.fails) {
       throw new Error("Dashboard query failed");
     }
-    return (
-      <>
-        <SidebarTrigger />
-        {children}
-      </>
-    );
+    return children;
   },
 }));
 
 beforeEach(() => {
-  auth.isAuthenticated = false;
-  auth.isLoading = true;
+  resetConvex();
+  setAuth({ isAuthenticated: false, isLoading: true });
+  visit("/dashboard/acme", { orgSlug: "acme" });
+  pretendLayout();
   dashboard.fails = false;
   vi.stubGlobal(
     "matchMedia",
@@ -44,14 +37,6 @@ beforeEach(() => {
       removeEventListener: vi.fn(),
     }))
   );
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    }
-  );
 });
 
 afterEach(() => {
@@ -60,7 +45,7 @@ afterEach(() => {
 });
 
 it("keeps the same shell while authentication resolves without exposing private content", () => {
-  const { container, rerender } = render(
+  const { container } = render(
     <DashboardLayoutClient>
       <p>Private feedback</p>
     </DashboardLayoutClient>
@@ -68,28 +53,28 @@ it("keeps the same shell while authentication resolves without exposing private 
   expect(screen.queryByText("Private feedback")).not.toBeInTheDocument();
   const shell = container.querySelector("[data-app-shell]");
   expect(shell).not.toBeNull();
-  auth.isLoading = false;
-  auth.isAuthenticated = true;
-  rerender(
-    <DashboardLayoutClient>
-      <p>Private feedback</p>
-    </DashboardLayoutClient>
-  );
+
+  setAuth({ isAuthenticated: true, isLoading: false });
   expect(screen.getByText("Private feedback")).toBeVisible();
   expect(container.querySelector("[data-app-shell]")).toBe(shell);
-  auth.isAuthenticated = false;
-  rerender(
-    <DashboardLayoutClient>
-      <p>Private feedback</p>
-    </DashboardLayoutClient>
-  );
+
+  setAuth({ isAuthenticated: false, isLoading: false });
   expect(screen.getByText("Sign in")).toBeVisible();
   expect(screen.queryByText("Private feedback")).not.toBeInTheDocument();
 });
 
-it("keeps usable sidebar navigation when the dashboard layout fails", () => {
-  auth.isAuthenticated = true;
-  auth.isLoading = false;
+it("brings people back to the filtered list they opened, not only to its page", () => {
+  visit("/dashboard/acme/roadmap?owner=maya", { orgSlug: "acme" });
+  setAuth({ isAuthenticated: false, isLoading: false });
+  render(<DashboardLayoutClient>{null}</DashboardLayoutClient>);
+  expect(screen.getByText("Sign in")).toHaveAttribute(
+    "data-back-to",
+    "/dashboard/acme/roadmap?owner=maya"
+  );
+});
+
+it("keeps a way to every page when the frame fails", () => {
+  setAuth({ isAuthenticated: true, isLoading: false });
   dashboard.fails = true;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 
@@ -107,7 +92,7 @@ it("keeps usable sidebar navigation when the dashboard layout fails", () => {
     "href",
     "/dashboard/acme"
   );
-  expect(screen.getByRole("button", { name: "Open navigation" })).toBeVisible();
+  expect(alert).toHaveTextContent("Something went wrong");
   expect(screen.queryByText("Private inbox")).not.toBeInTheDocument();
 
   dashboard.fails = false;

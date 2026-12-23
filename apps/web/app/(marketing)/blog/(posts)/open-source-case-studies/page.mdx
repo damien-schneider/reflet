@@ -3,14 +3,15 @@ import { Callout } from "@/features/blog/components/callout";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Open Source Product Feedback: Case Studies from GitHub, GitLab & More",
-  description: "Explore how major open source projects like GitHub, GitLab, and VS Code manage community feedback, prioritize contributions, and balance community input with product vision.",
+  title: "How open source projects handle feedback",
+  description: "How VS Code, GitLab, React, Kubernetes and Homebrew sort requests, going by the processes they publish.",
   date: "2025-01-10",
+  updated: "2026-12-22",
   author: "Damien Schneider",
   authorRole: "Founder",
   category: "case-study",
   tags: ["open source", "case studies", "community management", "GitHub"],
-  readingTime: "11 min read",
+  readingTime: "9 min read",
   seoKeywords: ["open source feedback", "community management", "GitHub feedback"],
 };
 
@@ -27,13 +28,13 @@ export default function Layout({ children }) {
 
 Open source projects face unique challenges when managing product feedback. Unlike traditional software companies, they must balance the expectations of free users, the needs of enterprise customers, the enthusiasm of contributors, and the sustainability of maintainers.
 
-This article examines how some of the most successful open source projects handle feedback, what lessons we can learn from their approaches, and how these patterns apply to projects of all sizes.
+This article looks at how five large projects handle it, going by the processes they publish, and at what works for a project of any size. We read those pages again in December 2026. Processes change, so follow the links before you copy one.
 
-## The Open Source Feedback Challenge
+## The open source feedback challenge
 
-Before diving into case studies, let us understand what makes open source feedback unique.
+Before diving into case studies, here is what makes open source feedback unique.
 
-### Diverse Stakeholder Groups
+### Diverse stakeholder groups
 
 Open source projects serve multiple audiences simultaneously:
 
@@ -43,155 +44,144 @@ Open source projects serve multiple audiences simultaneously:
 - **Contributors**: Submit code, review PRs, need mentorship
 - **Maintainers**: Limited time, unlimited demands, sustainability concerns
 
-<Callout type="info" title="The Entitlement Problem">
+<Callout type="info" title="The entitlement problem">
 Open source maintainers often face entitled behavior from users who expect commercial-grade support for free software. Effective feedback systems help set expectations.
 </Callout>
 
-### Volume vs. Capacity
+### Volume vs. capacity
 
-Popular open source projects receive thousands of issues and feature requests. Most maintainer teams are small, often unpaid, and cannot respond to everything.
+A popular project can receive more issues and feature requests than its maintainers can answer. Many of them do this work unpaid.
 
-### Community vs. Vision
+### Community vs. vision
 
 Community input is valuable, but not every suggestion should be implemented. Maintainers must balance openness to feedback with maintaining project coherence and direction.
 
-## Case Study: VS Code
+## Case study: VS Code
 
-Visual Studio Code has become the most popular code editor, with millions of users and a highly engaged community.
+Visual Studio Code is Microsoft’s code editor. Its team works in a public issue tracker, and [describes how](https://github.com/microsoft/vscode/wiki/Issues-Triaging) in the project’s wiki.
 
-### GitHub Issues as the Feedback Hub
+### GitHub issues as the feedback hub
 
 VS Code uses GitHub Issues as their primary feedback mechanism:
 
-- Feature requests use a specific template
-- Issues are labeled extensively for categorization
-- Milestones indicate target releases
-- Reactions (thumbs up) indicate community interest
+- Every issue gets a label for its type and one for its feature area
+- Milestones say when the team plans to work on it
+- Thumbs up reactions on a feature request count as votes
 
-### The Triage Process
+### The triage process
 
-VS Code has a dedicated triage team that:
+One person watches the inbox, a role that rotates every week, and routes each issue to the owner of its area. Triage usually takes about one business day:
 
-1. Reviews new issues within 24-48 hours
-2. Applies appropriate labels
-3. Closes duplicates with links to originals
-4. Requests additional information when needed
-5. Moves issues to appropriate milestones
+1. The issue gets its labels and an owner
+2. Duplicates are closed with a link to the original
+3. When something is missing, the team asks, and a bot closes the issue after seven days without an answer
+4. A feature request the team doesn’t plan to build goes to a list of candidates
+5. With more than 20 votes it leaves that list. After 60 days without them, a bot closes it
 
-### Community Engagement
+### Community engagement
 
-VS Code actively engages their community:
+VS Code tells its community what is going on:
 
-- Monthly iteration plans published publicly
-- Quarterly community input surveys
-- Live streams discussing roadmap
-- Active maintainer responses to issues
+- Release notes that thank contributors by name
+- Iteration plans published as issues. The project now ships every week, and the most recent monthly plan we found is for February 2026
+- A public roadmap in the wiki. The version we read covers 2023 and 2024
 
-### What We Can Learn
+### What we can learn
 
 **Invest in triage**: Fast, consistent triage keeps the issue tracker useful.
 
 **Use reactions for prioritization**: GitHub reactions provide a lightweight voting mechanism.
 
-**Communicate plans publicly**: Monthly iteration plans set expectations and invite feedback.
+**Communicate plans publicly**: Published plans set expectations and invite feedback. Keep them current, or say where the current one is.
 
-<Callout type="tip" title="Template Discipline">
-VS Code enforces issue templates. This ensures they receive the information needed to act on feedback.
+<Callout type="tip" title="A rule anyone can check">
+More than 20 votes within 60 days is a rule that everyone can read before they ask. A “no” is easier to accept when the bar was known.
 </Callout>
 
-## Case Study: GitLab
+## Case study: GitLab
 
-GitLab runs one of the most transparent product development processes in the industry.
+GitLab builds its product largely in public, issues included.
 
-### The Handbook Approach
+### The handbook approach
 
-GitLab documents everything in their public handbook, including their entire product development process:
+GitLab calls its approach “handbook-first”. Its [handbook](https://handbook.gitlab.com) is open to everyone and describes how the company runs, product development included.
 
-- How features are proposed
-- How decisions are made
-- Who is responsible for what
-- How priorities are set
+### Issue boards and labels
 
-### Issue Boards and Labels
-
-GitLab uses their own issue boards extensively:
+GitLab marks where an issue stands with [workflow labels](https://docs.gitlab.com/development/labels/). These are some of them:
 
 ```
-Workflow labels:
-- workflow::problem validation
-- workflow::solution validation
-- workflow::design
-- workflow::planning breakdown
-- workflow::in dev
-- workflow::verification
+workflow::problem validation
+workflow::design
+workflow::solution validation
+workflow::planning breakdown
+workflow::ready for development
+workflow::in dev
+workflow::in review
+workflow::verification
 ```
 
-Each issue moves through these stages visibly, so community members can see progress.
+Anyone who can see the issue can see how far it is.
 
-### Customer Weighting
+### Signals next to the status
 
-GitLab explicitly weights feedback by customer tier:
+Other labels say why an issue matters:
 
-- Free users provide valuable signal
-- Paid customers have more influence
-- Enterprise customers can escalate to product managers
+- Priority and severity, each from 1 to 4
+- A “customer” label, when customers have shown interest
 
-This is documented publicly so everyone understands how prioritization works.
+The labels are documented in public, and the documentation points to the handbook for how they are used.
 
-### Community Contributions
+### Community contributions
 
 GitLab encourages community contributions:
 
-- "Accepting merge requests" label identifies good contribution opportunities
-- Community contribution guidelines are detailed
-- Contributors get recognition in release notes
+- A “Seeking community contributions” label marks issues where the change is agreed on and well defined
+- Newcomers are pointed to small issues, with a “quick win” label or a weight of 1
+- Two people usually review a contribution, and the guidelines say how long to expect to wait
 
-### What We Can Learn
+### What we can learn
 
-**Radical transparency works**: Publishing your entire process builds trust.
+**Publish the process**: People can look up how an issue moves instead of asking.
 
-**Weight feedback explicitly**: Being clear about how you prioritize prevents frustration.
+**Show the status and the reason apart**: Where an issue stands and why it matters are two different labels.
 
 **Make contribution paths clear**: Help community members know where they can contribute.
 
-## Case Study: React
+## Case study: React
 
-React, maintained by Meta, manages feedback from millions of developers.
+React started at Meta. Since February 2026 it belongs to the [React Foundation](https://react.dev/blog/2026/02/24/the-react-foundation), hosted by the Linux Foundation, and its technical direction stays with the people who maintain it.
 
-### RFC Process
+### RFC process
 
-For major changes, React uses an RFC (Request for Comments) process:
+For substantial changes, React has an [RFC process](https://github.com/reactjs/rfcs) (Request for Comments):
 
-1. Champion writes detailed RFC
-2. Published for community discussion
-3. Feedback incorporated over weeks or months
-4. Decision made by core team
-5. Implementation begins
+1. Someone writes the RFC from a template and opens a pull request
+2. The community comments, and the author revises
+3. The team decides whether it is a candidate
+4. A candidate gets a final comment period of three calendar days
+5. The team accepts or rejects it
 
-This process applies to major features, not every bug fix.
+An accepted RFC is agreed on in principle, which is not a promise that it ships. Bug fixes and refactoring don’t need one.
 
-### GitHub Discussions
+### Honest expectations
 
-React uses GitHub Discussions for:
+The repository says plainly that most RFCs from the community don’t get merged. Most of the merged ones come from the React team, which uses them to show a design early and collect feedback. The discussion is the point, even when the answer is no.
 
-- Q&A that does not belong in issues
-- General discussions about React direction
-- Community proposals that are not yet RFCs
-
-### Working Group Model
+### Working group model
 
 For major initiatives, React creates working groups:
 
-- Server Components Working Group
-- React Compiler Working Group
+- [React 18 Working Group](https://github.com/reactwg/react-18)
+- [React Compiler Working Group](https://github.com/reactwg/react-compiler)
 
-These groups include community members and provide a space for deeper collaboration than public issues allow.
+The first brought educators, library authors and developers together. The second started with teams from selected companies. Both talk in GitHub Discussions, where everyone can read along.
 
-<Callout type="success" title="The Power of RFCs">
-The RFC process ensures major decisions are made thoughtfully with community input while keeping day-to-day issue management tractable.
+<Callout type="success" title="What an RFC is good for">
+A written proposal gives a big decision its own place and its own time, away from the daily issues.
 </Callout>
 
-### What We Can Learn
+### What we can learn
 
 **Match process to magnitude**: Big decisions need big processes; small decisions need fast resolution.
 
@@ -199,110 +189,108 @@ The RFC process ensures major decisions are made thoughtfully with community inp
 
 **Include community in working groups**: This creates invested community leaders.
 
-## Case Study: Kubernetes
+## Case study: Kubernetes
 
-Kubernetes manages an enormous project with thousands of contributors.
+Kubernetes is a large project that splits its work between groups, and each group handles the feedback on its part.
 
-### Special Interest Groups (SIGs)
+### Special interest groups (SIGs)
 
-Kubernetes organizes around SIGs:
+Kubernetes organizes around SIGs. The [list](https://github.com/kubernetes/community/blob/master/sig-list.md) has more than twenty, among them:
 
 - SIG Apps
 - SIG Network
 - SIG Storage
 - SIG CLI
 
-Each SIG owns a specific area and manages feedback for that area.
+Each SIG owns the code of its area, and the issue triage, reviews and fixes that come with it.
 
 ### KEPs (Kubernetes Enhancement Proposals)
 
-Major features require KEPs:
+Roughly every enhancement that users or operators will notice needs a KEP. The [template](https://github.com/kubernetes/enhancements/tree/master/keps/NNNN-kep-template) asks for:
 
-1. Problem statement
-2. Proposed solution
-3. Design details
-4. Graduation criteria
+1. Motivation, with goals and non-goals
+2. The proposal and its risks
+3. Design details, with a test plan
+4. Graduation criteria from alpha to stable
 5. Drawbacks and alternatives
 
-KEPs are reviewed by SIGs and approved before implementation begins.
+Approvers from the SIGs concerned decide when a KEP is ready to implement.
 
-### Community Meetings
+### Public meetings
 
-Regular community meetings (recorded and published) discuss:
+Every SIG has to meet regularly, keep notes, record its meetings and publish the recordings. There used to be a monthly meeting for the whole project as well. Its page now says that it is no longer active.
 
-- Ongoing work
-- Proposed changes
-- Feedback from users
-- Release planning
-
-### What We Can Learn
+### What we can learn
 
 **Distribute responsibility**: SIGs prevent bottlenecks and create ownership.
 
 **Formalize major proposals**: KEPs ensure big changes are well thought out.
 
-**Maintain transparency**: Public meetings keep the community informed.
+**Maintain transparency**: Notes and recordings keep people informed when they can’t attend. A meeting that no longer helps can end.
 
-## Case Study: Homebrew
+## Case study: Homebrew
 
-Homebrew, the macOS package manager, demonstrates how smaller projects can manage feedback effectively.
+Homebrew, the package manager for macOS and Linux, shows how maintainers can protect their time by saying early what they accept.
 
-### Strict Issue Guidelines
+### Strict issue guidelines
 
-Homebrew has very specific issue requirements:
+Homebrew’s issue forms are specific:
 
-- Bug reports must include system information
-- Feature requests are often closed quickly if they do not fit project philosophy
-- Duplicates are closed promptly with links
+- A bug report needs the output of `brew doctor` and `brew config`, and the steps to reproduce it
+- A feature request has to explain how it helps at least 90% of Homebrew’s users
+- An issue without the requested information is closed without a comment
+- A feature the maintainers don’t plan to work on is closed, or they ask you for a pull request
 
-### Maintainer Philosophy
+### Maintainer philosophy
 
-Homebrew maintainers are explicit about their philosophy:
+Homebrew writes down what it stands for:
 
-- Simplicity over features
-- macOS focus (Linux support is community-maintained)
-- Stability over bleeding edge
+- Be useful to as many people as possible, and stay maintainable
+- [Three tiers of support](https://docs.brew.sh/Support-Tiers), so you know whether your system is covered
+- Only software with a stable release in the main repository
+- Maintainers come before users, to avoid burnout
 
-This clarity helps set expectations for what feedback will be acted upon.
+That says in advance which feedback will lead to something.
 
-### Community Formula Ecosystem
+### Community formula ecosystem
 
-Features that do not fit core Homebrew can exist as:
+Software that does not fit the main repository has other places to go:
 
-- Third-party taps
-- Community-maintained formulas
-- Forks for specialized needs
+- [Taps](https://docs.brew.sh/Taps), which are repositories hosted outside the project
+- Casks, for native Mac apps and software that only comes as a binary
 
-<Callout type="warning" title="Know Your Limits">
+Bugs in a third-party tap go to the people who maintain it.
+
+<Callout type="warning" title="Know your limits">
 Homebrew is explicit about what they will and will not support. This clarity helps manage expectations and maintainer bandwidth.
 </Callout>
 
-### What We Can Learn
+### What we can learn
 
 **Be explicit about scope**: Clear boundaries help everyone.
 
 **Create extension points**: Let the community build what you will not.
 
-**Protect maintainer time**: Strict guidelines prevent burnout.
+**Protect maintainer time**: Strict guidelines leave more of it for the work.
 
-## Common Patterns Across Projects
+## Common patterns across projects
 
 Several patterns emerge from these case studies.
 
-### Tiered Processes
+### Tiered processes
 
-All successful projects have different processes for different types of feedback:
+A bug and a new architecture don’t need the same process. Put together, these projects suggest something like this:
 
-| Feedback Type | Process |
+| Feedback type | Process |
 |--------------|---------|
 | Bug reports | Quick triage, direct to fix |
 | Small features | Issue discussion, maintainer decision |
 | Large features | RFC/KEP process with community input |
 | Architecture changes | Working groups, long discussion periods |
 
-### Clear Labeling Systems
+### Clear labeling systems
 
-Effective projects use consistent labels:
+Consistent labels keep a tracker readable. A set that covers most needs:
 
 - Type: bug, feature, enhancement, question
 - Priority: critical, high, medium, low
@@ -310,27 +298,27 @@ Effective projects use consistent labels:
 - Area: specific component or subsystem
 - Contribution: good first issue, help wanted
 
-### Transparent Decision-Making
+### Transparent decision-making
 
-Users accept "no" better when they understand why:
+Users accept “no” better when they understand why:
 
 - Published prioritization criteria
 - Clear explanations when closing issues
 - Links to relevant discussions or documents
 
-### Community Leadership Development
+### Community leadership development
 
-Sustainable projects develop community leaders:
+Projects last longer when more people can carry them:
 
-- Contributors become maintainers
-- Community members join working groups
-- Long-term contributors gain decision-making authority
+- Invite steady contributors to become maintainers
+- Open working groups to community members
+- Give long-term contributors a say in decisions
 
-## Applying These Lessons
+## Applying these lessons
 
 Whether you maintain a small open source project or a large commercial product, these patterns apply.
 
-### For Small Projects
+### For small projects
 
 **Start with good templates**: Issue templates reduce noise from day one.
 
@@ -338,7 +326,7 @@ Whether you maintain a small open source project or a large commercial product, 
 
 **Be responsive but set boundaries**: Quick acknowledgment, clear expectations.
 
-### For Growing Projects
+### For growing projects
 
 **Invest in triage**: As volume grows, systematic triage becomes essential.
 
@@ -346,7 +334,7 @@ Whether you maintain a small open source project or a large commercial product, 
 
 **Formalize big decisions**: RFCs or similar processes prevent bikeshedding.
 
-### For Large Projects
+### For large projects
 
 **Distribute responsibility**: SIGs, working groups, or area ownership.
 
@@ -354,7 +342,7 @@ Whether you maintain a small open source project or a large commercial product, 
 
 **Develop community leaders**: Sustainability requires shared responsibility.
 
-## The Open Source Feedback Stack
+## The open source feedback stack
 
 Based on these case studies, here is a recommended feedback stack for open source projects:
 
@@ -367,9 +355,9 @@ Based on these case studies, here is a recommended feedback stack for open sourc
 
 ## Conclusion
 
-Open source projects have developed sophisticated approaches to managing feedback at scale. The common threads are transparency, clear processes, and realistic expectations.
+These five projects handle feedback in different ways. The common threads are transparency, clear processes, and realistic expectations.
 
-VS Code shows the power of consistent triage. GitLab demonstrates radical transparency. React illustrates the value of RFCs for major decisions. Kubernetes proves that distributed responsibility scales. Homebrew reminds us that clear scope protects maintainer sustainability.
+VS Code has rules for triage that anyone can check. GitLab shows where an issue stands. React gives big decisions a written proposal. Kubernetes splits responsibility between groups. Homebrew says early what it won’t take on.
 
 Whether you are maintaining an open source project or building a commercial product, these patterns offer valuable lessons. Match your process to your scale, be explicit about how you prioritize, create paths for community contribution, and always maintain transparency about your decisions.
 

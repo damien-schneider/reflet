@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { tagColorValidator } from "../feedback/tag_colors";
+import { apiError } from "../shared/api_errors";
+import { requireOwned } from "./owned_record";
 
 export const listTags = internalQuery({
   args: {
@@ -61,7 +63,7 @@ export const createTag = internalMutation({
       )
       .unique();
     if (existing) {
-      throw new Error(`Tag with slug "${slug}" already exists`);
+      throw apiError("conflict", `A tag with the slug ${slug} already exists`);
     }
 
     const now = Date.now();
@@ -93,10 +95,10 @@ export const updateTag = internalMutation({
     tagId: v.id("tags"),
   },
   handler: async (ctx, args) => {
-    const tag = await ctx.db.get(args.tagId);
-    if (!tag || tag.organizationId !== args.organizationId) {
-      throw new Error("Tag not found");
-    }
+    const tag = await requireOwned(ctx, "tags", {
+      id: args.tagId,
+      organizationId: args.organizationId,
+    });
 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.name !== undefined) {
@@ -131,10 +133,10 @@ export const deleteTag = internalMutation({
     tagId: v.id("tags"),
   },
   handler: async (ctx, args) => {
-    const tag = await ctx.db.get(args.tagId);
-    if (!tag || tag.organizationId !== args.organizationId) {
-      throw new Error("Tag not found");
-    }
+    await requireOwned(ctx, "tags", {
+      id: args.tagId,
+      organizationId: args.organizationId,
+    });
 
     const feedbackTags = await ctx.db
       .query("feedbackTags")

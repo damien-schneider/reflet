@@ -5,7 +5,13 @@ import { toWireAnnotations } from "../annotations";
 import { releaseCapture } from "../capture";
 import type { FeedbackTransport, WidgetSubmission } from "../submit";
 
-export type PreparedScreenshot = Omit<SaveScreenshotParams, "feedbackId">;
+type PreparedScreenshot = Omit<SaveScreenshotParams, "feedbackId">;
+
+/** Uploaded, and still to be attached to the report. */
+export interface PendingScreenshot {
+  draftId: string;
+  upload: PreparedScreenshot;
+}
 
 async function uploadImage(transport: FeedbackTransport, image: CapturedImage) {
   const { uploadUrl } = await transport.getScreenshotUploadUrl();
@@ -51,11 +57,12 @@ async function prepareScreenshot(
 export async function uploadScreenshots(
   transport: FeedbackTransport,
   submission: WidgetSubmission
-) {
+): Promise<PendingScreenshot[]> {
   const results = await Promise.allSettled(
-    submission.screenshots.map((screenshot, index) =>
-      prepareScreenshot(transport, screenshot, index)
-    )
+    submission.screenshots.map(async (screenshot, index) => ({
+      draftId: screenshot.id,
+      upload: await prepareScreenshot(transport, screenshot, index),
+    }))
   );
   return results.map((result) => {
     if (result.status === "rejected") {

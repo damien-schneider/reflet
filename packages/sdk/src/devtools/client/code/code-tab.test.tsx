@@ -7,14 +7,11 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DEVTOOLS_STATUS_MARKER, type SourceFile } from "../../protocol";
+import type { SourceFile } from "../../protocol";
+import { DEVTOOLS_STATUS_MARKER } from "../../protocol";
 import type { DevRouteState } from "../route/use-dev-route";
-import {
-  type FakeServerComponent,
-  fakeFiber,
-  serverStack,
-  site,
-} from "../testing/fake-fibers";
+import type { FakeServerComponent } from "../testing/fake-fibers";
+import { fakeFiber, serverStack, site } from "../testing/fake-fibers";
 import { CodeTab } from "./code-tab";
 import { useCodeLookup } from "./use-code-lookup";
 
@@ -113,7 +110,7 @@ function crumb(name: string) {
   ).getByRole("button", { name });
 }
 
-it("reads up to where the element's component is used, and back down", async () => {
+it("reads up to where the element’s component is used, and back down", async () => {
   const picked = document.createElement("button");
   const app = fakeFiber({
     createdAt: site("/repo/src/main.tsx", 9),
@@ -166,7 +163,7 @@ it("reads up to where the element's component is used, and back down", async () 
   await screen.findByTitle("src/ui/button.tsx:9");
 });
 
-it("opens a Server Component's step in its source and never offers one the dev route cannot read", async () => {
+it("opens a Server Component’s step in its source and never offers one the dev route cannot read", async () => {
   const picked = document.createElement("button");
   const page: FakeServerComponent = {
     debugStack: serverStack("node_modules_next.js", 100, 3),

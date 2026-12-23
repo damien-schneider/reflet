@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 
+/** Lines of one weight at every size. `grid` is the box the path was drawn on. */
 export function Svg({
   children,
   className,
+  grid = 24,
   size = 16,
 }: {
   children: ReactNode;
   className?: string;
+  grid?: number;
   size?: number;
 }) {
   return (
@@ -18,8 +21,8 @@ export function Svg({
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="1.8"
-      viewBox="0 0 24 24"
+      strokeWidth={grid / 16}
+      viewBox={`0 0 ${grid} ${grid}`}
       width={size}
     >
       {children}
@@ -27,35 +30,59 @@ export function Svg({
   );
 }
 
-export function RefletMarkIcon({ size = 16 }: { size?: number }) {
+export function LightbulbIcon() {
   return (
-    <svg
-      aria-hidden="true"
-      fill="currentColor"
-      height={size}
-      viewBox="-1 -1 26 26"
-      width={size}
-    >
-      <path
-        clipRule="evenodd"
-        d="M12.2 24C13.5 23.8 14.9 23.2 16.2 22.2C16.7 21.9 22.9 15.8 23.2 15.3C24.6 13.5 24.2 10.5 22.2 7.8C21.9 7.4 15.8 1.2 15.3 0.8C13.5 -0.6 10.5 -0.2 7.8 1.8C7.4 2.1 1.2 8.3 0.8 8.7C-0.6 10.6 -0.2 13.6 1.8 16.2C2.1 16.7 8.3 22.9 8.7 23.2C9.6 23.9 10.9 24.2 12.2 24ZM8.9 20.6C6.2 20.3 4.1 18.4 3.5 15.8L3.4 15.4L3.3 12.2C3.3 9.1 3.3 8.9 3.4 8.4C3.9 5.8 5.8 3.9 8.4 3.4C8.9 3.3 9.1 3.3 12.2 3.3L15.4 3.4L15.8 3.5C18.5 4.1 20.3 6.2 20.6 9C20.7 9.8 20.6 15.1 20.5 15.5C20 18.3 17.8 20.3 15 20.6C14.6 20.6 9.3 20.6 8.9 20.6Z"
-        fillRule="evenodd"
-      />
-    </svg>
-  );
-}
-
-export function ChatIcon({ className }: { className?: string }) {
-  return (
-    <Svg className={className} size={15}>
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <Svg grid={256} size={18}>
+      <path d="M88 232h80M208 104a79.9 79.9 0 0 1-30.6 62.9A24.3 24.3 0 0 0 168 186v6a8 8 0 0 1-8 8H96a8 8 0 0 1-8-8v-6a24.1 24.1 0 0 0-9.3-19A79.9 79.9 0 0 1 48 104.5 80 80 0 1 1 208 104ZM136 56c20 3.4 36.6 20 40 40" />
     </Svg>
   );
 }
 
-export function CloseIcon({ className }: { className?: string }) {
+export function ImageIcon() {
   return (
-    <Svg className={className}>
+    <Svg grid={256}>
+      <rect height="160" rx="8" width="192" x="32" y="48" />
+      <path d="m32 168 50.3-50.3a8 8 0 0 1 11.3 0L184 208M147.3 171.3l24.4-24.3a8 8 0 0 1 11.3 0l41 41M160 100h.1" />
+    </Svg>
+  );
+}
+
+export function ImageOffIcon() {
+  return (
+    <Svg grid={256}>
+      <path d="m48 40 160 176M88 48h128a8 8 0 0 1 8 8v128M52 48H40a8 8 0 0 0-8 8v144a8 8 0 0 0 8 8h160M32 168l50.3-50.3a8 8 0 0 1 11.3 0L184 208" />
+    </Svg>
+  );
+}
+
+export function MailIcon() {
+  return (
+    <Svg grid={256}>
+      <path d="M32 56h192v136a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8Zm192 0-96 88-96-88" />
+    </Svg>
+  );
+}
+
+export function EraserIcon() {
+  return (
+    <Svg grid={256}>
+      <path d="M216 216H91.9l-50.2-50.2a16 16 0 0 1 0-22.6l93.5-93.5a16 16 0 0 1 22.6 0l45.2 45.2a16 16 0 0 1 0 22.6L104.5 216M93.7 91.1l67.6 67.9" />
+    </Svg>
+  );
+}
+
+/** Hides a part of the screenshot. */
+export function EyeOffIcon() {
+  return (
+    <Svg grid={256}>
+      <path d="m48 40 160 176M154.9 157.6A40 40 0 1 1 101 98.5M74 68.6C33.2 89.2 16 128 16 128s32 72 112 72a117.9 117.9 0 0 0 54.1-12.6M208.6 169.3C230.4 149.6 240 128 240 128s-32-72-112-72a126 126 0 0 0-20.8 1.7M135.5 88.7a40 40 0 0 1 32.3 35.5" />
+    </Svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <Svg>
       <path d="M18 6 6 18M6 6l12 12" />
     </Svg>
   );
@@ -145,7 +172,7 @@ export function CheckIcon({ size = 28 }: { size?: number }) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="2.4"
+      strokeWidth="2"
       viewBox="0 0 24 24"
       width={size}
     >
@@ -170,9 +197,15 @@ export function MinusIcon() {
 }
 export function MoreIcon() {
   return (
-    <Svg>
-      <path d="M5 12h.01M12 12h.01M19 12h.01" />
-    </Svg>
+    <svg
+      aria-hidden="true"
+      fill="currentColor"
+      height="16"
+      viewBox="0 0 16 16"
+      width="16"
+    >
+      <path d="M3 9.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm5 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm5 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z" />
+    </svg>
   );
 }
 
@@ -210,14 +243,6 @@ export function HighlightIcon() {
   return (
     <Svg>
       <path d="M4 19h16M8 15l8-11 4 3-8 11-4-3ZM7 15l-2 3" />
-    </Svg>
-  );
-}
-export function BlurIcon() {
-  return (
-    <Svg>
-      <rect height="14" rx="2" width="14" x="5" y="5" />
-      <path d="M8 8h8v8H8z" />
     </Svg>
   );
 }

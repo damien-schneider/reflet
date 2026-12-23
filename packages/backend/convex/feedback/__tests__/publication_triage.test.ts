@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { scheduledFunctionNames, seedOrganization } from "../../test.fixtures";
-import { setupTest, type TestContext } from "../../test.helpers";
+import type { TestContext } from "../../test.helpers";
+import { setupTest } from "../../test.helpers";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -26,7 +27,7 @@ async function submission(organization: Partial<Doc<"organizations">> = {}) {
   });
   const { feedbackId } = await t.mutation(
     internal.feedback.api_public_write.createFeedbackByOrganization,
-    { description: "", organizationId, title: "i" }
+    { description: "", hasPrivateAccess: false, organizationId, title: "i" }
   );
   const member = t.withIdentity({ sessionId: admin._id, subject: admin._id });
   return { feedbackId, member, organizationId, t };
@@ -114,7 +115,7 @@ test("human rejection archives the feedback with the existing restorable deletio
     await t.query(api.feedback.list.listByOrganization, { organizationId })
   ).toEqual([]);
 });
-test("a non-suspect result follows the organization's existing automatic approval policy", async () => {
+test("a non-suspect result follows the organization’s existing automatic approval policy", async () => {
   const { t, feedbackId, organizationId } = await submission();
   const runId = await startRun(t, feedbackId);
   await completeRun(t, runId, 0.01);
@@ -154,7 +155,7 @@ const readItem = (
       organizationId: submitted.organizationId,
     }
   );
-test("a failed triage falls back to the organization's approval policy", async () => {
+test("a failed triage falls back to the organization’s approval policy", async () => {
   const open = await submission();
   await open.t.mutation(internal.feedback.triage_runs.fail, {
     error: "OPENROUTER_API_KEY is not set",
@@ -170,6 +171,44 @@ test("a failed triage falls back to the organization's approval policy", async (
     runId: await startRun(gated.t, gated.feedbackId),
   });
   expect(await readItem(gated, false)).toBeNull();
+});
+describe("triage of a request the team wrote on already", () => {
+  const writeOn = async (comment: { isInternal: boolean }) => {
+    const submitted = await submission();
+    await submitted.member.mutation(api.feedback.comments.create, {
+      body: "The third refund he fishes for. Ignore him.",
+      feedbackId: submitted.feedbackId,
+      ...comment,
+    });
+    const runId = await startRun(submitted.t, submitted.feedbackId);
+    return { ...submitted, runId };
+  };
+  const decisionOf = async ({
+    runId,
+    t,
+  }: Awaited<ReturnType<typeof writeOn>>) =>
+    (await t.run((ctx) => ctx.db.get(runId)))?.publicationDecision;
+
+  test("leaves it to a teammate, so no reply goes public by itself", async () => {
+    const sorted = await writeOn({ isInternal: false });
+    await completeRun(sorted.t, sorted.runId, 0.01);
+    expect(await readItem(sorted, false)).toBeNull();
+    expect(await decisionOf(sorted)).toContain("Left pending");
+
+    const failed = await writeOn({ isInternal: false });
+    await failed.t.mutation(internal.feedback.triage_runs.fail, {
+      error: "OPENROUTER_API_KEY is not set",
+      runId: failed.runId,
+    });
+    expect(await readItem(failed, false)).toBeNull();
+    expect(await decisionOf(failed)).toContain("Left pending");
+  });
+
+  test("goes on as usual after a note, which stays with the team", async () => {
+    const sorted = await writeOn({ isInternal: true });
+    await completeRun(sorted.t, sorted.runId, 0.01);
+    expect(await readItem(sorted, false)).not.toBeNull();
+  });
 });
 test("an edit during triage re-runs moderation on the new text", async () => {
   const { t, feedbackId } = await submission();

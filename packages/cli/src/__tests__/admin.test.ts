@@ -172,4 +172,59 @@ describe("runAdmin", () => {
       scheduledPublishAt: 0,
     });
   });
+
+  it("says who hears about a scheduled release, and only when asked to", async () => {
+    await runAdmin([
+      "release",
+      "schedule",
+      "r1",
+      "--at",
+      "1800000000000",
+      "--email-subscribers",
+      "false",
+      "--notify-voters",
+      "false",
+      "--push-to-github",
+      "true",
+    ]);
+
+    expect(lastRequest().body).toEqual({
+      emailSubscribers: false,
+      notifyVoters: false,
+      pushToGithub: true,
+      releaseId: "r1",
+      scheduledPublishAt: 1_800_000_000_000,
+    });
+  });
+
+  it.each(["America/New_York", "Europe/Paris", "Asia/Tokyo"])(
+    "sends a day without its time, from a terminal in %s",
+    async (zone) => {
+      vi.stubEnv("TZ", zone);
+      const day = Date.UTC(2027, 0, 8);
+      for (const written of [
+        "2027-01-08",
+        "2027-01-08T18:30",
+        "2027-01-08T18:30:00Z",
+        String(day),
+      ]) {
+        fetchSpy.mockClear();
+        await runAdmin(["milestone", "update", "m1", "--target-date", written]);
+        expect(lastRequest().body).toEqual({
+          milestoneId: "m1",
+          targetDate: day,
+        });
+      }
+
+      fetchSpy.mockClear();
+      await runAdmin([
+        "feedback",
+        "analysis",
+        "fb1",
+        "--deadline",
+        "2027-01-08T18:30",
+      ]);
+      expect(lastRequest().body).toEqual({ deadline: day, feedbackId: "fb1" });
+    }
+  );
 });

@@ -1,9 +1,10 @@
 import { FEEDBACK_STATUSES } from "./admin-commands-feedback";
+import type { CommandSpec } from "./admin-flags";
 import {
   arg,
   bool,
-  type CommandSpec,
   choice,
+  day,
   json,
   optionalChoice,
   req,
@@ -72,7 +73,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
           emoji: f.emoji,
           isPublic: bool(f.public),
           name: req(f.name, "name"),
-          targetDate: timestamp(f["target-date"]),
+          targetDate: day(f["target-date"]),
           timeHorizon: choice(req(f.horizon, "horizon"), TIME_HORIZONS),
         }),
     },
@@ -119,7 +120,7 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
           isPublic: bool(f.public),
           milestoneId: arg(p, 0, "milestoneId"),
           name: f.name,
-          targetDate: timestamp(f["target-date"]),
+          targetDate: day(f["target-date"]),
           timeHorizon: optionalChoice(f.horizon, TIME_HORIZONS),
         }),
     },
@@ -183,13 +184,22 @@ export const CONTENT_COMMANDS: Record<string, Record<string, CommandSpec>> = {
     },
     schedule: {
       args: "<releaseId>",
-      flags: ["at", "feedback-status"],
+      flags: [
+        "at",
+        "feedback-status",
+        "email-subscribers",
+        "notify-voters",
+        "push-to-github",
+      ],
       run: (c, p, f) =>
         c.scheduleRelease({
+          emailSubscribers: bool(f["email-subscribers"]),
           feedbackStatus: optionalChoice(
             f["feedback-status"],
             FEEDBACK_STATUSES
           ),
+          notifyVoters: bool(f["notify-voters"]),
+          pushToGithub: bool(f["push-to-github"]),
           releaseId: arg(p, 0, "releaseId"),
           scheduledPublishAt: timestamp(req(f.at, "at")) ?? 0,
         }),

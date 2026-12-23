@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs FeedBear: Feature-Rich Open Source vs Basic Feedback Tool",
-  description: "Compare Reflet and FeedBear for product feedback. See how a modern, AI-powered open-source platform compares to a basic, simple feedback tool.",
+  title: "Reflet vs FeedBear: eight languages, or GitHub?",
+  description: "FeedBear has a board, a roadmap and a changelog in eight languages. Reflet has a free plan, a REST API, GitHub sync, surveys and support.",
   date: "2026-02-08",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["feedbear alternative", "comparison", "product feedback", "feature voting"],
-  readingTime: "5 min read",
-  seoKeywords: ["feedbear alternative", "reflet vs feedbear", "feedbear comparison", "feedbear feedback alternative"],
+  competitor: "FeedBear",
+  tags: ["comparison", "FeedBear", "alternatives"],
+  readingTime: "2 min read",
+  seoKeywords: ["FeedBear alternative", "Reflet vs FeedBear", "FeedBear pricing"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,93 +26,70 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-feedbear">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-feedbear">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-FeedBear is a very basic feedback tool that focuses on simplicity above all else. It offers feedback boards and roadmaps starting at $49/month. Reflet offers significantly more features, including AI triage, changelogs, and open source — at a lower price with a free tier.
+FeedBear has a feedback board, a roadmap, a changelog and a widget for your site. It speaks eight languages and connects to Jira, Slack and Intercom.
 
-## Quick Summary
+Reflet covers the same steps. It also has surveys, support conversations and GitHub, and a free plan to start with.
 
-| Aspect | Reflet | FeedBear |
-|--------|--------|----------|
-| **Pricing** | Free tier + Pro at €15/mo | $49-99/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **API Access** | Full REST API | No API |
-| **Best For** | Teams wanting modern feedback tools | Teams wanting maximum simplicity |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="FeedBear"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "yes", competitor: "yes", description: "Let users upvote feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "yes", description: "Share product direction publicly" },
-    { name: "Changelog", reflet: "yes", competitor: "no", description: "Announce updates and new features" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "no", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "API Access", reflet: "yes", competitor: "no", description: "Programmatic access to your data" },
-    { name: "AI-Powered Triage", reflet: "yes", competitor: "no", description: "Automatic feedback categorization" },
-    { name: "GitHub Integration", reflet: "yes", competitor: "no", description: "Two-way sync with GitHub" },
-    { name: "Embeddable Widget", reflet: "yes", competitor: "partial", description: "Embed feedback in your app" },
-    { name: "Custom Branding", reflet: "yes", competitor: "yes", description: "White-label your portal" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "yes",
+    roadmap: "yes",
+    changelog: "yes",
+    widget: "yes",
+    github: "no",
+    jira: "yes",
+    slack: "yes",
+    intercom: "yes",
+    api: "partial",
+    customDomain: "yes",
+    branding: "yes",
+    languages: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
+  }}
 />
 
-### Where Reflet Excels
+FeedBear has webhooks. We found no REST API on its site or in its help center, so that row says partly. GitHub isn’t on its [list of integrations](https://www.feedbear.com/integrations) as of December 2026.
 
-**Dramatically More Features**: Reflet includes changelogs, AI triage, API access, GitHub integration, and real-time sync — none of which FeedBear offers.
-
-**Better Pricing**: Reflet starts free, and Pro costs €15/mo. FeedBear starts at $49/mo for far fewer features.
-
-**API Access**: FeedBear has no API, making programmatic access impossible. Reflet offers a full REST API and webhooks.
-
-**Open Source**: Full code transparency and self-hosting. FeedBear is entirely closed-source.
-
-### Where FeedBear Excels
-
-**Extreme Simplicity**: FeedBear is perhaps the simplest feedback tool available. If you want an absolute bare minimum with no learning curve, FeedBear delivers.
-
-**Multi-Language**: FeedBear supports 8 languages out of the box.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="FeedBear"
   competitorPricing={{
-    free: "Not available",
-    paid: "$49-99/mo",
-    enterprise: "Not available",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Lite $19, Startup $49 or Business $99 a month. As of December 2026",
+    enterprise: "$299 a month. As of December 2026",
   }}
 />
 
-<Callout type="tip" title="More for Less">
-  Reflet's free plan already includes changelogs, API access, GitHub integration, and AI triage, and Pro costs €15/mo, well under FeedBear's $49/mo plan.
-</Callout>
+Billed yearly, Lite comes to $15 a month, Startup to $40, Business to $82 and Enterprise to $249. Lite is for one teammate and one board. The integrations and a custom domain start with Startup. Check [FeedBear’s pricing page](https://www.feedbear.com/pricing) before you decide.
 
-## When to Choose Reflet
+## Where Reflet fits better
 
-- **You want more than the basics**: Changelogs, AI triage, API access, and integrations matter
-- **Budget matters**: Get more features for less money
-- **Open source is valued**: Code transparency and self-hosting
-- **Developer workflow**: API and GitHub integration are essential
-- **Free to start**: Try everything before committing
+- **GitHub.** Turn requests into issues, and let a merged pull request mark them as shipped.
+- **Your code can use it.** The [REST API](/docs/api) and [webhooks](/docs/webhooks) work on every plan, the free one included.
+- **More in one place.** Support conversations, surveys and a [status page](/docs/using-reflet#status) come with it. FeedBear’s plans list none of them.
+- **Everyone fits in one plan.** FeedBear counts teammates: one on Lite, 3 on Startup, 10 on Business, and no limit on Enterprise. Reflet Pro has no limit on members.
 
-## When to Choose FeedBear
+## Where FeedBear fits better
 
-- **Absolute simplicity**: You want the most basic possible feedback tool
-- **Multi-language**: You need built-in support for 8 languages
+- **Languages.** FeedBear speaks English, French, German, Dutch, Spanish, Italian, Portuguese and Chinese. Reflet’s portal and widgets are in English.
+- **Jira and Trello.** FeedBear turns an idea into a Jira issue or a Trello task. For Reflet, Jira is [planned](/integrations), not built.
+- **Intercom.** People can send an idea from the Intercom messenger, and your team can add one from a conversation. Reflet has its own support inbox and no Intercom integration.
 
-## The Verdict
+## Which one to choose
 
-FeedBear charges premium prices ($49/mo+) for a tool that lacks basic features like changelogs, API access, and integrations. Reflet offers significantly more at a lower price.
+Choose **Reflet** if you build on GitHub, want to start for free, or want surveys and support in the same place.
 
-**Choose Reflet** — it's objectively a better value with more features, a free tier, and open-source benefits.
-
-**Choose FeedBear** only if you specifically want the most stripped-down feedback experience possible.
-
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+Choose **FeedBear** if your users need a board in their own language, or your team works in Jira, Trello or Intercom.

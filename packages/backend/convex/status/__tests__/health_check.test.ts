@@ -18,9 +18,12 @@ vi.mock("node:https", () => https);
 
 const seedMonitor = (
   ctx: MutationCtx,
-  organizationId: Id<"organizations">,
-  url: string,
-  overrides: Partial<Doc<"statusMonitors">> = {}
+  {
+    organizationId,
+    url,
+    ...overrides
+  }: Partial<Doc<"statusMonitors">> &
+    Pick<Doc<"statusMonitors">, "organizationId" | "url">
 ) =>
   ctx.db.insert("statusMonitors", {
     alertThreshold: 3,
@@ -87,12 +90,11 @@ const checkDue = async (overrides: Partial<Doc<"statusMonitors">>) => {
   vi.useFakeTimers();
   const t = setupTest();
   const monitorId = await t.run(async (ctx) =>
-    seedMonitor(
-      ctx,
-      await seedOrganization(ctx),
-      "https://api.example.com/health",
-      overrides
-    )
+    seedMonitor(ctx, {
+      ...overrides,
+      organizationId: await seedOrganization(ctx),
+      url: "https://api.example.com/health",
+    })
   );
   await t.action(internal.status.healthCheck.runHealthChecks, {});
   await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -105,7 +107,7 @@ const checkDue = async (overrides: Partial<Doc<"statusMonitors">>) => {
 const checkOne = async (url: string) => {
   const t = setupTest();
   const monitorId = await t.run(async (ctx) =>
-    seedMonitor(ctx, await seedOrganization(ctx), url)
+    seedMonitor(ctx, { organizationId: await seedOrganization(ctx), url })
   );
   await t.action(internal.status.healthCheck.checkMonitorBatch, {
     monitors: [{ _id: monitorId, url }],
@@ -250,8 +252,10 @@ describe("health checks", () => {
   test("a check landing after the monitor was paused leaves it paused", async () => {
     const t = setupTest();
     const monitorId = await t.run(async (ctx) =>
-      seedMonitor(ctx, await seedOrganization(ctx), "https://a.example.com/", {
+      seedMonitor(ctx, {
+        organizationId: await seedOrganization(ctx),
         status: "paused",
+        url: "https://a.example.com/",
       })
     );
 
@@ -272,14 +276,11 @@ describe("health checks", () => {
     async ({ checkedAgoSeconds, isDue }) => {
       const t = setupTest();
       await t.run(async (ctx) =>
-        seedMonitor(
-          ctx,
-          await seedOrganization(ctx),
-          "https://a.example.com/",
-          {
-            lastCheckedAt: Date.now() - checkedAgoSeconds * 1000,
-          }
-        )
+        seedMonitor(ctx, {
+          lastCheckedAt: Date.now() - checkedAgoSeconds * 1000,
+          organizationId: await seedOrganization(ctx),
+          url: "https://a.example.com/",
+        })
       );
 
       const page = await t.query(
@@ -300,7 +301,10 @@ describe("health checks", () => {
       const ids: Id<"statusMonitors">[] = [];
       for (let i = 0; i < MANY_MONITORS; i++) {
         ids.push(
-          await seedMonitor(ctx, organizationId, `https://s${i}.example.com/`)
+          await seedMonitor(ctx, {
+            organizationId,
+            url: `https://s${i}.example.com/`,
+          })
         );
       }
       return ids;

@@ -1,12 +1,11 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import { quotedPassage, singleLine, wrapUntrusted } from "../formatters";
-import {
-  type LinkableEvidence,
-  resolveStoredSegment,
-  type SessionEventValue,
-} from "../linking";
-import { type SpeakerTurn, segmentSpeech } from "../speakers/attribution";
-import { describeEvidence, type NamedEvidence } from "./evidence_names";
+import type { LinkableEvidence, SessionEventValue } from "../linking";
+import { resolveStoredSegment } from "../linking";
+import type { SpeakerTurn } from "../speakers/attribution";
+import { segmentSpeech } from "../speakers/attribution";
+import type { NamedEvidence } from "./evidence_names";
+import { describeEvidence } from "./evidence_names";
 
 export interface BriefSource {
   events: SessionEventValue[];
@@ -98,6 +97,11 @@ const appliedLines = (field: IntentionField): string[] => {
   ];
 };
 
+const CONTINUED_IN = "Continued in session";
+
+export const quotesOtherSessions = (brief: string): boolean =>
+  brief.includes(`\n${CONTINUED_IN} "`);
+
 const contributionBlock = (
   contribution: Doc<"sessionContributions">,
   source: BriefSource
@@ -108,7 +112,7 @@ const contributionBlock = (
   }
   const quotes = quotesFrom(source, contribution.segmentIds);
   return [
-    `Continued in session "${singleLine(source.session.title)}" (recorded ${formatRecordedAt(source.session.startedAt)}), accepted into revision ${latest.revision}:`,
+    `${CONTINUED_IN} "${singleLine(source.session.title)}" (recorded ${formatRecordedAt(source.session.startedAt)}), accepted into revision ${latest.revision}:`,
     ...contribution.applied.flatMap(({ fields }) =>
       fields.flatMap(appliedLines)
     ),
@@ -187,7 +191,7 @@ export const intentionSection = (input: IntentionSectionInput): string[] => {
   const cited = input.named.filter(({ doc }) => citedIds.includes(doc._id));
   const certainty =
     proposal.certainty === "uncertain"
-      ? " · the author's intent is uncertain"
+      ? " · the author’s intent is uncertain"
       : "";
   return [
     `## Intention ${index + 1}: ${singleLine(proposal.need)}`,
@@ -206,7 +210,7 @@ export const intentionSection = (input: IntentionSectionInput): string[] => {
       ? [`Considered response: ${singleLine(proposal.response)}`, ""]
       : []),
     ...bulletList("Set aside — do not build", proposal.setAside),
-    ...bulletList("Unknowns — confirm, don't guess", [
+    ...bulletList("Unknowns — confirm, don’t guess", [
       ...proposal.unknowns,
       ...(proposal.question ? [proposal.question] : []),
     ]),

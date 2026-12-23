@@ -3,8 +3,10 @@ import type { SurveySession } from "@reflet/survey-core/client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Reflet } from "../client";
 import { useRefletContext } from "../react-context";
-import { SurveyCard, type SurveyTheme } from "./card/survey-card";
-import { type RefletSurveysCallbacks, surveyControllerFor } from "./controller";
+import type { SurveyTheme } from "./card/survey-card";
+import { SurveyCard } from "./card/survey-card";
+import type { RefletSurveysCallbacks } from "./controller";
+import { surveyControllerFor } from "./controller";
 import { SurveyPortal } from "./survey-portal";
 import { useSessionHandle } from "./use-survey-session";
 

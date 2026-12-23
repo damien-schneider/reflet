@@ -167,7 +167,7 @@ describe("fetchPublicUrl", () => {
     );
   });
 
-  test("aborts a stalled resolver with the caller's signal", async () => {
+  test("aborts a stalled resolver with the caller’s signal", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(

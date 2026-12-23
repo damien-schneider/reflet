@@ -1,0 +1,190 @@
+/* Everything that opens over the page: menus, dialogs, sheets, tips, toasts. */
+@layer components {
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-part="surface"],
+      [data-control-family="popup"][data-popup-part="list-surface"],
+      [data-control-family="popup"][data-popup-part="bar"]
+    ) {
+    --cui-popup-border-width: 0px;
+    --cui-popup-shadow: var(--reflet-floating-shadow);
+    --cui-popup-separator-color: var(--line);
+    --cui-popup-shortcut-foreground: var(--muted-foreground);
+    --cui-popup-item-highlight-background: var(--hover);
+    --cui-popup-label-font-size: var(--text-caption);
+    --cui-popup-label-letter-spacing: 0em;
+    --cui-popup-label-text-transform: none;
+    --cui-popup-command-heading-letter-spacing: 0em;
+    --cui-popup-command-heading-text-transform: none;
+  }
+
+  /* On a touch screen a row is as high as a thumb needs. */
+  @media (pointer: coarse) {
+    :root[data-theme="reflet"]
+      :where(
+        [data-control-family="popup"][data-popup-part="surface"],
+        [data-control-family="popup"][data-popup-part="list-surface"]
+      ) {
+      --cui-popup-item-min-height: var(--touch-target);
+    }
+  }
+
+  /* The list of a picker gives way when the screen is low, so what is above and
+     below it stays in view and one thing scrolls, not two. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-popup-kind="popover"][data-popup-part="surface"]
+        > [data-popup-kind="command"][data-chrome="embedded"]
+    ) {
+    max-block-size: inherit;
+  }
+
+  /* The recipe's own colors, mixed so that a near neutral keeps its hue. */
+  :root[data-theme="reflet"]
+    :where([data-control-family="popup"][data-popup-part="backdrop"]) {
+    --cui-popup-backdrop-background: color-mix(
+      in oklab,
+      var(--foreground) calc(var(--overlay-opacity) * 100%),
+      transparent
+    );
+  }
+
+  :root[data-theme="reflet"]
+    :where(.dark [data-control-family="popup"][data-popup-part="backdrop"]) {
+    --cui-popup-backdrop-background: color-mix(
+      in oklab,
+      var(--background) calc(var(--overlay-opacity) * 100%),
+      transparent
+    );
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-part="surface"]:is(
+        [data-popup-kind="dialog"],
+        [data-popup-kind="alert-dialog"],
+        [data-popup-kind="sheet"],
+        [data-popup-kind="drawer"],
+        [data-popup-kind="command"]
+      )
+    ) {
+    --cui-popup-shadow: var(--reflet-modal-shadow);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-part="surface"]:is(
+        [data-popup-kind="dialog"],
+        [data-popup-kind="alert-dialog"]
+      )
+    ) {
+    --cui-popup-radius: var(--radius-2xl);
+    --cui-popup-close-inset: 1rem;
+  }
+
+  /* What fades out has done its job: a second click must not save twice. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-part="surface"][data-ending-style]
+    ) {
+    pointer-events: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="popup"][data-popup-kind="tooltip"]) {
+    --cui-popup-background: #3c3c30;
+    --cui-popup-foreground: #f9f9e1;
+    --cui-popup-radius: var(--radius-sm);
+    --cui-popup-tooltip-arrow-radius: var(--radius-sm);
+    --cui-popup-shadow: none;
+    --cui-popup-shortcut-foreground: rgb(249 249 225 / 0.6);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="tooltip"][data-slot="content"]
+    ) {
+    --text-label: var(--text-caption);
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="tooltip"][data-slot="arrow"]
+        > svg
+    ) {
+    display: none;
+  }
+
+  :root[data-theme="reflet"]
+    :where([data-control-family="popup"][data-popup-kind="toast"]) {
+    --cui-popup-background: #3c3c30;
+    --cui-popup-foreground: #f9f9e1;
+    --cui-popup-radius: var(--radius-xl);
+    --cui-popup-title-foreground: #f9f9e1;
+    --cui-popup-title-font-size: var(--text-label);
+    --cui-popup-title-font-weight: 400;
+    --cui-popup-title-letter-spacing: var(--text-label--letter-spacing);
+    --cui-popup-description-foreground: rgb(249 249 225 / 0.72);
+    --cui-popup-description-font-size: var(--text-label);
+    --cui-popup-status-success-foreground: #f9f9e1;
+    --cui-popup-status-warning-foreground: #c9a45c;
+    --cui-popup-status-error-foreground: #eba58c;
+    --cui-popup-status-info-foreground: rgb(249 249 225 / 0.72);
+    --cui-popup-shadow: var(--reflet-floating-shadow);
+  }
+
+  /* One 44px line: the parts share its middle, and the buttons sit 7px from its
+     edge, which the 12px padding of the recipe leaves no room for. */
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="toast"][data-slot="content"]
+    ) {
+    min-block-size: 2.75rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="toast"][data-slot="content"]
+        > *
+    ) {
+    align-self: center;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="toast"][data-slot="indicator"]
+    ) {
+    margin-inline-start: 0.25rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="toast"]
+        [data-control-family="button"]
+    ) {
+    --cui-button-foreground: #f9f9e1;
+    --cui-button-hover-background: rgb(249 249 225 / 0.14);
+    --cui-button-hover-foreground: #f9f9e1;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="button"][data-popup-kind="toast"][data-popup-part="action"]
+    ) {
+    --cui-button-height: 1.875rem;
+    --cui-button-radius: var(--radius-md);
+    --cui-button-padding-inline: 0.75rem;
+    --cui-button-font-size: var(--text-label);
+    --cui-button-background: rgb(255 255 255 / 0.1);
+    --cui-button-hover-background: rgb(255 255 255 / 0.18);
+    margin-block: -0.3125rem;
+  }
+
+  :root[data-theme="reflet"]
+    :where(
+      [data-control-family="button"][data-popup-kind="toast"][data-popup-part="close"]
+    ) {
+    margin-block: -0.125rem;
+    margin-inline: -0.375rem -0.25rem;
+  }
+}

@@ -1,42 +1,9 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
-import { requireAuthUser } from "../shared/access";
-import { changeFeedbackStatus } from "./status_change";
-
-export const updateOrganizationStatus = mutation({
-  args: {
-    feedbackId: v.id("feedback"),
-    organizationStatusId: v.optional(v.id("organizationStatuses")),
-  },
-  handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership) {
-      throw new Error("You are not a member of this organization");
-    }
-
-    await changeFeedbackStatus(ctx, feedback, {
-      actorId: user._id,
-      organizationStatusId: args.organizationStatusId ?? null,
-      source: "user",
-    });
-
-    return args.feedbackId;
-  },
-});
+import { storedDay } from "../shared/calendar_day";
+import { getOrgMembership } from "../shared/membership";
+import { requireRequestAdmin } from "./access/request";
 
 export const assign = mutation({
   args: {
@@ -44,38 +11,18 @@ export const assign = mutation({
     feedbackId: v.id("feedback"),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can assign feedback");
-    }
-
-    if (args.assigneeId) {
-      const assigneeId = args.assigneeId;
-      const assigneeMembership = await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_org_user", (q) =>
-          q
-            .eq("organizationId", feedback.organizationId)
-            .eq("userId", assigneeId)
-        )
-        .unique();
-
-      if (!assigneeMembership) {
-        throw new Error("Assignee is not a member of this organization");
-      }
+    const { feedback } = await requireRequestAdmin(
+      ctx,
+      args.feedbackId,
+      "assign requests"
+    );
+    if (
+      args.assigneeId &&
+      !(await getOrgMembership(ctx, feedback.organizationId, args.assigneeId))
+    ) {
+      throw new ConvexError(
+        "This person isn’t in the workspace anymore. Choose somebody else."
+      );
     }
 
     await ctx.db.patch(args.feedbackId, {
@@ -85,6 +32,7 @@ export const assign = mutation({
 
     return args.feedbackId;
   },
+  returns: v.id("feedback"),
 });
 
 export const updateAnalysis = mutation({
@@ -121,23 +69,7 @@ export const updateAnalysis = mutation({
     timeEstimate: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireAuthUser(ctx);
-
-    const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) {
-      throw new Error("Feedback not found");
-    }
-
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_org_user", (q) =>
-        q.eq("organizationId", feedback.organizationId).eq("userId", user._id)
-      )
-      .unique();
-
-    if (!membership || membership.role === "member") {
-      throw new Error("Only admins can update analysis values");
-    }
+    await requireRequestAdmin(ctx, args.feedbackId, "change these values");
 
     const updates: Partial<Doc<"feedback">> = { updatedAt: Date.now() };
     if (args.resetPriority) {
@@ -157,7 +89,7 @@ export const updateAnalysis = mutation({
     if (args.clearDeadline) {
       updates.deadline = undefined;
     } else if (args.deadline !== undefined) {
-      updates.deadline = args.deadline;
+      updates.deadline = storedDay(args.deadline);
     }
     if (args.resetTimeEstimate) {
       updates.timeEstimate = undefined;
@@ -176,4 +108,5 @@ export const updateAnalysis = mutation({
 
     return args.feedbackId;
   },
+  returns: v.id("feedback"),
 });

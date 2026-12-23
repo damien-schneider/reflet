@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureViewport, releaseCapture } from "../core/capture";
 import { submitWidgetFeedback } from "../core/submit";
 import type { CapturedImage } from "../types";
+import type { WidgetState } from "../ui/use-widget-state";
 import { useWidgetState } from "../ui/use-widget-state";
 
 vi.mock("../core/capture", () => ({
@@ -25,6 +26,10 @@ function screenshot(): CapturedImage {
   };
 }
 
+function imageIn({ activeScreenshot }: WidgetState): CapturedImage | null {
+  return activeScreenshot?.image ?? null;
+}
+
 function mount() {
   return renderHook(() =>
     useWidgetState({ captureOnOpen: false, publicKey: "fb_pub_test" })
@@ -43,7 +48,7 @@ describe("retaking a screenshot", () => {
   it("clears drawings from the old screenshot only after the replacement succeeds", async () => {
     const { result } = mount();
     act(() => result.current.takeCapture());
-    await waitFor(() => expect(result.current.capture).not.toBeNull());
+    await waitFor(() => expect(imageIn(result.current)).not.toBeNull());
     act(() =>
       result.current.setAnnotations([
         {
@@ -73,8 +78,8 @@ describe("retaking a screenshot", () => {
   it("retains the old screenshot and tells the reporter when retaking fails", async () => {
     const { result } = mount();
     act(() => result.current.takeCapture());
-    await waitFor(() => expect(result.current.capture).not.toBeNull());
-    const original = result.current.capture;
+    await waitFor(() => expect(imageIn(result.current)).not.toBeNull());
+    const original = imageIn(result.current);
     vi.mocked(captureViewport).mockResolvedValue(null);
     const id = result.current.activeScreenshot?.id;
     if (!id) {
@@ -82,7 +87,7 @@ describe("retaking a screenshot", () => {
     }
     act(() => result.current.retakeCapture(id));
     await waitFor(() => expect(result.current.isCapturing).toBe(false));
-    expect(result.current.capture).toBe(original);
+    expect(imageIn(result.current)).toBe(original);
     expect(result.current.error).toContain("Screenshot unavailable");
   });
 
@@ -97,7 +102,7 @@ describe("retaking a screenshot", () => {
     act(() => result.current.close());
     const lateCapture = screenshot();
     await act(async () => finishCapture?.(lateCapture));
-    expect(result.current.capture).toBeNull();
+    expect(imageIn(result.current)).toBeNull();
     expect(releaseCapture).toHaveBeenCalledWith(lateCapture);
   });
 });
@@ -105,8 +110,8 @@ describe("retaking a screenshot", () => {
 it("adds a second capture without replacing the first image or its drawing", async () => {
   const { result } = mount();
   act(() => result.current.takeCapture());
-  await waitFor(() => expect(result.current.capture).not.toBeNull());
-  const first = result.current.capture;
+  await waitFor(() => expect(imageIn(result.current)).not.toBeNull());
+  const first = imageIn(result.current);
   act(() =>
     result.current.setAnnotations([
       {

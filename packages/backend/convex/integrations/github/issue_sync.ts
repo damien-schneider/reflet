@@ -1,12 +1,12 @@
-import { type Infer, v } from "convex/values";
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
-import {
-  internalMutation,
-  type MutationCtx,
-  mutation,
-} from "../../_generated/server";
+import type { MutationCtx } from "../../_generated/server";
+import { internalMutation, mutation } from "../../_generated/server";
 import { requireOrgAdmin } from "../../shared/access";
 import { feedbackStatus } from "../../shared/validators";
+import { requireGithubConnection } from "./find_connection";
+import { githubFailure } from "./github_failure";
 import { promoteTrigger } from "./tableFields";
 import { syncLinkedFeedback } from "./webhook_events";
 
@@ -19,16 +19,7 @@ export const toggleIssuesSync = mutation({
   handler: async (ctx, args) => {
     await requireOrgAdmin(ctx, args.organizationId, "configure issues sync");
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.db.patch(connection._id, {
       autoSyncIssues: args.autoSync ?? args.enabled,
@@ -38,6 +29,7 @@ export const toggleIssuesSync = mutation({
 
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const setPromoteTrigger = mutation({
@@ -53,18 +45,10 @@ export const setPromoteTrigger = mutation({
       "configure issue promotion"
     );
     if (args.promoteTrigger === "on_status" && !args.promoteStatus) {
-      throw new Error("Pick the status that creates the issue");
+      throw new ConvexError("Pick the stage that creates the issue");
     }
 
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     await ctx.db.patch(connection._id, {
       promoteStatus:
@@ -74,12 +58,13 @@ export const setPromoteTrigger = mutation({
     });
     return connection._id;
   },
+  returns: v.id("githubConnections"),
 });
 
 export const updateIssuesSyncStatus = internalMutation({
   args: {
     connectionId: v.id("githubConnections"),
-    error: v.optional(v.string()),
+    error: v.optional(githubFailure),
     status: v.union(
       v.literal("idle"),
       v.literal("syncing"),
@@ -95,9 +80,11 @@ export const updateIssuesSyncStatus = internalMutation({
       updatedAt: Date.now(),
     });
   },
+  returns: v.null(),
 });
 
-const syncedIssue = v.object({
+/** An issue as GitHub has it now. */
+export const syncedIssue = v.object({
   body: v.optional(v.string()),
   githubAssignees: v.optional(v.array(v.string())),
   githubAuthor: v.optional(v.string()),
@@ -141,18 +128,16 @@ async function saveSyncedIssue(
   await ctx.db.patch(existing._id, { ...fields, lastSyncedAt: Date.now() });
   // Only a change since the last sync moves the feedback, so a status set by hand in Reflet sticks.
   if (existing.refletFeedbackId && existing.state !== issue.state) {
-    await syncLinkedFeedback(
-      ctx,
-      existing.refletFeedbackId,
-      issue.state === "closed" ? "closed" : "reopened",
-      {
+    await syncLinkedFeedback(ctx, existing.refletFeedbackId, {
+      action: issue.state === "closed" ? "closed" : "reopened",
+      issue: {
         body: issue.body,
         number: issue.githubIssueNumber,
         state: issue.state,
         stateReason,
         title: issue.title,
-      }
-    );
+      },
+    });
   }
 }
 
@@ -162,16 +147,7 @@ export const saveSyncedIssues = internalMutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const connection = await ctx.db
-      .query("githubConnections")
-      .withIndex("by_organization", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .first();
-
-    if (!connection) {
-      throw new Error("No GitHub connection found");
-    }
+    const connection = await requireGithubConnection(ctx, args.organizationId);
 
     for (const issue of args.issues) {
       await saveSyncedIssue(ctx, connection, issue);
@@ -186,4 +162,5 @@ export const saveSyncedIssues = internalMutation({
 
     return { synced: args.issues.length };
   },
+  returns: v.object({ synced: v.number() }),
 });

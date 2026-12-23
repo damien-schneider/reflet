@@ -1,4 +1,6 @@
-import { ConvexError, type Infer, v } from "convex/values";
+// For the platform admin console, which lives outside this repository (shared/platform_admin.ts).
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -24,11 +26,12 @@ const ENDED_STATUSES: Record<string, true> = {
   incomplete_expired: true,
 };
 
-interface BillingTarget {
-  name: string;
-  ownerEmail: string | undefined;
-  stripeCustomerId: string | undefined;
-}
+const billingTarget = v.object({
+  name: v.string(),
+  ownerEmail: v.optional(v.string()),
+  stripeCustomerId: v.optional(v.string()),
+});
+type BillingTarget = Infer<typeof billingTarget>;
 
 export const getBillingTarget = internalQuery({
   args: { organizationId: v.id("organizations") },
@@ -44,6 +47,7 @@ export const getBillingTarget = internalQuery({
       stripeCustomerId: org.stripeCustomerId,
     };
   },
+  returns: v.union(v.null(), billingTarget),
 });
 
 // Convex hides raw throws from clients, so the admin would only see "Server Error".
@@ -131,7 +135,7 @@ export const grantProTrial = action({
     if (current && !ENDED_STATUSES[current.status]) {
       throw new ConvexError({
         code: "ALREADY_SUBSCRIBED",
-        message: `Organization has a ${current.status} subscription that still bills — change it in Stripe.`,
+        message: `This workspace has a ${current.status} subscription that still bills. Change it in Stripe.`,
       });
     }
 
@@ -246,7 +250,7 @@ export const grantFreeMonths = action({
     if (subscription.status === "trialing") {
       throw new ConvexError({
         code: "TRIALING",
-        message: "This organization is on a trial — extend the trial instead.",
+        message: "This workspace is on a trial. Extend the trial instead.",
       });
     }
     if (subscription.priceId !== STRIPE_PRICES.proMonthly) {

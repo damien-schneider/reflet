@@ -1,18 +1,20 @@
 import { BlogPostLayout } from "@/features/blog/components/blog-post-layout";
-import { ComparisonTable, PricingComparison } from "@/features/blog/components/comparison-table";
-import { Callout } from "@/features/blog/components/callout";
+import { ComparisonTable } from "@/features/blog/components/comparison-table";
+import { PricingComparison } from "@/features/blog/components/pricing-comparison";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const meta = {
-  title: "Reflet vs FeatureOS: Open Source vs SaaS Product Feedback Platform",
-  description: "Compare Reflet and FeatureOS (formerly Hellonext) for product feedback. See how an open-source feedback tool with real-time sync compares to an established SaaS platform.",
+  title: "Reflet vs FeatureOS: free plan or knowledge base?",
+  description: "FeatureOS, formerly Hellonext, pairs feedback with a knowledge base. Reflet pairs it with support conversations and a free plan.",
   date: "2026-02-12",
+  updated: "2026-12-22",
   author: "Reflet Team",
   authorRole: "Product",
   category: "comparison",
-  tags: ["featureos alternative", "hellonext alternative", "comparison", "product feedback"],
-  readingTime: "6 min read",
-  seoKeywords: ["featureos alternative", "reflet vs featureos", "hellonext alternative", "featureos comparison"],
+  competitor: "FeatureOS",
+  tags: ["comparison", "FeatureOS", "alternatives"],
+  readingTime: "2 min read",
+  seoKeywords: ["FeatureOS alternative", "Reflet vs FeatureOS", "FeatureOS pricing"],
 };
 
 export const metadata = generatePageMetadata({
@@ -24,92 +26,66 @@ export const metadata = generatePageMetadata({
 });
 
 export default function Layout({ children }) {
-  return <BlogPostLayout meta={meta} slug="reflet-vs-featureos">{children}</BlogPostLayout>;
+  return (
+    <BlogPostLayout meta={meta} slug="reflet-vs-featureos">
+      {children}
+    </BlogPostLayout>
+  );
 }
 
-FeatureOS (formerly known as Hellonext) is a flexible feedback platform for SaaS product managers. Reflet offers a similar feature set but differentiates with open source, real-time architecture, and AI-powered feedback management.
+FeatureOS used to be called Hellonext. It covers the same ground as Reflet: a board, votes, a roadmap, a changelog and surveys. Both use AI to sort what comes in. The difference is in what sits around them.
 
-## Quick Summary
-
-| Aspect | Reflet | FeatureOS |
-|--------|--------|-----------|
-| **Pricing** | Free tier + Pro at €15/mo | $29-99/mo |
-| **Open Source** | Yes (SSPL) | No |
-| **Self-Hosting** | Available | Not available |
-| **Formerly Known As** | — | Hellonext |
-| **Best For** | Teams wanting open source + real-time | SaaS product managers |
-
-## Feature Comparison
+## Features side by side
 
 <ComparisonTable
   competitorName="FeatureOS"
-  features={[
-    { name: "Feedback Collection", reflet: "yes", competitor: "yes", description: "Collect and organize user feedback" },
-    { name: "Feature Voting", reflet: "yes", competitor: "yes", description: "Let users upvote feature requests" },
-    { name: "Public Roadmap", reflet: "yes", competitor: "yes", description: "Share product direction publicly" },
-    { name: "Changelog", reflet: "yes", competitor: "yes", description: "Announce updates and new features" },
-    { name: "Knowledge Base", reflet: "no", competitor: "yes", description: "Self-serve documentation" },
-    { name: "Real-Time Sync", reflet: "strong", competitor: "partial", description: "Instant updates across all users" },
-    { name: "Open Source", reflet: "yes", competitor: "no", description: "Source code available for inspection" },
-    { name: "Self-Hosting", reflet: "yes", competitor: "no", description: "Deploy on your own infrastructure" },
-    { name: "AI-Powered Triage", reflet: "yes", competitor: "no", description: "Automatic feedback categorization" },
-    { name: "GitHub Integration", reflet: "yes", competitor: "yes", description: "Sync with development tools" },
-    { name: "Custom Branding", reflet: "yes", competitor: "yes", description: "White-label your portal" },
-    { name: "API Access", reflet: "yes", competitor: "yes", description: "Programmatic access to your data" },
-  ]}
+  competitor={{
+    requests: "yes",
+    voting: "yes",
+    roadmap: "yes",
+    changelog: "yes",
+    surveys: "yes",
+    knowledgeBase: "yes",
+    aiTriage: "yes",
+    liveUpdates: "partial",
+    github: "yes",
+    jira: "yes",
+    api: "yes",
+    branding: "yes",
+    sourceCode: "unstated",
+    selfHosting: "unstated",
+  }}
 />
 
-### Where Reflet Excels
+Comments on FeatureOS appear without a refresh. Its pages don’t say whether votes do, so that row says partly.
 
-**Open Source Freedom**: Inspect the code, self-host, and customize. FeatureOS is closed-source and cloud-only.
-
-**Real-Time Architecture**: Convex-powered sub-50ms synchronization creates a responsive, collaborative experience.
-
-**AI Triage**: Automatic feedback categorization and duplicate detection, built on modern AI models.
-
-**Pricing Stability**: Reflet's pricing is transparent and stable. FeatureOS has had frequent pricing changes, making budgeting unpredictable.
-
-**Free Tier**: Start at no cost. FeatureOS starts at $29/mo.
-
-### Where FeatureOS Excels
-
-**Knowledge Base**: FeatureOS includes a built-in knowledge base / help center — useful if you don't have one already.
-
-**Flexibility**: FeatureOS offers more customization options for feedback workflows and board layouts.
-
-## Pricing Comparison
+## Pricing
 
 <PricingComparison
   competitorName="FeatureOS"
   competitorPricing={{
-    free: "Not available",
-    paid: "$29-99/mo",
+    free: "No free plan. A 14-day trial, no credit card",
+    paid: "Starter $60, Growth $120 or Business $250 a month. As of December 2026",
     enterprise: "Custom",
   }}
 />
 
-## When to Choose Reflet
+Billed yearly, Starter comes to $50 a month, Growth to $100 and Business to about $208. Some features start on a higher plan: the REST API on Growth, webhooks on Business. Check [FeatureOS’s pricing page](https://featureos.com/pricing) before you decide.
 
-- **Open source matters**: Code transparency and self-hosting are important
-- **Real-time collaboration**: Instant updates create a better team experience
-- **Predictable pricing**: You want stable, transparent pricing
-- **AI features**: Automated triage helps manage feedback volume
-- **Free to start**: Validate your workflow before paying
+## Where Reflet fits better
 
-## When to Choose FeatureOS
+- **You can stay on the free plan.** A small product may never outgrow it. The [limits](/pricing) are on the pricing page.
+- **Support in the same place.** Support conversations and a [status page](/docs/using-reflet#status) come with it. FeatureOS’s pricing page mentions neither. It lists integrations with Zendesk and Intercom.
+- **You can run it yourself.** Reflet is source-available under the SSPL v1 with a commercial restriction. You can read the code, change it and run it for your own team. You can’t sell it as a hosted service. FeatureOS’s pages don’t say whether you can host it. Ask them if you need to.
 
-- **Knowledge base needed**: You want a built-in help center alongside feedback
-- **Workflow flexibility**: Advanced customization of feedback workflows is essential
-- **Established tool**: You prefer a tool with a longer track record
+## Where FeatureOS fits better
 
-## The Verdict
+- **A knowledge base.** Help articles live next to feedback. Reflet has none.
+- **More boards.** Starter comes with 5 boards, Growth with 10, and Business has no limit. Reflet has one board, with stages you name.
+- **Jira.** FeatureOS syncs with it both ways. For Reflet, Jira is [planned](/integrations), not built.
 
-FeatureOS is a capable feedback platform, but its lack of open source, no free tier, and unpredictable pricing changes are drawbacks. Reflet offers more features per dollar with the transparency of open source.
+## Which one to choose
 
-**Choose Reflet** for a modern, open-source platform with AI features and transparent pricing.
+Choose **Reflet** if you want to start for free, answer support messages in the same place, or read the code.
 
-**Choose FeatureOS** if you specifically need a built-in knowledge base alongside your feedback tools.
-
----
-
-Ready to try Reflet? [Get started for free](/dashboard) or explore our [open-source repository](https://github.com/damien-schneider/reflet) on GitHub.
+Choose **FeatureOS** if you also need a place for help articles and don’t want a second tool for it.

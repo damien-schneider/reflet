@@ -36,7 +36,6 @@ export type {
   SurveySessionSnapshot,
   SurveyTransport,
 } from "@reflet/survey-core/client";
-// biome-ignore lint/performance/noBarrelFile: package entry for `reflet-sdk/surveys`
 export { previewTransport, SurveySession } from "@reflet/survey-core/client";
 export type {
   SurveyCardProps,

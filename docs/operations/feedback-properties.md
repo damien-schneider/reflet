@@ -23,10 +23,11 @@ Columns sort in this lifecycle order, then by their stored `order` within the sa
 
 Publication is one of `internal`, `pending`, `approved`, or `rejected`. Internal audience takes precedence over approval; rejected publication takes precedence over the approval flag. Public feedback must be approved and not soft-deleted. Reaching Done does not publish an item.
 
-Normal web and external feedback submissions start unapproved and schedule asynchronous triage. Internal submissions remain internal. Triage can approve an unreviewed pending submission, but it does not override a human audience or publication decision.
+Requests from the portal, the widgets and the API start unapproved and schedule asynchronous triage. A request written by a member is reviewed already: it is public at once unless they keep it internal or choose to hold it for review. Internal submissions remain internal. Triage can approve an unreviewed pending submission, but it does not override a human audience or publication decision.
 
 - A junk probability of at least `0.5` holds the submission pending and recommends rejection. Triage does not archive or delete it.
 - Otherwise, the organization's `feedbackSettings.requireApproval` determines whether it stays pending or is approved.
+- A submission the team replied to while it waited stays pending under either policy: approving it also makes those replies public, so a teammate decides. Notes do not count.
 - If triage fails, including when `OPENROUTER_API_KEY` is missing, the same approval policy applies without the junk verdict. Missing AI configuration alone does not force every submission to remain pending.
 
 Admins and owners can change publication. Explicit rejection uses the existing soft-delete path, so the item moves to Trash. Restoration clears the deletion fields, not the rejected publication state; change publication after restoring if the item should become public. Secret-key API reads can include pending feedback and expose its `publication` state. The admin API changes it through `POST /api/v1/admin/feedback/publication`.

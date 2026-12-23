@@ -103,11 +103,18 @@ export const feedbackTables = {
   }).index("by_organization", ["organizationId"]),
 
   comments: defineTable({
+    // The coding agent that wrote an official comment through the API.
+    agentName: v.optional(v.string()),
+    attachments: v.optional(v.array(v.string())),
     authorId: v.optional(v.string()),
     body: v.string(),
     createdAt: v.number(),
+    // Its author took it back while others had answered it. Nothing of it is left.
+    deletedAt: v.optional(v.number()),
     externalUserId: v.optional(v.id("externalUsers")),
     feedbackId: v.id("feedback"),
+    // A team note. It never leaves the members of the organization.
+    isInternal: v.optional(v.boolean()),
     isOfficial: v.boolean(),
     parentId: v.optional(v.id("comments")),
     updatedAt: v.number(),
@@ -117,6 +124,8 @@ export const feedbackTables = {
     .index("by_parent", ["parentId"])
     .index("by_external_user", ["externalUserId"]),
   feedback: defineTable({
+    // The member who posted the request on behalf of a customer.
+    addedBy: v.optional(v.string()),
     aiClarification: v.optional(v.string()),
     aiClarificationGeneratedAt: v.optional(v.number()),
     aiDraftReply: v.optional(v.string()),
@@ -126,6 +135,8 @@ export const feedbackTables = {
     aiTagExclusions: v.optional(v.array(v.id("tags"))),
     aiUsefulness: v.optional(v.number()),
     aiUsefulnessGeneratedAt: v.optional(v.number()),
+    // When webhooks were told that this request exists. They are told once.
+    announcedAt: v.optional(v.number()),
     assigneeId: v.optional(v.string()),
     attachments: v.optional(v.array(v.string())),
     authorId: v.optional(v.string()),
@@ -143,20 +154,46 @@ export const feedbackTables = {
         v.literal("very_complex")
       )
     ),
+    // Left by somebody without an account. Only the team may see it.
+    contactEmail: v.optional(v.string()),
     context: v.optional(feedbackContextValidator),
     createdAt: v.number(),
+    /** A day without a time, see shared/calendar_day. */
     deadline: v.optional(v.number()),
+    decision: v.optional(v.string()),
+    decisionUpdatedAt: v.optional(v.number()),
+    decisionUpdatedBy: v.optional(v.string()),
     deletedAt: v.optional(v.number()),
     description: v.string(),
+    downvoteCount: v.optional(v.number()),
     externalUserId: v.optional(v.id("externalUsers")),
+    firstAnsweredAt: v.optional(v.number()),
     githubHtmlUrl: v.optional(v.string()),
     githubIssueId: v.optional(v.string()),
     githubIssueNumber: v.optional(v.number()),
+    // Set while its GitHub issue is being created, and kept when that failed.
+    githubPromotion: v.optional(
+      v.object({
+        runningSince: v.optional(v.number()),
+        triedSince: v.number(),
+      })
+    ),
     isApproved: v.boolean(),
     isInternal: v.optional(v.boolean()),
     isMerged: v.optional(v.boolean()),
     isPinned: v.boolean(),
+    // The pull request whose text says "fixes reflet:<id>".
+    linkedPullRequest: v.optional(
+      v.object({
+        number: v.number(),
+        state: v.union(v.literal("open"), v.literal("merged")),
+        updatedAt: v.number(),
+        url: v.string(),
+      })
+    ),
     mergedIntoId: v.optional(v.id("feedback")),
+    // Team notes. `commentCount` only counts what everybody can read.
+    noteCount: v.optional(v.number()),
     needsClarification: v.optional(v.boolean()),
     newFeedbackAlertPending: v.optional(v.boolean()),
     organizationId: v.id("organizations"),
@@ -174,6 +211,8 @@ export const feedbackTables = {
     publicationRejectedAt: v.optional(v.number()),
     publicationReviewedAt: v.optional(v.number()),
     publicationReviewedBy: v.optional(v.string()),
+    // The member who asked for a review first. Only a person can publish it.
+    reviewRequestedBy: v.optional(v.string()),
     roadmapOrder: v.optional(v.number()),
     sessionProposalId: v.optional(v.id("sessionProposals")),
     source: v.optional(
@@ -184,12 +223,36 @@ export const feedbackTables = {
     timeEstimate: v.optional(v.union(v.string(), v.null())),
     title: v.string(),
     updatedAt: v.number(),
+    upvoteCount: v.optional(v.number()),
     voteCount: v.number(),
+    // The highest vote count its author was congratulated on.
+    voteMilestoneTold: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_org_counted", [
+      "organizationId",
+      "deletedAt",
+      "isMerged",
+      "isApproved",
+      "isInternal",
+    ])
     .index("by_org_approved", ["organizationId", "isApproved"])
+    .index("by_org_approved_votes", [
+      "organizationId",
+      "isApproved",
+      "voteCount",
+    ])
     .index("by_author", ["authorId"])
+    .index("by_org_author", ["organizationId", "authorId"])
     .index("by_status", ["status"])
+    .index("by_org_status", ["organizationId", "status"])
+    .index("by_org_status_updated", ["organizationId", "status", "updatedAt"])
+    .index("by_org_source", ["organizationId", "source"])
+    .index("by_claimed_at", ["claimedAt"])
+    .index("by_org_claimed_at", ["organizationId", "claimedAt"])
+    .index("by_org_deleted_at", ["organizationId", "deletedAt"])
+    .index("by_deleted_at", ["deletedAt"])
+    .index("by_deleted_votes", ["deletedAt", "voteCount"])
     .index("by_org_status_id", ["organizationStatusId"])
     .index("by_github_issue", ["organizationId", "githubIssueId"])
     .index("by_external_user", ["externalUserId"])
@@ -199,6 +262,10 @@ export const feedbackTables = {
     .searchIndex("search_title", {
       filterFields: ["organizationId"],
       searchField: "title",
+    })
+    .searchIndex("search_description", {
+      filterFields: ["organizationId"],
+      searchField: "description",
     }),
 
   feedbackScreenshots: defineTable({
@@ -252,7 +319,9 @@ export const feedbackTables = {
   })
     .index("by_feedback", ["feedbackId"])
     .index("by_feedback_created_at", ["feedbackId", "createdAt"])
+    .index("by_feedback_type", ["feedbackId", "voteType"])
     .index("by_user", ["userId"])
+    .index("by_external_user", ["externalUserId"])
     .index("by_feedback_user", ["feedbackId", "userId"])
     .index("by_feedback_external_user", ["feedbackId", "externalUserId"]),
 };

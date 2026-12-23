@@ -1,20 +1,18 @@
 import type { ReactNode } from "react";
+import type { WorkspaceState } from "../../../sessions/ui/session-workspace";
 import {
   SessionWorkspaceProvider,
   useWorkspaceLoader,
-  type WorkspaceState,
 } from "../../../sessions/ui/session-workspace";
+import type { SessionNavigation } from "../../../sessions/ui/sessions-panel";
 import {
-  type SessionNavigation,
   SessionsPanel,
   useSessionNavigation,
 } from "../../../sessions/ui/sessions-panel";
 import { MissingRouteHint } from "../route/route-hint";
 import type { DevRouteState } from "../route/use-dev-route";
-import {
-  type SessionsAccount,
-  useSessionsAccount,
-} from "./use-sessions-account";
+import type { SessionsAccount } from "./use-sessions-account";
+import { useSessionsAccount } from "./use-sessions-account";
 
 export interface DevtoolsSessions {
   account: SessionsAccount;
@@ -122,7 +120,7 @@ export function SessionsTab({
   if (board.kind === "secretKey") {
     return (
       <p className="dt-empty">
-        {SESSIONS_NEED_ACCOUNT} REFLET_SECRET_KEY can't stand for you: remove it
+        {SESSIONS_NEED_ACCOUNT} REFLET_SECRET_KEY can’t stand for you: remove it
         from the dev server environment, then connect to Reflet.
       </p>
     );

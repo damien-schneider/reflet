@@ -1,47 +1,12 @@
 "use client";
 
 import { cn } from "@ctrl-ui/react/lib/cn";
-import { Input } from "@ctrl-ui/react/ui/input";
+import { Text } from "@ctrl-ui/react/ui/typography";
 import { EditorContent } from "@tiptap/react";
-import type React from "react";
-import { useTiptapMarkdownEditor } from "./hooks/use-editor";
-import { ImageBubbleMenu } from "./image-bubble-menu";
-import "./styles.css";
-
-interface MediaFileInputsProps {
-  imageInputRef: React.RefObject<HTMLInputElement | null>;
-  onImageChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  onVideoChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  videoInputRef: React.RefObject<HTMLInputElement | null>;
-}
-
-function MediaFileInputs({
-  imageInputRef,
-  videoInputRef,
-  onImageChange,
-  onVideoChange,
-}: MediaFileInputsProps) {
-  return (
-    <>
-      <Input
-        accept="image/*"
-        aria-label="Upload an image"
-        className="hidden"
-        onChange={onImageChange}
-        ref={imageInputRef}
-        type="file"
-      />
-      <Input
-        accept="video/*"
-        aria-label="Upload a video"
-        className="hidden"
-        onChange={onVideoChange}
-        ref={videoInputRef}
-        type="file"
-      />
-    </>
-  );
-}
+import { useTiptapMarkdownEditor } from "@/components/ui/tiptap/hooks/use-editor";
+import { ImageBubbleMenu } from "@/components/ui/tiptap/image/image-bubble-menu";
+import { MediaFileInputs } from "@/components/ui/tiptap/page/media-file-inputs";
+import "@/components/ui/tiptap/styles.css";
 
 interface CharacterCounterProps {
   characterCount: number;
@@ -50,23 +15,25 @@ interface CharacterCounterProps {
   maxLength: number;
 }
 
+function counterTone({
+  isAtLimit,
+  isNearLimit,
+}: Pick<CharacterCounterProps, "isAtLimit" | "isNearLimit">) {
+  if (isAtLimit) {
+    return "danger";
+  }
+  return isNearLimit ? "warning" : "muted";
+}
+
 function CharacterCounter({
   characterCount,
   maxLength,
-  isNearLimit,
-  isAtLimit,
+  ...limits
 }: CharacterCounterProps) {
   return (
-    <span
-      className={cn(
-        "tabular-nums",
-        isAtLimit && "text-destructive-text",
-        !isAtLimit && isNearLimit && "text-warning-text",
-        !(isAtLimit || isNearLimit) && "text-muted-foreground"
-      )}
-    >
+    <Text as="span" numeric size="label" tone={counterTone(limits)}>
       {characterCount}/{maxLength}
-    </span>
+    </Text>
   );
 }
 
@@ -83,10 +50,16 @@ function EditorFooter({
   ...counter
 }: EditorFooterProps) {
   return (
-    <div className="mt-2 flex items-center justify-between text-xs">
-      <span aria-live="polite" className="text-muted-foreground" role="status">
+    <div className="mt-2 flex items-center justify-between">
+      <Text
+        aria-live="polite"
+        as="span"
+        role="status"
+        size="label"
+        tone="muted"
+      >
         {isUploading ? uploadProgress : null}
-      </span>
+      </Text>
       {maxLength ? (
         <CharacterCounter maxLength={maxLength} {...counter} />
       ) : null}
@@ -111,20 +84,22 @@ function getContainerClassName({
     return cn("w-full", disabled && "cursor-not-allowed opacity-50", className);
   }
   return cn(
-    "rounded-lg border border-input bg-transparent px-2.5 py-2 text-base md:text-sm dark:bg-input/30",
+    "border-input dark:bg-input/30 rounded-lg border bg-transparent px-2.5 py-2",
     isInteractive &&
-      "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-    disabled && "cursor-not-allowed bg-input/50 opacity-50 dark:bg-input/80",
+      "focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]",
+    disabled && "bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50",
     className
   );
 }
 
 interface TiptapMarkdownEditorProps {
-  autoFocus?: boolean;
+  "aria-label": string;
   className?: string;
   debounceMs?: number;
   disabled?: boolean;
   editable?: boolean;
+  /** For a text of somebody outside the team, whose pictures may watch. */
+  holdsOutsideMedia?: boolean;
   maxLength?: number;
   minimal?: boolean;
   onChange: (value: string) => void;
@@ -134,14 +109,15 @@ interface TiptapMarkdownEditorProps {
 }
 
 export function TiptapMarkdownEditor({
+  "aria-label": label,
   value,
   onChange,
   placeholder = "Write something… Type / for commands",
   disabled = false,
   className,
   maxLength,
-  autoFocus = false,
   editable = true,
+  holdsOutsideMedia,
   minimal = false,
   debounceMs = 0,
   onSubmit,
@@ -158,10 +134,11 @@ export function TiptapMarkdownEditor({
     isNearLimit,
     isAtLimit,
   } = useTiptapMarkdownEditor({
-    autoFocus,
+    "aria-label": label,
     debounceMs,
     disabled,
     editable,
+    holdsOutsideMedia,
     maxLength,
     minimal,
     onChange,

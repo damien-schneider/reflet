@@ -72,7 +72,7 @@ export function TeamSignInCard({
     return null;
   }
   return (
-    <section aria-labelledby="rf-team-title" className="dt-team-card glass">
+    <section aria-labelledby="rf-team-title" className="dt-team-card raised">
       <h2 className="dt-ses-subhead" id="rf-team-title">
         Reflet team tools
       </h2>
@@ -80,7 +80,7 @@ export function TeamSignInCard({
         Sign in with your Reflet account to record a session on this app.
       </p>
       <p className="dt-meta">
-        Only members of the app's Reflet organization can sign in.
+        Only members of the app’s Reflet workspace can sign in.
       </p>
       {isFinishing && (
         <p className="dt-meta" role="status">

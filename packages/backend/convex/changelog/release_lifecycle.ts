@@ -1,17 +1,30 @@
-import { internal } from "../_generated/api";
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { undoReleaseMoves } from "../roadmap/pending_moves";
 import type { FeedbackStatusValue } from "../shared/validators";
-import { applyReleaseStatusToLinkedFeedback } from "./feedback_status";
-import type { ReleaseCommit } from "./tableFields";
+import { stageTargetOf, usualAnnouncement } from "./announcements/choice";
+import {
+  ANNOUNCEMENT_DELAY_MS,
+  cancelAnnouncement,
+  scheduleAnnouncement,
+} from "./announcements/delivery";
+import { moveLinkedRequests } from "./feedback_status";
+import type { Announcement, ReleaseCommit } from "./tableFields";
 
 export interface PublishReleaseOptions {
   actorId: string;
-  /** Live release: email subscribers, notify voters, push to GitHub. Off for backfilled history. */
+  /** Off for backfilled history: nobody hears about it, whatever the choices. */
   announce: boolean;
+  /** Who hears about a live release. Left out, what was chosen for it before. */
+  announcement?: Announcement;
+  /** Phase the linked requests move to. Wins over `announcement.moveRequestsTo`. */
   feedbackStatus?: FeedbackStatusValue;
   publishedAt: number;
 }
+
+/** The emails leave first, then the stage changes are told. */
+const STAGE_MOVES_SETTLE_MS = ANNOUNCEMENT_DELAY_MS + 1000;
 
 const CLEARED_SCHEDULE = {
   scheduledBy: undefined,
@@ -20,7 +33,7 @@ const CLEARED_SCHEDULE = {
   scheduledPublishAt: undefined,
 } as const;
 
-async function cancelPendingScheduledPublish(
+export async function cancelPendingScheduledPublish(
   ctx: MutationCtx,
   release: Doc<"releases">
 ): Promise<void> {
@@ -33,78 +46,71 @@ async function cancelPendingScheduledPublish(
   }
 }
 
-/**
- * Subscribers and voters hear about a release once: the first announced
- * publish claims `notifiedAt`, so unpublish + republish never emails them again.
- */
+/** Puts a release online. What it sets off waits a minute, so it can be undone. */
 export async function publishRelease(
   ctx: MutationCtx,
   release: Doc<"releases">,
   options: PublishReleaseOptions
 ): Promise<void> {
   if (release.publishedAt) {
-    throw new Error("Release is already published");
+    throw new ConvexError("This release is published already.");
   }
-
-  const announcesFirstTime =
-    options.announce && release.notifiedAt === undefined;
+  const announcement = options.announce
+    ? (options.announcement ??
+      release.announcement ??
+      (await usualAnnouncement(ctx, release)))
+    : undefined;
   await cancelPendingScheduledPublish(ctx, release);
   await ctx.db.patch(release._id, {
     ...CLEARED_SCHEDULE,
-    ...(announcesFirstTime && { notifiedAt: Date.now() }),
+    announcement,
     publishedAt: options.publishedAt,
     updatedAt: Date.now(),
   });
 
-  if (options.feedbackStatus) {
-    await applyReleaseStatusToLinkedFeedback(
-      ctx,
-      release._id,
-      options.feedbackStatus,
-      options.actorId
-    );
+  const target = await stageTargetOf(ctx, release, {
+    announcement,
+    feedbackStatus: options.feedbackStatus,
+  });
+  if (target) {
+    await moveLinkedRequests(ctx, release, {
+      actorId: options.actorId,
+      quietForMs: announcement && STAGE_MOVES_SETTLE_MS,
+      target,
+    });
   }
-
-  if (options.announce) {
-    await scheduleAnnouncement(ctx, release._id, announcesFirstTime);
+  if (announcement) {
+    await scheduleAnnouncement(ctx, release._id);
   }
 }
 
-async function scheduleAnnouncement(
+/** Stops an announcement that has not left. False when it is too late. */
+async function takeBackAnnouncement(
   ctx: MutationCtx,
-  releaseId: Id<"releases">,
-  notifyAudience: boolean
-): Promise<void> {
-  await ctx.scheduler.runAfter(
-    0,
-    internal.integrations.github.node_actions.pushReleaseToGithub,
-    { releaseId }
-  );
-  if (!notifyAudience) {
-    return;
+  release: Doc<"releases">
+): Promise<boolean> {
+  if (!(await cancelAnnouncement(ctx, release))) {
+    return false;
   }
-  await ctx.scheduler.runAfter(
-    0,
-    internal.changelog.notifications.sendReleaseNotifications,
-    { releaseId }
-  );
-  await ctx.scheduler.runAfter(
-    0,
-    internal.notifications.shipped.sendShippedNotifications,
-    { releaseId }
-  );
+  await undoReleaseMoves(ctx, release._id);
+  return true;
 }
 
+/** Takes a release offline. Returns whether nobody had heard about it yet. */
 export async function unpublishRelease(
   ctx: MutationCtx,
   release: Doc<"releases">
-): Promise<void> {
+): Promise<boolean> {
   await cancelPendingScheduledPublish(ctx, release);
+  const nobodyHeard = await takeBackAnnouncement(ctx, release);
   await ctx.db.patch(release._id, {
     ...CLEARED_SCHEDULE,
+    announcementJobId: undefined,
+    announcesAt: undefined,
     publishedAt: undefined,
     updatedAt: Date.now(),
   });
+  return nobodyHeard;
 }
 
 async function deleteReleaseChildren(
@@ -135,6 +141,7 @@ export async function deleteRelease(
   release: Doc<"releases">
 ): Promise<void> {
   await cancelPendingScheduledPublish(ctx, release);
+  await takeBackAnnouncement(ctx, release);
   await deleteReleaseChildren(ctx, release._id);
 
   const mirrors = await ctx.db
@@ -164,14 +171,15 @@ export async function findReleaseByVersion(
 export async function assertVersionAvailable(
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
-  version: string | undefined,
-  currentVersion?: string
+  { current, version }: { current?: string; version: string | undefined }
 ): Promise<void> {
-  if (!version || version === currentVersion) {
+  if (!version || version === current) {
     return;
   }
   if (await findReleaseByVersion(ctx, organizationId, version)) {
-    throw new Error(`Version ${version} is already used by another release`);
+    throw new ConvexError(
+      `Version ${version} is already used by another release`
+    );
   }
 }
 

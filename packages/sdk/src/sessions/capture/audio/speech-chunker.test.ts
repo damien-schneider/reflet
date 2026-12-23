@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createSpeechChunker, type SpeechChunk } from "./speech-chunker";
+import type { SpeechChunk } from "./speech-chunker";
+import { createSpeechChunker } from "./speech-chunker";
 
 const RATE = 16_000;
 const SAMPLES_PER_MS = RATE / 1000;

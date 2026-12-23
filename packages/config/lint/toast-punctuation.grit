@@ -1,0 +1,12 @@
+language js(typescript, jsx)
+
+// One sentence in a confirmation takes no period: "Link copied".
+or {
+  `toast.success($text)`,
+  `toast.success($text, $_)`,
+  `toast.info($text)`,
+  `showUndoToast({ $..., message: $text, $... })`
+} where {
+  $text <: r"^[\"\x60](?:[^.$]|\$\{[^}]*\})*\.[\"\x60]$",
+  register_diagnostic(span=$text, message="One sentence in a confirmation takes no period.", severity="error")
+}

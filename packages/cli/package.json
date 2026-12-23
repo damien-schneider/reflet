@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@reflet/live-shell": "workspace:*",
-    "@types/node": "^26.1.2",
+    "@types/node": "catalog:",
     "reflet-sdk": "workspace:*",
     "tsdown": "catalog:",
     "typescript": "catalog:",

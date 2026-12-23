@@ -1,12 +1,20 @@
 import { ConvexError, v } from "convex/values";
-import { type MutationCtx, mutation, query } from "../_generated/server";
-import { authComponent } from "../auth/auth";
-import { requireOrgAdmin } from "../shared/access";
-import { getOrgMembership, isOrgAdmin } from "../shared/membership";
+import type { MutationCtx } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
+import { isOrgAdminViewer, requireOrgAdmin } from "../shared/access";
+import { countUpTo } from "../shared/capped_count";
+import { goneError } from "../shared/gone";
+import { storedRow } from "../shared/stored_row";
 import { requireWidgetAdmin } from "./admin_settings";
+import { CHAT_DEFAULTS, DEFAULT_PRIMARY_COLOR } from "./defaults";
+import { widgetTables } from "./tableFields";
 
 const WIDGET_ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const WIDGET_ID_LENGTH = 9;
+const MAX_WIDGETS = 100;
+/** Per live chat, and over all of them. */
+const MAX_COUNTED_CONVERSATIONS = 1000;
+const MAX_CONVERSATIONS_READ = 10_000;
 
 function generateWidgetId(): string {
   let result = "";
@@ -19,7 +27,7 @@ function generateWidgetId(): string {
 }
 
 const generateUnusedWidgetId = async (ctx: MutationCtx): Promise<string> => {
-  for (;;) {
+  while (true) {
     const widgetId = generateWidgetId();
     const existing = await ctx.db
       .query("widgets")
@@ -44,17 +52,7 @@ export const list = query({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      return [];
-    }
-
-    const membership = await getOrgMembership(
-      ctx,
-      args.organizationId,
-      user._id
-    );
-    if (!isOrgAdmin(membership?.role)) {
+    if (!(await isOrgAdminViewer(ctx, args.organizationId))) {
       return [];
     }
 
@@ -63,8 +61,13 @@ export const list = query({
       .withIndex("by_organization", (q) =>
         q.eq("organizationId", args.organizationId)
       )
-      .collect();
+      .order("desc")
+      .take(MAX_WIDGETS);
 
+    const mostCounted = Math.min(
+      MAX_COUNTED_CONVERSATIONS,
+      Math.floor(MAX_CONVERSATIONS_READ / widgets.length)
+    );
     const widgetsWithSettings = await Promise.all(
       widgets.map(async (widget) => {
         const settings = await ctx.db
@@ -72,14 +75,20 @@ export const list = query({
           .withIndex("by_widget", (q) => q.eq("widgetId", widget._id))
           .unique();
 
-        const conversations = await ctx.db
-          .query("widgetConversations")
-          .withIndex("by_widget_visitor", (q) => q.eq("widgetId", widget._id))
-          .collect();
+        const { count, isCapped } = await countUpTo(
+          ctx.db
+            .query("widgetConversations")
+            .withIndex("by_widget_visitor", (q) =>
+              q.eq("widgetId", widget._id)
+            ),
+          mostCounted
+        );
 
         return {
           ...widget,
-          conversationCount: conversations.length,
+          conversationCount: count,
+          /** `conversationCount` stopped counting. */
+          hasMoreConversations: isCapped,
           settings,
         };
       })
@@ -89,6 +98,16 @@ export const list = query({
 
     return widgetsWithSettings;
   },
+  returns: v.array(
+    storedRow("widgets", widgetTables.widgets).extend({
+      conversationCount: v.number(),
+      hasMoreConversations: v.boolean(),
+      settings: v.union(
+        v.null(),
+        storedRow("widgetSettings", widgetTables.widgetSettings)
+      ),
+    })
+  ),
 });
 
 export const create = mutation({
@@ -102,7 +121,7 @@ export const create = mutation({
 
     const org = await ctx.db.get(args.organizationId);
     if (!org) {
-      throw new Error("Organization not found");
+      throw goneError("workspace");
     }
 
     const now = Date.now();
@@ -118,15 +137,9 @@ export const create = mutation({
     });
 
     await ctx.db.insert("widgetSettings", {
-      autoOpen: false,
-      greetingMessage: "We typically reply within a few hours",
-      position: "bottom-right",
-      // Matches DEFAULT_PRIMARY_COLOR in apps/web/src/lib/branding.ts.
-      primaryColor: org.primaryColor ?? "#59724b",
-      showLauncher: true,
-      welcomeMessage: "Hi there! How can we help you?",
+      ...CHAT_DEFAULTS,
+      primaryColor: org.primaryColor ?? DEFAULT_PRIMARY_COLOR,
       widgetId: id,
-      zIndex: 9999,
     });
 
     return { id, widgetId };

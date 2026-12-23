@@ -1,4 +1,5 @@
-import { ratingRange, type SurveyQuestion } from "@reflet/survey-core";
+import type { SurveyQuestion } from "@reflet/survey-core";
+import { ratingRange } from "@reflet/survey-core";
 
 export type CardKeyAction =
   | { kind: "close" }
@@ -45,7 +46,7 @@ export const cardKeyAction = (
     ctrlKey: boolean;
     key: string;
     metaKey: boolean;
-    target: EventTarget;
+    target: EventTarget | null;
   },
   question: SurveyQuestion | null
 ): CardKeyAction | null => {

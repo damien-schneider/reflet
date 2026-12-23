@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { z } from "zod";
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 
@@ -8,10 +9,9 @@ const CHALLENGE_RECORD_PREFIX = "_reflet-challenge";
 const TXT_SEGMENT_JOIN_PATTERN = /"\s+"/g;
 const TXT_QUOTE_PATTERN = /^"|"$/g;
 
-interface DnsJsonAnswer {
-  data: string;
-  type: number;
-}
+const dnsJsonSchema = z.object({
+  Answer: z.array(z.object({ data: z.string(), type: z.number() })).optional(),
+});
 
 const hasChallengeTxtRecord = async (
   domain: string,
@@ -26,7 +26,7 @@ const hasChallengeTxtRecord = async (
   if (!response.ok) {
     return false;
   }
-  const body: { Answer?: DnsJsonAnswer[] } = await response.json();
+  const body = dnsJsonSchema.parse(await response.json());
   return (body.Answer ?? []).some(
     (answer) =>
       answer.type === DNS_RECORD_TYPE_TXT &&
@@ -60,11 +60,12 @@ export const verifyDomainAction = internalAction({
       verification: verifyResult.verification,
     };
 
-    if (verifyResult.error) {
+    const { problem } = verifyResult;
+    if (problem) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         ...statusUpdate,
-        error: verifyResult.error,
-        status: "error",
+        problem,
+        status: problem === "no_txt" ? "pending_verification" : "error",
       });
       return null;
     }
@@ -84,8 +85,7 @@ export const verifyDomainAction = internalAction({
     if (configResult.misconfigured) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         ...statusUpdate,
-        error:
-          "DNS is not configured correctly. Please add a CNAME record pointing to cname.vercel-dns.com.",
+        problem: "no_cname",
         status: "invalid_configuration",
       });
       return null;
@@ -97,7 +97,7 @@ export const verifyDomainAction = internalAction({
     if (!ownsDomain) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         ...statusUpdate,
-        error: `Ownership not verified. Add a TXT record named ${CHALLENGE_RECORD_PREFIX}.${args.domain} with the verification value shown in your domain settings.`,
+        problem: "no_txt",
         status: "pending_verification",
       });
       return null;
@@ -108,20 +108,6 @@ export const verifyDomainAction = internalAction({
       status: "active",
     });
     return null;
-  },
-  returns: v.null(),
-});
-
-export const checkSingleDomainStatus = internalAction({
-  args: {
-    domain: v.string(),
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    await ctx.runAction(internal.domains.actions.verifyDomainAction, {
-      domain: args.domain,
-      organizationId: args.organizationId,
-    });
   },
   returns: v.null(),
 });
@@ -140,8 +126,8 @@ export const addDomainAction = internalAction({
     if (!result.success) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         domain: args.domain,
-        error: result.error ?? "Failed to add domain to Vercel",
         organizationId: args.organizationId,
+        problem: result.problem,
         status: "error",
       });
       return;
@@ -168,16 +154,21 @@ export const removeDomainAction = internalAction({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const result = await ctx.runAction(
-      internal.domains.vercel.removeDomainFromVercel,
-      { domain: args.domain }
+    const isNeededElsewhere = await ctx.runQuery(
+      internal.domains.claims.isClaimedElsewhere,
+      args
     );
+    const result = isNeededElsewhere
+      ? { success: true }
+      : await ctx.runAction(internal.domains.vercel.removeDomainFromVercel, {
+          domain: args.domain,
+        });
 
     if (!result.success) {
       await ctx.runMutation(internal.domains.internal.updateDomainStatus, {
         domain: args.domain,
-        error: result.error ?? "Failed to remove domain from Vercel",
         organizationId: args.organizationId,
+        problem: "not_removed",
         status: "error",
       });
       return;

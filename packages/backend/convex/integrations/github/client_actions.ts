@@ -3,56 +3,41 @@
  * Called directly from the React client via useAction().
  * Reads check org membership via getConnection; writes require an org admin.
  */
-import { v } from "convex/values";
+
+import type { Infer } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { api, internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { ActionCtx } from "../../_generated/server";
 import { action } from "../../_generated/server";
-import { authComponent } from "../../auth/auth";
+import { requireOrgAdminInAction } from "../../shared/action_access";
+import { goneError } from "../../shared/gone";
 import { randomSecretHex } from "../../shared/hmac";
-import { isOrgAdmin } from "../../shared/membership";
-import type { GithubIssueRef } from "./issue_promote";
+import { githubRepository } from "./actions";
+import { CONNECT_GITHUB_FIRST } from "./find_connection";
+import { githubFailureOf } from "./github_failure";
+import { githubLabel } from "./issue_actions";
+import type { GithubIssueRef } from "./promotion/linked_issue";
+import { githubIssueRef } from "./promotion/linked_issue";
 import { isRepositoryAccessible } from "./user_access";
 import { deleteRepositoryWebhook } from "./webhook_actions";
-
-interface Repository {
-  defaultBranch: string;
-  description: string | null;
-  fullName: string;
-  id: string;
-  isPrivate: boolean;
-  name: string;
-}
-
-interface Label {
-  color: string;
-  description: string | null;
-  id: string;
-  name: string;
-}
 
 async function requireAdminGithubConnection(
   ctx: ActionCtx,
   organizationId: Id<"organizations">
 ): Promise<Doc<"githubConnections">> {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  if (!user) {
-    throw new Error("Not authenticated");
-  }
-  const membership = await ctx.runQuery(
-    internal.shared.access.membershipForUser,
-    { organizationId, userId: user._id }
+  await requireOrgAdminInAction(
+    ctx,
+    organizationId,
+    "manage the GitHub connection"
   );
-  if (!isOrgAdmin(membership?.role)) {
-    throw new Error("Only admins can manage the GitHub integration");
-  }
 
   const connection = await ctx.runQuery(
     internal.integrations.github.queries.getConnectionInternal,
     { organizationId }
   );
   if (!connection) {
-    throw new Error("No GitHub connection found");
+    throw new ConvexError(CONNECT_GITHUB_FIRST);
   }
   return connection;
 }
@@ -64,7 +49,7 @@ async function requireAdminConnection(
   const connection = await requireAdminGithubConnection(ctx, organizationId);
   const { repositoryFullName } = connection;
   if (!repositoryFullName) {
-    throw new Error("No repository connected");
+    throw new ConvexError("Pick a repository first.");
   }
   return { ...connection, repositoryFullName };
 }
@@ -76,7 +61,7 @@ export const listRepositories = action({
   args: {
     organizationId: v.id("organizations"),
   },
-  handler: async (ctx, args): Promise<Repository[]> => {
+  handler: async (ctx, args): Promise<Infer<typeof githubRepository>[]> => {
     const connection = await requireAdminGithubConnection(
       ctx,
       args.organizationId
@@ -84,7 +69,7 @@ export const listRepositories = action({
 
     const { accessibleRepositories } = connection;
     if (!accessibleRepositories) {
-      throw new Error(
+      throw new ConvexError(
         "Reconnect GitHub to confirm which repositories you can access."
       );
     }
@@ -94,7 +79,7 @@ export const listRepositories = action({
       { installationId: connection.installationId }
     );
 
-    const repos: Repository[] = await ctx.runAction(
+    const repos: Infer<typeof githubRepository>[] = await ctx.runAction(
       internal.integrations.github.actions.fetchRepositories,
       { installationToken: token }
     );
@@ -103,6 +88,7 @@ export const listRepositories = action({
       isRepositoryAccessible(accessibleRepositories, repo)
     );
   },
+  returns: v.array(githubRepository),
 });
 
 /**
@@ -112,7 +98,7 @@ export const listLabels = action({
   args: {
     organizationId: v.id("organizations"),
   },
-  handler: async (ctx, args): Promise<Label[]> => {
+  handler: async (ctx, args): Promise<Infer<typeof githubLabel>[]> => {
     const connection = await requireAdminConnection(ctx, args.organizationId);
 
     const { token } = await ctx.runAction(
@@ -120,7 +106,7 @@ export const listLabels = action({
       { installationId: connection.installationId }
     );
 
-    const labels: Label[] = await ctx.runAction(
+    const labels: Infer<typeof githubLabel>[] = await ctx.runAction(
       internal.integrations.github.issue_actions.fetchLabels,
       {
         installationToken: token,
@@ -130,6 +116,7 @@ export const listLabels = action({
 
     return labels;
   },
+  returns: v.array(githubLabel),
 });
 
 /**
@@ -193,13 +180,18 @@ export const syncIssues = action({
         internal.integrations.github.issue_sync.updateIssuesSyncStatus,
         {
           connectionId: connection._id,
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: githubFailureOf(error),
           status: "error",
         }
       );
       throw error;
     }
   },
+  returns: v.object({
+    imported: v.number(),
+    success: v.boolean(),
+    synced: v.number(),
+  }),
 });
 
 /**
@@ -250,6 +242,10 @@ export const setupWebhook = action({
 
     return { success: true, webhook: { id: webhookResult.webhookId } };
   },
+  returns: v.object({
+    success: v.boolean(),
+    webhook: v.object({ id: v.string() }),
+  }),
 });
 
 /**
@@ -289,15 +285,16 @@ export const createIssueFromFeedback = action({
       id: args.feedbackId,
     });
     if (!feedback) {
-      throw new Error("Feedback not found");
+      throw goneError("request");
     }
     const isAdmin = feedback.role === "admin" || feedback.role === "owner";
     if (!isAdmin) {
-      throw new Error("Only admins can create GitHub issues");
+      throw new ConvexError("Only admins can create GitHub issues");
     }
     return await ctx.runAction(
       internal.integrations.github.issue_promote.promoteFeedback,
       { feedbackId: args.feedbackId, organizationId: feedback.organizationId }
     );
   },
+  returns: githubIssueRef,
 });

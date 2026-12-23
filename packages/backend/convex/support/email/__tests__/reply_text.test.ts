@@ -59,4 +59,9 @@ describe("emailFullText", () => {
       "a\nb"
     );
   });
+
+  test("reads an email whose tags are nested without an end", () => {
+    const html = `<p>Hello</p>${"<div>".repeat(5000)}deep`;
+    expect(emailFullText({ html, text: null })).toContain("Hello");
+  });
 });

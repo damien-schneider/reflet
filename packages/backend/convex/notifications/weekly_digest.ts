@@ -1,18 +1,35 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
-import { orgPublicBaseUrl } from "../domains/publicUrl";
+import { feedbackDashboardPath } from "./new_feedback";
 import { NOTIFICATION_SETTINGS_PATH } from "./preferences";
 import { digestRecipientEmails, weeklyDigestOf } from "./weekly_digest_data";
 
+const ORGANIZATIONS_PER_RUN = 200;
+
+/** Asks for the digest of every organization, a page of them at a time. */
 export const sendAllDigests = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    for (const organization of await ctx.db.query("organizations").collect()) {
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const { continueCursor, isDone, page } = await ctx.db
+      .query("organizations")
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems: ORGANIZATIONS_PER_RUN,
+      });
+    for (const organization of page) {
       await ctx.scheduler.runAfter(
         0,
         internal.notifications.weekly_digest.sendOrganizationDigest,
         { organizationId: organization._id }
+      );
+    }
+    if (!isDone) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.notifications.weekly_digest.sendAllDigests,
+        { cursor: continueCursor }
       );
     }
     return null;
@@ -36,16 +53,21 @@ export const sendOrganizationDigest = internalMutation({
       return null;
     }
     const siteUrl = process.env.SITE_URL ?? "";
-    const publicBaseUrl = orgPublicBaseUrl(organization);
+    // Members only: a public link would lead nowhere for a private workspace.
+    const requestUrl = (feedbackId: Id<"feedback">): string =>
+      `${siteUrl}${feedbackDashboardPath(organization.slug, feedbackId)}`;
     const email = {
       dashboardUrl: `${siteUrl}/dashboard/${organization.slug}`,
       newFeedbackCount: digest.newFeedbackCount,
       organizationName: organization.name,
-      statusChanges: digest.statusChanges,
+      statusChanges: digest.statusChanges.map(({ feedbackId, ...change }) => ({
+        ...change,
+        url: requestUrl(feedbackId),
+      })),
       topFeedback: digest.topFeedback.map((feedback) => ({
         status: feedback.status,
         title: feedback.title,
-        url: `${publicBaseUrl}/feedback/${feedback._id}`,
+        url: requestUrl(feedback._id),
         voteCount: feedback.voteCount,
       })),
       totalVotes: digest.totalVotes,

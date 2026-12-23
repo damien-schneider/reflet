@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import type { StartedResponse } from "../resume";
+import type { SurveyTransport } from "../session";
 import {
   REQUIRED_ANSWER_MESSAGE,
   SAVE_FAILED_MESSAGE,
   SurveyRejectedError,
   SurveySession,
-  type SurveyTransport,
 } from "../session";
 import { npsSurvey, question } from "./fixtures";
 
@@ -42,11 +43,20 @@ const startedSession = async (transport: SurveyTransport) => {
   return { onComplete, session };
 };
 
+const resumedSession = async (started: Omit<StartedResponse, "responseId">) => {
+  const { calls, transport } = recordingTransport();
+  const { session } = await startedSession({
+    ...transport,
+    start: () => Promise.resolve({ ...started, responseId: "r1" }),
+  });
+  return { calls, session };
+};
+
 const currentId = (session: SurveySession) =>
   session.getSnapshot().question?._id;
 
 describe("SurveySession", () => {
-  it("follows the branch the answer picks and ends on that branch's ending", async () => {
+  it("follows the branch the answer picks and ends on that branch’s ending", async () => {
     const { calls, transport } = recordingTransport();
     const { onComplete, session } = await startedSession(transport);
 
@@ -90,7 +100,7 @@ describe("SurveySession", () => {
     expect(session.getSnapshot().canGoBack).toBe(false);
   });
 
-  it("blocks a required question without an answer and doesn't call the server", async () => {
+  it("blocks a required question without an answer and doesn’t call the server", async () => {
     const { calls, transport } = recordingTransport();
     const { session } = await startedSession(transport);
 
@@ -141,7 +151,7 @@ describe("SurveySession", () => {
     expect(currentId(session)).toBe("nps");
   });
 
-  it("shows the server's reason when it refuses the answer", async () => {
+  it("shows the server’s reason when it refuses the answer", async () => {
     const { transport } = recordingTransport();
     transport.answer = vi.fn(() =>
       Promise.reject(new SurveyRejectedError("This survey has ended."))
@@ -154,6 +164,19 @@ describe("SurveySession", () => {
     expect(session.getSnapshot()).toMatchObject({
       error: "This survey has ended.",
       phase: "question",
+    });
+  });
+
+  it("knows a refusal thrown by another copy of this package", async () => {
+    const refusal = new Error("This survey has ended.");
+    refusal.name = "SurveyRejectedError";
+    const { transport } = recordingTransport();
+    transport.start = vi.fn(() => Promise.reject(refusal));
+    const { session } = await startedSession(transport);
+
+    expect(session.getSnapshot()).toMatchObject({
+      canRetryStart: false,
+      error: "This survey has ended.",
     });
   });
 
@@ -261,5 +284,70 @@ describe("SurveySession", () => {
     await finishing;
     expect(onComplete).not.toHaveBeenCalled();
     expect(session.getSnapshot().phase).toBe("dismissed");
+  });
+});
+
+describe("coming back to a survey", () => {
+  it("goes on after the last answer, along the branch it picked", async () => {
+    const { calls, session } = await resumedSession({
+      answers: [{ questionId: "nps", value: 3 }],
+    });
+    expect(session.getSnapshot()).toMatchObject({
+      canGoBack: true,
+      isResumed: true,
+      question: { _id: "detractor" },
+    });
+
+    session.setAnswer("Too slow");
+    await session.next();
+    expect(calls).toEqual(['answer detractor="Too slow"', "complete"]);
+  });
+
+  it("stays on the last question when only the ending was missing", async () => {
+    const { session } = await resumedSession({
+      answers: [
+        { questionId: "nps", value: 3 },
+        { questionId: "detractor", value: "Too slow" },
+      ],
+    });
+    expect(currentId(session)).toBe("detractor");
+    expect(session.getSnapshot().answers.get("detractor")).toBe("Too slow");
+  });
+
+  it("returns to what they were writing, which is not sent yet", async () => {
+    const { calls, session } = await resumedSession({
+      answers: [{ questionId: "nps", value: 3 }],
+      unsent: { questionId: "nps", value: 4 },
+    });
+    expect(currentId(session)).toBe("nps");
+    expect(session.getSnapshot().answers.get("nps")).toBe(4);
+    expect(calls).toEqual([]);
+    await session.next();
+    expect(calls).toEqual(["answer nps=4"]);
+  });
+
+  it("starts at the first question where nothing was saved", async () => {
+    const { session } = await resumedSession({
+      answers: [],
+      unsent: { questionId: "no longer asked", value: "Hello" },
+    });
+    expect(currentId(session)).toBe("nps");
+    expect(session.getSnapshot()).toMatchObject({
+      canGoBack: false,
+      isResumed: false,
+    });
+    expect(session.getSnapshot().answers.size).toBe(0);
+  });
+
+  it("clears a saved answer they empty after coming back", async () => {
+    const { calls, session } = await resumedSession({
+      answers: [
+        { questionId: "nps", value: 10 },
+        { questionId: "promoter", value: "Speed" },
+      ],
+    });
+    session.setAnswer(undefined);
+    await session.next();
+    expect(calls).toEqual(["answer promoter=null", "complete"]);
   });
 });

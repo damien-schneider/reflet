@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { type SpeakerTurn, segmentSpeech } from "../attribution";
+import type { SpeakerTurn } from "../attribution";
+import { segmentSpeech } from "../attribution";
 
 const TEXT = "Bon, on fait le point. Moi je trouve que c'est long.";
 const SECOND_SENTENCE = TEXT.indexOf("Moi");
@@ -39,7 +40,7 @@ describe("segmentSpeech", () => {
     ]);
   });
 
-  test("gives the words after a turn's last words to the turn that follows, since a turn starts where its first words end", () => {
+  test("gives the words after a turn’s last words to the turn that follows, since a turn starts where its first words end", () => {
     const speech = segmentSpeech(
       voiceSegment([
         { endMs: 2000, textOffset: 0 },

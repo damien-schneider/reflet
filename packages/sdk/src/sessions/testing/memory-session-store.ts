@@ -1,3 +1,4 @@
+import { setImmediate as nextTask } from "node:timers/promises";
 import type {
   NewOperation,
   SessionLocalStore,
@@ -5,22 +6,32 @@ import type {
   StoredOperation,
 } from "../local/session-store";
 
+/** The real store reads a recording before it keeps it, so others overtake it. */
+const readBytes = async ({ payload }: NewOperation): Promise<void> => {
+  if (payload.kind === "voice") {
+    await nextTask();
+  }
+};
+
 class MemorySessionStore implements SessionLocalStore {
   private readonly drafts = new Map<string, StoredDraft>();
   private nextId = 1;
   private readonly operations = new Map<number, StoredOperation>();
 
-  addOperation = (operation: NewOperation): Promise<StoredOperation> => {
-    const stored = { ...operation, id: this.nextId };
-    this.nextId += 1;
-    this.operations.set(stored.id, stored);
-    return Promise.resolve(stored);
+  addOperations = async (
+    operations: readonly NewOperation[]
+  ): Promise<void> => {
+    await Promise.all(operations.map(readBytes));
+    for (const operation of operations) {
+      this.operations.set(this.nextId, { ...operation, id: this.nextId });
+      this.nextId += 1;
+    }
   };
 
   cancelDraft = async (deletion: NewOperation): Promise<void> => {
     await Promise.all([
       this.patchDraft(deletion.sessionKey, { state: "cancelled" }),
-      this.addOperation(deletion),
+      this.addOperations([deletion]),
     ]);
   };
 

@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe("connectInstallation", () => {
-  test("rejects an installation id the caller's GitHub account cannot access", async () => {
+  test("rejects an installation id the caller’s GitHub account cannot access", async () => {
     const { mallory, orgConnection, organizationId, userConnections } =
       await setupMalloryOrg();
     stubGithubUserApi([
@@ -138,7 +138,7 @@ describe("connectInstallation", () => {
         installationId: ALICE_INSTALLATION_ID,
         organizationId,
       })
-    ).rejects.toThrow("cannot access this GitHub App installation");
+    ).rejects.toThrow("can’t open this installation");
 
     expect(await orgConnection()).toBeNull();
     expect(await userConnections()).toEqual([]);

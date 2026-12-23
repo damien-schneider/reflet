@@ -7,6 +7,7 @@ import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import { AUTOMATED_HEADERS } from "../support/email/render";
 import { feedbackDashboardPath } from "./new_feedback";
+import { NOTIFICATION_SETTINGS_PATH } from "./preferences";
 
 const fromEmail =
   process.env.RESEND_FROM_EMAIL ?? "notifications@mail.reflet.app";
@@ -24,12 +25,14 @@ export const send = internalAction({
     to: v.string(),
   },
   handler: async (ctx, args) => {
+    const siteUrl = process.env.SITE_URL ?? "";
     const component = NewFeedbackAlertEmail({
       authorEmail: args.authorEmail,
       awaitingApproval: args.awaitingApproval,
       excerpt: args.excerpt,
       feedbackTitle: args.feedbackTitle,
-      feedbackUrl: `${process.env.SITE_URL ?? ""}${feedbackDashboardPath(args.organizationSlug, args.feedbackId)}`,
+      feedbackUrl: `${siteUrl}${feedbackDashboardPath(args.organizationSlug, args.feedbackId)}`,
+      manageUrl: `${siteUrl}${NOTIFICATION_SETTINGS_PATH}`,
       organizationName: args.organizationName,
     });
 
@@ -40,7 +43,7 @@ export const send = internalAction({
       headers: AUTOMATED_HEADERS,
       html: await render(component),
       organizationId: args.organizationId,
-      subject: `New feedback: ${args.feedbackTitle}`,
+      subject: `New request: ${args.feedbackTitle}`,
       text: await render(component, { plainText: true }),
       to: args.to,
     });
