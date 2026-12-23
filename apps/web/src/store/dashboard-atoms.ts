@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import type { SupportTeam } from "@/features/support/components/desk/contact-form";
 
 export const commandPaletteOpenAtom = atom(false);
 
@@ -9,8 +10,8 @@ export const goKeyArmedAtom = atom(false);
 
 export const shortcutSheetOpenAtom = atom(false);
 
-/** The conversation with Reflet's own support. */
-export const refletSupportOpenAtom = atom(false);
+/** Reflet's own support while somebody writes to it: they picked this desk. */
+export const refletSupportDeskAtom = atom<SupportTeam | null>(null);
 
 /** The dialog that was chosen in the menu of a phone. */
 export const afterMenuAtom = atom<{ open: () => void } | null>(null);

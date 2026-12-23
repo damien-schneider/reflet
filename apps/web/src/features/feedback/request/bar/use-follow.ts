@@ -9,14 +9,19 @@ import { convexErrorMessage } from "@/lib/convex-error-message";
 
 /** Followers hear when the team replies and when a release ships it. */
 export function useFollow(feedbackId: RequestId) {
-  const { data: isFollowing = false } = useSideQuery(
+  const { askAgain, data } = useSideQuery(
     api.feedback.subscriptions.isSubscribed,
     { feedbackId }
   );
-  const toggle = useMutation(api.feedback.subscriptions.toggle);
+  const isFollowing = data ?? false;
+  const follow = useMutation(api.feedback.subscriptions.toggle);
   const toggleFollow = async () => {
     try {
-      const { subscribed } = await toggle({ feedbackId });
+      const { subscribed } = await follow({
+        feedbackId,
+        shouldFollow: !isFollowing,
+      });
+      askAgain();
       toast.success(
         subscribed
           ? "You follow it. You hear about replies and the release."
@@ -31,5 +36,5 @@ export function useFollow(feedbackId: RequestId) {
       );
     }
   };
-  return { isFollowing, toggleFollow };
+  return { isFollowing, isKnown: data !== undefined, toggleFollow };
 }

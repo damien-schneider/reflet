@@ -304,12 +304,24 @@ describe("continuing an intention in a later session", () => {
       if (sessionId) {
         await ctx.db.patch(sessionId, { visibility: "team" });
       }
+      // The model writes these with the words of the intention before it.
+      await ctx.db.patch(world.contributionId, {
+        answers: [{ at: 1, text: FIRST_RESPONSE }],
+        question: `Is this still true: ${FIRST_RESPONSE}?`,
+        verdict: { reason: FIRST_RESPONSE, segmentIds: [], status: "resolved" },
+      });
     });
 
     const { continuation } = await loadDetail(world.b, world.sessionB);
 
     expect(continuation).toMatchObject({
-      contribution: { applied: [], changes: [] },
+      contribution: {
+        answers: [],
+        applied: [],
+        changes: [],
+        question: null,
+        verdict: null,
+      },
       intention: null,
     });
     expect(JSON.stringify(continuation)).not.toContain(FIRST_RESPONSE);

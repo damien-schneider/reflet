@@ -7,7 +7,7 @@ import {
 } from "@/features/portal/ideas/composer/after-posting";
 import type { PortalViewer } from "@/features/portal/shell/nav/use-portal-viewer";
 import { toId } from "@/lib/convex-helpers";
-import { answerPart, resetConvex } from "@/testing/fake-convex";
+import { answerPart, refuse, resetConvex } from "@/testing/fake-convex";
 import { aPortal } from "@/testing/portal-fixture";
 
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
@@ -36,6 +36,13 @@ it("says the idea is on the board once it is, and not before", () => {
     "href",
     "/acme/feedback/idea_1"
   );
+});
+
+it("still says so when the server can’t be asked for a while", () => {
+  answerPart(api.feedback.queries.get, { isApproved: true });
+  render(<PostedNote portal={portal} postedId={toId("feedback", "idea_1")} />);
+  refuse(api.feedback.queries.get);
+  expect(screen.getByText("Your idea is on the board.")).toBeInTheDocument();
 });
 
 it("says the team reads it first where the team approves requests", () => {

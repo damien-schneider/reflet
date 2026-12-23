@@ -18,7 +18,7 @@ import { useRefletDesk } from "@/features/dashboard/hooks/use-reflet-desk";
 import { feedbackTriggerAtom } from "@/features/dashboard/store/feedback-trigger";
 import {
   createWorkspaceOpenAtom,
-  refletSupportOpenAtom,
+  refletSupportDeskAtom,
   shortcutSheetOpenAtom,
 } from "@/store/dashboard-atoms";
 
@@ -41,7 +41,7 @@ const useThemeActions = (): Findable[] => {
 const useHelpActions = (): Findable[] => {
   const { desk } = useRefletDesk();
   const feedbackTrigger = useAtomValue(feedbackTriggerAtom);
-  const setSupportOpen = useSetAtom(refletSupportOpenAtom);
+  const openDesk = useSetAtom(refletSupportDeskAtom);
   const setShortcutsOpen = useSetAtom(shortcutSheetOpenAtom);
   const help = [
     docsAction,
@@ -59,7 +59,7 @@ const useHelpActions = (): Findable[] => {
         icon: Lifebuoy,
         id: "support",
         keywords: ["help", "question", "bug", "contact"],
-        target: { kind: "action", run: () => setSupportOpen(true) },
+        target: { kind: "action", run: () => openDesk(desk) },
         title: `Contact ${desk.name} support`,
       })
     );

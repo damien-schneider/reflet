@@ -69,6 +69,22 @@ it("keeps what is typed while a save is on its way", async () => {
   expect(screen.queryByText("Saved")).not.toBeInTheDocument();
 });
 
+it("keeps a switch that is put back while a save is on its way", async () => {
+  answer(api.organizations.queries.getBySlug, aWorkspace({ isPublic: false }));
+  const finish = answerLater(update);
+  renderInWorkspace(<GeneralPage />);
+  const portal = screen.getByRole("switch", { name: "Public portal" });
+
+  fireEvent.click(portal);
+  fireEvent.click(saveButton());
+  fireEvent.click(portal);
+  answer(api.organizations.queries.getBySlug, aWorkspace({ isPublic: true }));
+  await finish(ORG_ID);
+
+  expect(portal).not.toBeChecked();
+  expect(saveButton()).not.toHaveAttribute("aria-disabled", "true");
+});
+
 it("keeps the edits when the server refuses, and says why in plain words", async () => {
   refuse(update, new ConvexError("This slug is already taken"));
   renderInWorkspace(<GeneralPage />);

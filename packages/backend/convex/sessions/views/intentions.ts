@@ -98,8 +98,8 @@ export async function loadIntentionUpdate(
     canReadSession(intentionSession, options.actor);
   return {
     contribution: {
-      answers: contribution.answers,
-      // Changes repeat the words of the intention, so they are hidden with it.
+      // All of these repeat words of the intention, so they are hidden with it.
+      answers: readable ? contribution.answers : [],
       applied: readable
         ? await shapeAppliedChanges(ctx, contribution.applied)
         : [],
@@ -116,12 +116,12 @@ export async function loadIntentionUpdate(
           sharedAt: contribution.sharedAt,
         }),
       origin: contribution.origin,
-      question: contribution.question ?? null,
+      question: readable ? (contribution.question ?? null) : null,
       sharedAt: contribution.sharedAt ?? null,
       stale:
         intention !== null && intention.revision !== contribution.baseRevision,
       state: stateOf(contribution, session),
-      verdict: contribution.verdict ?? null,
+      verdict: readable ? (contribution.verdict ?? null) : null,
     },
     intention: readable
       ? shapeContinuedIntention(intention, intentionSession)

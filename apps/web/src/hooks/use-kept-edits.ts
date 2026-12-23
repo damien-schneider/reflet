@@ -11,10 +11,18 @@ import {
   readEdits,
 } from "@/lib/draft-changes";
 
-/** Edits that are not saved yet, by record. */
+/**
+ * Edits that are not saved yet, by record. Those of a record somebody put back
+ * by hand stay here empty, those they canceled are gone: see `settle`.
+ */
 export type KeptEdits<Values extends object> = Readonly<
   Record<string, Edits<Values>>
 >;
+
+export const hasKeptEdits = <Values extends object>(
+  kept: KeptEdits<Values>,
+  id: string
+): boolean => hasChanges(kept[id]?.to ?? {});
 
 interface EditedRecord<Values extends object> {
   id: string;
@@ -30,22 +38,23 @@ export function useKeptEdits<Values extends Fields<Values>>(
   { id, live }: EditedRecord<Values>
 ) {
   const [kept, setKept] = useAtom(keptAtom);
-  const keep = (step: (edits: Edits<Values>) => Edits<Values>) =>
-    setKept(({ [id]: edits = NO_EDITS, ...others }) => {
-      const next = step(edits);
-      return hasChanges(next.to) ? { ...others, [id]: next } : others;
-    });
   return {
     ...readEdits(kept[id] ?? NO_EDITS, live),
     change: (change: Partial<Values>) =>
-      keep((edits) => editsAfter(edits, change, live)),
+      setKept(({ [id]: edits = NO_EDITS, ...others }) => ({
+        ...others,
+        [id]: editsAfter(edits, change, live),
+      })),
     discard: () => setKept(({ [id]: _gone, ...others }) => others),
-    hasEdits: id in kept,
-    /** What was typed while `sent` was on its way is not saved yet: keep it. */
+    hasEdits: hasKeptEdits(kept, id),
+    /**
+     * What was typed while `sent` was on its way is not saved yet: keep it. So
+     * is a field that was put back. After Cancel there is nothing to keep.
+     */
     settle: (sent: Partial<Values>) =>
-      // Without edits left they pressed Cancel meanwhile, so nothing is kept.
-      keep((edits) =>
-        hasChanges(edits.to) ? editsSince(edits, sent, live) : edits
-      ),
+      setKept(({ [id]: edits, ...others }) => {
+        const left = edits ? editsSince(edits, sent, live) : NO_EDITS;
+        return hasChanges(left.to) ? { ...others, [id]: left } : others;
+      }),
   };
 }

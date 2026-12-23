@@ -25,6 +25,7 @@ import type {
   RequestWorkspace,
 } from "@/features/feedback/workspace/types";
 import { PersonSheetBoundary } from "@/features/people/person-sheet";
+import { hasKeptEdits } from "@/hooks/use-kept-edits";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePageShortcuts } from "@/hooks/use-page-shortcuts";
 import { requestTextEditsAtom } from "@/store/requests";
@@ -37,27 +38,27 @@ interface RequestViewProps {
 type Panel = "edit" | "merge" | RequestSheet;
 
 const editingOf = (from: {
-  hasKeptEdits: boolean;
   isAsked: boolean;
+  isKept: boolean;
 }): Editing | null => {
   if (from.isAsked) {
     return "asked";
   }
-  return from.hasKeptEdits ? "kept" : null;
+  return from.isKept ? "kept" : null;
 };
 
 /** One thing at a time may sit on top of the page. */
 function usePanel(id: RequestDetail["_id"], mayEdit: boolean) {
   const [panel, setPanel] = useState<Panel | null>(null);
-  const hasKeptEdits = id in useAtomValue(requestTextEditsAtom);
+  const isKept = hasKeptEdits(useAtomValue(requestTextEditsAtom), id);
   const isAsked = panel === "edit";
   useKeyboardShortcuts(
     { e: () => setPanel("edit") },
-    { enabled: mayEdit && !(isAsked || hasKeptEdits) }
+    { enabled: mayEdit && !(isAsked || isKept) }
   );
   return {
     close: () => setPanel(null),
-    editing: editingOf({ hasKeptEdits: mayEdit && hasKeptEdits, isAsked }),
+    editing: editingOf({ isAsked, isKept: mayEdit && isKept }),
     isMerging: panel === "merge",
     open: setPanel,
     sheet: panel === "history" || panel === "sorting" ? panel : null,

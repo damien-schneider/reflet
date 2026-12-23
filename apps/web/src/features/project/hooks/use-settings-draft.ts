@@ -6,7 +6,7 @@ import { useStore } from "jotai";
 import { useState } from "react";
 import { useWayBack } from "@/features/project/hooks/use-leave-guard";
 import type { KeptEdits } from "@/hooks/use-kept-edits";
-import { useKeptEdits } from "@/hooks/use-kept-edits";
+import { hasKeptEdits, useKeptEdits } from "@/hooks/use-kept-edits";
 import { useLeaveSignal } from "@/hooks/use-leave-signal";
 import { convexErrorMessage } from "@/lib/convex-error-message";
 import type { Fields } from "@/lib/draft-changes";
@@ -82,7 +82,7 @@ export function useSettingsDraft<Values extends Fields<Values>>({
       await onSave(changes);
       edits.settle(changes);
       setStatus((current) => (current === "saving" ? "saved" : current));
-      const isAllSaved = !(organizationId in store.get(drafts));
+      const isAllSaved = !hasKeptEdits(store.get(drafts), organizationId);
       if (signal.aborted && isAllSaved) {
         toast.success(`${name} are live`);
       }

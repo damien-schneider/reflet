@@ -58,7 +58,7 @@ export const useContentSearch = (
   const last = hasFailed ? null : held;
   return {
     answer: results ? { results, search } : last,
-    hasFailed,
+    hasFailed: hasFailed && !results,
     isSearching: !(results || hasFailed) || query !== settledQuery,
   };
 };

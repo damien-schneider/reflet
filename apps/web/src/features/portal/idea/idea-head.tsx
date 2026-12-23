@@ -26,14 +26,15 @@ function FollowButton({
   viewer: PortalViewer;
 }) {
   const signInFor = useSignInFor();
-  const { isFollowing, toggleFollow } = useFollow(idea._id);
+  const { isFollowing, isKnown, toggleFollow } = useFollow(idea._id);
+  const isPerson = viewer.kind === "person";
   const BellMark = isFollowing ? BellRingingIcon : BellIcon;
   return (
     <Button
-      aria-pressed={viewer.kind === "person" ? isFollowing : undefined}
+      aria-pressed={isPerson && isKnown ? isFollowing : undefined}
       className="shrink-0 pointer-coarse:min-h-11"
       onClick={
-        viewer.kind === "person"
+        isPerson
           ? toggleFollow
           : () => signInFor({ feedbackId: idea._id, kind: "follow" })
       }

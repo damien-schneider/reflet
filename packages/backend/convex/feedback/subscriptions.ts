@@ -17,13 +17,22 @@ export const isSubscribed = query({
   returns: v.boolean(),
 });
 
-/** Follow a request, or stop following it. */
+/**
+ * Follow a request, or stop following it. A page says which of the two it means:
+ * it may show an old state. Without a word the state is turned around.
+ */
 export const toggle = mutation({
-  args: { feedbackId: v.id("feedback") },
+  args: {
+    feedbackId: v.id("feedback"),
+    shouldFollow: v.optional(v.boolean()),
+  },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
     const person = { userId: user._id };
-    if (await unfollow(ctx, args.feedbackId, person)) {
+    const shouldFollow =
+      args.shouldFollow ?? !(await isFollowing(ctx, args.feedbackId, person));
+    if (!shouldFollow) {
+      await unfollow(ctx, args.feedbackId, person);
       return { subscribed: false };
     }
     await requireVisibleRequest(ctx, args.feedbackId);

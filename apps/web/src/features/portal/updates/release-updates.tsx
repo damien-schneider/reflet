@@ -56,10 +56,11 @@ function FeedAddress({ slug }: { slug: string }) {
 
 function AccountEmails({ email, org }: { email: string; org: Org }) {
   const args = { organizationId: org._id };
-  const { data: isOn, hasFailed } = useSideQuery(
-    api.changelog.subscriptions.isSubscribed,
-    args
-  );
+  const {
+    askAgain,
+    data: isOn,
+    hasFailed,
+  } = useSideQuery(api.changelog.subscriptions.isSubscribed, args);
   const subscribe = useMutation(api.changelog.subscriptions.subscribe);
   const unsubscribe = useMutation(api.changelog.subscriptions.unsubscribe);
   const [isSaving, setIsSaving] = useState(false);
@@ -73,6 +74,7 @@ function AccountEmails({ email, org }: { email: string; org: Org }) {
         await subscribe(args);
         capture("changelog_subscribed", { method: "authenticated" });
       }
+      askAgain();
     } catch (error) {
       toast.error(convexErrorMessage(error, NOT_SAVED));
     }
@@ -173,7 +175,7 @@ export function ReleaseUpdates({
   ...updates
 }: ReleaseUpdatesProps) {
   const { org } = updates.portal;
-  const { data: plan } = useSideQuery(
+  const { data: plan, hasFailed } = useSideQuery(
     api.billing.queries.getPublicPlanFeatures,
     {
       organizationId: org._id,
@@ -181,7 +183,8 @@ export function ReleaseUpdates({
   );
   const Icon = mark === "bell" ? BellIcon : EnvelopeSimpleIcon;
   const icon = <Icon aria-hidden="true" />;
-  if (plan?.canEmailSubscribers ?? true) {
+  // Nobody is promised an email while the plan is not known.
+  if (plan?.canEmailSubscribers ?? !hasFailed) {
     return <EmailUpdates {...updates} icon={icon} />;
   }
   return org.isPublic ? <FeedUpdates {...updates} icon={icon} /> : null;

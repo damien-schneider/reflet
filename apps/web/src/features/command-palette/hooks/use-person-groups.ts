@@ -32,5 +32,5 @@ export const usePersonGroups = (
       `${title} ${snippet}`.toLowerCase().includes(words)
     ),
   }));
-  return { groups: withRows(groups), hasFailed, isSearching: false };
+  return { groups: withRows(groups), hasFailed: false, isSearching: false };
 };

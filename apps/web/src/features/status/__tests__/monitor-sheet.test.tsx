@@ -10,7 +10,12 @@ import {
 import { MonitorsSection } from "@/features/status/components/monitors/monitors-section";
 import { MonitorSettings } from "@/features/status/components/sheet/monitor-settings";
 import type { Monitor } from "@/features/status/lib/health/health-types";
-import { answer, resetConvex, sentTo } from "@/testing/fake-convex";
+import {
+  answer,
+  answerLater,
+  resetConvex,
+  sentTo,
+} from "@/testing/fake-convex";
 import { pretendLayout } from "@/testing/fake-layout";
 import { currentAddress, visit } from "@/testing/fake-navigation";
 
@@ -56,6 +61,18 @@ describe("the settings of a monitor", () => {
     expect(sentTo(updateMonitor)).toEqual([
       { monitorId: monitorId("monitor"), name: "API of reports" },
     ]);
+  });
+
+  it("forget what was discarded while it was saved", async () => {
+    const finish = answerLater(updateMonitor);
+    const { rerender } = render(settings());
+    await userEvent.type(name(), " of reports");
+    await save();
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    rerender(settings({ name: "API of reports" }));
+    await finish(null);
+    expect(name()).toHaveValue("API of reports");
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
   it("have nothing to save once they are saved", async () => {

@@ -92,11 +92,13 @@ describe("what a visitor did before signing in", () => {
   });
 
   it("does not stop following an idea they followed before", async () => {
-    answer(subscriptions.isSubscribed, true);
     const { signIn } = setup({ feedbackId, kind: "follow" });
     signIn();
-    await act(() => Promise.resolve());
-    expect(allSent()).toEqual([]);
+    await waitFor(() =>
+      expect(sentTo(subscriptions.toggle)).toEqual([
+        { feedbackId, shouldFollow: true },
+      ])
+    );
   });
 
   it("posts the comment as it was written and empties the box", async () => {

@@ -1,11 +1,13 @@
 import { api } from "@reflet/backend/convex/_generated/api";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReleaseUpdates } from "@/features/portal/updates/release-updates";
+import { toId } from "@/lib/convex-helpers";
 import {
   answer,
   answerPart,
+  refuse,
   resetConvex,
   sentTo,
   setAuth,
@@ -22,6 +24,12 @@ const planSendsEmail = (canEmailSubscribers: boolean) =>
   answerPart(api.billing.queries.getPublicPlanFeatures, {
     canEmailSubscribers,
   });
+
+const signInAsMaya = () => {
+  setAuth({ isAuthenticated: true, isLoading: false });
+  answerPart(api.auth.queries.getCurrentUser, { email: "maya@acme.example" });
+  answer(api.organizations.members.getMembership, null);
+};
 
 const open = async () => {
   render(<ReleaseUpdates label="Subscribe" portal={portal} />);
@@ -59,6 +67,14 @@ describe("following the releases", () => {
     ).toBeInTheDocument();
   });
 
+  it("promises no email while it can’t find out whether the plan sends any", async () => {
+    refuse(api.billing.queries.getPublicPlanFeatures);
+    await open();
+    expect(
+      screen.getByRole("heading", { name: "Follow new releases" })
+    ).toBeInTheDocument();
+  });
+
   it("offers nothing where neither an email nor a feed would arrive", () => {
     planSendsEmail(false);
     render(
@@ -67,10 +83,26 @@ describe("following the releases", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("shows that somebody subscribed, also when the state did not load before", async () => {
+    signInAsMaya();
+    refuse(subscriptions.isSubscribed);
+    answer(subscriptions.subscribe, () => {
+      answer(subscriptions.isSubscribed, true);
+      return toId("changelogSubscribers", "maya");
+    });
+    await open();
+    const popover = within(screen.getByRole("dialog"));
+    await userEvent.click(popover.getByRole("button", { name: "Subscribe" }));
+    expect(
+      await popover.findByText("On its way to maya@acme.example")
+    ).toBeInTheDocument();
+    expect(
+      popover.getByRole("button", { name: "Stop these emails" })
+    ).toBeInTheDocument();
+  });
+
   it("lets somebody with an account leave again", async () => {
-    setAuth({ isAuthenticated: true, isLoading: false });
-    answerPart(api.auth.queries.getCurrentUser, { email: "maya@acme.example" });
-    answer(api.organizations.members.getMembership, null);
+    signInAsMaya();
     answer(subscriptions.isSubscribed, true);
     render(<ReleaseUpdates label="Subscribe" portal={portal} />);
     await userEvent.click(screen.getByRole("button", { name: "Subscribed" }));

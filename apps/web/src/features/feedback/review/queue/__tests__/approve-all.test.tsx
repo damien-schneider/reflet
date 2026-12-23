@@ -3,6 +3,7 @@ import { api } from "@reflet/backend/convex/_generated/api";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NEXT_ROUND_MS } from "@/features/feedback/review/queue/approve-all";
 import { ReviewPage } from "@/features/feedback/review/review-page";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import { answerWorkspace } from "@/features/feedback/testing/answer-workspace";
@@ -78,6 +79,18 @@ describe("approving everything that waits", () => {
     ).toBeNull();
     queueIs(NEWER, DARK);
     expect(screen.getByRole("button", { name: "Approve all 2" })).toBeVisible();
+  });
+
+  it("leaves for a moment when a teammate answers what it offered", () => {
+    vi.useFakeTimers();
+    const button = () =>
+      screen.queryByRole("button", { name: /^Approve \w+ \d/ });
+    openReview(DARK, EXPORT);
+    queueIs(NEWEST, NEWER, DARK, WIKI);
+    expect(button()).toBeNull();
+    act(() => vi.advanceTimersByTime(NEXT_ROUND_MS));
+    expect(button()).toHaveTextContent("Approve all 4");
+    vi.useRealTimers();
   });
 
   it("goes on with the next page of a long queue", async () => {

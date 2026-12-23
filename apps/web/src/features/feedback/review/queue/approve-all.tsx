@@ -2,7 +2,7 @@
 
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { repliesGoingPublic } from "@/features/feedback/actions/replies-going-public";
 import type { PendingRequest } from "@/features/feedback/review/review-reason";
 import { looksLikeSpam } from "@/features/feedback/review/review-reason";
@@ -17,24 +17,35 @@ interface ApproveAllProps extends Pick<RequestWorkspace, "isPublic"> {
   waiting: readonly PendingRequest[];
 }
 
+/** Long enough that a press on its way to the button lands on nothing. */
+export const NEXT_ROUND_MS = 1000;
+
+const NOBODY: ReadonlySet<RequestId> = new Set();
+
 /**
  * Requests that arrive once the button is there wait for its next round, so
- * none goes public that slid in just before the press.
+ * none goes public that slid in just before the press. When a teammate answers
+ * those it had, it leaves for a moment before it is back with the next ones.
  */
 function useOffered(
   real: readonly PendingRequest[],
   isApproving: boolean
 ): readonly PendingRequest[] {
-  const [offeredIds, setOfferedIds] = useState<ReadonlySet<RequestId>>(
-    new Set()
-  );
+  const [offeredIds, setOfferedIds] = useState(NOBODY);
   const offered = real.filter(({ _id }) => offeredIds.has(_id));
-  /** With fewer than two there was no button to press. */
-  const isNextRound =
-    isApproving || offeredIds.size < 2 || offered.length === 0;
-  if (isNextRound && offered.length < real.length) {
+  /** With fewer than two there is no button to press. */
+  const isUnseen = isApproving || offeredIds.size < 2;
+  if (isUnseen && offered.length < real.length) {
     setOfferedIds(new Set(real.map(({ _id }) => _id)));
   }
+  const hasLeft = !isUnseen && offered.length < 2;
+  useEffect(() => {
+    if (!hasLeft) {
+      return;
+    }
+    const timer = setTimeout(() => setOfferedIds(NOBODY), NEXT_ROUND_MS);
+    return () => clearTimeout(timer);
+  }, [hasLeft]);
   return offered;
 }
 

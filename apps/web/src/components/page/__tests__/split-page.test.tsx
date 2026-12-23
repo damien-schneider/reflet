@@ -182,4 +182,31 @@ describe("SplitPage", () => {
 
     expect(onAsideOpenChange.mock.calls[0]?.[0]).toBe(false);
   });
+
+  it("keeps the focus in the profile when a button of it leaves", async () => {
+    const page = (content: ReactNode) => (
+      <SplitPage
+        aside={{
+          content,
+          label: "Customer",
+          onOpenChange: vi.fn(),
+          open: false,
+        }}
+        list={<p>Sofia Klein</p>}
+        listLabel="Conversations"
+        onBack={vi.fn()}
+        showDetail
+      >
+        <p>Is there a dark mode?</p>
+      </SplitPage>
+    );
+    const { rerender } = render(page(<button type="button">Try again</button>));
+    screen.getByRole("button", { name: "Try again" }).focus();
+    rerender(page(<p>Northwind</p>));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("complementary", { name: "Customer" })
+      ).toHaveFocus()
+    );
+  });
 });

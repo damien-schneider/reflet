@@ -7,7 +7,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@ctrl-ui/react/ui/sheet";
+import { useRef } from "react";
 import { VIEWPORT_STOP } from "@/components/page/pane/viewport-stop";
+import { useFocusHeir } from "@/hooks/use-focus-heir";
 
 /**
  * The server cannot know the width and renders the pane. The step at which it
@@ -40,14 +42,19 @@ export function AsidePane({
   open,
   width = "wide",
 }: AsidePaneProps) {
+  const paneRef = useRef<HTMLElement>(null);
+  const place = useFocusHeir(() => paneRef.current);
   if (isWide) {
     return (
       <aside
         aria-label={label}
         className={cn(
-          "border-line flex shrink-0 flex-col border-s",
+          "border-line flex shrink-0 flex-col border-s outline-none",
           WIDTH_CLASS[width]
         )}
+        ref={paneRef}
+        tabIndex={-1}
+        {...place}
       >
         <ScrollArea
           className="min-h-0 flex-1"

@@ -46,13 +46,7 @@ function useRunAction() {
   };
 
   const startFollowing = async (feedbackId: Id<"feedback">) => {
-    const isFollowing = await convex.query(
-      api.feedback.subscriptions.isSubscribed,
-      { feedbackId }
-    );
-    if (!isFollowing) {
-      await follow({ feedbackId });
-    }
+    await follow({ feedbackId, shouldFollow: true });
     toast.success("You’re following this idea");
   };
 

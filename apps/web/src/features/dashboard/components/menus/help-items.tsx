@@ -20,7 +20,7 @@ import { cappedCount } from "@/features/dashboard/lib/navigation/waiting";
 import { feedbackTriggerAtom } from "@/features/dashboard/store/feedback-trigger";
 import { useSingleKey } from "@/hooks/use-single-key";
 import {
-  refletSupportOpenAtom,
+  refletSupportDeskAtom,
   shortcutSheetOpenAtom,
 } from "@/store/dashboard-atoms";
 
@@ -28,7 +28,7 @@ import {
 export function HelpItems() {
   const { desk, unread } = useRefletDesk();
   const feedbackTrigger = useAtomValue(feedbackTriggerAtom);
-  const setSupportOpen = useSetAtom(refletSupportOpenAtom);
+  const openDesk = useSetAtom(refletSupportDeskAtom);
   const setShortcutsOpen = useSetAtom(shortcutSheetOpenAtom);
   const { isMobile } = useSidebar();
   const leaveMenu = useLeaveMenu();
@@ -47,7 +47,7 @@ export function HelpItems() {
         </DropdownMenuItem>
       )}
       {desk ? (
-        <DropdownMenuItem onClick={() => leaveMenu(() => setSupportOpen(true))}>
+        <DropdownMenuItem onClick={() => leaveMenu(() => openDesk(desk))}>
           <Lifebuoy aria-hidden="true" />
           <span className="flex-1">Contact {desk.name} support</span>
           {unread > 0 ? (
