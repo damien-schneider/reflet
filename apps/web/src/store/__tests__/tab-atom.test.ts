@@ -1,3 +1,4 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { createStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -49,6 +50,13 @@ describe("forgetting a person", () => {
     forgetPerson();
     store.sub(filesAtom, () => undefined);
     expect(store.get(filesAtom)).toEqual([]);
+  });
+
+  it("takes the notices away, whose buttons lead to their work", () => {
+    const dismiss = vi.spyOn(toast, "dismiss");
+    forgetPerson();
+    expect(dismiss).toHaveBeenCalledWith();
+    dismiss.mockRestore();
   });
 
   it("removes the action that waits for a sign-in", () => {

@@ -1,3 +1,4 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
 import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import type { z } from "zod";
 
@@ -133,6 +134,8 @@ const forgetThisTab = () => {
   for (const readAgain of openAtoms) {
     readAgain();
   }
+  // A notice waits for its button, which goes to the work of this person.
+  toast.dismiss();
 };
 
 if (typeof window !== "undefined") {
