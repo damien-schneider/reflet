@@ -113,3 +113,27 @@ test("the billing page reads the count of a large plan, and counts a small one",
   expect(await used("pro")).toBe(1200);
   expect(await used("free")).toBe(3);
 });
+
+test("a workspace that only cleans up reads its new number within a day", async () => {
+  const { fill, finish, organizationId, t } = await setupPro();
+  await fill(3);
+  await t.run((ctx) =>
+    ctx.db.insert("requestCounts", {
+      organizationId,
+      requests: 700,
+      startedAt: Date.now(),
+    })
+  );
+  const used = () => t.run((ctx) => usedRequests(ctx, organizationId, "pro"));
+  const refresh = async () => {
+    await t.mutation(internal.billing.requests.room.refreshCounts, {});
+    await finish();
+  };
+
+  await refresh();
+  expect(await used()).toBe(700);
+
+  vi.advanceTimersByTime(DAY + MINUTE);
+  await refresh();
+  expect(await used()).toBe(3);
+});

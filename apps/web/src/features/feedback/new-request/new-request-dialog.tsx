@@ -121,7 +121,7 @@ function NewRequestForm({
   };
 
   return (
-    <form className="contents" onSubmit={submitWith(submit)}>
+    <form className="contents" onSubmit={(event) => submitWith(submit)(event)}>
       <ResponsiveDialogBody className="flex flex-col gap-3.5">
         <RequestFields
           by="team"

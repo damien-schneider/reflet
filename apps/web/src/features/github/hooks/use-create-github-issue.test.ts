@@ -17,15 +17,19 @@ const { client_actions, queries } = api.integrations.github;
 
 beforeEach(resetConvex);
 
+const NOT_CONNECTED =
+  "No GitHub repository connected. Connect one in the project’s GitHub settings.";
+
 describe("useCreateGithubIssue", () => {
-  it("tells the admin why GitHub refused, in plain words", async () => {
-    const message =
-      "No GitHub repository connected. Connect one in the project’s GitHub settings.";
+  it.each([
+    [{ code: "conflict", message: NOT_CONNECTED }, NOT_CONNECTED],
+    [
+      { failure: "access_lost", kind: "GithubRefusal" },
+      "GitHub no longer lets Reflet into this repository. Connect it again.",
+    ],
+  ])("tells the admin what is wrong, in plain words", async (data, message) => {
     answerPart(queries.getConnectionStatus, { hasRepository: true });
-    refuse(
-      client_actions.createIssueFromFeedback,
-      new ConvexError({ code: "conflict", message })
-    );
+    refuse(client_actions.createIssueFromFeedback, new ConvexError(data));
     const { result } = renderHook(() =>
       useCreateGithubIssue({
         feedbackId: toId("feedback", "feedback-1"),

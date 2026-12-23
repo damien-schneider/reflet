@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction } from "../_generated/server";
 import { getOrgTier } from "../billing/org_subscription";
+import { DOMAIN_STEP_ACTIONS } from "./next_step";
 
 const MAX_DOMAINS_PER_CHECK = 10;
 const RECENTLY_CHECKED_THRESHOLD_MS = 3 * 60 * 1000; // 3 minutes
@@ -23,9 +24,8 @@ export const checkPendingDomains = internalAction({
       )
       .slice(0, MAX_DOMAINS_PER_CHECK);
 
-    const { addDomainAction, verifyDomainAction } = internal.domains.actions;
-    for (const { domain, isRefused, organizationId } of domainsToCheck) {
-      await ctx.runAction(isRefused ? addDomainAction : verifyDomainAction, {
+    for (const { domain, organizationId, step } of domainsToCheck) {
+      await ctx.runAction(DOMAIN_STEP_ACTIONS[step], {
         domain,
         organizationId,
       });

@@ -35,15 +35,22 @@ const placeOf = (element: Element): Place => {
     : "everywhere";
 };
 
-/** Stacks what waits in a corner, and hides it while something lies over it. */
+/**
+ * Stacks what waits in a corner, and hides it while something lies over it. A
+ * panel in the place of its own button covers only the others: closing it gives
+ * the button back with the focus, and a hidden button cannot take that.
+ */
 const settle = (): void => {
   const seats = (window.__refletCorners ?? [])
     .filter(({ host }) => host.isConnected)
     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   window.__refletCorners = seats;
-  const covered = seats.flatMap(({ covers }) => covers ?? []);
   const taken: Record<Place, number> = { everywhere: 0, left: 0, right: 0 };
-  for (const { height, host, side } of seats) {
+  for (const seat of seats) {
+    const { height, host, side } = seat;
+    const covered = seats.flatMap((other) =>
+      other === seat && !side ? [] : (other.covers ?? [])
+    );
     host.toggleAttribute(
       "data-covered",
       covered.some((place) => place === "everywhere" || place === side)

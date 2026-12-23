@@ -93,6 +93,16 @@ describe("an open panel", () => {
     expect(liftOf(feedback)).toBe("56px");
   });
 
+  it("leaves its own button able to take the focus when it closes", async () => {
+    const chat = await load("chat");
+    await load("feedback");
+    await put(chat, `<section class="panel floating right">Chat</section>`);
+    // What closing does, before the page hears of it.
+    chat.view.innerHTML = `<button class="launcher right">Open</button>`;
+    expect(isCovered(chat)).toBe(false);
+    expect(chat.element.hasAttribute("data-crowded")).toBe(false);
+  });
+
   it("hides everything when it is in the middle of the page", async () => {
     const chat = await load("chat");
     const feedback = await load("feedback");

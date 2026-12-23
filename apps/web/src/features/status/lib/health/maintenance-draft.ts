@@ -58,7 +58,7 @@ const movedTo = (before: number, value: DayTime): number | undefined => {
 };
 
 const sameServices = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && b.every((id) => a.includes(id));
+  a.length === b.length && new Set([...a, ...b]).size === a.length;
 
 /** Only what changed; `null` clears the message. */
 export const maintenanceChanges = (

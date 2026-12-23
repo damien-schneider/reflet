@@ -21,9 +21,10 @@ export function ServicesField({
   services,
 }: ServicesFieldProps) {
   const hintId = useId();
+  const picked = new Set(selected);
   const toggle = (id: MonitorId) =>
     onChange(
-      selected.includes(id)
+      picked.has(id)
         ? selected.filter((other) => other !== id)
         : [...selected, id]
     );
@@ -32,7 +33,7 @@ export function ServicesField({
       <FieldLegend>Affected services</FieldLegend>
       <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
         {services.map((service) => {
-          const isPicked = selected.includes(service._id);
+          const isPicked = picked.has(service._id);
           return (
             <Toggle
               key={service._id}

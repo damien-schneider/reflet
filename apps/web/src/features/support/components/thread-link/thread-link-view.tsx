@@ -7,7 +7,7 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { ListSkeleton } from "@/components/list/list-skeleton";
-import { missingTitle } from "@/components/state/missing-item";
+import { missingTitle } from "@/components/state/missing-title";
 import { PortalPage } from "@/features/portal/shell/frame/portal-frame";
 import { PortalMark } from "@/features/portal/shell/portal-mark";
 import { SoloStatus } from "@/features/portal/shell/solo-status";

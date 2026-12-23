@@ -10,7 +10,9 @@ const dashboard = vi.hoisted(() => ({ fails: false }));
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 vi.mock("next/navigation", () => import("@/testing/fake-navigation"));
 vi.mock("@/features/auth/components/unified-auth/unified-auth-form", () => ({
-  default: () => <p>Sign in</p>,
+  default: ({ redirectTo }: { redirectTo?: string }) => (
+    <p data-back-to={redirectTo}>Sign in</p>
+  ),
 }));
 vi.mock("@/features/dashboard/components/frame/dashboard-frame", () => ({
   DashboardFrame: ({ children }: { children: ReactNode }) => {
@@ -59,6 +61,16 @@ it("keeps the same shell while authentication resolves without exposing private 
   setAuth({ isAuthenticated: false, isLoading: false });
   expect(screen.getByText("Sign in")).toBeVisible();
   expect(screen.queryByText("Private feedback")).not.toBeInTheDocument();
+});
+
+it("brings people back to the filtered list they opened, not only to its page", () => {
+  visit("/dashboard/acme/roadmap?owner=maya", { orgSlug: "acme" });
+  setAuth({ isAuthenticated: false, isLoading: false });
+  render(<DashboardLayoutClient>{null}</DashboardLayoutClient>);
+  expect(screen.getByText("Sign in")).toHaveAttribute(
+    "data-back-to",
+    "/dashboard/acme/roadmap?owner=maya"
+  );
 });
 
 it("keeps a way to every page when the frame fails", () => {

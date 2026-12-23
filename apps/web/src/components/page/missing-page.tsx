@@ -2,7 +2,8 @@ import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import Link from "next/link";
 import { DetailPage } from "@/components/page/detail-page";
 import { TopBar } from "@/components/page/top-bar";
-import { MissingItem, missingTitle } from "@/components/state/missing-item";
+import { MissingItem } from "@/components/state/missing-item";
+import { missingTitle } from "@/components/state/missing-title";
 
 interface MissingPageProps {
   /** The page this one was opened from. */

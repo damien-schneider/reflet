@@ -1,5 +1,6 @@
 import type { Infer } from "convex/values";
 import { ConvexError, v } from "convex/values";
+import { isRecord } from "../../shared/json_record";
 
 /** Why GitHub did not do what Reflet asked. The app has a sentence for each. */
 export const githubFailure = v.union(
@@ -11,6 +12,17 @@ export const githubFailure = v.union(
   v.literal("unknown")
 );
 export type GithubFailure = Infer<typeof githubFailure>;
+
+/** What to do about it. Reads well after "The last sync failed." */
+export const GITHUB_FAILURE_TEXT: Record<GithubFailure, string> = {
+  access_lost:
+    "GitHub no longer lets Reflet into this repository. Connect it again.",
+  busy: "Reflet asked GitHub for too much at once. Try again in an hour.",
+  local_address:
+    "GitHub can’t reach a local address. Turn this on in your deployed workspace, or use a tunnel.",
+  unavailable: "GitHub has a problem of its own. Try again in a few minutes.",
+  unknown: "Try again, and connect GitHub again if it keeps failing.",
+};
 
 const REFUSAL_KIND = "GithubRefusal";
 const ACCESS_STATUSES: ReadonlySet<number> = new Set([401, 403, 404, 410, 451]);
@@ -65,14 +77,12 @@ export const readGithubFailure = (
   return isGithubFailure(stored) ? stored : "unknown";
 };
 
-export const githubFailureOf = (error: unknown): GithubFailure => {
-  const data: unknown = error instanceof ConvexError ? error.data : undefined;
-  return typeof data === "object" &&
-    data !== null &&
-    "kind" in data &&
-    data.kind === REFUSAL_KIND &&
-    "failure" in data &&
-    isGithubFailure(data.failure)
+/** Undefined when the refusal is not one of GitHub. */
+export const readGithubRefusal = (data: unknown): GithubFailure | undefined =>
+  isRecord(data) && data.kind === REFUSAL_KIND && isGithubFailure(data.failure)
     ? data.failure
-    : "unknown";
-};
+    : undefined;
+
+export const githubFailureOf = (error: unknown): GithubFailure =>
+  (error instanceof ConvexError ? readGithubRefusal(error.data) : undefined) ??
+  "unknown";

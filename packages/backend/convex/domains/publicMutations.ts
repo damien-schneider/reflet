@@ -7,6 +7,7 @@ import { getOrgTier } from "../billing/org_subscription";
 import { requireOrgAdmin } from "../shared/access";
 import { randomSecretHex } from "../shared/hmac";
 import { findDomainOwner } from "./claims";
+import { DOMAIN_STEP_ACTIONS, nextDomainStep } from "./next_step";
 import { validateDomainFormat } from "./vercel";
 
 const ROOT_DOMAIN = "reflet.app";
@@ -139,13 +140,10 @@ export const checkVerification = mutation({
       throw new ConvexError("No custom domain configured for this workspace.");
     }
 
-    const { addDomainAction, verifyDomainAction } = internal.domains.actions;
-    await ctx.scheduler.runAfter(
-      0,
-      // A refused domain never reached the host: ask it again.
-      org.customDomainStatus === "error" ? addDomainAction : verifyDomainAction,
-      { domain: org.customDomain, organizationId: args.organizationId }
-    );
+    await ctx.scheduler.runAfter(0, DOMAIN_STEP_ACTIONS[nextDomainStep(org)], {
+      domain: org.customDomain,
+      organizationId: args.organizationId,
+    });
   },
   returns: v.null(),
 });

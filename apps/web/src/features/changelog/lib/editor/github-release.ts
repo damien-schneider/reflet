@@ -1,10 +1,12 @@
 import type { Doc } from "@reflet/backend/convex/_generated/dataModel";
-import { isGithubFailure } from "@reflet/backend/convex/integrations/github/github_failure";
+import {
+  GITHUB_FAILURE_TEXT,
+  isGithubFailure,
+} from "@reflet/backend/convex/integrations/github/github_failure";
 import {
   isGithubReleaseOutdated,
   isPushRefused,
 } from "@reflet/backend/convex/integrations/github/release_sync_state";
-import { GITHUB_FAILURE_TEXT } from "@/features/github/lib/github-settings-errors";
 
 /** Where a release stands on GitHub, from the reader's side. */
 export type GithubState =

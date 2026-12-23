@@ -8,6 +8,7 @@ import {
 } from "@ctrl-ui/react/ui/progress";
 import { Text } from "@ctrl-ui/react/ui/typography";
 import type { Id } from "@reflet/backend/convex/_generated/dataModel";
+import { GITHUB_FAILURE_TEXT } from "@reflet/backend/convex/integrations/github/github_failure";
 import { Notice } from "@/components/state/notice";
 import { useBackfill } from "@/features/changelog/hooks/backfill/use-backfill";
 import {
@@ -15,7 +16,6 @@ import {
   jobProgress,
   jobResult,
 } from "@/features/changelog/lib/backfill/backfill-job";
-import { GITHUB_FAILURE_TEXT } from "@/features/github/lib/github-settings-errors";
 
 /** One line over the releases while the past ones come in, and how it went. */
 export function BackfillStatus({

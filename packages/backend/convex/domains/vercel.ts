@@ -120,12 +120,7 @@ export const addDomainToVercel = internalAction({
 
     return {
       success: true,
-      verification: data.verification?.map((v) => ({
-        domain: v.domain,
-        reason: v.reason,
-        type: v.type,
-        value: v.value,
-      })),
+      verification: data.verification,
     };
   },
   returns: v.object({
@@ -182,18 +177,15 @@ export const verifyDomain = internalAction({
 
     const data = await readAnswer(response, `verifying ${args.domain}`);
 
-    if (data.problem) {
-      return { problem: data.problem, verified: false };
-    }
+    // A refusal does not say which record is missing, the domain itself does.
+    const { verification } = data.problem
+      ? await readDomain(args.domain)
+      : data;
 
     return {
-      verification: data.verification?.map((v) => ({
-        domain: v.domain,
-        reason: v.reason,
-        type: v.type,
-        value: v.value,
-      })),
-      verified: data.verified ?? false,
+      problem: data.problem,
+      verification,
+      verified: !data.problem && (data.verified ?? false),
     };
   },
   returns: v.object({

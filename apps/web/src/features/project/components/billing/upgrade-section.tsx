@@ -57,8 +57,9 @@ interface UpgradeSectionProps {
 
 /** The price of Pro and the way to pay it, on the period picked on the site. */
 export function UpgradeSection({ canUpgrade }: UpgradeSectionProps) {
+  const address = useSearchParams();
   const [isYearly, setIsYearly] = useState(
-    readBillingAddress(useSearchParams()).isYearly
+    () => readBillingAddress(address).isYearly
   );
   return (
     <SettingsSection

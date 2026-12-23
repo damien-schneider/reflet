@@ -77,9 +77,8 @@ describe("a draft the browser kept", () => {
       stage: planned ?? null,
       tags: [tag("t1", "Reports")],
     });
-    const { success } = newRequestDraft.safeParse(
-      JSON.parse(JSON.stringify(kept))
-    );
+    const stored = JSON.stringify(kept);
+    const { success } = newRequestDraft.safeParse(JSON.parse(stored));
     expect(success).toBe(true);
   });
 

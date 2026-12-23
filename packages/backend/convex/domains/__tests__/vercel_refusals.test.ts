@@ -93,6 +93,74 @@ test("a missing record at Vercel is a step to do, not an error", async () => {
   });
 });
 
+const RECORD = {
+  domain: "_vercel.example.com",
+  reason: "pending_domain_verification",
+  type: "TXT",
+  value: "vc-domain-verify=feedback.example.com,abc",
+};
+
+/** One answer for each kind of request, the last one for everything else. */
+const vercelRoutes = (
+  route: (request: string) => { body: unknown; status: number }
+) => {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL | string, init?: RequestInit) => {
+      const request = `${init?.method ?? "GET"} ${String(url)}`;
+      requests.push(request);
+      const { body, status } = route(request);
+      return Response.json(body, { status });
+    })
+  );
+  return requests;
+};
+
+test.each([
+  ["missing_txt_record", "no_txt"],
+  ["existing_project_domain", "in_use"],
+])(
+  "the record Vercel asks for stays on the page after %s",
+  async (code, problem) => {
+    vercelRoutes((request) =>
+      request.includes("/verify")
+        ? { body: { error: { code, message: "" } }, status: 400 }
+        : { body: { verification: [RECORD], verified: false }, status: 200 }
+    );
+    const { args, read, t } = await setupOrg();
+
+    await t.action(internal.domains.actions.addDomainAction, args);
+    expect(await read()).toMatchObject({
+      customDomainError: problem,
+      customDomainVerification: [RECORD],
+    });
+
+    vi.setSystemTime(Date.now() + 5 * 60 * 1000);
+    await t.action(internal.domains.crons.checkPendingDomains, {});
+    expect((await read())?.customDomainVerification).toEqual([RECORD]);
+  }
+);
+
+test("a removal that failed is tried again, the domain never comes back", async () => {
+  let isDown = true;
+  const requests = vercelRoutes(() =>
+    isDown
+      ? { body: { error: { code: "internal", message: "" } }, status: 500 }
+      : { body: {}, status: 200 }
+  );
+  const { args, read, t } = await setupOrg();
+  await t.action(internal.domains.actions.removeDomainAction, args);
+  expect((await read())?.customDomainError).toBe("not_removed");
+
+  isDown = false;
+  vi.setSystemTime(Date.now() + 5 * 60 * 1000);
+  await t.action(internal.domains.crons.checkPendingDomains, {});
+
+  expect((await read())?.customDomain).toBeUndefined();
+  expect(requests.filter((request) => request.startsWith("POST"))).toEqual([]);
+});
+
 test("the host’s own words, stored before the codes, are not shown", () => {
   expect(readDomainProblem("Failed to add domain to Vercel")).toBe(
     "unavailable"

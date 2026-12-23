@@ -7,14 +7,14 @@ import { readApiError } from "@reflet/backend/convex/shared/api_errors";
 import { useAction, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useState } from "react";
-import { convexErrorMessage } from "@/lib/convex-error-message";
+import { githubErrorMessage } from "@/features/github/lib/github-settings-errors";
 
 const CREATE_ISSUE_FAILED = "Couldn’t create the GitHub issue. Try again.";
 
 function createIssueErrorMessage(error: unknown): string {
   const apiError =
     error instanceof ConvexError ? readApiError(error.data) : undefined;
-  return apiError?.message ?? convexErrorMessage(error, CREATE_ISSUE_FAILED);
+  return apiError?.message ?? githubErrorMessage(error, CREATE_ISSUE_FAILED);
 }
 
 interface UseCreateGithubIssueArgs {

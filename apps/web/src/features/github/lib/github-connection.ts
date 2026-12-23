@@ -1,7 +1,7 @@
 import type { api } from "@reflet/backend/convex/_generated/api";
 import type { GithubFailure } from "@reflet/backend/convex/integrations/github/github_failure";
+import { GITHUB_FAILURE_TEXT } from "@reflet/backend/convex/integrations/github/github_failure";
 import type { FunctionReturnType } from "convex/server";
-import { GITHUB_FAILURE_TEXT } from "@/features/github/lib/github-settings-errors";
 import { momentLabel } from "@/lib/moment-label";
 
 export type GitHubStatus = NonNullable<

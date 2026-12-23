@@ -1,18 +1,9 @@
 import { toast } from "@ctrl-ui/react/ui/toast";
-import type { GithubFailure } from "@reflet/backend/convex/integrations/github/github_failure";
-import { githubFailureOf } from "@reflet/backend/convex/integrations/github/github_failure";
+import {
+  GITHUB_FAILURE_TEXT,
+  githubFailureOf,
+} from "@reflet/backend/convex/integrations/github/github_failure";
 import { convexErrorMessage } from "@/lib/convex-error-message";
-
-/** Why GitHub refused, and what to do about it. After "The last sync failed." */
-export const GITHUB_FAILURE_TEXT: Record<GithubFailure, string> = {
-  access_lost:
-    "GitHub no longer lets Reflet into this repository. Connect it again.",
-  busy: "Reflet asked GitHub for too much at once. Try again in an hour.",
-  local_address:
-    "GitHub can’t reach a local address. Turn this on in your deployed workspace, or use a tunnel.",
-  unavailable: "GitHub has a problem of its own. Try again in a few minutes.",
-  unknown: "Try again, and connect GitHub again if it keeps failing.",
-};
 
 export interface WebhookSetupError {
   /** The person can fix it by approving more on GitHub. */
@@ -46,6 +37,14 @@ export function toWebhookSetupError(error: unknown): WebhookSetupError {
   }
 }
 
+/** What GitHub refused, or else our own error, or else `fallback`. */
+export function githubErrorMessage(error: unknown, fallback: string): string {
+  const failure = githubFailureOf(error);
+  return failure === "unknown"
+    ? convexErrorMessage(error, fallback)
+    : GITHUB_FAILURE_TEXT[failure];
+}
+
 /** Runs a change that has no place of its own for an error. True when it worked. */
 export async function runOrToast(
   task: () => Promise<unknown>,
@@ -55,12 +54,7 @@ export async function runOrToast(
     await task();
     return true;
   } catch (error) {
-    const failure = githubFailureOf(error);
-    toast.error(
-      failure === "unknown"
-        ? convexErrorMessage(error, failureMessage)
-        : GITHUB_FAILURE_TEXT[failure]
-    );
+    toast.error(githubErrorMessage(error, failureMessage));
     return false;
   }
 }

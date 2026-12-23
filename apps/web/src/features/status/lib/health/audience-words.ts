@@ -23,11 +23,13 @@ export type ServiceOption = Pick<Monitor, "_id" | "isPublic" | "name">;
 export const isTeamOnly = (
   services: readonly ServiceOption[],
   selected: readonly MonitorId[]
-): boolean =>
-  selected.length > 0 &&
-  !services.some(
-    (service) => service.isPublic && selected.includes(service._id)
+): boolean => {
+  const picked = new Set(selected);
+  return (
+    picked.size > 0 &&
+    !services.some(({ _id, isPublic }) => isPublic && picked.has(_id))
   );
+};
 
 export interface Audience {
   channels: readonly Pick<AlertChannel, "kind" | "label">[];

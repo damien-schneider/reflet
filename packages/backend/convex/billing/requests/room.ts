@@ -22,6 +22,18 @@ const isRecent = (count: Doc<"requestCounts">, limit: number): boolean => {
   return Date.now() - count.startedAt < goodFor;
 };
 
+const startRecount = async (
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">
+): Promise<void> => {
+  await ctx.scheduler.runAfter(0, internal.billing.requests.room.recount, {
+    cursor: null,
+    organizationId,
+    range: 0,
+    requests: 0,
+  });
+};
+
 /**
  * The requests of a large plan, as counted a moment ago. When that is too long
  * ago they are counted again. A mutation that is refused can’t start that, so
@@ -36,22 +48,16 @@ async function lastCount(
   if (known && isRecent(known, limit)) {
     return known.requests;
   }
-  const startedAt = Date.now();
   if (known) {
-    await ctx.db.patch(known._id, { startedAt });
+    await ctx.db.patch(known._id, { startedAt: Date.now() });
   } else {
     await ctx.db.insert("requestCounts", {
       organizationId,
       requests: 0,
-      startedAt,
+      startedAt: Date.now(),
     });
   }
-  await ctx.scheduler.runAfter(0, internal.billing.requests.room.recount, {
-    cursor: null,
-    organizationId,
-    range: 0,
-    requests: 0,
-  });
+  await startRecount(ctx, organizationId);
   return Math.min(known?.requests ?? 0, limit - 1);
 }
 
@@ -96,6 +102,37 @@ export const recount = internalMutation({
     const known = await storedCount(ctx, organizationId);
     if (known) {
       await ctx.db.patch(known._id, { requests: args.requests });
+    }
+    return null;
+  },
+  returns: v.null(),
+});
+
+/**
+ * Counts again where nobody added a request for a while: a workspace that only
+ * cleans up would read its old number for ever. Small ones are counted live.
+ */
+export const refreshCounts = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("requestCounts")
+      .paginate({ cursor: args.cursor ?? null, numItems: PAGE });
+    const stale = page.page.filter(
+      (count) =>
+        count.requests > COUNTED_ON_THE_SPOT &&
+        !isRecent(count, PLAN_LIMITS.pro.maxFeedback)
+    );
+    for (const { _id, organizationId } of stale) {
+      await ctx.db.patch(_id, { startedAt: Date.now() });
+      await startRecount(ctx, organizationId);
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.billing.requests.room.refreshCounts,
+        { cursor: page.continueCursor }
+      );
     }
     return null;
   },

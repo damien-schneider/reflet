@@ -1,5 +1,6 @@
 import { LinkBreakIcon } from "@phosphor-icons/react/ssr";
 import { EmptyState } from "@/components/state/empty-state";
+import { missingTitle } from "@/components/state/missing-title";
 
 interface MissingItemProps {
   /** One Button: the way to everything that is still there. */
@@ -12,8 +13,6 @@ interface MissingItemProps {
   /** What was asked for, in one word: "request", "conversation". */
   thing: string;
 }
-
-export const missingTitle = (thing: string) => `This ${thing} isn’t here`;
 
 /** Said the same way everywhere, for a link that leads to nothing any more. */
 export function MissingItem({

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { sendVerificationLink } from "@/features/auth/lib/auth-emails";
+import { withPending } from "@/lib/with-pending";
 
 /** Long enough for the first email to arrive. */
 const WAIT_SECONDS = 30;
@@ -30,10 +31,10 @@ export function useResendVerification(redirectTo: string | undefined) {
   }, [secondsLeft]);
 
   const resend = async (email: string) => {
-    setIsSending(true);
     setResult(null);
-    const failure = await sendVerificationLink({ email, redirectTo });
-    setIsSending(false);
+    const failure = await withPending(setIsSending, () =>
+      sendVerificationLink({ email, redirectTo })
+    );
     setResult({
       isError: failure !== null,
       text: failure ?? `Sent to ${email}`,

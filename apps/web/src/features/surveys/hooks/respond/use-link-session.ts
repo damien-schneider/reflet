@@ -9,11 +9,16 @@ import { createLinkTransport } from "@/features/surveys/lib/respond/link-transpo
 import type { OpenLink } from "@/features/surveys/lib/respond/link-types";
 import { unsentAnswersAtom } from "@/store/surveys";
 
+const without = <T>(answers: Readonly<Record<string, T>>, surveyId: string) => {
+  const { [surveyId]: _sent, ...others } = answers;
+  return others;
+};
+
 /** The answer being written outlives a reload, which phones do to quiet tabs. */
 function useUnsentAnswer(surveyId: string) {
   const store = useStore();
   const [, setAnswers] = useAtom(unsentAnswersAtom);
-  const forget = () => setAnswers(({ [surveyId]: _sent, ...others }) => others);
+  const forget = () => setAnswers((answers) => without(answers, surveyId));
   return {
     forget,
     keep: (questionId: string, value: AnswerValue | undefined) =>

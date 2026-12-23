@@ -42,6 +42,13 @@ crons.interval(
   {}
 );
 
+crons.hourly(
+  "count the requests of large workspaces again",
+  { minuteUTC: 20 },
+  internal.billing.requests.room.refreshCounts,
+  {}
+);
+
 crons.interval(
   "status health checks",
   { minutes: 1 },

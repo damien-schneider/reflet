@@ -8,6 +8,8 @@ import { viewerMembership } from "../shared/access";
 import { isOrgAdmin } from "../shared/membership";
 import { findDomainOwner } from "./claims";
 import { domainProblem, readDomainProblem } from "./domain_problem";
+import type { DomainStep } from "./next_step";
+import { nextDomainStep } from "./next_step";
 
 export const getByCustomDomain = query({
   args: { domain: v.string() },
@@ -84,8 +86,8 @@ export const getPendingDomains = internalQuery({
     const pending: Array<{
       organizationId: (typeof orgs)[0]["_id"];
       domain: string;
-      isRefused: boolean;
       lastCheckedAt: number | undefined;
+      step: DomainStep;
     }> = [];
 
     for (const org of orgs) {
@@ -99,9 +101,9 @@ export const getPendingDomains = internalQuery({
 
       pending.push({
         domain: org.customDomain,
-        isRefused: org.customDomainStatus === "error",
         lastCheckedAt: org.customDomainLastCheckedAt,
         organizationId: org._id,
+        step: nextDomainStep(org),
       });
     }
 
@@ -110,10 +112,9 @@ export const getPendingDomains = internalQuery({
   returns: v.array(
     v.object({
       domain: v.string(),
-      /** The host does not have it, so it is added again before a check. */
-      isRefused: v.boolean(),
       lastCheckedAt: v.optional(v.number()),
       organizationId: v.id("organizations"),
+      step: v.union(v.literal("add"), v.literal("remove"), v.literal("verify")),
     })
   ),
 });

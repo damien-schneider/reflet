@@ -20,27 +20,28 @@ interface DemoMonitor {
   url: string;
 }
 
+/** Real addresses that answer, so the first real check finds them up. */
 const MONITORS: DemoMonitor[] = [
   {
     downChecks: { 26: 2 },
     group: "Product",
     name: "Dashboard",
     responseTimeMs: 184,
-    url: "https://example.com/dashboard",
+    url: "https://example.com/?page=dashboard",
   },
   {
     downChecks: { 41: 1, 9: 1 },
     group: "Product",
     name: "API",
     responseTimeMs: 96,
-    url: "https://example.com/api",
+    url: "https://example.com/?page=api",
   },
   {
     group: "Product",
     name: "Widget",
     responseTimeMs: 61,
     slowMinutes: { 17: 10 },
-    url: "https://example.com/widget.js",
+    url: "https://example.com/?page=widget",
   },
   {
     group: "Website",

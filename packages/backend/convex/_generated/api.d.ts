@@ -121,6 +121,7 @@ import type * as domains_claims from "../domains/claims.js";
 import type * as domains_crons from "../domains/crons.js";
 import type * as domains_domain_problem from "../domains/domain_problem.js";
 import type * as domains_internal from "../domains/internal.js";
+import type * as domains_next_step from "../domains/next_step.js";
 import type * as domains_publicMutations from "../domains/publicMutations.js";
 import type * as domains_publicUrl from "../domains/publicUrl.js";
 import type * as domains_queries from "../domains/queries.js";
@@ -723,6 +724,7 @@ declare const fullApi: ApiFromModules<{
   "domains/crons": typeof domains_crons;
   "domains/domain_problem": typeof domains_domain_problem;
   "domains/internal": typeof domains_internal;
+  "domains/next_step": typeof domains_next_step;
   "domains/publicMutations": typeof domains_publicMutations;
   "domains/publicUrl": typeof domains_publicUrl;
   "domains/queries": typeof domains_queries;

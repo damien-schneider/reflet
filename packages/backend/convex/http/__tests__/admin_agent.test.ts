@@ -1,16 +1,27 @@
 /// <reference types="vite/client" />
 
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { hashSecretKey } from "../../feedback/api_auth";
-import { seedFeedback, seedOrganization } from "../../test.fixtures";
+import { stubGithubApp } from "../../integrations/github/__tests__/github_app.fixtures";
+import {
+  seedFeedback,
+  seedGithubConnection,
+  seedOrganization,
+} from "../../test.fixtures";
 import { setupTest } from "../../test.helpers";
 
 const SECRET_KEY = "fb_sec_agent";
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
 async function setup() {
   const t = setupTest();
-  const { deletedFeedbackId, feedback, otherOrgFeedbackId } = await t.run(
-    async (ctx) => {
+  const { deletedFeedbackId, feedback, organizationId, otherOrgFeedbackId } =
+    await t.run(async (ctx) => {
       const organizationId = await seedOrganization(ctx);
       await ctx.db.insert("organizationApiKeys", {
         createdAt: Date.now(),
@@ -33,10 +44,10 @@ async function setup() {
           merged: await seedFeedback(ctx, organizationId, { isMerged: true }),
           open: await seedFeedback(ctx, organizationId),
         },
+        organizationId,
         otherOrgFeedbackId: await seedFeedback(ctx, otherOrg),
       };
-    }
-  );
+    });
   const call = async (path: string, body?: Record<string, unknown>) => {
     const response = await t.fetch(path, {
       body: body ? JSON.stringify(body) : undefined,
@@ -45,7 +56,14 @@ async function setup() {
     });
     return { body: await response.json(), status: response.status };
   };
-  return { call, deletedFeedbackId, feedback, otherOrgFeedbackId };
+  return {
+    call,
+    deletedFeedbackId,
+    feedback,
+    organizationId,
+    otherOrgFeedbackId,
+    t,
+  };
 }
 
 describe("admin agent routes reject bad input as client errors", () => {
@@ -140,4 +158,34 @@ describe("admin agent routes answer 409 when the feedback can’t be taken", () 
     expect(response.status).toBe(409);
     expect(response.body.error).toContain("No GitHub repository connected");
   });
+
+  test.each([
+    [403, 409, "GitHub no longer lets Reflet into this repository."],
+    [429, 429, "Reflet asked GitHub for too much at once."],
+    [503, 503, "GitHub has a problem of its own."],
+    [422, 502, "GitHub refused this."],
+  ])(
+    "GitHub answering %i reads as a sentence and answers %i",
+    async (theirs, ours, sentence) => {
+      const { call, feedback, organizationId, t } = await setup();
+      await t.run((ctx) => seedGithubConnection(ctx, organizationId));
+      stubGithubApp();
+      vi.spyOn(console, "error").mockReturnValue(undefined);
+      vi.stubGlobal("fetch", async (url: URL | string) =>
+        String(url).endsWith("/access_tokens")
+          ? Response.json({ expires_at: "2100-01-01", token: "token" })
+          : Response.json({ message: "x" }, { status: theirs })
+      );
+
+      const response = await call(
+        "/api/v1/admin/feedback/create-github-issue",
+        {
+          feedbackId: feedback.open,
+        }
+      );
+
+      expect(response.status).toBe(ours);
+      expect(response.body.error).toContain(sentence);
+    }
+  );
 });
