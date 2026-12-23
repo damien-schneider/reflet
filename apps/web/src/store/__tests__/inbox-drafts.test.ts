@@ -43,6 +43,18 @@ it("keeps a reply and a note apart, per conversation", async () => {
   });
 });
 
+it("opens with what was written last, not with what was emptied", async () => {
+  const { drafts, store } = await loadTab();
+  const write = (kind: "note" | "reply", text: string) =>
+    store.set(drafts.writeDraftAtom, { conversationId: "sofia", kind, text });
+  write("note", "Angry");
+  write("reply", "Hello");
+  write("note", "");
+  expect(store.get(drafts.conversationDraftsAtom)).toEqual({
+    sofia: { mode: "reply", note: "", reply: "Hello" },
+  });
+});
+
 it("survives a reload and forgets a draft that was emptied", async () => {
   const before = await loadTab();
   const write = (text: string) =>

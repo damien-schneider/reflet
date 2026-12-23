@@ -19,6 +19,7 @@ import {
 vi.mock("convex/react", () => import("@/testing/fake-convex"));
 
 const { send } = api.support.messages;
+const { add: addNote } = api.support.notes.mutations;
 const ORG = testId("organizations", "org");
 
 const renderComposer = (
@@ -138,6 +139,36 @@ describe("ReplyComposer", () => {
     expect(screen.getByRole("textbox")).not.toHaveFocus();
     await userEvent.keyboard("n");
     expect(screen.getByRole("textbox", { name: "Team note" })).toHaveValue("");
+  });
+
+  it("keeps the reply a reply when the note before it is stored", async () => {
+    const store = answerLater(addNote);
+    renderComposer("note-first");
+    await userEvent.keyboard("n");
+    await userEvent.keyboard("Ask Theo first{Enter}{Escape}r");
+    await userEvent.keyboard("Calling you ");
+    await store(testId("supportNotes", "note"));
+    const reply = screen.getByRole("textbox", { name: "Reply" });
+    expect(reply).toHaveFocus();
+    await userEvent.keyboard("in five minutes{Enter}");
+    expect(sentTo(send)).toEqual([
+      expect.objectContaining({ body: "Calling you in five minutes" }),
+    ]);
+    await userEvent.keyboard("{Escape}n");
+    expect(screen.getByRole("textbox", { name: "Team note" })).toHaveValue("");
+  });
+
+  it("never sends a note as the reply that was on its way", async () => {
+    const store = answerLater(send);
+    renderComposer("reply-first");
+    await userEvent.type(screen.getByRole("textbox"), "Hello{Enter}{Escape}n");
+    await userEvent.keyboard("Do not tell her ");
+    await store(testId("supportMessages", "sent"));
+    await userEvent.keyboard("the price{Enter}");
+    expect(sentTo(send)).toHaveLength(1);
+    expect(sentTo(addNote)).toEqual([
+      { body: "Do not tell her the price", conversationId: "reply-first" },
+    ]);
   });
 
   it("asks to reopen a closed conversation before replying", () => {

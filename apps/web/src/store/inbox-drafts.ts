@@ -9,7 +9,7 @@ import { memoryAtom, tabAtom } from "@/store/tab-atom";
  * sitting in the reply when somebody presses Enter.
  */
 const conversationDraft = z.object({
-  /** The one that was open last. */
+  /** The one that was written last. */
   mode: z.enum(["note", "reply"]).default("reply"),
   note: z.string(),
   reply: z.string(),
@@ -53,7 +53,11 @@ export const writeDraftAtom = atom(
     const { [draft.conversationId]: current = NO_DRAFT, ...others } = get(
       conversationDraftsAtom
     );
-    const next = { ...current, [draft.kind]: draft.text, mode: draft.kind };
+    const next = {
+      ...current,
+      [draft.kind]: draft.text,
+      mode: draft.text ? draft.kind : current.mode,
+    };
     set(savedDraftsAtom, {
       conversations:
         next.note || next.reply

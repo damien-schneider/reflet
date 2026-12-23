@@ -1,3 +1,4 @@
+import { toast } from "@ctrl-ui/react/ui/toast";
 import {
   act,
   fireEvent,
@@ -123,6 +124,42 @@ describe("Composer", () => {
     render(<Harness hasAttachments onSend={onSend} />);
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(onSend).toHaveBeenCalledWith({ mode: "reply", text: "" });
+  });
+});
+
+describe("a message that fails after people went on", () => {
+  const failLater = async (say: string) => {
+    let fail = () => {};
+    const onSend = () =>
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new Error("offline"));
+      });
+    const notice = vi.spyOn(toast, "error");
+    const view = render(<Harness onSend={onSend} />);
+    await userEvent.type(field(), "Hello{Control>}{Enter}{/Control}");
+    return {
+      expectNotice: () => expect(notice).toHaveBeenCalledExactlyOnceWith(say),
+      fail: () => act(async () => fail()),
+      ...view,
+    };
+  };
+  const LOST = "Your message wasn’t sent. It is kept as a draft.";
+
+  it("says so in a notice when the composer is gone", async () => {
+    const { expectNotice, fail, unmount } = await failLater(LOST);
+    unmount();
+    await fail();
+    expectNotice();
+  });
+
+  it("does not mix it up with the note that is open now", async () => {
+    const { expectNotice, fail } = await failLater(LOST);
+    await userEvent.click(screen.getByRole("button", { name: "Note" }));
+    await fail();
+    expectNotice();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Only your team sees this. Sofia won’t."
+    );
   });
 });
 

@@ -12,15 +12,17 @@ export function useReplyDraft(conversationId: ConversationId) {
   const [chosen, setChosen] = useState<ComposerMode | null>(null);
   const mode = chosen ?? draft?.mode ?? "reply";
 
-  const write = (kind: ComposerMode, text: string) => {
-    setChosen(kind);
-    writeDraft({ conversationId, kind, text });
-  };
-
   return {
     mode,
-    setMode: (next: ComposerMode) => write(next, draft?.[next] ?? ""),
-    setValue: (text: string) => write(mode, text),
+    setMode: (next: ComposerMode) => {
+      setChosen(next);
+      writeDraft({ conversationId, kind: next, text: draft?.[next] ?? "" });
+    },
+    /** What is stored is emptied by then, also when the other one is open. */
+    setValue: (text: string) => {
+      setChosen((open) => open ?? mode);
+      writeDraft({ conversationId, kind: mode, text });
+    },
     value: draft?.[mode] ?? "",
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ComposerMode } from "@/components/message/composer/composer-copy";
 import type { ComposerField } from "@/components/message/composer/composer-well";
 import { useComposerSend } from "@/components/message/composer/use-composer-send";
@@ -38,6 +38,18 @@ interface ComposerState {
 const isInForm = (field: HTMLTextAreaElement | null): boolean =>
   field?.form?.contains(document.activeElement) === true;
 
+/** The draft on screen. Null once the composer is gone. */
+function useOpenMode(mode: ComposerMode) {
+  const openModeRef = useRef<ComposerMode | null>(null);
+  useEffect(() => {
+    openModeRef.current = mode;
+    return () => {
+      openModeRef.current = null;
+    };
+  }, [mode]);
+  return openModeRef;
+}
+
 /** The draft, when it may go, and what happens when it fails. */
 export function useComposer({
   disabledReason,
@@ -53,10 +65,13 @@ export function useComposer({
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = givenRef ?? ownRef;
   const hasLeftRef = useRef(false);
+  const openModeRef = useOpenMode(mode);
   const isDisabled = disabledReason !== undefined;
   const text = value.trim();
   const canSend = !isDisabled && (text !== "" || hasAttachments);
-  const { clearError, error, isSending, send } = useComposerSend({
+  const sending = {
+    isOpen: () => openModeRef.current === mode,
+    mode,
     onSend: () => onSend({ mode, text }),
     onSent: () => {
       onValueChange("");
@@ -66,7 +81,13 @@ export function useComposer({
         inputRef.current?.focus();
       }
     },
-  });
+  };
+  // Each on its own: while a note is stored, people already write the reply.
+  const sends = {
+    note: useComposerSend(sending),
+    reply: useComposerSend(sending),
+  };
+  const { clearError, error, isSending, send } = sends[mode];
   return {
     canSend,
     changeMode:
