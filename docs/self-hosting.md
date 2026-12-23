@@ -104,9 +104,9 @@ bunx convex run after_deploy:run --prod
 
 ### Include widget artifacts
 
-The root build builds and copies all three widgets into `apps/web/public/widget/`: `reflet-widget.v1.js`, `reflet-feedback.v1.js`, and `reflet-changelog.v1.js`. Their Convex URLs are compiled in; rebuild when changing backends.
+The root build builds and copies the widgets into `apps/web/public/widget/`: `reflet-widget.v1.js`, `reflet-feedback.v1.js`, `reflet-surveys.v1.js`, and `reflet-changelog.v1.js`. Their Convex URLs are compiled in; rebuild when changing backends.
 
-Running `next build` alone skips these steps. The copied files are outside Turbo's cached outputs: use `--force`, or `TURBO_FORCE=true` on Vercel/Railpack.
+Running `next build` alone skips these steps. Turbo never caches the widget builds, so every build copies them again.
 
 ## Before accepting users
 
