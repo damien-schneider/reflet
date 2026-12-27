@@ -45,8 +45,7 @@ export function LegalDocument({
               {title}
             </h1>
             <p className="mt-5 text-body text-muted-foreground">
-              Effective <time>{effectiveDate}</time> · Damien Schneider EI,
-              France
+              Effective <time>{effectiveDate}</time>
             </p>
           </header>
           <div className={LEGAL_PROSE}>{children}</div>

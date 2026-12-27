@@ -59,12 +59,27 @@ const ESSENTIAL_COOKIES = [
   [
     "better-auth.session_token",
     "Keeps you logged in to your account",
-    "30 days",
+    "30 days, renewed while you use the app",
   ],
   [
-    "better-auth.csrf_token",
-    "Protects against cross-site request forgery attacks",
-    "Session",
+    "better-auth.session_data",
+    "Holds a copy of your login, to check it faster",
+    "5 minutes, renewed while you use the app",
+  ],
+  [
+    "better-auth.convex_jwt",
+    "Proves your login to our database",
+    "15 minutes, renewed while you use the app",
+  ],
+  [
+    "better-auth.state",
+    "Makes sure that a login with Google or GitHub ends in the browser that started it",
+    "5 minutes",
+  ],
+  [
+    "github_connect_context",
+    "Remembers which organization you are connecting to GitHub",
+    "10 minutes, removed when the connection is made",
   ],
 ] as const;
 
@@ -72,19 +87,19 @@ const ANALYTICS_SERVICES = [
   [
     "PostHog",
     "Product analytics and session replay, with form inputs masked",
-    "Runs only after you allow analytics. Sets a ph_…_posthog cookie for 1 year",
+    "Runs only after you allow analytics. Sets a ph_…_posthog cookie for 1 year, and keeps entries that start with ph_ in the storage of your browser",
   ],
   [
     "Umami",
     "Page view counts",
-    "No personal data collected, no cookies stored",
+    "Stores nothing on your device. Not linked to your account",
   ],
 ] as const;
 
 export default function CookiePolicy() {
   return (
     <LegalDocument
-      effectiveDate="December 5, 2026"
+      effectiveDate="December 27, 2026"
       path="/cookies"
       title="Cookie policy"
     >
@@ -119,6 +134,10 @@ export default function CookiePolicy() {
           identifierColumn
           rows={ESSENTIAL_COOKIES}
         />
+        <p>
+          On our website, the names that start with better-auth have __Secure-
+          in front.
+        </p>
 
         <h3>Analytics</h3>
         <p>
@@ -135,8 +154,8 @@ export default function CookiePolicy() {
       <section>
         <h2>3. Local storage</h2>
         <p>
-          In addition to cookies, we use browser local storage to save certain
-          preferences and improve your experience:
+          In addition to cookies, we keep a few things in the storage of your
+          browser, until you clear the data of this site:
         </p>
         <ul>
           <li>
@@ -147,10 +166,17 @@ export default function CookiePolicy() {
             <strong>Theme preference:</strong> Your light/dark mode selection
           </li>
           <li>
-            <strong>UI state:</strong> Sidebar collapsed state, panel sizes
+            <strong>Support conversation:</strong> On a support page without an
+            account, the email address you gave and an identifier that finds
+            your conversation again
           </li>
           <li>
-            <strong>Draft content:</strong> Unsaved form data (temporarily)
+            <strong>Login notice:</strong> The time of your last login change,
+            so that other open tabs follow
+          </li>
+          <li>
+            <strong>Emoji list:</strong> The names of all emoji, once you opened
+            the emoji picker
           </li>
         </ul>
       </section>
@@ -168,8 +194,8 @@ export default function CookiePolicy() {
             in with your Google account
           </li>
           <li>
-            <strong>GitHub:</strong> OAuth authentication cookies when
-            connecting your GitHub account
+            <strong>GitHub:</strong> OAuth authentication cookies when signing
+            in with or connecting your GitHub account
           </li>
         </ul>
         <p>
@@ -216,7 +242,7 @@ export default function CookiePolicy() {
         <ul>
           <li>
             <strong>Visitor ID:</strong> A randomly generated identifier for
-            anonymous users
+            anonymous users, kept in the storage of the browser
           </li>
           <li>
             <strong>Page URL:</strong> The URL where the widget is embedded
@@ -228,6 +254,13 @@ export default function CookiePolicy() {
         <p>
           This data is used to enable feedback submission and support
           conversations. It is not used for cross-site tracking.
+        </p>
+        <p>
+          The widgets also keep the time of the last release you read, and the
+          fact that you hid the feedback button. For members of the team who
+          sign in to the Reflet tools on their site, the browser keeps their
+          access key, their settings, and the recordings that are waiting to be
+          sent.
         </p>
       </section>
 
@@ -298,8 +331,7 @@ export default function CookiePolicy() {
         <h2>7. Do Not Track</h2>
         <p>
           Our Service does not currently respond to Do Not Track (DNT) browser
-          signals. However, we use privacy-focused analytics that do not track
-          individual users across websites.
+          signals. Our analytics do not follow you across websites.
         </p>
       </section>
 
@@ -308,8 +340,7 @@ export default function CookiePolicy() {
         <p>
           We may update this Cookie Policy from time to time. We will notify you
           of material changes by posting the updated policy and changing the
-          effective date. Your continued use of the Service after changes
-          constitutes acceptance.
+          effective date.
         </p>
       </section>
 

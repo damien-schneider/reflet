@@ -22,6 +22,7 @@ const FOOTER_GROUPS = [
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
       { href: "/cookies", label: "Cookies" },
+      { href: "/terms#legal-notice", label: "Legal notice" },
       { href: "https://github.com/damien-schneider/reflet", label: "GitHub" },
     ],
   },

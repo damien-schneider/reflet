@@ -6,9 +6,14 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-ui/react/ui/table";
+import Link from "next/link";
 
-import { LegalContactSection } from "@/features/homepage/components/legal-contact-section";
+import {
+  LegalContactSection,
+  LegalEmailLink,
+} from "@/features/homepage/components/legal-contact-section";
 import { LegalDocument } from "@/features/homepage/components/legal-document";
+import { PUBLISHER } from "@/lib/publisher";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const metadata = generatePageMetadata({
@@ -35,25 +40,50 @@ const THIRD_PARTY_SERVICES = [
     service: "Convex",
   },
   {
+    dataShared: "IP address, browser and page address of each visit",
+    purpose: "Hosting the web app",
+    service: "Vercel",
+  },
+  {
+    dataShared:
+      "Pages visited, clicks, browser, name and email address once you are logged in. Form inputs are masked.",
+    purpose:
+      "Product analytics and session replay, only after you allow analytics",
+    service: "PostHog",
+  },
+  {
+    dataShared:
+      "Page address and title, referrer, browser, screen size, language and approximate location, not linked to your account",
+    purpose: "Page view counts with Umami, on a server we rent",
+    service: "OVH",
+  },
+  {
+    dataShared: "Notification content, encrypted for your browser",
+    purpose: "Delivering push notifications, when you turn them on",
+    service: "Browser maker",
+  },
+  {
     dataShared: "Account info, repository data",
     purpose: "OAuth and issue sync",
     service: "GitHub",
   },
   {
-    dataShared: "Account info, feedback content for AI processing",
-    purpose: "OAuth and AI features",
+    dataShared: "Account info",
+    purpose: "OAuth",
     service: "Google",
   },
   {
-    dataShared: "Feedback content for processing",
-    purpose: "AI features",
-    service: "Anthropic",
+    dataShared:
+      "Feedback content, commits, session audio and transcripts for AI processing. Session audio and transcripts only go to providers that keep nothing (zero data retention).",
+    purpose:
+      "Routing AI requests to the company that runs the model, which it picks for each request",
+    service: "OpenRouter",
   },
   {
-    dataShared:
-      "Feedback content, session audio and transcripts for AI processing. Session audio and transcripts only go to providers that keep nothing (zero data retention).",
-    purpose: "Routing AI requests to model providers",
-    service: "OpenRouter",
+    dataShared: "Feedback titles and descriptions",
+    purpose:
+      "Suggesting tags, spotting spam and duplicates, through OpenRouter",
+    service: "TypeSafe AI",
   },
   {
     dataShared: "Session voice audio, under zero data retention",
@@ -72,7 +102,7 @@ const THIRD_PARTY_SERVICES = [
 export default function PrivacyPolicy() {
   return (
     <LegalDocument
-      effectiveDate="October 23, 2026"
+      effectiveDate="December 27, 2026"
       path="/privacy"
       title="Privacy policy"
     >
@@ -80,7 +110,15 @@ export default function PrivacyPolicy() {
         <p>
           This Privacy Policy describes how Reflet (“we,” “us,” or “our”)
           collects, uses, and shares information about you when you use our
-          product feedback and roadmap management platform (the “Service”).
+          product feedback and roadmap management platform (the “Service”).{" "}
+          {PUBLISHER.name} operates Reflet. Section 10 says how to reach us.
+        </p>
+        <p>
+          We are responsible for the data of accounts, payments and visits to
+          this site. What an organization collects with Reflet, such as
+          feedback, support messages, survey answers and sessions, is the
+          responsibility of that organization. We handle it on its behalf, so
+          ask the organization first. If you cannot reach it, write to us.
         </p>
       </section>
 
@@ -99,29 +137,38 @@ export default function PrivacyPolicy() {
         <h3>Organization data</h3>
         <p>
           When you create or join an organization, we collect the organization
-          name, slug, logo, branding preferences (colors, custom CSS), and team
-          member information including roles and email addresses.
+          name, slug, logo, branding preferences (colors), and team member
+          information including roles and email addresses.
         </p>
 
         <h3>Feedback and content</h3>
         <p>
           We collect feedback titles, descriptions, status updates, votes,
-          comments, importance ratings, and any other content you submit through
-          the Service.
+          comments, survey answers, and any other content you submit through the
+          Service.
+        </p>
+        <p>
+          The organization you write to sees what you send, and your email
+          address if you gave it. On a public board, anyone can read published
+          feedback and comments, with the name and picture of the person who
+          commented.
         </p>
 
         <h3>Widget and visitor data</h3>
         <p>
           When users interact with embedded Reflet widgets, we collect visitor
-          identifiers (for anonymous users), user agent strings, page URLs,
-          referrer information, and any external user metadata provided by the
-          host application.
+          identifiers (for anonymous users), user agent strings, page URLs and
+          titles, referrer information, language, time zone, screen size, and
+          any external user metadata provided by the host application. A report
+          can also carry screenshots, the parts of the page its author points
+          at, and the messages of the browser console.
         </p>
 
         <h3>Support conversations</h3>
         <p>
           If you use our support chat feature, we collect conversation messages,
-          status information, and message reactions.
+          status information, and message reactions. If you write to an
+          organization by email, we also collect your email and its attachments.
         </p>
 
         <h3>Sessions</h3>
@@ -129,7 +176,7 @@ export default function PrivacyPolicy() {
           When you record a session, we collect your voice, the address and
           title of the page, screenshots of the tab, and what you click, point
           at or mark. We transcribe the voice and keep the transcript; the audio
-          itself is deleted once transcribed, within 24 hours at most. When
+          itself is deleted once transcribed, within about 24 hours. When
           several people talk and the person recording ticks “Several people are
           talking”, the voice is also streamed live to Mistral AI to tell voices
           apart. A few seconds of each voice stay in the recording browser so a
@@ -139,9 +186,9 @@ export default function PrivacyPolicy() {
 
         <h3>Usage and technical data</h3>
         <p>
-          We automatically collect API request logs including IP addresses,
-          endpoints accessed, HTTP methods, status codes, and timestamps. We
-          also collect session data to keep you logged in.
+          We log the API requests that fail: endpoint, HTTP method, status code,
+          user agent string, and timestamp. We also collect session data to keep
+          you logged in, including the IP address and browser of each login.
         </p>
       </section>
 
@@ -154,11 +201,33 @@ export default function PrivacyPolicy() {
           <li>Send you technical notices, updates, and support messages</li>
           <li>Respond to your comments, questions, and requests</li>
           <li>
-            Provide AI-powered features such as feedback clarification, draft
-            replies, and difficulty estimation
+            Provide AI-powered features such as tag suggestions, spam and
+            duplicate detection, feedback clarification, draft replies, and
+            release notes
           </li>
           <li>Monitor and analyze trends, usage, and activities</li>
           <li>Detect, investigate, and prevent security incidents</li>
+        </ul>
+
+        <h3>Legal bases (GDPR)</h3>
+        <ul>
+          <li>
+            <strong>Our contract with you:</strong> your account, your
+            organization, payments, support, and the features you use
+          </li>
+          <li>
+            <strong>Your consent:</strong> PostHog analytics, and emails about
+            new releases when you subscribe to them
+          </li>
+          <li>
+            <strong>Our legitimate interest:</strong> receiving feedback from
+            people without an account, keeping the Service safe, fixing errors,
+            and counting page views
+          </li>
+          <li>
+            <strong>Our legal obligations:</strong> keeping invoices, and
+            answering authorities
+          </li>
         </ul>
       </section>
 
@@ -195,6 +264,10 @@ export default function PrivacyPolicy() {
         </div>
 
         <p>
+          Organizations can also send their data to tools they choose, such as
+          GitHub or their own webhooks.
+        </p>
+        <p>
           We may also share information when required by law, to protect our
           rights, or in connection with a business transfer.
         </p>
@@ -207,13 +280,22 @@ export default function PrivacyPolicy() {
           needed to provide the Service:
         </p>
         <ul>
-          <li>Login session data: 30 days</li>
-          <li>Account data: Until you delete your account</li>
+          <li>Login session data: 30 days, renewed while you use the app</li>
+          <li>Account data: Until you ask us to delete your account</li>
           <li>
-            Feedback and organization data: For the lifetime of the organization
+            Feedback and organization data: Until the organization deletes it or
+            asks us to. Deleted feedback stays in the trash for 30 days
           </li>
-          <li>API logs: 90 days</li>
-          <li>Session voice audio: until transcribed, 24 hours at most</li>
+          <li>API logs: 30 days, then a daily job deletes them</li>
+          <li>
+            Session voice audio: Until transcribed, about 24 hours at most
+          </li>
+          <li>
+            Email addresses that unsubscribed, bounced or reported us as spam:
+            Kept, so that we do not write to them again
+          </li>
+          <li>Copies of the emails we sent: Until you ask us to delete them</li>
+          <li>Invoices: 10 years, as French law requires</li>
         </ul>
       </section>
 
@@ -229,8 +311,24 @@ export default function PrivacyPolicy() {
           <li>Restrict processing</li>
           <li>Data portability</li>
           <li>Object to processing</li>
-          <li>Withdraw consent at any time</li>
+          <li>
+            Withdraw consent at any time, on the{" "}
+            <Link href="/cookies">Cookie policy</Link> page for analytics
+          </li>
         </ul>
+        <p>
+          To use these rights, write to <LegalEmailLink />. We answer within one
+          month. You can also complain to the CNIL, the French data protection
+          authority, at{" "}
+          <a
+            href="https://www.cnil.fr/fr/adresser-une-plainte"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            cnil.fr
+          </a>
+          , or to the authority of your country.
+        </p>
 
         <h3>For California residents (CCPA)</h3>
         <p>You have the right to:</p>
@@ -246,10 +344,13 @@ export default function PrivacyPolicy() {
       <section>
         <h2>6. International data transfers</h2>
         <p>
-          Your information may be transferred to and processed in countries
-          other than your own, including the United States. We rely on Standard
-          Contractual Clauses and other lawful mechanisms to transfer data
-          outside the European Economic Area.
+          Convex, Vercel, Stripe, Resend, GitHub, Google and OpenRouter process
+          data in the United States. Their terms rely on the Standard
+          Contractual Clauses of the European Commission, on the EU-US Data
+          Privacy Framework, or on both. Write to us for a copy. OpenRouter can
+          pass a request to a company in another country. ElevenLabs, which
+          transcribes sessions, also stores data in the United States. PostHog
+          stores its data in the European Union.
         </p>
       </section>
 
@@ -258,8 +359,7 @@ export default function PrivacyPolicy() {
         <p>
           We implement appropriate technical and organizational measures to
           protect your information, including encryption in transit (TLS),
-          secure password hashing, role-based access controls, and regular
-          security reviews.
+          secure password hashing, and role-based access controls.
         </p>
       </section>
 
@@ -277,8 +377,7 @@ export default function PrivacyPolicy() {
         <p>
           We may update this Privacy Policy from time to time. We will notify
           you of material changes by posting the new policy on this page and
-          updating the effective date. Your continued use of the Service after
-          changes constitutes acceptance of the updated policy.
+          updating the effective date.
         </p>
       </section>
 

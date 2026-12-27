@@ -1,10 +1,14 @@
-import { LegalContactSection } from "@/features/homepage/components/legal-contact-section";
+import {
+  LegalContactSection,
+  LegalEmailLink,
+} from "@/features/homepage/components/legal-contact-section";
 import { LegalDocument } from "@/features/homepage/components/legal-document";
+import { PUBLISHER } from "@/lib/publisher";
 import { generatePageMetadata } from "@/lib/seo-config";
 
 export const metadata = generatePageMetadata({
   description:
-    "Read the terms and conditions for using Reflet. Covers acceptable use, subscriptions, billing, open source licensing under SSPL, data ownership, and your rights.",
+    "Read the terms and conditions for using Reflet. Covers acceptable use, subscriptions, billing, the source code license, data ownership, and your rights.",
   path: "/terms",
   title: "Terms of service",
 });
@@ -12,15 +16,15 @@ export const metadata = generatePageMetadata({
 export default function TermsOfService() {
   return (
     <LegalDocument
-      effectiveDate="February 20, 2026"
+      effectiveDate="December 27, 2026"
       path="/terms"
       title="Terms of service"
     >
       <section>
         <p>
           These Terms of Service (“Terms”) govern your access to and use of
-          Reflet, a product feedback and roadmap management platform operated by
-          Damien Schneider EI (“we,” “us,” or “our”). By using our Service, you
+          Reflet, a product feedback and roadmap management platform operated by{" "}
+          {PUBLISHER.name} (“we,” “us,” or “our”). By using our Service, you
           agree to these Terms.
         </p>
       </section>
@@ -50,7 +54,7 @@ export default function TermsOfService() {
           <li>Team collaboration tools</li>
           <li>GitHub integration</li>
           <li>AI-powered features</li>
-          <li>API access (Pro plan)</li>
+          <li>API access</li>
         </ul>
       </section>
 
@@ -91,8 +95,9 @@ export default function TermsOfService() {
           <li>Spam or send unsolicited communications</li>
         </ul>
         <p>
-          We reserve the right to suspend or terminate accounts that violate
-          these rules without prior notice.
+          We can remove content that violates these rules, and suspend or
+          terminate the account behind it, without prior notice. We then tell
+          you why and how to contest it, unless the law forbids it.
         </p>
       </section>
 
@@ -107,6 +112,22 @@ export default function TermsOfService() {
         <p>
           You are responsible for ensuring you have the necessary rights to
           submit content and that it does not violate any third-party rights.
+        </p>
+        <p>
+          Each organization decides what stays on its board. New feedback is
+          checked automatically for spam: what looks like spam stays hidden
+          until someone from the organization reviews it. An organization can
+          also choose to review all new feedback before it is published.
+        </p>
+
+        <h3>Reporting illegal content</h3>
+        <p>
+          To report content on a page hosted by Reflet, write to{" "}
+          <LegalEmailLink />. Give its link, why you think it is illegal, your
+          name and your email address, and say that you believe your report is
+          accurate. You can leave out your name and address to report the sexual
+          abuse of a child. We confirm that we received your report, then tell
+          you what we decided and how to contest it.
         </p>
       </section>
 
@@ -125,14 +146,39 @@ export default function TermsOfService() {
           </li>
         </ul>
         <p>
-          You may cancel your subscription at any time through your account
-          settings. Upon cancellation, you will retain access until the end of
-          your current billing period.
+          The owner of an organization can cancel its subscription at any time
+          on the Billing page of the organization. Upon cancellation, you will
+          retain access until the end of your current billing period.
         </p>
         <p>
-          We reserve the right to change pricing with 30 days’ notice. Continued
-          use after a price change constitutes acceptance of the new pricing.
+          We can change a price for your next billing period. We email you at
+          least 30 days before, and you can cancel before it applies.
         </p>
+
+        <h3>Your right to change your mind</h3>
+        <p>
+          If you are a consumer in the European Economic Area or the United
+          Kingdom, you can withdraw from a paid plan within 14 days of
+          subscribing, without giving a reason. Tell us by email at{" "}
+          <LegalEmailLink />, or by post at the address in section 19. We refund
+          everything you paid for it within 14 days of your message, with the
+          payment method you used.
+        </p>
+        <p>You can copy this form, but you don’t have to:</p>
+        <ul>
+          <li>
+            To {PUBLISHER.name}, {PUBLISHER.address}, {PUBLISHER.email}
+          </li>
+          <li>
+            I hereby give notice that I withdraw from my contract for the
+            following service: Reflet subscription
+          </li>
+          <li>Ordered on:</li>
+          <li>Name of consumer:</li>
+          <li>Address of consumer:</li>
+          <li>Signature of consumer (only on paper):</li>
+          <li>Date:</li>
+        </ul>
       </section>
 
       <section>
@@ -141,9 +187,11 @@ export default function TermsOfService() {
         <ul>
           <li>Maximum 3 team members per organization</li>
           <li>Maximum 100 feedback items</li>
-          <li>No custom branding</li>
+          <li>Maximum 10 status monitors</li>
+          <li>Your logo, but no custom colors</li>
+          <li>The Reflet name stays on your public pages</li>
           <li>No custom domain</li>
-          <li>No API access</li>
+          <li>No emails to your subscribers when you ship</li>
         </ul>
         <p>We may modify these limitations at any time.</p>
       </section>
@@ -151,8 +199,7 @@ export default function TermsOfService() {
       <section>
         <h2>8. API usage</h2>
         <p>
-          API access is available to Pro plan subscribers. By using our API, you
-          agree to:
+          API access is available on every plan. By using our API, you agree to:
         </p>
         <ul>
           <li>Keep your API keys confidential and secure</li>
@@ -165,11 +212,14 @@ export default function TermsOfService() {
       </section>
 
       <section>
-        <h2>9. Open source license</h2>
+        <h2>9. Source code license</h2>
         <p>
-          Reflet is open source software licensed under the Server Side Public
-          License (SSPL). If you self-host Reflet, you must comply with the SSPL
-          terms. For commercial licensing inquiries, contact us at{" "}
+          The source code of Reflet is public and licensed under the Server Side
+          Public License (SSPL) v1 with an added commercial use restriction. If
+          you self-host Reflet, you must comply with that license. It does not
+          allow you to create a commercial product or service that competes with
+          Reflet, or to offer Reflet as a hosted or managed service without our
+          written permission. For commercial licensing inquiries, contact us at{" "}
           <a href="mailto:licensing@reflet.app">licensing@reflet.app</a>.
         </p>
       </section>
@@ -216,6 +266,10 @@ export default function TermsOfService() {
           SERVICE SHALL NOT EXCEED THE AMOUNT YOU PAID US IN THE TWELVE MONTHS
           PRECEDING THE CLAIM.
         </p>
+        <p>
+          Nothing in these Terms takes away a right that the law gives to
+          consumers, or limits our liability where the law does not allow it.
+        </p>
       </section>
 
       <section>
@@ -230,10 +284,14 @@ export default function TermsOfService() {
       <section>
         <h2>15. Termination</h2>
         <p>
-          You may terminate your account at any time by contacting us. We may
-          suspend or terminate your account for violations of these Terms or for
-          any reason with reasonable notice. Upon termination, your right to use
-          the Service ceases immediately.
+          You may terminate your account at any time by writing to{" "}
+          <LegalEmailLink />. We may suspend or terminate your account for
+          violations of these Terms or for any reason with reasonable notice.
+          Upon termination, your right to use the Service ceases immediately.
+        </p>
+        <p>
+          If we close a paid account that did not break these Terms, we refund
+          the time you paid for and did not use.
         </p>
       </section>
 
@@ -242,18 +300,18 @@ export default function TermsOfService() {
         <p>
           These Terms are governed by the laws of France. Any disputes shall be
           resolved in the courts of France. If you are a consumer in the
-          European Union, you may also bring claims in your country of
-          residence.
+          European Union, you keep the protection of the law of your country of
+          residence, and you may also bring claims there.
         </p>
       </section>
 
       <section>
         <h2>17. Changes to terms</h2>
         <p>
-          We may modify these Terms at any time. We will notify you of material
-          changes by posting the updated Terms and changing the effective date.
-          Your continued use of the Service after changes constitutes acceptance
-          of the modified Terms.
+          We may modify these Terms. We post the new version here and change the
+          effective date. Before a material change applies, we email the owners
+          of organizations and say what changes. If you do not agree, you can
+          cancel before then.
         </p>
       </section>
 
@@ -265,7 +323,7 @@ export default function TermsOfService() {
         </p>
       </section>
 
-      <LegalContactSection heading="19. Contact us">
+      <LegalContactSection heading="19. Contact us and legal notice">
         If you have questions about these Terms, please contact us at:
       </LegalContactSection>
     </LegalDocument>

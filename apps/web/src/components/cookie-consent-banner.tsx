@@ -36,7 +36,8 @@ export function CookieConsentBanner() {
     >
       <div className="mx-auto flex max-w-xl flex-wrap items-center gap-x-3 gap-y-2 rounded-(--radius-panel) border border-border bg-popover p-3 text-popover-foreground shadow-sm">
         <p className="min-w-48 flex-1 text-pretty text-body text-muted-foreground">
-          Allow analytics cookies to help us improve Reflet?{" "}
+          Allow analytics cookies and recordings of your visit, to help us
+          improve Reflet?{" "}
           <Link
             className="text-foreground underline underline-offset-4"
             href="/cookies"
